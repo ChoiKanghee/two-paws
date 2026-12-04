@@ -13,6 +13,7 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "22"
-      # Render đặt một proxy phía trước: lấy IP khách từ phần tử cuối của X-Forwarded-For.
+      # Chưa xác minh được chuỗi X-Forwarded-For thật của Render (xem docs/DEPLOY.md).
+      # Giá trị 1 làm giới hạn IP chặn thất thường khi thử; 2 thì không chặn nhầm lần nào.
       - key: TRUST_PROXY
-        value: "1"
+        value: "2"
