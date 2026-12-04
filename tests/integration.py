@@ -16,10 +16,13 @@ class Client:
   threading.Thread(target=read,daemon=True).start()
  def input(self,held,jump=False): self.seq+=1;return post('input',{**self.info,'held':held,'jump':jump,'seq':self.seq})
  def close(self): self.generation+=1; self.conn.sock.shutdown(2);self.conn.close()
-def post(action,data):
+def post(action,data,headers=None,base=None):
  try:
-  with urllib.request.urlopen(urllib.request.Request(url+'/api/'+action,data=json.dumps(data).encode(),headers={'Content-Type':'application/json'}),timeout=3) as r:return json.load(r)
+  with urllib.request.urlopen(urllib.request.Request((base or url)+'/api/'+action,data=json.dumps(data).encode(),headers={'Content-Type':'application/json',**(headers or {})}),timeout=3) as r:return json.load(r)
  except urllib.error.HTTPError as e:return {'status':e.code,**json.load(e)}
+def get(path,base=None):
+ try:return urllib.request.urlopen((base or url)+path,timeout=3)
+ except urllib.error.HTTPError as e:return e
 def wait(fn,timeout=3):
  end=time.monotonic()+timeout
  while time.monotonic()<end:
@@ -40,5 +43,37 @@ try:
  b.close();wait(lambda:not a.state['ready']);x=a.state['game']['bear']['x'];a.input([False,True,False]);time.sleep(.2);assert a.state['game']['bear']['x']==x;passed('disconnect pause')
  assert post('resume',b.info)['role']=='tiger';b.connect();wait(lambda:a.state['ready'] and b.state['ready']);assert b.state['game']['riding'];b.input([False,False,True],True);wait(lambda:not a.state['game']['riding']);passed('resume and jump off')
  post('leave',b.info);wait(lambda:not a.state['ready']);assert post('join',{'code':a.info['code']})['role']=='tiger';passed('leave/rejoin')
+ # --- Giai đoạn 2: hardening ---
+ r=get('/healthz');assert r.status==200 and r.read()==b'ok';passed('healthz')
+ r=get('/');h=r.headers;assert r.status==200 and h['X-Content-Type-Options']=='nosniff' and "frame-ancestors 'none'" in h['Content-Security-Policy'] and h['Referrer-Policy']=='no-referrer';passed('security headers on page')
+ r=get('/local.html');assert r.status==200 and 'Content-Security-Policy' in r.headers;passed('security headers on local page')
+ assert get('/nope.html').code==404;passed('unknown path 404')
+ # mỗi IP tối đa 5 phòng cùng lúc (a đã giữ 1 phòng); X-Forwarded-For giả không có tác dụng khi chưa bật TRUST_PROXY
+ extra=[]
+ for i in range(4):
+  c=post('create',{},{'X-Forwarded-For':f'9.9.9.{i}'});assert 'token' in c,c;extra.append(c)
+ c=post('create',{},{'X-Forwarded-For':'9.9.9.99'});assert c['status']==429 and 'quá nhiều phòng' in c['error'];passed('per-IP room cap (XFF ignored by default)')
+ for c in extra:assert post('leave',c)['ok']
+ # giới hạn tốc độ tạo phòng: 10 lần/phút/IP; đã dùng 6 (a + 4 + 1 bị từ chối)
+ limited=None
+ for i in range(8):
+  c=post('create',{})
+  if c.get('status')==429:limited=c;break
+  assert post('leave',c)['ok']
+ assert limited and 'quá nhanh' in limited['error'] and i==4,(i,limited);passed('create rate limit')
+ # giới hạn dò mã phòng: 30 lần join/phút/IP (đã dùng 3)
+ res=[post('join',{'code':'ZZZZZZ'}).get('status') for _ in range(30)]
+ assert res[0]==404 and res[-1]==429 and res.index(429)==27,res;passed('join rate limit')
+ # TRUST_PROXY=1: hạn mức tính theo địa chỉ proxy thêm vào cuối X-Forwarded-For; phần giả ở đầu không có tác dụng
+ port2=port+1;url2=f'http://127.0.0.1:{port2}'
+ p2=subprocess.Popen(['node','server.js'],cwd=root,env={**os.environ,'PORT':str(port2),'TRUST_PROXY':'1'},stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+ try:
+  time.sleep(.4)
+  for i in range(5):
+   c=post('create',{},{'X-Forwarded-For':f'6.6.6.{i}, 10.9.9.9'},base=url2);assert 'token' in c,(i,c)
+  c=post('create',{},{'X-Forwarded-For':'7.7.7.7, 10.9.9.9'},base=url2);assert c['status']==429;passed('TRUST_PROXY: cap per proxy-reported IP')
+  c=post('create',{},{'X-Forwarded-For':'6.6.6.0, 10.8.8.8'},base=url2);assert 'token' in c,c;passed('TRUST_PROXY: other client IP unaffected')
+ finally:
+  p2.terminate();p2.wait(timeout=5)
 finally:
  p.terminate();p.wait(timeout=5)
