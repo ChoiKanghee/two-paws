@@ -3,6 +3,7 @@
 ## Chưa phát hành
 
 - Chuẩn hóa repository: `.gitignore`, `.gitattributes`, `npm test`, CI, tài liệu trong `docs/`.
+- Thêm giấy phép MIT.
 - Không thay đổi gameplay, vật lý, tạo hình Mochi hay giao thức mạng.
 
 ## 0.3.0
