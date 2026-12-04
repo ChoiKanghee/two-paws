@@ -1,0 +1,18 @@
+# Render Blueprint: một web service Node, gói free, không database.
+# Trạng thái phòng nằm trong RAM nên chỉ chạy đúng một instance (gói free luôn là một).
+services:
+  - type: web
+    name: two-paws
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: echo "no build step"
+    startCommand: npm start
+    healthCheckPath: /healthz
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # Render đặt một proxy phía trước: lấy IP khách từ phần tử cuối của X-Forwarded-For.
+      - key: TRUST_PROXY
+        value: "1"

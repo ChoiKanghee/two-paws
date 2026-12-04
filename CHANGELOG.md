@@ -6,6 +6,7 @@
 - Thêm giấy phép MIT.
 - Server: giới hạn 5 phòng/IP và 10 lần tạo phòng, 30 lần vào phòng mỗi phút/IP (`TRUST_PROXY` cho môi trường sau proxy); header bảo mật và CSP; `/healthz`; so sánh token bằng `timingSafeEqual`; xử lý lỗi khi đọc file tĩnh.
 - Test: `tests/levels.test.js` kiểm tra cả 5 màn hoàn thành được; mở rộng test tích hợp cho các giới hạn mới.
+- Thêm `render.yaml` (Blueprint cho Render, gói free) và hướng dẫn deploy.
 - Không thay đổi gameplay, vật lý, tạo hình Mochi hay giao thức mạng.
 
 ## 0.3.0
