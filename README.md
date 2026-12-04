@@ -21,11 +21,11 @@ Hoặc mở `start.bat` trên Windows. Rồi mở http://localhost:3000.
 ## Cấu trúc
 
 ```
-server.js            HTTP + SSE server, quản lý phòng
+server.js            HTTP + SSE server, quản lý phòng, giới hạn lạm dụng
 game-core.js         logic game phía server
 public/index.html    client online
 public/local.html    bản local
-tests/               test tích hợp
+tests/               test 5 màn (Node) và test tích hợp (Python)
 docs/                kiến trúc, triển khai
 ```
 
@@ -37,18 +37,24 @@ Chi tiết: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Hướng triển khai:
 npm test
 ```
 
-Cần Python 3. Test khởi động server thật trên cổng 38573 và dùng hai client HTTP/SSE.
+Cần Node.js và Python 3. `npm test` chạy hai bộ:
 
-**Đã kiểm (5/12/2026, Windows 11, Node 26.14, Python 3.12):** 12/12 kiểm tra đạt: tạo phòng, vào phòng, từ chối người thứ ba, từ chối token sai, di chuyển Gấu/Hổ đồng bộ, reset chung, cõng, mang theo, tạm dừng khi ngắt kết nối, nối lại và nhảy xuống, rời/vào lại. CI GitHub Actions chạy cùng test (Node 22).
+- `tests/levels.test.js` (`node --test`): lái `game-core` bằng input hợp lệ và kiểm cả 5 màn thắng được, không ai bị hồi sinh. Đây là test hồi quy cho đúng một lời giải mỗi màn, không chứng minh mọi cách chơi.
+- `tests/integration.py`: khởi động server thật (cổng 38573 và 38574) và dùng hai client HTTP/SSE. Gồm 12 kiểm tra đồng bộ/phòng của v0.3.0 và 9 kiểm tra hardening: healthz, header bảo mật, giới hạn phòng theo IP, giới hạn tốc độ tạo/vào phòng, `TRUST_PROXY`.
 
-**Chưa kiểm:** giao diện trên trình duyệt, hoàn thành đủ 5 màn online, điện thoại thật, mạng độ trễ cao, tải nhiều phòng, deploy Internet.
+**Đã kiểm (5/12/2026, Windows 11, Node 26.14, Python 3.12):** toàn bộ test trên đạt. Ngoài ra đã mở trang bằng trình duyệt tích hợp: tạo phòng, tham gia từ tab thứ hai, Hổ di chuyển và đồng bộ giữa hai tab, không có lỗi console với CSP mới; `local.html` cũng chạy. CI GitHub Actions chạy cùng test (Node 22).
+
+**Chưa kiểm:** chơi hết 5 màn online bằng giao diện, điện thoại thật, mạng độ trễ cao, tải nhiều phòng, deploy Internet.
 
 ## Giới hạn và việc cần làm
 
-Đây là prototype chưa harden để chạy public. Hiện chưa có:
+Đã có (Giai đoạn 2): giới hạn tối đa 5 phòng cùng lúc và 10 lần tạo phòng/phút mỗi IP, 30 lần vào phòng/phút mỗi IP, header bảo mật (CSP, `X-Content-Type-Options`, `Referrer-Policy`), `/healthz`, so sánh token chống timing attack, xử lý lỗi khi đọc file tĩnh.
 
-- Rate-limit theo IP khi tạo/vào phòng (có thể bị làm đầy 100 phòng trong 30 phút).
-- Xử lý lỗi stream khi phục vụ file tĩnh, header bảo mật (CSP, `X-Content-Type-Options`).
-- Token phiên nằm trong URL của SSE.
+Còn lại:
+
+- Đứng sau proxy/CDN (Render, Cloudflare…) **phải** đặt biến môi trường `TRUST_PROXY` bằng số proxy phía trước (ví dụ `1`); nếu không, mọi người chơi bị tính chung một IP và chung hạn mức. Xem [docs/DEPLOY.md](docs/DEPLOY.md).
+- Hạn mức nằm trong RAM và tính theo IP, nên nhiều IP phối hợp vẫn có thể làm đầy 100 phòng. Chưa có xác thực người chơi.
+- Token phiên nằm trong URL của SSE (EventSource không gửi được header). Đã đặt `Referrer-Policy: no-referrer` và `Cache-Control: no-store`, nhưng token vẫn có thể xuất hiện trong log của proxy.
+- CSP còn cho phép `'unsafe-inline'` vì script và style nằm ngay trong HTML; sẽ siết lại nếu tách ra file riêng.
 - Nội suy/dự đoán phía client: animation online có thể giật; chưa đo.
 - Phòng chỉ lưu trong RAM, chỉ chạy được một instance.

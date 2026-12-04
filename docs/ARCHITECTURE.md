@@ -27,3 +27,15 @@ Phòng lưu trong RAM (tối đa 100). Phòng chưa đủ người bị dọn sa
 - **Logic game có ba bản** giống hệt nhau (kiểm tra bằng `diff`, chỉ khác phần gắn UI): `game-core.js`, khối vật lý trong `public/index.html` và trong `public/local.html`. Khi chỉnh gameplay phải sửa cả ba. Ở chế độ online, client không chạy `step`; vật lý trong `index.html` chỉ dùng khi chưa vào phòng.
 - Hoạt ảnh Mochi (`animal()`, `updateMotion()`) chỉ nằm ở client và là phần đã chốt; không thay đổi nếu chưa được yêu cầu.
 - Vì phòng nằm trong RAM và SSE kéo dài, chỉ chạy **một instance** server.
+
+## Giới hạn lạm dụng và bảo mật (Giai đoạn 2)
+
+| Cơ chế | Giá trị | Ghi chú |
+|---|---|---|
+| Phòng cùng lúc mỗi IP | 5 | Gấu rời phòng thì phòng đóng và giải phóng hạn mức. |
+| Tạo phòng | 10 lần/phút/IP | Trả 429. |
+| Vào phòng | 30 lần/phút/IP | Chống dò mã phòng (32^6 mã). Trả 429. |
+| Tổng số phòng | 100 | Trả 503. |
+| `TRUST_PROXY` | số proxy tin cậy, mặc định 0 | Khi lớn hơn 0, IP lấy từ phần tử thứ N tính từ cuối `X-Forwarded-For` (phần do proxy của bạn thêm vào, client không giả được). Khi bằng 0, header này bị bỏ qua. |
+
+Các hằng số nằm đầu `server.js` (`MAX_ROOMS_PER_IP`, `CREATE_LIMIT`, `JOIN_LIMIT`). Trang HTML được trả kèm CSP (cho phép script/style inline vì chúng nằm trong HTML), `X-Content-Type-Options: nosniff` và `Referrer-Policy: no-referrer`. `GET /healthz` trả `ok` cho health check của nền tảng.
