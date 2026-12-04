@@ -28,11 +28,21 @@ Repo có sẵn [render.yaml](../render.yaml) (Blueprint): web service Node, gói
 - Render có thể **khởi động lại service bất kỳ lúc nào**, và mỗi lần deploy/restart là mất toàn bộ phòng (trạng thái nằm trong RAM). Client sẽ báo "Phòng đã đóng" và người chơi tạo phòng mới.
 - 750 giờ instance miễn phí mỗi tháng cho mỗi workspace.
 - Render đặt `PORT` (mặc định 10000); `server.js` đã đọc `PORT` và lắng nghe `0.0.0.0`.
-- SSE trên Render: tài liệu và cộng đồng chưa thống nhất (có bài cũ báo SSE bị đệm). **Phải thử trực tiếp** (xem kết quả bên dưới khi đã thử).
+- SSE trên Render: tài liệu và cộng đồng chưa thống nhất, nên đã thử trực tiếp. **Đã kiểm (5/12/2026):** luồng `/api/events` qua Render nhận khoảng 29,5 khung/giây trong 6 giây, đúng 30 Hz; trang, `/healthz` và header bảo mật đều đạt.
+
+### Giới hạn IP trên Render: chưa xác minh
+
+Đây là kết quả thử thực tế, chưa phải kết luận:
+
+- `TRUST_PROXY=1`: từ một máy, giới hạn 5 phòng/IP bị áp dụng **thất thường** (có lần chặn từ phòng thứ 4, có lần cho tới phòng thứ 6 hoặc hơn), dù đã giả `X-Forwarded-For` hay không.
+- `TRUST_PROXY=2`: 10/10 lần tạo phòng liên tiếp đều qua, tức giới hạn không còn chặn; cũng không có lần chặn nhầm nào.
+- Chưa biết chuỗi `X-Forwarded-For` thật mà Render chuyển tới server (Render đứng sau Cloudflare). Máy thử có cả IPv4 và IPv6 nên cũng có thể làm lẫn kết quả.
+
+Vì vậy `render.yaml` đang đặt `TRUST_PROXY=2` để không chặn nhầm người chơi, **nhưng không nên coi giới hạn theo IP là có tác dụng trên Render** cho tới khi đo được chuỗi header thật (ví dụ bằng một endpoint chẩn đoán tạm, có khóa bí mật).
 
 ## Cấu hình bắt buộc khi đứng sau proxy
 
-- Đặt `TRUST_PROXY=1` (số proxy tin cậy phía trước; ví dụ nền tảng hosting thêm một proxy thì là 1, thêm Cloudflare phía trước nữa thì là 2). Nếu quên, mọi người chơi bị tính chung một IP: cả server chỉ có tối đa 5 phòng và 10 lần tạo phòng mỗi phút. Nếu đặt quá lớn, server quay về dùng IP của proxy.
+- Đặt `TRUST_PROXY` bằng số proxy tin cậy phía trước server (mặc định 0). Nếu quên, mọi người chơi bị tính chung một IP của proxy: cả server chỉ có tối đa 5 phòng và 10 lần tạo phòng mỗi phút. Nếu đặt quá lớn và chuỗi `X-Forwarded-For` ngắn hơn, server quay về dùng IP kết nối trực tiếp. Số đúng phụ thuộc nền tảng; trên Render xem mục "Giới hạn IP trên Render" ở trên.
 - Health check: `GET /healthz` trả `ok`.
 - Chạy đúng một instance.
 
