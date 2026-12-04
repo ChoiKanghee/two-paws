@@ -1,0 +1,12 @@
+{
+  "name": "two-paws-online",
+  "version": "0.3.0",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "test": "python tests/integration.py"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
