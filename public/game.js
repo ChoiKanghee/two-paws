@@ -102,7 +102,7 @@ let camX=0,camIdx=-1,camT=0;
 function updateCam(){
  const now=performance.now(),gap=(now-camT)/1000,dt=Math.min(.1,Math.max(0,gap));camT=now;
  const tx=L===HERO_L?0:viewWin()[0];
- if(camIdx!==index||L===HERO_L||gap>1||Math.abs(tx-camX)>1200)camX=tx;   // nhảy thẳng khi đổi màn / chơi lại từ xaelse camX+=(tx-camX)*(1-Math.exp(-dt*5));
+ if(camIdx!==index||L===HERO_L||gap>1||Math.abs(tx-camX)>1200)camX=tx;else camX+=(tx-camX)*(1-Math.exp(-dt*5));   // đổi màn / chơi lại từ xa: nhảy thẳng; còn lại trượt mượt
  if(Math.abs(tx-camX)<.5)camX=tx;camIdx=index;
 }
 function drawLever(q,on){rr(q.x+2,q.y+29,28,10,3,'#637e65');line(q.x+16,q.y+29,q.x+(on?26:5),q.y+7,'#6f6759',5);ell(q.x+(on?26:5),q.y+7,7,7,on?'#6baf73':'#dc9a55');text(on?'ĐÃ MỞ':'CẦN GẠT',q.x+16,q.y-12,14,'#526950','center');}
@@ -144,7 +144,7 @@ function drawScene(){
  if(won){const or=riding;riding=false;try{for(const [p,b] of [[bear,true],[tiger,false]])if(!p.dead){const s=sitPose(p,b);ell(s.x+s.w/2,ground+1,s.w*.45,3,'#00000018');animal(s,b);}}finally{riding=or;}}
  else{for(const p of [bear,tiger])if(!p.dead&&!(p===tiger&&riding)&&p.grounded)ell(p.x+p.w/2,p.y+p.h+1,p.w*.45,3,'#00000018');if(!bear.dead)animal(bear,true);if(!tiger.dead)animal(tiger,false);}
  if(!won)drawFx();
- if(!won&&riding)text('♥',bear.x+bear.w+12,tiger.y+13,24,'#d88b83','center');if(markerRole)drawMarker(markerRole);
+ if(!won&&riding)text('♥',bear.x+bear.w+12,tiger.y+13,24,'#d88b83','center');if(markerRole&&!won)drawMarker(markerRole);   // thắng: nhân vật trượt về chỗ ngồi bên lửa nên vòng đánh dấu ở vị trí thật sẽ bị bỏ lại
  c.restore();
 }
 // Màn cuối của nhóm (Tutorial / Adventure): sau đó về Menu thay vì sang nhóm khác.
