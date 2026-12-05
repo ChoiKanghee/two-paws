@@ -1,12 +1,13 @@
 'use strict';
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
-const createGame=require('./game-core');const rooms=new Map();const MAX_ROOMS=100, TTL=30*60*1000;
+const createGame=require('./game-core');const LEVELS=createGame.LEVELS;const GROUP_STARTS=LEVELS.map((l,i)=>i===0||l.group!==LEVELS[i-1].group?i:-1).filter(i=>i>=0);   
+const rooms=new Map();const MAX_ROOMS=100, TTL=30*60*1000;
 // Giới hạn chống lạm dụng. TRUST_PROXY = số proxy tin cậy phía trước server (0 = không có, dùng IP kết nối trực tiếp).
 const MAX_ROOMS_PER_IP=5,CREATE_LIMIT=10,JOIN_LIMIT=30,WINDOW=60*1000,TRUST_PROXY=Math.max(0,Math.floor(Number(process.env.TRUST_PROXY))||0);
 const SEC={'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
 const CSP="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
 // Chỉ phục vụ đúng các file này trong public/ (không có đường dẫn động nên không có path traversal).
-const FILES={'/':'index.html','/index.html':'index.html','/style.css':'style.css','/game.js':'game.js','/app.js':'app.js'};
+const FILES={'/':'index.html','/index.html':'index.html','/style.css':'style.css','/levels.js':'levels.js','/engine.js':'engine.js','/game.js':'game.js','/app.js':'app.js'};
 const TYPES={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8'};
 const hits=new Map();
 function clientIp(req){const addr=req.socket.remoteAddress||'?';if(!TRUST_PROXY)return addr;const f=String(req.headers['x-forwarded-for']||'').split(',').map(s=>s.trim()).filter(Boolean);return f[f.length-TRUST_PROXY]||addr;}
@@ -25,12 +26,12 @@ if(req.method==='GET'&&Object.hasOwn(FILES,u.pathname)){const file=FILES[u.pathn
 if(req.method==='GET'&&u.pathname==='/healthz'){res.writeHead(200,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store',...SEC});return res.end('ok');}
 if(req.method==='GET'&&u.pathname==='/api/events'){const {r,role,p}=auth(Object.fromEntries(u.searchParams));if(p.res)p.res.end();r.game.release(role);p.res=res;p.last=Date.now();r.touched=Date.now();res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-cache, no-transform','Connection':'keep-alive','X-Accel-Buffering':'no',...SEC});res.flushHeaders();res.on('error',()=>{});res.on('close',()=>{if(p.res!==res)return;p.res=null;r.game.release(role);r.touched=Date.now();broadcast(r);});broadcast(r);return;}
 if(req.method!=='POST'||!u.pathname.startsWith('/api/'))return reply(res,404,{error:'Không tìm thấy'});const b=await body(req);const action=u.pathname.slice(5);const ip=clientIp(req);
-if(action==='create'){if(limited(ip,'create',CREATE_LIMIT))return reply(res,429,{error:'Thao tác quá nhanh. Hãy thử lại sau ít phút.'});if(rooms.size>=MAX_ROOMS)return reply(res,503,{error:'Server đang đầy.'});if([...rooms.values()].filter(x=>x.ip===ip).length>=MAX_ROOMS_PER_IP)return reply(res,429,{error:'Bạn đang có quá nhiều phòng. Hãy rời phòng cũ hoặc đợi vài phút.'});const r={code:code(),ip,bear:slot(),tiger:null,game:createGame(),touched:Date.now()};rooms.set(r.code,r);return reply(res,200,{code:r.code,role:'bear',token:r.bear.token});}
+if(action==='create'){if(limited(ip,'create',CREATE_LIMIT))return reply(res,429,{error:'Thao tác quá nhanh. Hãy thử lại sau ít phút.'});if(rooms.size>=MAX_ROOMS)return reply(res,503,{error:'Server đang đầy.'});if([...rooms.values()].filter(x=>x.ip===ip).length>=MAX_ROOMS_PER_IP)return reply(res,429,{error:'Bạn đang có quá nhiều phòng. Hãy rời phòng cũ hoặc đợi vài phút.'});const start=b.start===undefined?0:b.start;if(!GROUP_STARTS.includes(start))return reply(res,400,{error:'Màn bắt đầu không hợp lệ.'});const r={code:code(),ip,bear:slot(),tiger:null,game:createGame(undefined,start),touched:Date.now()};rooms.set(r.code,r);return reply(res,200,{code:r.code,role:'bear',token:r.bear.token});}
 if(action==='join'){if(limited(ip,'join',JOIN_LIMIT))return reply(res,429,{error:'Thao tác quá nhanh. Hãy thử lại sau ít phút.'});const r=rooms.get(b.code);if(!r)return reply(res,404,{error:'Không tìm thấy phòng.'});if(r.tiger)return reply(res,409,{error:'Phòng đã đủ 2 người.'});r.tiger=slot();r.touched=Date.now();return reply(res,200,{code:r.code,role:'tiger',token:r.tiger.token});}
 const {r,role,p}=auth(b);r.touched=Date.now();if(action==='resume')return reply(res,200,{code:r.code,role,token:p.token});
-if(action==='input'){if(!Array.isArray(b.held)||b.held.length!==3||b.held.some(v=>typeof v!=='boolean')||!Number.isSafeInteger(b.seq)||typeof b.jump!=='boolean')return reply(res,400,{error:'Input không hợp lệ.'});if(b.seq>p.seq){p.seq=b.seq;p.last=Date.now();if(ready(r))r.game.input(role,b.held,b.jump);else r.game.release(role);}return reply(res,200,{ok:true});}
+if(action==='input'){if(!Array.isArray(b.held)||b.held.length!==3||b.held.some(v=>typeof v!=='boolean')||!Number.isSafeInteger(b.seq)||typeof b.jump!=='boolean'||(b.skill!==undefined&&typeof b.skill!=='boolean'))return reply(res,400,{error:'Input không hợp lệ.'});if(b.seq>p.seq){p.seq=b.seq;p.last=Date.now();if(ready(r))r.game.input(role,b.held,b.jump,b.skill===true);else r.game.release(role);}return reply(res,200,{ok:true});}
 if(action==='leave'){r.game.release(role);if(p.res){const old=p.res;p.res=null;old.end();}if(role==='tiger')r.tiger=null;else{const t=r.tiger?.res;if(t){r.tiger.res=null;t.end();}rooms.delete(r.code);}broadcast(r);return reply(res,200,{ok:true});}
-if(action==='reset'||action==='next'){if(!ready(r))return reply(res,409,{error:'Cần đủ hai người.'});r.game[action]();broadcast(r);return reply(res,200,{ok:true});}
+if(action==='reset'||action==='next'||action==='retry'){if(!ready(r))return reply(res,409,{error:'Cần đủ hai người.'});r.game[action]();broadcast(r);return reply(res,200,{ok:true});}
 return reply(res,404,{error:'Không tìm thấy'});
 }catch(e){if(!res.headersSent)reply(res,e.status||500,{error:e.status?e.message:'Lỗi server'});else res.end();}});
 let last=performance.now(),acc=0;setInterval(()=>{const t=performance.now();acc+=Math.min(.1,(t-last)/1000);last=t;const now=Date.now();while(acc>=1/120){for(const r of rooms.values())if(ready(r)){for(const role of ['bear','tiger'])if(now-r[role].last>1800)r.game.release(role);r.game.step(1/120);}acc-=1/120;}},8);

@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "start": "node server.js",
-    "test": "node --test tests/levels.test.js tests/engine-parity.test.js tests/checkpoints.test.js && python tests/integration.py"
+    "test": "node --test tests/levels.test.js tests/engine-parity.test.js tests/checkpoints.test.js tests/skills.test.js tests/world1.test.js && python tests/integration.py"
   },
   "engines": {
     "node": ">=18"

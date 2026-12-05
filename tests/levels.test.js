@@ -1,5 +1,5 @@
 'use strict';
-// Cả 5 màn phải hoàn thành được trong cả 3 chế độ chơi, trên đúng engine mà chế độ đó dùng:
+// Cả 9 màn (Tutorial T01–T08 và W1-01) phải hoàn thành được trong cả 3 chế độ chơi, trên đúng engine mà chế độ đó dùng:
 //   Online             → game-core.js (server)          · hai người cùng bấm
 //   Chơi cùng thiết bị → public/game.js (client)        · hai người cùng bấm
 //   Chơi một mình      → public/game.js (client)        · mỗi lúc chỉ một nhân vật nhận input

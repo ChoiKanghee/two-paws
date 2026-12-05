@@ -2,6 +2,20 @@
 
 ## Chưa phát hành
 
+### Tutorial, kỹ năng và World 1 (milestone 1–6 của `two-paws-game-design-v2.md`)
+
+- **Tách Tutorial / Adventure.** 5 màn cũ thành T01–T05 (luật, hitbox, vật lý giữ nguyên; chưa có kỹ năng mới). Thêm ba màn dạy kỹ năng: T06 Ground Slam, T07 Nhảy kép (hai màn này không có chỗ chết), T08 Dash (có một khe: rơi thì hồi sinh ở đầu màn). Adventure/World 1: **W1-01 "Tin nhau nào!"** (4 khu, 3 checkpoint chung, camera chia đoạn). Chưa làm W1-02…05.
+- **Kỹ năng.** Gấu: *Ground Slam* (chỉ khi ở trên không; ấn công tắc dậm, phá sàn nứt, chỉ nảy Hổ ở màn bật `launch`). Hổ: *Double Jump* (một lần mỗi lần ở trên không) và *Dash* (lao ~103 px trên đất, bay lơ lửng 0,18 s, hồi chiêu 1 s, một lần mỗi lần ở trên không, không xuyên tường). Phím S / ↓ (cả ba chế độ); nút cảm ứng riêng cạnh cụm ← ↑ → (Gấu ⬇, Hổ ⚡), mờ/sáng theo trạng thái, có thanh hồi chiêu, ẩn khi màn chưa mở kỹ năng. Số đo (từ `tools/measure.js`): Gấu nhảy cao 82/xa 145; Hổ cao 137/xa 244; nhảy kép cao ≈252/xa ≈470; nhảy + Dash ≈349; nhảy kép + Dash ≈557.
+- **Màn dài.** `levels.js` thêm: nhiều checkpoint kèm `spawns`, `cams` (camera chia đoạn, nhân vật bị kẹp trong khung nên không bị bỏ lại hay đi lạc), `floors` (vực), tường/cổng theo tín hiệu, nút giữ (A hoặc B), cầu giữ nút có báo trước khi thu (nhấp nháy 0,3 s), công tắc dậm, sàn nứt, nhiều cần gạt, nhiều vùng nước/gai, gợi ý theo đoạn.
+- **Retry Checkpoint.** Nút ⚑ "Về cờ" (HUD và Tạm dừng, chỉ khi đã mở cờ) đưa cả hai về cờ gần nhất và trả hộp/cần gạt/nút/công tắc/sàn nứt về đúng lúc mở cờ; luôn hỏi xác nhận; Online do server thực hiện (`POST /api/retry`). Không đổi số lần hồi sinh. "Chơi lại" vẫn reset cả màn.
+- **Một engine duy nhất.** Logic game chuyển sang `public/engine.js`, dữ liệu màn sang `public/levels.js`; `game-core.js` chỉ còn nạp chúng cho server, `public/game.js` chỉ còn phần vẽ. Trước đây vật lý có hai bản phải sửa song song. Đây là thay đổi kiến trúc (xem báo cáo) nhưng không đổi giao thức mạng ngoài các trường mới: `input.skill`, `create.start`, hành động `retry`, hai file tĩnh mới.
+- **Tiến trình v2.** `twoPawsProgress` = `{tutorial, adventure}` (chỉ số màn cao nhất đã mở trong từng nhóm). Dữ liệu cũ `{openLevel:n}` tự chuyển thành `{tutorial:n, adventure:0}`; W1-01 luôn mở. Hộp "Chọn màn" luôn hiện (kể cả người mới) và chia hai nhóm; lobby Online có chọn bắt đầu từ Tutorial hoặc Adventure; màn cuối mỗi nhóm có nút "Về Menu".
+- **Vẽ.** Camera mượt (nền xa trôi chậm hơn), vực có chữ, tường/cổng đá, nút giữ, công tắc dậm, sàn nứt, cầu (mờ khi chưa hiện), nhiều cần gạt; hiệu ứng kỹ năng (vệt Dash, đường dậm và sóng chấn động, khói nhảy kép). Lửa trại đặt theo `goalX()`. Tạo hình Mochi và UI Design System giữ nguyên.
+- **Test.** 78 test Node (thêm `skills.test.js`, `world1.test.js`; `levels` và `engine-parity` mở rộng lên 9 màn, kỹ năng, Retry) và tích hợp mở rộng. `tools/` chứa công cụ đo.
+- Sửa nhỏ: `retry()` không ném lỗi nếu thiếu snapshot checkpoint (quay về chơi lại màn).
+
+### Trước đó (chưa phát hành)
+
 - Đích mỗi màn là **lửa trại** thay cho ngôi nhà (vẽ bằng canvas, không dùng asset ngoài): ngọn lửa Mochi co giãn nhẹ, ba khúc gỗ, vài viên đá, quầng sáng ấm và đốm lửa bay lên. 0/2 cháy nhẹ; 1/2 lửa lớn hơn một chút và hiện "Đang chờ… 1/2"; 2/2 (hoàn thành) Gấu và Hổ trượt về hai bên lửa và ngồi nghỉ, lửa sáng hơn, có trái tim, đốm lửa nhiều màu và vòng sáng lan ra, hộp thoại "Cùng nghỉ một chút nào!". Chỉ đổi hình vẽ và chữ: vùng đích (x 830–950), hitbox, vật lý, thiết kế màn và điều kiện thắng giữ nguyên; trạng thái lửa tính từ state của game nên Online hai máy khớp nhau.
 - Nút ở HUD khi hoàn thành: "Đi tiếp thôi! →"; màn cuối là "Về Menu" (Online: rời phòng) thay cho "Chơi từ đầu". Tên và gợi ý màn 1 và màn 3 đổi chữ "nhà" thành "lửa trại"; Hướng dẫn có mục "Lửa trại ở đích".
 - Luật qua màn mới: phải mở **hết** checkpoint của màn thì cổng nhà mới mở; về tới nhà mà còn thiếu cờ thì hiện "Chưa mở hết checkpoint (k/n)!" và không thắng. Cờ chỉ bật khi cả hai cùng đứng trong vùng cờ. Cổng nhà hiện "🚩 k/n" khi còn thiếu cờ. Hồi sinh ở checkpoint đã mở xa nhất.

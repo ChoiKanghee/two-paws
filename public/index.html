@@ -40,6 +40,10 @@
     <div id="lobbyForm" class="card-panel">
       <h2>Rủ bạn đi chơi!</h2>
       <p class="sub">Tạo phòng hoặc nhập mã của bạn đồng hành.</p>
+      <div class="seg" id="startSeg" role="radiogroup" aria-label="Bắt đầu từ">
+        <button class="seg-b on" type="button" role="radio" aria-checked="true" data-group="tutorial">Tutorial</button>
+        <button class="seg-b" type="button" role="radio" aria-checked="false" data-group="adventure">Adventure</button>
+      </div>
       <button class="btn primary wide" id="createRoom">+ Tạo phòng · 🐻 Gấu</button>
       <div class="or"><span>hoặc tham gia · 🐯 Hổ</span></div>
       <label for="joinCode" class="lbl">Mã phòng 6 ký tự</label>
@@ -86,14 +90,16 @@
         <div><span class="gi" aria-hidden="true">🚩</span><b>Checkpoint chung</b><p>Cả hai cùng đứng trong vùng cờ để lưu chỗ hồi sinh. Phải mở hết cờ thì mới qua được màn.</p></div>
         <div><span class="gi" aria-hidden="true">🔥</span><b>Lửa trại ở đích</b><p>Cả hai cùng đứng cạnh đống lửa thì màn hoàn thành. Mới một người thì lửa chờ người còn lại.</p></div>
         <div><span class="gi" aria-hidden="true">💥</span><b>Rơi hoặc chạm gai</b><p>Nhân vật hồi sinh sau 1 giây ở checkpoint (hoặc đầu màn).</p></div>
+        <div><span class="gi" aria-hidden="true">⬇️⚡</span><b>Kỹ năng</b><p>Gấu: nhảy rồi dậm xuống (S hoặc nút ⬇). Hổ: nhảy kép (nhấn nhảy lần nữa) và Dash lao nhanh (↓ hoặc nút ⚡).</p></div>
+        <div><span class="gi" aria-hidden="true">⚑</span><b>Kẹt rồi?</b><p>Nhấn "Về cờ" để cả hai về checkpoint gần nhất, các cơ cấu trở lại như lúc mở cờ.</p></div>
       </div>
       <h3>Điều khiển</h3>
       <table>
         <thead><tr><th>Chế độ</th><th>Bàn phím</th><th>Điện thoại</th></tr></thead>
         <tbody>
-          <tr><td>Online</td><td>A W D hoặc ← ↑ → (chỉ nhân vật của bạn)</td><td>Một cụm 3 nút ← ↑ →</td></tr>
-          <tr><td>Chơi cùng thiết bị</td><td>Gấu: A W D · Hổ: ← ↑ →</td><td>Hai cụm nút: Gấu bên trái, Hổ bên phải</td></tr>
-          <tr><td>Chơi một mình</td><td>A W D hoặc ← ↑ →; <b>Tab</b> đổi nhân vật</td><td>Một cụm nút và nút "Đổi nhân vật"</td></tr>
+          <tr><td>Online</td><td>A W D hoặc ← ↑ →; S hoặc ↓ dùng kỹ năng (chỉ nhân vật của bạn)</td><td>Một cụm 3 nút ← ↑ → và một nút kỹ năng</td></tr>
+          <tr><td>Chơi cùng thiết bị</td><td>Gấu: A W D + S · Hổ: ← ↑ → + ↓</td><td>Hai cụm nút (mỗi cụm có nút kỹ năng): Gấu bên trái, Hổ bên phải</td></tr>
+          <tr><td>Chơi một mình</td><td>A W D hoặc ← ↑ →; S hoặc ↓ kỹ năng; <b>Tab</b> đổi nhân vật</td><td>Một cụm nút, nút kỹ năng và nút "Đổi nhân vật"</td></tr>
         </tbody>
       </table>
       <p class="muted">Trên điện thoại nên xoay ngang. Có thể giữ nút di chuyển và nhấn nhảy cùng lúc.</p>
@@ -107,11 +113,12 @@
   <header class="hud" id="hud">
     <button class="btn small" id="btnMenu" aria-label="Tạm dừng và menu">Ⅱ<span class="lbl"> Menu</span></button>
     <div class="hud-mid">
-      <span class="lvl" id="hudLevel">Màn 1/5</span>
+      <span class="lvl" id="hudLevel">Tutorial 1/8</span>
       <span class="badge" id="hudBadge"></span>
       <span class="net" id="hudNet" hidden><span class="dot" id="hudBearDot" title="Gấu"></span>🐻 <span class="dot" id="hudTigerDot" title="Hổ"></span>🐯</span>
     </div>
     <button class="btn small next" id="btnNext" hidden>Tiếp theo →</button>
+    <button class="btn small" id="btnRetry" aria-label="Về checkpoint gần nhất" hidden>⚑<span class="lbl"> Về cờ</span></button>
     <button class="btn small" id="btnRestart" aria-label="Chơi lại màn">↻<span class="lbl"> Chơi lại</span></button>
   </header>
 
@@ -135,18 +142,24 @@
     <div class="controls" id="controls" data-layout="center">
       <div class="pad" id="pad-bear" data-role="bear">
         <span class="chip" id="chip-bear">🐻 Gấu</span>
-        <div class="row">
-          <button class="pbtn" data-key="KeyA" aria-label="Gấu sang trái">←</button>
-          <button class="pbtn jump" data-key="KeyW" aria-label="Gấu nhảy">↑</button>
-          <button class="pbtn" data-key="KeyD" aria-label="Gấu sang phải">→</button>
+        <div class="padbox">
+          <div class="row">
+            <button class="pbtn" data-key="KeyA" aria-label="Gấu sang trái">←</button>
+            <button class="pbtn jump" data-key="KeyW" aria-label="Gấu nhảy">↑</button>
+            <button class="pbtn" data-key="KeyD" aria-label="Gấu sang phải">→</button>
+          </div>
+          <button class="sbtn" data-key="KeyS" data-role="bear" aria-label="Gấu dậm xuống" hidden><span class="si" aria-hidden="true">⬇</span></button>
         </div>
       </div>
       <div class="pad" id="pad-tiger" data-role="tiger">
         <span class="chip" id="chip-tiger">🐯 Hổ</span>
-        <div class="row">
-          <button class="pbtn" data-key="ArrowLeft" aria-label="Hổ sang trái">←</button>
-          <button class="pbtn jump" data-key="ArrowUp" aria-label="Hổ nhảy">↑</button>
-          <button class="pbtn" data-key="ArrowRight" aria-label="Hổ sang phải">→</button>
+        <div class="padbox">
+          <div class="row">
+            <button class="pbtn" data-key="ArrowLeft" aria-label="Hổ sang trái">←</button>
+            <button class="pbtn jump" data-key="ArrowUp" aria-label="Hổ nhảy">↑</button>
+            <button class="pbtn" data-key="ArrowRight" aria-label="Hổ sang phải">→</button>
+          </div>
+          <button class="sbtn" data-key="ArrowDown" data-role="tiger" aria-label="Hổ Dash" hidden><span class="si" aria-hidden="true">⚡</span></button>
         </div>
       </div>
       <button class="swap" id="swap" hidden>⇄ Đổi nhân vật<small id="swapTo"></small></button>
@@ -162,6 +175,7 @@
       <p class="muted" id="pauseNote"></p>
       <p class="hintbox"><b>Gợi ý màn này</b><span id="pHint"></span></p>
       <button class="btn primary" id="pResume">▶ Tiếp tục</button>
+      <button class="btn" id="pRetry" hidden>⚑ Về checkpoint gần nhất</button>
       <button class="btn" id="pRestart">↻ Chơi lại màn</button>
       <button class="btn" id="pFs" hidden>⛶ Toàn màn hình</button>
       <button class="btn" id="pLeave">Về Menu</button>
@@ -199,6 +213,8 @@
   </div>
 </div>
 
+<script src="levels.js"></script>
+<script src="engine.js"></script>
 <script src="game.js"></script>
 <script src="app.js"></script>
 </body>
