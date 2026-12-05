@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.4.1
+
+Làm lại giao diện theo bản thiết kế mockup (`two-paws-ui-mockup.html`). Không đổi gameplay, vật lý, thiết kế màn, tạo hình Mochi hay giao thức mạng.
+
+- Màu và nút theo mockup: nền kem `#F7F3E9`, xanh rừng `#496F52`, nút bo 12–18 px có viền đáy.
+- Menu: dùng chính cảnh nền và hai nhân vật của game (Hổ ngồi trên đầu Gấu, nảy nhẹ; nhịp thở của `updateMotion()`), Online là nút chính, Solo/Local là lựa chọn phụ, Hướng dẫn/Toàn màn hình nhỏ hơn. Ngang: nhân vật bên trái, lựa chọn bên phải; dọc: xếp dọc.
+- Sảnh online: avatar Gấu/Hổ (vẽ bằng `animal()`), mã phòng cỡ lớn, trạng thái từng người, Sao chép/Chia sẻ, Rời/Đóng phòng. Điện thoại ngang: bố cục hai cột để không phải cuộn.
+- Gameplay: HUD gọn (Tạm dừng, Màn x/5, nhân vật đang điều khiển, kết nối, Chơi lại, Tiếp theo khi thắng). Thanh nút cảm ứng tách khỏi khung chơi (không còn đè lên màn chơi), nút nâu/cam với mũi tên tối, nút nhảy lớn hơn 15%, ≥ 44 px (40 px chỉ ở Local trên máy 320 px rộng).
+- Chơi lại luôn hỏi xác nhận (thay cho bấm hai lần). Tạm dừng có mục "Gợi ý màn này"; gợi ý trong khung chơi hiện 8 giây rồi ẩn (dọc: hiện phía trên khung, không che màn chơi).
+- Hướng dẫn: ngắn gọn hơn, có minh họa; vẫn đủ điều khiển, cõng, checkpoint và hồi sinh.
+- Nhập liệu: một phím game do nhiều nguồn giữ (A và ←, hoặc phím và nút cảm ứng) chỉ thả khi nguồn cuối cùng thả. Trước đây thả một trong hai phím sẽ làm nhân vật dừng dù phím kia còn giữ.
+- Không còn khóa zoom toàn trang (bỏ `maximum-scale`, `user-scalable=no`); chỉ chặn cử chỉ trong màn chơi. Tôn trọng `prefers-reduced-motion`. Khung chơi tính đúng theo padding và safe-area.
+- `game.js`: `c` chuyển từ `const` sang `let`, `draw()` tách thành `drawScene()` + `drawHud()` (nội dung không đổi); thêm `heroPose()`, `drawHero()`, `drawAvatar()` để vẽ Menu/sảnh bằng chính hình của game.
+
 ## 0.4.0
 
 Giao diện và điều khiển. Không đổi gameplay, vật lý, thiết kế màn, tạo hình Mochi hay animation squash & stretch.

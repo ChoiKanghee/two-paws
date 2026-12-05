@@ -1,7 +1,7 @@
 // Two Paws — engine và phần vẽ (v0.4.0).
 // Vật lý, dữ liệu 5 màn, animal()/updateMotion() (tạo hình và animation Mochi) giữ nguyên từ v0.3.0.
 // Chỉ khác: bỏ các lệnh chạm DOM trong reset()/step()/draw(); thêm setStatus, markerRole, drawMarker.
-'use strict';const cv=document.querySelector('#game'),c=cv.getContext('2d');const W=960,H=470,ground=400;const keys=new Set(),pressed=new Set();
+'use strict';const cv=document.querySelector('#game');let c=cv.getContext('2d');const W=960,H=470,ground=400;const keys=new Set(),pressed=new Set();
 const COYOTE=.12,JUMP_BUFFER=.15;
 const bear={w:62,h:88,speed:185,jump:420},tiger={w:40,h:48,speed:240,jump:540};
 const levels=[
@@ -88,7 +88,7 @@ function animal(p,isBear){
 let setStatus=()=>{};let markerRole=null;
 // Vòng nhận biết nhân vật đang điều khiển (Solo Local). Vẽ dưới chân, không đụng tới hình dạng Mochi.
 function drawMarker(role){const p=role==='bear'?bear:tiger;if(p.dead)return;const col=role==='bear'?'#b58a63':'#efb25c';const pulse=1+.08*Math.sin(performance.now()/160);c.save();c.lineWidth=3.5;c.strokeStyle=col;c.fillStyle=col+'33';c.beginPath();c.ellipse(p.x+p.w/2,p.y+p.h+2,(p.w*.62+4)*pulse,6*pulse,0,0,Math.PI*2);c.fill();c.stroke();c.restore();}
-function draw(){c.fillStyle='#e7efdf';c.fillRect(0,0,W,H);ell(790,80,38,38,'#f7df9f');c.fillStyle='#d0dfc7';c.beginPath();c.moveTo(0,315);for(let x=0;x<=960;x+=120)c.lineTo(x,200+Math.sin(x*.013)*75);c.lineTo(960,470);c.lineTo(0,470);c.fill();c.fillStyle='#bcd1b1';c.beginPath();c.moveTo(0,360);for(let x=0;x<=960;x+=60)c.lineTo(x,345+Math.sin(x*.012)*25);c.lineTo(960,470);c.lineTo(0,470);c.fill();
+function drawScene(){c.fillStyle='#e7efdf';c.fillRect(0,0,W,H);ell(790,80,38,38,'#f7df9f');c.fillStyle='#d0dfc7';c.beginPath();c.moveTo(0,315);for(let x=0;x<=960;x+=120)c.lineTo(x,200+Math.sin(x*.013)*75);c.lineTo(960,470);c.lineTo(0,470);c.fill();c.fillStyle='#bcd1b1';c.beginPath();c.moveTo(0,360);for(let x=0;x<=960;x+=60)c.lineTo(x,345+Math.sin(x*.012)*25);c.lineTo(960,470);c.lineTo(0,470);c.fill();
  for(const f of floors()){rr(f.x,ground,f.w,70,0,'#a78b6f');rr(f.x,ground,f.w,10,3,'#779a69');for(let x=f.x+25;x<f.x+f.w-4;x+=83){line(x,ground+2,x-3,ground-7,'#88a976',2);line(x,ground+2,x+6,ground-5,'#88a976',2)}}
  if(L.water){let q=L.water;rr(q.x,ground-22,q.w,92,0,'#8dc5d1');for(let x=q.x+7;x<q.x+q.w-8;x+=35){line(x,ground-15,x+16,ground-15,'#bce1df',2);}text('Gấu cõng Hổ qua nước',q.x+q.w/2,ground+39,14,'#386e7b','center');}
  if(L.pit){let q=L.pit;if(leverOn){rr(q.x,ground,q.w,14,3,'#ba976b');for(let x=q.x+12;x<q.x+q.w;x+=24)line(x,ground+2,x,ground+12,'#8e6e4d',2);}else{rr(q.x,ground,q.w,70,0,'#5c6d65');text('VỰC SÂU',q.x+q.w/2,ground+38,14,'#e0e7d8','center');}}
@@ -102,4 +102,25 @@ function draw(){c.fillStyle='#e7efdf';c.fillRect(0,0,W,H);ell(790,80,38,38,'#f7d
  let cp=L.cp;rr(cp-48,ground-3,96,5,2,checkpoint?'#69ac76':'#b9c5b1');line(cp,ground-72,cp,ground-4,'#8e775e',3);c.fillStyle=checkpoint?'#69ac76':'#b2b8a8';c.beginPath();c.moveTo(cp,ground-72);c.lineTo(cp+30,ground-72);c.lineTo(cp+23,ground-62);c.lineTo(cp+30,ground-52);c.lineTo(cp,ground-52);c.fill();text(checkpoint?'✓ ĐÃ LƯU':'CHECKPOINT',cp,ground-83,11,'#557858','center');
  rr(831,300,108,100,22,'#779b78');rr(844,314,82,86,15,unlocked()?'#d7e9c6':'#526b57');text('NHÀ',885,340,16,unlocked()?'#526950':'#e6eddf','center');ell(910,360,3,3,'#b29860');text('GẤU + HỔ',885,387,11,unlocked()?'#526950':'#e6eddf','center');
  for(const p of [bear,tiger])if(!p.dead&&!(p===tiger&&riding)&&p.grounded)ell(p.x+p.w/2,p.y+p.h+1,p.w*.45,3,'#00000018');if(!bear.dead)animal(bear,true);if(!tiger.dead)animal(tiger,false);if(riding)text('♥',bear.x+bear.w+12,tiger.y+13,24,'#d88b83','center');if(markerRole)drawMarker(markerRole);
+}
+function drawHud(){
  text(String(index+1).padStart(2,'0')+' / '+L.name.toUpperCase(),24,35,17);text('Hồi sinh: '+deathCount,936,35,15,'#526950','right');if(won){rr(210,126,540,204,24,'#fffaf0');text(index===levels.length-1?'Hai bạn đã về nhà!':'Cùng nhau vượt qua!',480,200,32,'#4c7255','center');text('🐻  ♥  🐯',480,250,35,'#986b49','center');text(index===levels.length-1?'Hoàn thành cả 5 màn!':'Nhấn Tiếp theo để sang màn mới',480,295,16,'#6a8068','center');}let msg=won?'Hoàn thành! Không ai bị bỏ lại phía sau.':noticeTime>0?notice:index===4&&checkpoint&&leverOn&&!plateOn?'Gấu cõng Hổ, giữ D + nhấn W để nhảy qua gai. Sau đó cùng đứng trên nút vàng.':L.hint;setStatus(msg);}
+function draw(){drawScene();drawHud();}
+
+// ---- Menu và sảnh: vẽ lại đúng cảnh nền và nhân vật của game (animal() và drawScene() không đổi), chỉ đổi nơi vẽ ----
+const HERO_L={name:'',hint:'',cp:99999};   // màn "trống": chỉ có đồi, mặt đất và ngôi nhà
+function heroPose(){   // Hổ ngồi trên đầu Gấu, gần nhà; dùng chính đối tượng bear/tiger để updateMotion() tạo nhịp thở/nảy nhẹ
+  index=0;reset();bear.x=690;tiger.x=bear.x+(bear.w-tiger.w)/2;tiger.y=bear.y-tiger.h;tiger.face=bear.face=1;riding=true;resetMotion();
+}
+function drawHero(ctx,w,h){
+  const oc=c,oL=L;c=ctx;L=HERO_L;
+  try{ctx.save();const k=w/640;ctx.scale(k,k);ctx.translate(-320,-40);drawScene();ctx.restore();}
+  finally{c=oc;L=oL;}
+}
+function drawAvatar(ctx,w,h,isBear){
+  const oc=c,or=riding;c=ctx;riding=false;
+  const p=isBear?bear:tiger,k=Math.min((w-10)/(p.w*(isBear?1.2:1.7)),(h-6)/p.h);
+  const a={x:(w/k-p.w)/2+(isBear?0:p.w*.18),y:h/k-p.h-3,w:p.w,h:p.h,face:1,motion:{sx:1,sy:1,lift:0}};
+  try{ctx.clearRect(0,0,w,h);ctx.save();ctx.scale(k,k);animal(a,isBear);ctx.restore();}
+  finally{c=oc;riding=or;}
+}

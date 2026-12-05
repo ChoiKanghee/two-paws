@@ -2,58 +2,66 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#f5f1e7">
-<title>Two Paws — Mochi Adventure v0.4.0</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f7f3e9">
+<title>Two Paws — Mochi Adventure v0.4.1</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
 <!-- ===== Main Menu ===== -->
-<section id="screen-menu" class="screen">
-  <div class="center">
-    <h1 class="logo">Two Paws</h1>
-    <p class="tagline">Gấu &amp; Hổ · Mochi Adventure</p>
-    <nav class="menu" aria-label="Menu chính">
-      <button class="btn big" id="mOnline"><span class="ico">🌐</span><span><b>Chơi Online</b><small>2 thiết bị · mã phòng</small></span></button>
-      <button class="btn big" id="mSolo"><span class="ico">🧸</span><span><b>Chơi một mình</b><small>Tự đổi giữa Gấu và Hổ</small></span></button>
-      <button class="btn big" id="mLocal"><span class="ico">🤝</span><span><b>Chơi cùng thiết bị</b><small>2 người, 1 màn hình</small></span></button>
-      <button class="btn big" id="mHowto"><span class="ico">📖</span><span><b>Hướng dẫn</b><small>Cách chơi và điều khiển</small></span></button>
-    </nav>
-    <div class="menu-foot">
-      <button class="btn small fs-toggle" id="mFs" hidden>⛶ Toàn màn hình</button>
-      <span class="ver">v0.4.0</span>
+<section id="screen-menu" class="screen scenic">
+  <div class="menu-grid">
+    <div class="hero">
+      <canvas id="heroCanvas" width="640" height="400" role="img" aria-label="Gấu cõng Hổ trên đường về nhà"></canvas>
+      <h1 class="logo">Two Paws<span>.</span></h1>
+      <p class="tagline">GẤU &amp; HỔ · CÙNG NHAU VỀ NHÀ</p>
     </div>
+    <nav class="actions" aria-label="Menu chính">
+      <button class="choice primary" id="mOnline"><span class="ico">🌐</span><span class="txt"><b>Chơi Online</b><small>Hai người · Hai thiết bị</small></span><span class="chev">›</span></button>
+      <button class="choice" id="mSolo"><span class="ico">🧸</span><span class="txt"><b>Chơi một mình</b><small>Tự điều khiển Gấu và Hổ</small></span><span class="chev">›</span></button>
+      <button class="choice" id="mLocal"><span class="ico">🤝</span><span class="txt"><b>Chơi cùng thiết bị</b><small>Hai người · Một màn hình</small></span><span class="chev">›</span></button>
+      <div class="utility">
+        <button class="btn small" id="mHowto">? Hướng dẫn</button>
+        <button class="btn small" id="mFs" hidden>⛶ Toàn màn hình</button>
+      </div>
+    </nav>
   </div>
+  <span class="ver">v0.4.1</span>
 </section>
 
 <!-- ===== Online Lobby ===== -->
-<section id="screen-lobby" class="screen" hidden>
-  <div class="center">
-    <button class="btn small back" id="lobbyBack">← Menu</button>
-    <h2>Chơi Online</h2>
-
-    <div id="lobbyForm" class="panel">
-      <button class="btn primary" id="createRoom">Tạo phòng · 🐻 Gấu</button>
-      <div class="or"><span>hoặc</span></div>
-      <label for="joinCode" class="lbl">Nhập mã phòng để tham gia · 🐯 Hổ</label>
+<section id="screen-lobby" class="screen scenic" hidden>
+  <div class="topbar">
+    <button class="btn small" id="lobbyBack">← Menu</button>
+    <span class="crumb">ONLINE CO-OP</span>
+  </div>
+  <div class="lobby-body">
+    <div id="lobbyForm" class="card-panel">
+      <h2>Rủ bạn đi chơi!</h2>
+      <p class="sub">Tạo phòng hoặc nhập mã của bạn đồng hành.</p>
+      <button class="btn primary wide" id="createRoom">+ Tạo phòng · 🐻 Gấu</button>
+      <div class="or"><span>hoặc tham gia · 🐯 Hổ</span></div>
+      <label for="joinCode" class="lbl">Mã phòng 6 ký tự</label>
       <div class="joinrow">
-        <input id="joinCode" maxlength="6" placeholder="MÃ PHÒNG" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Mã phòng">
+        <input id="joinCode" maxlength="6" placeholder="VD: K8M2P6" autocomplete="off" autocapitalize="characters" spellcheck="false">
         <button class="btn primary" id="joinRoom">Tham gia</button>
       </div>
     </div>
 
-    <div id="lobbyRoom" class="panel" hidden>
-      <div class="lbl">Mã phòng</div>
-      <div class="code" id="roomCodeText" aria-live="polite">------</div>
-      <div class="row2">
-        <button class="btn small" id="copyRoom">Copy mã</button>
-        <button class="btn small" id="shareRoom" hidden>Chia sẻ</button>
+    <div id="lobbyRoom" class="card-panel room" hidden>
+      <h2>Đợi bạn đồng hành</h2>
+      <div class="room-code">
+        <span><span class="lbl">Mã phòng</span><strong class="code" id="roomCodeText" aria-live="polite">------</strong></span>
+        <span class="code-actions">
+          <button class="btn small" id="copyRoom">Sao chép</button>
+          <button class="btn small" id="shareRoom" hidden>Chia sẻ</button>
+        </span>
       </div>
-      <ul class="players" aria-label="Trạng thái người chơi">
-        <li><span class="dot" id="stBearDot"></span><span>🐻 Gấu</span><em id="stBear">…</em></li>
-        <li><span class="dot" id="stTigerDot"></span><span>🐯 Hổ</span><em id="stTiger">…</em></li>
-      </ul>
+      <div class="players" aria-label="Trạng thái người chơi">
+        <div class="player bear"><canvas id="avBear" width="120" height="120" aria-hidden="true"></canvas><b>Gấu</b><small><span class="dot" id="stBearDot"></span><span id="stBear">…</span></small></div>
+        <div class="player tiger"><canvas id="avTiger" width="120" height="120" aria-hidden="true"></canvas><b>Hổ</b><small><span class="dot" id="stTigerDot"></span><span id="stTiger">…</span></small></div>
+      </div>
       <p class="muted" id="roomHint">Gửi mã cho người chơi thứ hai. Đủ hai người, game tự bắt đầu.</p>
       <button class="btn small" id="leaveLobby">Rời phòng</button>
     </div>
@@ -63,27 +71,32 @@
 </section>
 
 <!-- ===== Hướng dẫn ===== -->
-<section id="screen-howto" class="screen" hidden>
-  <div class="center wide">
-    <button class="btn small back" id="howtoBack">← Menu</button>
-    <h2>Hướng dẫn</h2>
-    <div class="panel text">
-      <p><b>Mục tiêu:</b> Gấu và Hổ cùng về nhà ở cuối mỗi màn. Không ai được bỏ lại phía sau.</p>
-      <ul>
-        <li>Hổ nhảy và đáp lên đầu Gấu để được cõng; nhấn nhảy lần nữa để bật ra.</li>
-        <li>Gấu khỏe: đẩy được hộp và đi được dưới nước. Hổ nhỏ: chui qua khe hẹp, gạt cần.</li>
-        <li>Cả hai cùng đứng trong vùng cờ để lưu checkpoint chung. Rơi hoặc chạm gai thì hồi sinh sau 1 giây.</li>
-      </ul>
+<section id="screen-howto" class="screen scenic" hidden>
+  <div class="topbar">
+    <button class="btn small" id="howtoBack">← Menu</button>
+    <span class="crumb">HƯỚNG DẪN</span>
+  </div>
+  <div class="lobby-body">
+    <div class="card-panel guide">
+      <h2>Chơi cùng nhau</h2>
+      <p class="sub">Không ai bị bỏ lại phía sau. Cả hai cùng về nhà ở cuối mỗi màn.</p>
+      <div class="guide-grid">
+        <div><span class="gi" aria-hidden="true">🐯⬆️🐻</span><b>Cõng nhau</b><p>Hổ nhảy lên đầu Gấu để được cõng. Nhấn nhảy lần nữa để bật ra.</p></div>
+        <div><span class="gi" aria-hidden="true">📦💧</span><b>Mỗi người một khả năng</b><p>Gấu khỏe: đẩy hộp, đi dưới nước. Hổ nhỏ: chui khe hẹp, gạt cần.</p></div>
+        <div><span class="gi" aria-hidden="true">🚩</span><b>Checkpoint chung</b><p>Cả hai cùng đứng trong vùng cờ để lưu chỗ hồi sinh.</p></div>
+        <div><span class="gi" aria-hidden="true">💥</span><b>Rơi hoặc chạm gai</b><p>Nhân vật hồi sinh sau 1 giây ở checkpoint (hoặc đầu màn).</p></div>
+      </div>
       <h3>Điều khiển</h3>
       <table>
         <thead><tr><th>Chế độ</th><th>Bàn phím</th><th>Điện thoại</th></tr></thead>
         <tbody>
-          <tr><td>Online</td><td>A W D hoặc ← ↑ → (chỉ nhân vật của bạn)</td><td>Một bộ 3 nút: ← ↑ →</td></tr>
-          <tr><td>Chơi cùng thiết bị</td><td>Gấu: A W D · Hổ: ← ↑ →</td><td>Hai bộ nút: Gấu bên trái, Hổ bên phải</td></tr>
-          <tr><td>Chơi một mình</td><td>A W D hoặc ← ↑ →; <b>Tab</b> để đổi nhân vật</td><td>Một bộ nút và nút "Đổi nhân vật"</td></tr>
+          <tr><td>Online</td><td>A W D hoặc ← ↑ → (chỉ nhân vật của bạn)</td><td>Một cụm 3 nút ← ↑ →</td></tr>
+          <tr><td>Chơi cùng thiết bị</td><td>Gấu: A W D · Hổ: ← ↑ →</td><td>Hai cụm nút: Gấu bên trái, Hổ bên phải</td></tr>
+          <tr><td>Chơi một mình</td><td>A W D hoặc ← ↑ →; <b>Tab</b> đổi nhân vật</td><td>Một cụm nút và nút "Đổi nhân vật"</td></tr>
         </tbody>
       </table>
       <p class="muted">Trên điện thoại nên xoay ngang. Có thể giữ nút di chuyển và nhấn nhảy cùng lúc.</p>
+      <button class="btn primary wide" id="howtoOk">Đã hiểu!</button>
     </div>
   </div>
 </section>
@@ -91,14 +104,14 @@
 <!-- ===== Gameplay ===== -->
 <section id="screen-game" class="screen game" hidden>
   <header class="hud" id="hud">
-    <button class="btn small" id="btnMenu" aria-label="Menu">☰ Menu</button>
+    <button class="btn small" id="btnMenu" aria-label="Tạm dừng và menu">Ⅱ<span class="lbl"> Menu</span></button>
     <div class="hud-mid">
       <span class="lvl" id="hudLevel">Màn 1/5</span>
       <span class="badge" id="hudBadge"></span>
       <span class="net" id="hudNet" hidden><span class="dot" id="hudBearDot" title="Gấu"></span>🐻 <span class="dot" id="hudTigerDot" title="Hổ"></span>🐯</span>
     </div>
-    <button class="btn small" id="btnNext" hidden>Tiếp theo →</button>
-    <button class="btn small" id="btnRestart">↻ Chơi lại</button>
+    <button class="btn small next" id="btnNext" hidden>Tiếp theo →</button>
+    <button class="btn small" id="btnRestart" aria-label="Chơi lại màn">↻<span class="lbl"> Chơi lại</span></button>
   </header>
 
   <div class="play" id="play">
@@ -108,7 +121,7 @@
         <div class="statusmsg" id="statusMsg" aria-live="polite" hidden></div>
         <div class="banner" id="netBanner" hidden>
           <b id="bannerTitle"></b>
-          <ul class="players">
+          <ul class="plist">
             <li><span class="dot" id="bnBearDot"></span><span>🐻 Gấu</span><em id="bnBear"></em></li>
             <li><span class="dot" id="bnTigerDot"></span><span>🐯 Hổ</span><em id="bnTiger"></em></li>
           </ul>
@@ -116,8 +129,7 @@
       </div>
     </div>
 
-    <p class="keyhint" id="keyhint"></p>
-    <p class="rotate" id="rotate">📱 Xoay ngang điện thoại để chơi thoải mái hơn</p>
+    <p class="rotate" id="rotate">📱 Xoay ngang điện thoại để có góc nhìn rộng hơn</p>
 
     <div class="controls" id="controls" data-layout="center">
       <div class="pad" id="pad-bear" data-role="bear">
@@ -136,18 +148,32 @@
           <button class="pbtn" data-key="ArrowRight" aria-label="Hổ sang phải">→</button>
         </div>
       </div>
-      <button class="swap" id="swap" hidden>🔁 Đổi nhân vật</button>
+      <button class="swap" id="swap" hidden>⇄ Đổi nhân vật<small id="swapTo"></small></button>
+    </div>
+
+    <p class="keyhint" id="keyhint"></p>
+  </div>
+
+  <!-- Tạm dừng / Menu -->
+  <div class="overlay" id="pause" hidden>
+    <div class="card" role="dialog" aria-modal="true" aria-labelledby="pTitle">
+      <h3 id="pTitle">Tạm dừng</h3>
+      <p class="muted" id="pauseNote"></p>
+      <p class="hintbox"><b>Gợi ý màn này</b><span id="pHint"></span></p>
+      <button class="btn primary" id="pResume">▶ Tiếp tục</button>
+      <button class="btn" id="pRestart">↻ Chơi lại màn</button>
+      <button class="btn" id="pFs" hidden>⛶ Toàn màn hình</button>
+      <button class="btn" id="pLeave">Về Menu</button>
     </div>
   </div>
 
-  <!-- Pause / Menu -->
-  <div class="overlay" id="pause" hidden>
-    <div class="card" role="dialog" aria-label="Tạm dừng">
-      <h3>Tạm dừng</h3>
-      <p class="muted" id="pauseNote"></p>
-      <button class="btn primary" id="pResume">▶ Tiếp tục</button>
-      <button class="btn" id="pFs" hidden>⛶ Toàn màn hình</button>
-      <button class="btn" id="pLeave">Về Menu</button>
+  <!-- Xác nhận chơi lại -->
+  <div class="overlay" id="confirm" hidden>
+    <div class="card" role="alertdialog" aria-modal="true" aria-labelledby="cTitle">
+      <h3 id="cTitle">Chơi lại màn?</h3>
+      <p class="muted" id="cNote"></p>
+      <button class="btn primary" id="cRestart">↻ Chơi lại</button>
+      <button class="btn" id="cCancel">Hủy</button>
     </div>
   </div>
 </section>
