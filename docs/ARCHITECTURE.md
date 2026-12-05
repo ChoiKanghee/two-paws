@@ -8,7 +8,7 @@
 | `game-core.js` | Logic game phía server: 5 màn, vật lý, cõng, hộp, cần gạt, nút, checkpoint, hồi sinh. Xuất `createGame()`. |
 | `public/index.html` | Các màn hình (Menu, Sảnh online, Hướng dẫn, Gameplay, Tạm dừng) và nút cảm ứng. Không có script/style inline. |
 | `public/style.css` | Giao diện Mochi, bố cục ngang/dọc, nút cảm ứng, safe-area. |
-| `public/game.js` | Engine phía client (vật lý, 5 màn) và toàn bộ phần vẽ Mochi (`animal()`, `updateMotion()`). Nạp trước `app.js`; hai file chia chung phạm vi toàn cục. |
+| `public/game.js` | Engine phía client (vật lý, 5 màn) và toàn bộ phần vẽ Mochi (`animal()`, `updateMotion()`, `drawScene()`, `drawHud()`); thêm `drawHero()`/`drawAvatar()` vẽ Menu và sảnh bằng chính hình của game (hoán đổi biến `c` tạm thời). Nạp trước `app.js`; hai file chia chung phạm vi toàn cục. |
 | `public/app.js` | Điều hướng giữa các màn hình, nhập liệu bàn phím/cảm ứng theo chế độ, vòng lặp, mạng online (SSE + POST). |
 | `tests/levels.test.js`, `tests/engine-parity.test.js`, `tests/helpers/` | Test 5 màn ở ba chế độ và test hai engine khớp nhau từng tick. `helpers/client-engine.js` nạp `public/game.js` trong `vm` với DOM giả. |
 | `tests/integration.py` | Test tích hợp: chạy server thật và hai client HTTP/SSE. |
@@ -29,7 +29,7 @@ Phòng lưu trong RAM (tối đa 100). Phòng chưa đủ người bị dọn sa
 ## Điểm cần biết khi sửa code
 
 - **Logic game có hai bản** giống hệt nhau: `game-core.js` (server, chế độ Online) và khối vật lý trong `public/game.js` (client, Chơi cùng thiết bị / Chơi một mình). Khi chỉnh gameplay phải sửa cả hai; `tests/engine-parity.test.js` so sánh chúng từng tick và sẽ đỏ nếu lệch. Ở chế độ online, client không chạy `step`: chỉ áp snapshot rồi vẽ.
-- **Ba chế độ trong `app.js`:** `online` (input gửi lên server, chỉ nhân vật của mình), `local` (hai bộ phím/nút, client tự chạy `step`), `solo` (một bộ điều khiển trỏ vào nhân vật đang chọn; nhân vật kia bị thả phím mỗi lần đổi nhưng vẫn `step`). Mọi đường vào input (bàn phím, nút cảm ứng, đổi nhân vật, mất focus) đi qua cùng tập `keys`/`pressed`, và `releaseAll()` thả hết khi mất focus, ẩn tab, xoay màn hình hoặc đổi màn hình.
+- **Ba chế độ trong `app.js`:** `online` (input gửi lên server, chỉ nhân vật của mình), `local` (hai bộ phím/nút, client tự chạy `step`), `solo` (một bộ điều khiển trỏ vào nhân vật đang chọn; nhân vật kia bị thả phím mỗi lần đổi nhưng vẫn `step`). Mọi đường vào input (bàn phím, nút cảm ứng, đổi nhân vật, mất focus) đi qua cùng tập `keys`/`pressed`, và mỗi phím game có tập nguồn đang giữ (`holders`: mã phím vật lý hoặc nút cảm ứng) nên chỉ thả khi nguồn cuối thả; `releaseAll()` thả hết khi mất focus, ẩn tab, xoay màn hình hoặc đổi màn hình.
 - Tên biến toàn cục của `game.js`/`app.js` không được trùng thuộc tính của `window` (ví dụ `screen`, `status`, `name`): khai báo `let`/`const` cùng tên sẽ gây lỗi cú pháp.
 - Hoạt ảnh Mochi (`animal()`, `updateMotion()`) chỉ nằm ở client và là phần đã chốt; không thay đổi nếu chưa được yêu cầu.
 - Vì phòng nằm trong RAM và SSE kéo dài, chỉ chạy **một instance** server.
