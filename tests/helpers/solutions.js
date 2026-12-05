@@ -7,11 +7,17 @@ const assert = require('node:assert/strict');
 
 function levels(mode) {
   const solo = mode === 'solo';
+  // Luật: phải mở hết checkpoint mới qua được màn. Cờ chỉ bật khi CẢ HAI cùng đứng trong vùng cờ (và Gấu đứng trên đất):
+  // Hổ chạy tới trước rồi đứng chờ, Gấu bước vào. Dùng cho màn mà lời giải không tự đi qua cờ cùng nhau.
+  const reachCheckpoint = (d, x) => {
+    d.until('', 'R', (s) => s.tiger.x + 20 >= x - 20, 'Hổ tới vùng cờ');
+    d.until('R', '', (s) => s.checkpoint, 'Gấu bước vào vùng cờ: checkpoint bật');
+  };
   // Về nhà: coop cùng bấm R; solo cho nhân vật đi trước tới cửa, rồi đổi sang nhân vật kia.
   const goHome = (d, first) => {
     if (!solo) return d.until('R', 'R', (s) => s.won, 'cả hai về nhà', { max: 15 });
     const [fb, ft] = first === 'tiger' ? ['', 'R'] : ['R', ''];
-    d.until(fb, ft, (s) => (first === 'tiger' ? s.tiger.x : s.bear.x) >= 850, `${first} tới cửa`, { max: 15 });
+    d.until(fb, ft, (s) => (first === 'tiger' ? s.tiger.x + 20 : s.bear.x + 31) >= 845, `${first} tới cửa`, { max: 15 });
     d.until(first === 'tiger' ? 'R' : '', first === 'tiger' ? '' : 'R', (s) => s.won, 'nhân vật còn lại về nhà', { max: 15 });
   };
   return [
@@ -22,6 +28,7 @@ function levels(mode) {
         d.hold('', 'R', 0.3);
         d.until('', 'R', (s) => s.riding, 'Hổ nhảy lên đầu Gấu', { max: 1.5, jt: true });
         d.until('', 'R', (s) => s.leverOn, 'Hổ bật lên bục và chạm cần gạt', { max: 3, jt: true });
+        reachCheckpoint(d, 670);
         goHome(d, 'tiger');
       },
     },
@@ -40,13 +47,15 @@ function levels(mode) {
         d.hold('', '', 0.2);
         d.until('', 'R', (s) => s.tiger.x >= s.boxObj.x - 70, 'Hổ chạy tới sát hộp');
         d.until('', 'R', (s) => s.tiger.x > s.boxObj.x + s.boxObj.w, 'Hổ nhảy qua hộp', { max: 3, jt: true });
-        goHome(d, 'tiger');
+        reachCheckpoint(d, 740);
+        goHome(d, 'bear');   // Gấu đẩy hộp đi trước; Hổ đi sau
       },
     },
     {
       name: 'màn 4 – Hổ đi trước nhé: Hổ chui qua khe, chạm cần gạt, Gấu đi theo',
       run(d) {
         d.until('', 'R', (s) => s.leverOn, 'Hổ chạm cần gạt', { max: 6 });
+        reachCheckpoint(d, 650);
         goHome(d, 'tiger');
       },
     },
