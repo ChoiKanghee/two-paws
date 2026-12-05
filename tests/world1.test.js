@@ -171,3 +171,20 @@ describe('W1-01: không kẹt (softlock) và hồi sinh', () => {
     d.until('', '', (s) => !s.bear.dead && s.bear.x < 905, 'Gấu quay lại bờ trái', { max: 3 });
   });
 });
+
+describe('W1-01: camera (phần vẽ trong public/game.js)', () => {
+  it('sau khi mở checkpoint, khung vẽ trượt dần sang đoạn mới rồi dừng đúng mép (không đứng yên ở đoạn cũ)', () => {
+    const e = createClientEngine({ startIndex: W1 });
+    e.run('var __t = 1000; performance.now = () => __t;');   // đồng hồ giả: mỗi khung hình 16,7 ms
+    const frame = () => e.run('__t += 16.7; step(1/120); step(1/120); updateMotion(1/60); draw();');
+    for (let i = 0; i < 20; i++) frame();
+    assert.equal(e.run('camX'), 0);
+    e.run('bear.x = 770; tiger.x = 800;');   // cả hai vào vùng cờ 1
+    const seen = [];
+    for (let i = 0; i < 120; i++) { frame(); seen.push(e.run('camX')); }
+    assert.ok(e.run('cpHit[0]'), 'cờ 1 đã mở');
+    assert.ok(seen[5] > 0 && seen[5] < 755, `đang trượt (camX=${seen[5]})`);
+    assert.ok(seen.every((v, i) => i === 0 || v >= seen[i - 1]), 'trượt một chiều, không giật lùi');
+    assert.equal(seen[119], 755, 'dừng đúng mép trái của khung đoạn 2');
+  });
+});
