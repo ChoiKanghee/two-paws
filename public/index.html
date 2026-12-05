@@ -1,115 +1,158 @@
-<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Two Paws — Mochi Adventure v0.3.0</title><style>
-*{box-sizing:border-box}body{margin:0;background:#f5f1e7;color:#3e5145;font:15px system-ui,sans-serif;min-height:100dvh;display:flex;align-items:center;justify-content:center;overscroll-behavior:none}main{width:min(100%,1050px);padding:12px}header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}h1{font-size:clamp(19px,3vw,30px);margin:0;letter-spacing:-.04em}small{color:#67786b}button{font:inherit;font-weight:700;border:1px solid #b9c7b4;background:#fffdf6;color:#405444;border-radius:12px;padding:9px 14px;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}button:active,button.held{background:#d3e3c6;transform:translateY(1px)}canvas{display:block;width:100%;aspect-ratio: 960/470;border-radius:17px;background:#e1eddc;touch-action:none;box-shadow:0 5px 25px #354b3420}.status{margin:8px 0;min-height:23px;font-weight:600}.controls{display:flex;justify-content:space-between;gap:12px}.pad{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.pad button{min-width:48px;min-height:44px;font-size:20px}.tag{font-size:13px;font-weight:700}.help{font-size:12px;margin:8px 0 0;color:#69786a}@media(max-width:600px){main{padding:7px}.pad{gap:4px}.pad button{min-width:37px;min-height:42px;padding:6px 9px}.tag{width:100%}.controls{gap:5px}.help{font-size:11px}}@media(max-height:540px) and (orientation:landscape){main{width:min(100%,calc((100dvh - 115px)*2.04));padding:4px}header{margin-bottom:3px}header small,.help{display:none}.status{font-size:12px;margin:3px 0;min-height:15px}.pad button{min-height:32px;padding:3px 12px}.tag{font-size:11px}h1{font-size:18px}header button{padding:4px 10px}}
-.lobby{padding:12px;border:1px solid #c5cfbd;border-radius:14px;margin-bottom:10px;background:#fffaf0}.lobby input{font:inherit;text-transform:uppercase;width:110px;padding:8px;border:1px solid #b9c7b4;border-radius:10px}.lobby[hidden],.pad[hidden]{display:none}.lobby p{margin:6px 0}.roomline{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.onlinebar{font-size:13px;margin-bottom:5px}.onlinebar button{padding:4px 9px}.controls.online{justify-content:center}.controls.online .pad{justify-content:center;width:100%;gap:12px}.controls.online .pad button{min-width:60px}.controls.online .tag{width:auto} @media(max-height:540px) and (orientation:landscape){.onlinebar{font-size:11px;margin:0}.onlinebar button{padding:2px 6px}.controls.online .pad button{min-height:34px}} </style></head><body><main><header><div><h1>Two Paws <span id="levelLabel" style="font-size:.6em">/ 01</span></h1><small>Gấu & Hổ · Mochi Adventure v0.3.0</small></div><div><button id="reset">↻ Chơi lại</button> <button id="next" hidden>Tiếp theo →</button></div></header><section class="lobby" id="lobby"><div class="roomline"><button id="createRoom">Tạo phòng · 🐻</button><input id="roomCode" maxlength="6" placeholder="MÃ PHÒNG" aria-label="Mã phòng"><button id="joinRoom">Tham gia · 🐯</button><button id="localMode">Chơi local</button></div><p id="lobbyMsg" aria-live="polite">Hai thiết bị, một phòng. Người tạo phòng là Gấu.</p></section><div class="onlinebar" id="onlinebar" hidden><strong id="roomInfo"></strong> <button id="copyRoom">Copy mã</button> <button id="leaveRoom">Rời phòng</button> <span id="netStatus" aria-live="polite"></span></div><canvas id="game" width="960" height="470" aria-label="Màn chơi Gấu và Hổ"></canvas><div class="status" id="status" aria-live="polite"></div><div class="controls"><div class="pad"><span class="tag">🐻 Gấu · A D W</span><button data-key="KeyA" aria-label="Gấu trái">←</button><button data-key="KeyD" aria-label="Gấu phải">→</button><button data-key="KeyW" aria-label="Gấu nhảy">↑</button></div><div class="pad"><span class="tag">🐯 Hổ · ← → ↑</span><button data-key="ArrowLeft" aria-label="Hổ trái">←</button><button data-key="ArrowRight" aria-label="Hổ phải">→</button><button data-key="ArrowUp" aria-label="Hổ nhảy">↑</button></div></div><p class="help">Hổ nhảy và đáp lên đầu Gấu để cõng; nhấn nhảy lần nữa để bật ra. Cùng kích hoạt checkpoint và giải đố. Rơi hoặc chạm bẫy sẽ hồi sinh sau 1 giây. Trên điện thoại nên xoay ngang. Chọn chơi local hoặc online qua mã phòng.</p></main><script>
-'use strict';const cv=document.querySelector('#game'),c=cv.getContext('2d'),status=document.querySelector('#status');const W=960,H=470,ground=400;const keys=new Set(),pressed=new Set();let online=null,stream=null,sequence=0,networkReady=false,sending=false,pendingJump=false,dirty=false,heartbeat=0;const bindings=new Set(['KeyA','KeyD','KeyW','ArrowLeft','ArrowRight','ArrowUp']);function mapped(k){if(!online)return k;const i=['KeyA','KeyD','KeyW'].includes(k)?['KeyA','KeyD','KeyW'].indexOf(k):['ArrowLeft','ArrowRight','ArrowUp'].indexOf(k);return roleKeys()[i]||k;}function roleKeys(){return online?.role==='tiger'?['ArrowLeft','ArrowRight','ArrowUp']:['KeyA','KeyD','KeyW'];}function down(k){k=mapped(k);if(!keys.has(k)){pressed.add(k);if(online&&k===roleKeys()[2])pendingJump=true;keys.add(k);sendInput();}}function up(k){keys.delete(mapped(k));sendInput();}addEventListener('keydown',e=>{if(bindings.has(e.code)){e.preventDefault();down(e.code)}});addEventListener('keyup',e=>{if(bindings.has(e.code)){e.preventDefault();up(e.code)}});function clear(){keys.clear();pressed.clear();pendingJump=false;sendInput();for(const p of [bear,tiger])p.jumpBuffer=0;document.querySelectorAll('.held').forEach(b=>b.classList.remove('held'))}addEventListener('blur',clear);document.addEventListener('visibilitychange',()=>{if(document.hidden)clear()});document.querySelectorAll('[data-key]').forEach(b=>{let ids=new Set();b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);ids.add(e.pointerId);down(b.dataset.key);b.classList.add('held')});function release(e){ids.delete(e.pointerId);if(!ids.size){up(b.dataset.key);b.classList.remove('held')}}b.addEventListener('pointerup',release);b.addEventListener('pointercancel',release);b.addEventListener('lostpointercapture',release)});
-const COYOTE=.12,JUMP_BUFFER=.15;
-const bear={w:62,h:88,speed:185,jump:420},tiger={w:40,h:48,speed:240,jump:540};
-const levels=[
- {name:'Cùng nhau về nhà',hint:'Hổ nhảy lên đầu Gấu, rồi bật lên bục cao để mở cửa.',plat:[{x:450,y:214,w:182,h:19}],lever:{x:557,y:175,w:32,h:39},gate:755,cp:670},
- {name:'Cõng nhau qua sông',hint:'Gấu đi được dưới nước. Hổ phải ngồi trên đầu Gấu để qua sông.',water:{x:300,w:330},cp:690},
- {name:'Gấu khỏe quá',hint:'Gấu đẩy hộp lên nút vàng. Hổ theo cùng đến nhà.',box:{x:280,y:350,w:50,h:50},plate:{x:500,w:66,kind:'box'},gate:690,cp:740},
- {name:'Hổ đi trước nhé',hint:'Hổ chui qua khe hẹp và chạm cần gạt để mở đường cho Gấu.',tunnel:{x:345,y:80,w:140,h:260},lever:{x:535,y:361,w:32,h:39},cp:650},
- {name:'Không bỏ ai lại phía sau',hint:'Hổ bật từ đầu Gấu lên cần gạt để bắc cầu. Cùng vượt gai và đứng lên nút đôi.',plat:[{x:180,y:214,w:120,h:19}],lever:{x:245,y:175,w:32,h:39},pit:{x:350,w:250},spikes:{x:690,w:39},plate:{x:760,w:118,kind:'both'},cp:615}
-];
-let index=0,L,boxObj,leverOn=false,plateOn=false,riding=false,won=false,detach=0,checkpoint=false,deathCount=0,notice='',noticeTime=0;
-function spawn(p,atCheckpoint=false){let x=atCheckpoint?L.cp+(p===bear?-35:10):(p===bear?130:50);Object.assign(p,{x,y:ground-p.h,vy:0,grounded:true,face:1,dead:0,coyote:COYOTE,jumpBuffer:0});}
-function reset(){L=levels[index];boxObj=L.box?{...L.box}:null;leverOn=plateOn=riding=won=checkpoint=false;detach=0;deathCount=0;notice='';noticeTime=0;spawn(bear);spawn(tiger);resetMotion();clear();document.querySelector('#levelLabel').textContent='/ '+String(index+1).padStart(2,'0');document.querySelector('#next').hidden=true;}
-function next(){if(!won)return;index=(index+1)%levels.length;reset();}
-document.querySelector('#reset').onclick=()=>online?command('reset'):reset();document.querySelector('#next').onclick=()=>online?command('next'):next();reset();
-function overlap(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y}function dir(l,r){return Number(keys.has(r))-Number(keys.has(l))}
-function unlocked(){return (!L.lever||leverOn)&&(!L.plate||plateOn)}
-function solids(){let a=[];if(L.gate&&!unlocked())a.push({x:L.gate,y:0,w:23,h:ground});if(L.tunnel&&!leverOn)a.push(L.tunnel);return a;}
-function floors(){return L.pit&&!leverOn?[{x:0,y:ground,w:L.pit.x,h:70},{x:L.pit.x+L.pit.w,y:ground,w:W-L.pit.x-L.pit.w,h:70}]:[{x:0,y:ground,w:W,h:70}];}
-function moveX(p,dx){if(!dx)return;p.x=Math.max(12,Math.min(W-p.w-12,p.x+dx));for(const a of solids())if(overlap(p,a))p.x=dx>0?a.x-p.w:a.x+a.w;
- if(boxObj&&overlap(p,boxObj)){if(p===bear&&p.grounded){let target=dx>0?p.x+p.w:p.x-boxObj.w;target=Math.max(12,Math.min(W-boxObj.w-12,target));const old=boxObj.x;boxObj.x=target;if(solids().some(a=>overlap(boxObj,a)))boxObj.x=old;}if(overlap(p,boxObj))p.x=dx>0?boxObj.x-p.w:boxObj.x+boxObj.w;}}
-function physics(p,dt,l,r,j){let d=dir(l,r);if(d)p.face=d;if(p.grounded)p.coyote=COYOTE;else p.coyote=Math.max(0,p.coyote-dt);
- if(pressed.has(j))p.jumpBuffer=JUMP_BUFFER;else p.jumpBuffer=Math.max(0,p.jumpBuffer-dt);
- if(p.jumpBuffer>0&&p.coyote>0){p.vy=-p.jump;p.grounded=false;p.coyote=0;p.jumpBuffer=0;}moveX(p,d*p.speed*dt);let oldY=p.y,oldBottom=p.y+p.h;p.vy+=1050*dt;p.y+=p.vy*dt;p.grounded=false;let a=[...floors(),...(L.plat||[]),...solids(),...(boxObj?[boxObj]:[])];if(p.vy>=0){let land=a.filter(q=>oldBottom<=q.y+.15&&p.y+p.h>=q.y&&p.x+p.w>q.x&&p.x<q.x+q.w).sort((u,v)=>u.y-v.y)[0];if(land){p.y=land.y-p.h;p.vy=0;p.grounded=true}}else{for(const q of [...solids(),...(boxObj?[boxObj]:[])])if(oldY>=q.y+q.h-.1&&p.y<q.y+q.h&&p.x+p.w>q.x&&p.x<q.x+q.w){p.y=q.y+q.h;p.vy=0;break;}}}
-function kill(p,reason){if(p.dead)return;let victims=p===bear&&riding?[bear,tiger]:[p];if(riding&&(p===bear||p===tiger)){riding=false;detach=.3;}for(const q of victims){q.dead=1;q.vy=0;q.grounded=false;q.coyote=0;q.jumpBuffer=0;deathCount++;}notice=reason+' · Hồi sinh sau 1 giây';noticeTime=1.5;}
-function inZone(p,x,w){return !p.dead&&p.x+p.w/2>=x&&p.x+p.w/2<=x+w;}
-function step(dt){if(won){pressed.clear();return}detach=Math.max(0,detach-dt);noticeTime=Math.max(0,noticeTime-dt);for(const p of [bear,tiger])if(p.dead){p.dead=Math.max(0,p.dead-dt);if(p.dead<=.00001){spawn(p,checkpoint);p.motion.x=p.x;p.motion.impact=.12;}}
- let oldBearY=bear.y,oldTigerBottom=tiger.y+tiger.h;if(!bear.dead)physics(bear,dt,'KeyA','KeyD','KeyW');if(!tiger.dead){if(riding){tiger.x=bear.x+(bear.w-tiger.w)/2;tiger.y=bear.y-tiger.h;tiger.vy=0;tiger.face=bear.face;tiger.grounded=bear.grounded;tiger.coyote=0;tiger.jumpBuffer=0;if(pressed.has('ArrowUp')){riding=false;detach=.23;tiger.vy=-tiger.jump;tiger.grounded=false;tiger.coyote=0;tiger.jumpBuffer=0;pressed.delete('ArrowUp');physics(tiger,dt,'ArrowLeft','ArrowRight','ArrowUp')}}else{physics(tiger,dt,'ArrowLeft','ArrowRight','ArrowUp');if(!bear.dead&&!detach&&tiger.vy>=0&&oldTigerBottom<=oldBearY+4&&tiger.y+tiger.h>=bear.y&&tiger.x+tiger.w>bear.x+7&&tiger.x<bear.x+bear.w-7){riding=true;tiger.x=bear.x+(bear.w-tiger.w)/2;tiger.y=bear.y-tiger.h;tiger.vy=0;tiger.grounded=bear.grounded;tiger.coyote=0;tiger.jumpBuffer=0}}}
- for(const p of [bear,tiger]){if(p.dead)continue;if(p.y>H+20)kill(p,'Rơi xuống vực!');else if(L.spikes&&p.y+p.h>ground-12&&p.x+p.w>L.spikes.x+10&&p.x<L.spikes.x+L.spikes.w-10)kill(p,'Chạm gai!');else if(p===tiger&&L.water&&!riding&&p.y+p.h>ground-18&&p.x+p.w>L.water.x+5&&p.x<L.water.x+L.water.w-5)kill(p,'Hổ rơi xuống nước!');}
- if(L.lever&&!tiger.dead&&!riding&&tiger.grounded&&overlap(tiger,L.lever))leverOn=true;
- if(L.plate){let q=L.plate;if(q.kind==='box'&&boxObj&&boxObj.x+boxObj.w/2>=q.x&&boxObj.x+boxObj.w/2<=q.x+q.w)plateOn=true;if(q.kind==='both'&&inZone(bear,q.x,q.w)&&inZone(tiger,q.x,q.w)&&bear.grounded&&tiger.grounded)plateOn=true;}
- if(!checkpoint&&inZone(bear,L.cp-48,96)&&inZone(tiger,L.cp-48,96)&&bear.grounded&&tiger.grounded&&Math.abs(bear.y+bear.h-ground)<2){checkpoint=true;notice='Checkpoint chung đã kích hoạt!';noticeTime=2;}
- if(unlocked()&&inZone(bear,830,120)&&inZone(tiger,830,120)&&bear.grounded&&tiger.grounded&&Math.abs(bear.y+bear.h-ground)<2){won=true;document.querySelector('#next').hidden=false;document.querySelector('#next').textContent=index===levels.length-1?'↻ Chơi từ đầu':'Tiếp theo →';}pressed.clear();}
-function rr(x,y,w,h,r,col){c.fillStyle=col;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()}function ell(x,y,rx,ry,col){c.fillStyle=col;c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fill()}function line(x,y,x2,y2,color,width=3){c.strokeStyle=color;c.lineWidth=width;c.lineCap='round';c.beginPath();c.moveTo(x,y);c.lineTo(x2,y2);c.stroke()}function text(s,x,y,size=18,col='#526950',align='left'){c.font=`700 ${size}px system-ui`;c.fillStyle=col;c.textAlign=align;c.fillText(s,x,y)}function resetMotion(){
-  for(const p of [bear,tiger])p.motion={sx:1,sy:1,phase:0,impact:0,grounded:true,x:p.x,lift:0,stack:false};
-}
-function updateMotion(dt){
-  for(const p of [bear,tiger]){
-    const m=p.motion, isBear=p===bear, stacked=p===tiger&&riding, carrying=isBear&&riding;
-    const speed=Math.abs(p.x-m.x)/dt, moving=speed>12;
-    if((p.grounded&&!m.grounded)||(riding&&!m.stack))m.impact=Math.max(m.impact,isBear?.19:.25);
-    if(carrying&&bear.grounded&&moving)m.impact=Math.max(m.impact,.02);
-    m.impact*=Math.exp(-dt*10);
-    m.phase+=dt*(moving?(isBear?12:17):(isBear?3.4:4.6));
-    let sy=1, lift=0;
-    if(stacked){sy=1+.025*Math.sin(bear.motion.phase)-m.impact;}
-    else if(!p.grounded){sy=1+Math.min(isBear?.17:.24,Math.abs(p.vy)/2300);}
-    else if(moving){sy=1+(isBear?.065:.10)*Math.sin(m.phase)-m.impact;lift=(isBear?2:3)*Math.max(0,Math.sin(m.phase));}
-    else{sy=1+(isBear?.023:.033)*Math.sin(m.phase)-m.impact;}
-    if(carrying)sy-=.025;
-    sy=Math.max(.68,Math.min(1.25,sy));
-    const sx=1/Math.sqrt(sy);
-    const blend=1-Math.exp(-dt*22);
-    m.sy+=(sy-m.sy)*blend;m.sx+=(sx-m.sx)*blend;m.lift+=(lift-m.lift)*blend;
-    m.x=p.x;m.grounded=p.grounded;m.stack=riding;
-  }
-}
-function animal(p,isBear){
-  const {x,y,w,h,face,motion:m}=p;
-  const base=isBear?'#b58a63':'#efb25c', ear=isBear?'#9b704e':'#e2a14e', light=isBear?'#e1c5a4':'#ffe2b7', ink='#40312a', stripe='#72503a';
-  let bottom=y+h-m.lift;
-  if(!isBear&&riding){const bm=bear.motion;bottom=bear.y+bear.h-bm.lift-bear.h*bm.sy+6*bm.sy;}
-  c.save(); c.translate(x+w/2,bottom);c.scale(face*m.sx,m.sy);c.translate(0,-h);
-  const r=w/2, top=h*.10;
-  // A single rounded, seamless mochi silhouette; no limbs or outline.
-  if(!isBear){c.strokeStyle=ear;c.lineWidth=6;c.lineCap='round';c.beginPath();c.moveTo(-r*.78,h*.79);c.quadraticCurveTo(-r*1.65,h*.90,-r*1.45,h*.53);c.stroke();line(-r*1.49,h*.62,-r*1.45,h*.53,stripe,3.4);}
-  const er=isBear?10:6.8;
-  ell(-r*.69,top+1,er,er,ear);ell(r*.69,top+1,er,er,ear);
-  c.fillStyle=base;c.beginPath();c.moveTo(-r*.98,h*.75);
-  c.bezierCurveTo(-r*1.02,h*.29,-r*.73,top,0,top);
-  c.bezierCurveTo(r*.73,top,r*1.02,h*.29,r*.98,h*.75);
-  c.bezierCurveTo(r*.98,h*.94,r*.72,h,r*.28,h);
-  c.lineTo(-r*.28,h);c.bezierCurveTo(-r*.72,h,-r*.98,h*.94,-r*.98,h*.75);c.closePath();c.fill();
-  if(isBear)ell(0,h*.77,r*.53,h*.18,light);
-  else{
-    line(-r*.27,top+1,-r*.18,top+8,stripe,3.4);line(r*.26,top+1,r*.17,top+8,stripe,3.4);
-    line(-r*.91,h*.44,-r*.67,h*.48,stripe,3);line(r*.91,h*.44,r*.67,h*.48,stripe,3);
-  }
-  const fy=isBear?h*.45:h*.55, ex=w*.18, fx=face===0?0:1.5;
-  const blink=(performance.now()+(isBear?0:1700))%4400>4280;
-  for(const xx of [-ex+fx,ex+fx]){if(blink)line(xx-2,fy,xx+2,fy,ink,1.8);else ell(xx,fy,isBear?2.8:2.3,isBear?3:2.5,ink);}
-  ell(fx,fy+h*.14,w*.145,h*.098,light);ell(fx,fy+h*.105,isBear?3.3:2.6,isBear?2.5:2,ink);
-  c.restore();
-}
-function draw(){c.fillStyle='#e7efdf';c.fillRect(0,0,W,H);ell(790,80,38,38,'#f7df9f');c.fillStyle='#d0dfc7';c.beginPath();c.moveTo(0,315);for(let x=0;x<=960;x+=120)c.lineTo(x,200+Math.sin(x*.013)*75);c.lineTo(960,470);c.lineTo(0,470);c.fill();c.fillStyle='#bcd1b1';c.beginPath();c.moveTo(0,360);for(let x=0;x<=960;x+=60)c.lineTo(x,345+Math.sin(x*.012)*25);c.lineTo(960,470);c.lineTo(0,470);c.fill();
- for(const f of floors()){rr(f.x,ground,f.w,70,0,'#a78b6f');rr(f.x,ground,f.w,10,3,'#779a69');for(let x=f.x+25;x<f.x+f.w-4;x+=83){line(x,ground+2,x-3,ground-7,'#88a976',2);line(x,ground+2,x+6,ground-5,'#88a976',2)}}
- if(L.water){let q=L.water;rr(q.x,ground-22,q.w,92,0,'#8dc5d1');for(let x=q.x+7;x<q.x+q.w-8;x+=35){line(x,ground-15,x+16,ground-15,'#bce1df',2);}text('Gấu cõng Hổ qua nước',q.x+q.w/2,ground+39,14,'#386e7b','center');}
- if(L.pit){let q=L.pit;if(leverOn){rr(q.x,ground,q.w,14,3,'#ba976b');for(let x=q.x+12;x<q.x+q.w;x+=24)line(x,ground+2,x,ground+12,'#8e6e4d',2);}else{rr(q.x,ground,q.w,70,0,'#5c6d65');text('VỰC SÂU',q.x+q.w/2,ground+38,14,'#e0e7d8','center');}}
- for(const q of L.plat||[]){rr(q.x,q.y,q.w,q.h,5,'#a88d6f');rr(q.x,q.y,q.w,6,3,'#779a69');}
- if(L.tunnel&&!leverOn){let q=L.tunnel;rr(q.x,q.y,q.w,q.h,7,'#a19e86');for(let y=q.y+30;y<q.y+q.h;y+=30)line(q.x+6,y,q.x+q.w-6,y,'#8f8d75',2);text('LỐI NHỎ',q.x+q.w/2,q.y+32,15,'#f9f5e7','center');}
- if(L.lever){let q=L.lever;rr(q.x+2,q.y+29,28,10,3,'#637e65');line(q.x+16,q.y+29,q.x+(leverOn?26:5),q.y+7,'#6f6759',5);ell(q.x+(leverOn?26:5),q.y+7,7,7,leverOn?'#6baf73':'#dc9a55');text(leverOn?'ĐÃ MỞ':'CẦN GẠT',q.x+16,q.y-12,14,'#526950','center');}
- if(L.plate){let q=L.plate;rr(q.x,ground-5,q.w,7,3,plateOn?'#70ae76':'#e3b357');text(plateOn?'ĐÃ BẬT':q.kind==='box'?'HỘP':'GẤU + HỔ',q.x+q.w/2,ground+28,12,'#fff5de','center');}
- if(boxObj){let q=boxObj;rr(q.x,q.y,q.w,q.h,4,'#bf976a');line(q.x+6,q.y+6,q.x+q.w-6,q.y+q.h-6,'#94704e',4);line(q.x+q.w-6,q.y+6,q.x+6,q.y+q.h-6,'#94704e',4);}
- if(L.spikes){let q=L.spikes;for(let x=q.x;x<q.x+q.w;x+=13){c.fillStyle='#8b9991';c.beginPath();c.moveTo(x,ground);c.lineTo(x+6.5,ground-17);c.lineTo(x+13,ground);c.fill();}}
- if(L.gate&&!unlocked()){rr(L.gate,80,23,ground-80,4,'#829284');for(let y=90;y<ground;y+=16)line(L.gate+4,y,L.gate+19,y,'#aebbaa',2);}
- let cp=L.cp;rr(cp-48,ground-3,96,5,2,checkpoint?'#69ac76':'#b9c5b1');line(cp,ground-72,cp,ground-4,'#8e775e',3);c.fillStyle=checkpoint?'#69ac76':'#b2b8a8';c.beginPath();c.moveTo(cp,ground-72);c.lineTo(cp+30,ground-72);c.lineTo(cp+23,ground-62);c.lineTo(cp+30,ground-52);c.lineTo(cp,ground-52);c.fill();text(checkpoint?'✓ ĐÃ LƯU':'CHECKPOINT',cp,ground-83,11,'#557858','center');
- rr(831,300,108,100,22,'#779b78');rr(844,314,82,86,15,unlocked()?'#d7e9c6':'#526b57');text('NHÀ',885,340,16,unlocked()?'#526950':'#e6eddf','center');ell(910,360,3,3,'#b29860');text('GẤU + HỔ',885,387,11,unlocked()?'#526950':'#e6eddf','center');
- for(const p of [bear,tiger])if(!p.dead&&!(p===tiger&&riding)&&p.grounded)ell(p.x+p.w/2,p.y+p.h+1,p.w*.45,3,'#00000018');if(!bear.dead)animal(bear,true);if(!tiger.dead)animal(tiger,false);if(riding)text('♥',bear.x+bear.w+12,tiger.y+13,24,'#d88b83','center');
- text(String(index+1).padStart(2,'0')+' / '+L.name.toUpperCase(),24,35,17);text('Hồi sinh: '+deathCount,936,35,15,'#526950','right');if(won){rr(210,126,540,204,24,'#fffaf0');text(index===levels.length-1?'Hai bạn đã về nhà!':'Cùng nhau vượt qua!',480,200,32,'#4c7255','center');text('🐻  ♥  🐯',480,250,35,'#986b49','center');text(index===levels.length-1?'Hoàn thành cả 5 màn!':'Nhấn Tiếp theo để sang màn mới',480,295,16,'#6a8068','center');}let msg=won?'Hoàn thành! Không ai bị bỏ lại phía sau.':noticeTime>0?notice:index===4&&checkpoint&&leverOn&&!plateOn?'Gấu cõng Hổ, giữ D + nhấn W để nhảy qua gai. Sau đó cùng đứng trên nút vàng.':L.hint;if(status.textContent!==msg)status.textContent=msg;}
-const $=id=>document.getElementById(id);let previousInput='',requestGeneration=0;
-async function api(path,data){const r=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const result=await r.json();if(!r.ok)throw Error(result.error||'Lỗi kết nối');return result;}
-function credential(){return {code:online.code,token:online.token};}
-function sendInput(force=false){if(!online||!networkReady)return;dirty=true;if(sending)return;const held=roleKeys().map(k=>keys.has(k)),jump=pendingJump;const sig=JSON.stringify(held);if(!force&&!jump&&sig===previousInput){dirty=false;return;}pendingJump=false;dirty=false;sending=true;previousInput=sig;const gen=requestGeneration;api('input',{...credential(),held,jump,seq:++sequence}).catch(()=>{if(gen===requestGeneration)previousInput='';}).finally(()=>{if(gen!==requestGeneration)return;sending=false;if(dirty||pendingJump)sendInput();});}
-function applyState(s){if(index!==s.index){index=s.index;L=levels[index];resetMotion();}for(const p of [bear,tiger])Object.assign(p,s[p===bear?'bear':'tiger']);({boxObj,leverOn,plateOn,riding,won,checkpoint,deathCount,notice,noticeTime}=s);$('levelLabel').textContent='/ '+String(index+1).padStart(2,'0');$('next').hidden=!won;$('next').textContent=index===levels.length-1?'↻ Chơi từ đầu':'Tiếp theo →';}
-function connected(flag){if(networkReady!==flag){networkReady=flag;keys.clear();pressed.clear();pendingJump=false;previousInput='';if(flag)sendInput(true);}}
-function openRoom(info){online=info;requestGeneration++;sequence=Date.now()*1000;sending=false;dirty=false;connected(false);clear();try{sessionStorage.setItem('twoPawsRoom',JSON.stringify(info));}catch{}$('lobby').hidden=true;$('onlinebar').hidden=false;$('roomInfo').textContent=info.code+' · '+(info.role==='bear'?'🐻 Gấu':'🐯 Hổ');document.querySelector('.controls').classList.add('online');document.querySelectorAll('.pad').forEach((p,i)=>{p.hidden=i!==(info.role==='bear'?0:1);if(!p.hidden)p.querySelector('.tag').textContent=(info.role==='bear'?'🐻 Gấu':'🐯 Hổ')+' · A D W / ← → ↑';});$('netStatus').textContent='Đang kết nối…';stream=new EventSource('/api/events?'+new URLSearchParams(credential()));stream.onmessage=e=>{const s=JSON.parse(e.data);applyState(s.game);connected(s.ready);$('netStatus').textContent=s.ready?'2/2 · Đang chơi':'Chờ người còn lại…';};stream.onerror=()=>{connected(false);$('netStatus').textContent='Mất kết nối · Đang thử lại…';api('resume',credential()).catch(e=>{if(online&&e.message.includes('không tồn tại')){exitRoom(false);$('lobbyMsg').textContent='Phòng đã đóng. Hãy tạo phòng mới.';}});};clearInterval(heartbeat);heartbeat=setInterval(()=>sendInput(true),500);}
-async function enter(kind){$('lobbyMsg').textContent='Đang kết nối…';try{const info=await api(kind,kind==='join'?{code:$('roomCode').value.trim().toUpperCase()}:{});openRoom(info);}catch(e){$('lobbyMsg').textContent=e.message;}}
-function exitRoom(notify=true){const old=online;connected(false);requestGeneration++;if(stream)stream.close();stream=null;clearInterval(heartbeat);online=null;try{sessionStorage.removeItem('twoPawsRoom');}catch{}if(old&&notify)api('leave',{code:old.code,token:old.token}).catch(()=>{});$('lobby').hidden=false;$('onlinebar').hidden=true;document.querySelector('.controls').classList.remove('online');document.querySelectorAll('.pad').forEach((p,i)=>{p.hidden=false;p.querySelector('.tag').textContent=i?'🐯 Hổ · ← → ↑':'🐻 Gấu · A D W';});index=0;reset();}
-async function command(action){if(!online||!networkReady)return;try{await api(action,credential());}catch(e){$('netStatus').textContent=e.message;}}
-$('createRoom').onclick=()=>enter('create');$('joinRoom').onclick=()=>enter('join');$('localMode').onclick=()=>{location.href='/local.html';};$('leaveRoom').onclick=()=>exitRoom();$('copyRoom').onclick=async()=>{try{await navigator.clipboard.writeText(online.code);$('netStatus').textContent='Đã copy mã phòng';}catch{$('netStatus').textContent='Mã phòng: '+online.code;}};try{const saved=JSON.parse(sessionStorage.getItem('twoPawsRoom'));if(saved)api('resume',saved).then(openRoom).catch(()=>sessionStorage.removeItem('twoPawsRoom'));}catch{};
-let last=performance.now(),acc=0;function loop(t){acc+=Math.min(.1,(t-last)/1000);last=t;while(acc>=1/120){if(!online)step(1/120);updateMotion(1/120);acc-=1/120}draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
-</script></body></html>
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#f5f1e7">
+<title>Two Paws — Mochi Adventure v0.4.0</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ===== Main Menu ===== -->
+<section id="screen-menu" class="screen">
+  <div class="center">
+    <h1 class="logo">Two Paws</h1>
+    <p class="tagline">Gấu &amp; Hổ · Mochi Adventure</p>
+    <nav class="menu" aria-label="Menu chính">
+      <button class="btn big" id="mOnline"><span class="ico">🌐</span><span><b>Chơi Online</b><small>2 thiết bị · mã phòng</small></span></button>
+      <button class="btn big" id="mSolo"><span class="ico">🧸</span><span><b>Chơi một mình</b><small>Tự đổi giữa Gấu và Hổ</small></span></button>
+      <button class="btn big" id="mLocal"><span class="ico">🤝</span><span><b>Chơi cùng thiết bị</b><small>2 người, 1 màn hình</small></span></button>
+      <button class="btn big" id="mHowto"><span class="ico">📖</span><span><b>Hướng dẫn</b><small>Cách chơi và điều khiển</small></span></button>
+    </nav>
+    <div class="menu-foot">
+      <button class="btn small fs-toggle" id="mFs" hidden>⛶ Toàn màn hình</button>
+      <span class="ver">v0.4.0</span>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Online Lobby ===== -->
+<section id="screen-lobby" class="screen" hidden>
+  <div class="center">
+    <button class="btn small back" id="lobbyBack">← Menu</button>
+    <h2>Chơi Online</h2>
+
+    <div id="lobbyForm" class="panel">
+      <button class="btn primary" id="createRoom">Tạo phòng · 🐻 Gấu</button>
+      <div class="or"><span>hoặc</span></div>
+      <label for="joinCode" class="lbl">Nhập mã phòng để tham gia · 🐯 Hổ</label>
+      <div class="joinrow">
+        <input id="joinCode" maxlength="6" placeholder="MÃ PHÒNG" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Mã phòng">
+        <button class="btn primary" id="joinRoom">Tham gia</button>
+      </div>
+    </div>
+
+    <div id="lobbyRoom" class="panel" hidden>
+      <div class="lbl">Mã phòng</div>
+      <div class="code" id="roomCodeText" aria-live="polite">------</div>
+      <div class="row2">
+        <button class="btn small" id="copyRoom">Copy mã</button>
+        <button class="btn small" id="shareRoom" hidden>Chia sẻ</button>
+      </div>
+      <ul class="players" aria-label="Trạng thái người chơi">
+        <li><span class="dot" id="stBearDot"></span><span>🐻 Gấu</span><em id="stBear">…</em></li>
+        <li><span class="dot" id="stTigerDot"></span><span>🐯 Hổ</span><em id="stTiger">…</em></li>
+      </ul>
+      <p class="muted" id="roomHint">Gửi mã cho người chơi thứ hai. Đủ hai người, game tự bắt đầu.</p>
+      <button class="btn small" id="leaveLobby">Rời phòng</button>
+    </div>
+
+    <p class="msg" id="lobbyMsg" aria-live="polite"></p>
+  </div>
+</section>
+
+<!-- ===== Hướng dẫn ===== -->
+<section id="screen-howto" class="screen" hidden>
+  <div class="center wide">
+    <button class="btn small back" id="howtoBack">← Menu</button>
+    <h2>Hướng dẫn</h2>
+    <div class="panel text">
+      <p><b>Mục tiêu:</b> Gấu và Hổ cùng về nhà ở cuối mỗi màn. Không ai được bỏ lại phía sau.</p>
+      <ul>
+        <li>Hổ nhảy và đáp lên đầu Gấu để được cõng; nhấn nhảy lần nữa để bật ra.</li>
+        <li>Gấu khỏe: đẩy được hộp và đi được dưới nước. Hổ nhỏ: chui qua khe hẹp, gạt cần.</li>
+        <li>Cả hai cùng đứng trong vùng cờ để lưu checkpoint chung. Rơi hoặc chạm gai thì hồi sinh sau 1 giây.</li>
+      </ul>
+      <h3>Điều khiển</h3>
+      <table>
+        <thead><tr><th>Chế độ</th><th>Bàn phím</th><th>Điện thoại</th></tr></thead>
+        <tbody>
+          <tr><td>Online</td><td>A W D hoặc ← ↑ → (chỉ nhân vật của bạn)</td><td>Một bộ 3 nút: ← ↑ →</td></tr>
+          <tr><td>Chơi cùng thiết bị</td><td>Gấu: A W D · Hổ: ← ↑ →</td><td>Hai bộ nút: Gấu bên trái, Hổ bên phải</td></tr>
+          <tr><td>Chơi một mình</td><td>A W D hoặc ← ↑ →; <b>Tab</b> để đổi nhân vật</td><td>Một bộ nút và nút "Đổi nhân vật"</td></tr>
+        </tbody>
+      </table>
+      <p class="muted">Trên điện thoại nên xoay ngang. Có thể giữ nút di chuyển và nhấn nhảy cùng lúc.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Gameplay ===== -->
+<section id="screen-game" class="screen game" hidden>
+  <header class="hud" id="hud">
+    <button class="btn small" id="btnMenu" aria-label="Menu">☰ Menu</button>
+    <div class="hud-mid">
+      <span class="lvl" id="hudLevel">Màn 1/5</span>
+      <span class="badge" id="hudBadge"></span>
+      <span class="net" id="hudNet" hidden><span class="dot" id="hudBearDot" title="Gấu"></span>🐻 <span class="dot" id="hudTigerDot" title="Hổ"></span>🐯</span>
+    </div>
+    <button class="btn small" id="btnNext" hidden>Tiếp theo →</button>
+    <button class="btn small" id="btnRestart">↻ Chơi lại</button>
+  </header>
+
+  <div class="play" id="play">
+    <div class="stagewrap" id="stagewrap">
+      <div class="stage" id="stage">
+        <canvas id="game" width="960" height="470" aria-label="Màn chơi Gấu và Hổ"></canvas>
+        <div class="statusmsg" id="statusMsg" aria-live="polite" hidden></div>
+        <div class="banner" id="netBanner" hidden>
+          <b id="bannerTitle"></b>
+          <ul class="players">
+            <li><span class="dot" id="bnBearDot"></span><span>🐻 Gấu</span><em id="bnBear"></em></li>
+            <li><span class="dot" id="bnTigerDot"></span><span>🐯 Hổ</span><em id="bnTiger"></em></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <p class="keyhint" id="keyhint"></p>
+    <p class="rotate" id="rotate">📱 Xoay ngang điện thoại để chơi thoải mái hơn</p>
+
+    <div class="controls" id="controls" data-layout="center">
+      <div class="pad" id="pad-bear" data-role="bear">
+        <span class="chip" id="chip-bear">🐻 Gấu</span>
+        <div class="row">
+          <button class="pbtn" data-key="KeyA" aria-label="Gấu sang trái">←</button>
+          <button class="pbtn jump" data-key="KeyW" aria-label="Gấu nhảy">↑</button>
+          <button class="pbtn" data-key="KeyD" aria-label="Gấu sang phải">→</button>
+        </div>
+      </div>
+      <div class="pad" id="pad-tiger" data-role="tiger">
+        <span class="chip" id="chip-tiger">🐯 Hổ</span>
+        <div class="row">
+          <button class="pbtn" data-key="ArrowLeft" aria-label="Hổ sang trái">←</button>
+          <button class="pbtn jump" data-key="ArrowUp" aria-label="Hổ nhảy">↑</button>
+          <button class="pbtn" data-key="ArrowRight" aria-label="Hổ sang phải">→</button>
+        </div>
+      </div>
+      <button class="swap" id="swap" hidden>🔁 Đổi nhân vật</button>
+    </div>
+  </div>
+
+  <!-- Pause / Menu -->
+  <div class="overlay" id="pause" hidden>
+    <div class="card" role="dialog" aria-label="Tạm dừng">
+      <h3>Tạm dừng</h3>
+      <p class="muted" id="pauseNote"></p>
+      <button class="btn primary" id="pResume">▶ Tiếp tục</button>
+      <button class="btn" id="pFs" hidden>⛶ Toàn màn hình</button>
+      <button class="btn" id="pLeave">Về Menu</button>
+    </div>
+  </div>
+</section>
+
+<script src="game.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
