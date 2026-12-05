@@ -19,8 +19,8 @@
     </div>
     <nav class="actions" aria-label="Menu chính">
       <button class="choice primary" id="mOnline"><span class="ico">🌐</span><span class="txt"><b>Chơi Online</b><small>Hai người · Hai thiết bị</small></span><span class="chev">›</span></button>
-      <button class="choice" id="mSolo"><span class="ico">🧸</span><span class="txt"><b>Chơi một mình</b><small>Tự điều khiển Gấu và Hổ</small></span><span class="chev">›</span></button>
-      <button class="choice" id="mLocal"><span class="ico">🤝</span><span class="txt"><b>Chơi cùng thiết bị</b><small>Hai người · Một màn hình</small></span><span class="chev">›</span></button>
+      <button class="choice" id="mSolo"><span class="ico">🧸</span><span class="txt"><b>Chơi một mình</b><small id="soloSub">Tự điều khiển Gấu và Hổ</small></span><span class="chev">›</span></button>
+      <button class="choice" id="mLocal"><span class="ico">🤝</span><span class="txt"><b>Chơi cùng thiết bị</b><small id="localSub">Hai người · Một màn hình</small></span><span class="chev">›</span></button>
       <div class="utility">
         <button class="btn small" id="mHowto">? Hướng dẫn</button>
         <button class="btn small" id="mFs" hidden>⛶ Toàn màn hình</button>
@@ -79,11 +79,12 @@
   <div class="lobby-body">
     <div class="card-panel guide">
       <h2>Chơi cùng nhau</h2>
-      <p class="sub">Không ai bị bỏ lại phía sau. Cả hai cùng về nhà ở cuối mỗi màn.</p>
+      <p class="sub">Không ai bị bỏ lại phía sau. Cuối mỗi màn, cả hai cùng đến bên lửa trại để nghỉ ngơi rồi đi tiếp.</p>
       <div class="guide-grid">
         <div><span class="gi" aria-hidden="true">🐯⬆️🐻</span><b>Cõng nhau</b><p>Hổ nhảy lên đầu Gấu để được cõng. Nhấn nhảy lần nữa để bật ra.</p></div>
         <div><span class="gi" aria-hidden="true">📦💧</span><b>Mỗi người một khả năng</b><p>Gấu khỏe: đẩy hộp, đi dưới nước. Hổ nhỏ: chui khe hẹp, gạt cần.</p></div>
-        <div><span class="gi" aria-hidden="true">🚩</span><b>Checkpoint chung</b><p>Cả hai cùng đứng trong vùng cờ để lưu chỗ hồi sinh.</p></div>
+        <div><span class="gi" aria-hidden="true">🚩</span><b>Checkpoint chung</b><p>Cả hai cùng đứng trong vùng cờ để lưu chỗ hồi sinh. Phải mở hết cờ thì mới qua được màn.</p></div>
+        <div><span class="gi" aria-hidden="true">🔥</span><b>Lửa trại ở đích</b><p>Cả hai cùng đứng cạnh đống lửa thì màn hoàn thành. Mới một người thì lửa chờ người còn lại.</p></div>
         <div><span class="gi" aria-hidden="true">💥</span><b>Rơi hoặc chạm gai</b><p>Nhân vật hồi sinh sau 1 giây ở checkpoint (hoặc đầu màn).</p></div>
       </div>
       <h3>Điều khiển</h3>
@@ -177,6 +178,26 @@
     </div>
   </div>
 </section>
+
+<!-- Chọn màn (Solo / Local) -->
+<div class="overlay top" id="picker" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="pkTitle">
+    <h3 id="pkTitle">Chọn màn</h3>
+    <p class="muted" id="pkSub"></p>
+    <div class="levels" id="pkList"></div>
+    <button class="btn small" id="pkClear">Xóa tiến trình</button>
+    <button class="btn" id="pkCancel">Quay lại</button>
+  </div>
+</div>
+
+<!-- Thông báo toàn cục (ví dụ phòng đã đóng) -->
+<div class="overlay top" id="notice" hidden>
+  <div class="card" role="alertdialog" aria-modal="true" aria-labelledby="nTitle" aria-describedby="nText">
+    <h3 id="nTitle"></h3>
+    <p class="muted" id="nText"></p>
+    <button class="btn primary" id="nOk">OK</button>
+  </div>
+</div>
 
 <script src="game.js"></script>
 <script src="app.js"></script>

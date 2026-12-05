@@ -5,12 +5,12 @@
 | File | Vai trò |
 |---|---|
 | `server.js` | HTTP server Node thuần (không phụ thuộc gói ngoài). Quản lý phòng, xác thực token, chạy vòng mô phỏng, phát snapshot. |
-| `game-core.js` | Logic game phía server: 5 màn, vật lý, cõng, hộp, cần gạt, nút, checkpoint, hồi sinh. Xuất `createGame()`. |
+| `game-core.js` | Logic game phía server: 5 màn, vật lý, cõng, hộp, cần gạt, nút, checkpoint, hồi sinh. Xuất `createGame(levelsOverride)` (tham số chỉ dùng cho test). `L.cp` là một số hoặc mảng số; `cpHit[]` là trạng thái từng cờ (có trong snapshot); thắng cần `cpHit.every(Boolean)`. |
 | `public/index.html` | Các màn hình (Menu, Sảnh online, Hướng dẫn, Gameplay, Tạm dừng) và nút cảm ứng. Không có script/style inline. |
 | `public/style.css` | Giao diện Mochi, bố cục ngang/dọc, nút cảm ứng, safe-area. |
-| `public/game.js` | Engine phía client (vật lý, 5 màn) và toàn bộ phần vẽ Mochi (`animal()`, `updateMotion()`, `drawScene()`, `drawHud()`); thêm `drawHero()`/`drawAvatar()` vẽ Menu và sảnh bằng chính hình của game (hoán đổi biến `c` tạm thời). Nạp trước `app.js`; hai file chia chung phạm vi toàn cục. |
+| `public/game.js` | Engine phía client (vật lý, 5 màn) và toàn bộ phần vẽ Mochi (`animal()`, `updateMotion()`, `drawScene()`, `drawHud()`, lửa trại ở đích `drawCampfire()`/`sitPose()`: chỉ vẽ, tính từ state); thêm `drawHero()`/`drawAvatar()` vẽ Menu và sảnh bằng chính hình của game (hoán đổi biến `c` tạm thời). Nạp trước `app.js`; hai file chia chung phạm vi toàn cục. |
 | `public/app.js` | Điều hướng giữa các màn hình, nhập liệu bàn phím/cảm ứng theo chế độ, vòng lặp, mạng online (SSE + POST). |
-| `tests/levels.test.js`, `tests/engine-parity.test.js`, `tests/helpers/` | Test 5 màn ở ba chế độ và test hai engine khớp nhau từng tick. `helpers/client-engine.js` nạp `public/game.js` trong `vm` với DOM giả. |
+| `tests/levels.test.js`, `tests/engine-parity.test.js`, `tests/checkpoints.test.js`, `tests/helpers/` | Test 5 màn ở ba chế độ và test hai engine khớp nhau từng tick. `helpers/client-engine.js` nạp `public/game.js` trong `vm` với DOM giả. |
 | `tests/integration.py` | Test tích hợp: chạy server thật và hai client HTTP/SSE. |
 
 ## Luồng online

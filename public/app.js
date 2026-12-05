@@ -74,6 +74,7 @@ function releaseAll() {
 
 addEventListener('keydown', (e) => {
   if (view !== 'game') return;
+  if (!$('notice').hidden) { if (e.code === 'Escape' || e.code === 'Enter') { e.preventDefault(); $('nOk').click(); } return; }
   if (e.code === 'Escape') { e.preventDefault(); if (!e.repeat) (paused ? closePause : openPause)(); return; }
   if (paused) return;
   if (e.code === 'Tab' && mode === 'solo') { e.preventDefault(); if (!e.repeat) swapRole(); return; }
@@ -153,7 +154,7 @@ function showView(v) {
   view = v;
   for (const s of VIEWS) $('screen-' + s).hidden = s !== v;
   if (v !== 'game') { paused = false; $('pause').hidden = true; }
-  if (v === 'menu') { heroPose(); if (reduceMotion.matches) settleHero(); }
+  if (v === 'menu') { paintMenuProgress(); heroPose(); if (reduceMotion.matches) settleHero(); }
   if (v === 'lobby') renderLobby();
   if (v === 'game') { lastMsg = ''; applyLayout(); syncHud(true); fit(); requestAnimationFrame(fit); }
 }
@@ -209,6 +210,7 @@ function syncHud(force) {
   const key = [view, mode, index, won, online?.role, soloRole, roomReady, netSeen, players.bear, players.tiger, players.tigerJoined].join('|');
   if (!force && key === hudKey) return;
   hudKey = key;
+  if (won && view === 'game') saveProgress(index + 1);   // qua màn thì mở màn kế (mọi chế độ, trên thiết bị này)
   $('hudLevel').textContent = 'Màn ' + (index + 1) + '/' + levels.length;
   const badge = $('hudBadge');
   if (mode === 'online') { badge.textContent = 'Bạn: ' + ROLES[online.role].emoji + ' ' + ROLES[online.role].name; badge.className = 'badge ' + online.role; }
@@ -218,7 +220,7 @@ function syncHud(force) {
   if (mode === 'online') { paintPlayer('hudBearDot', null, 'bear'); paintPlayer('hudTigerDot', null, 'tiger'); }
   $('btnNext').hidden = !won;
   $('hud').classList.toggle('won', won);
-  $('btnNext').textContent = index === levels.length - 1 ? '↻ Chơi từ đầu' : 'Tiếp theo →';
+  $('btnNext').textContent = index === levels.length - 1 ? 'Về Menu' : 'Đi tiếp thôi! →';
   const banner = $('netBanner');
   banner.hidden = !(mode === 'online' && !roomReady);
   if (!banner.hidden) {
@@ -265,6 +267,7 @@ function doRestart() {
   else { reset(); releaseAll(); }
 }
 function nextLevel() {
+  if (index === levels.length - 1) { $('pLeave').onclick(); return; }   // màn cuối: về Menu (Online: rời phòng)
   if (mode === 'online') { command('next'); return; }
   next(); releaseAll();
 }
@@ -284,12 +287,65 @@ $('mFs').hidden = !fsSupported;
 // =====================================================================
 // Chơi local / solo
 // =====================================================================
-function startLocal(m) {
+function startLocal(m, level = 0) {
   mode = m; online = null; soloRole = 'bear';
   markerRole = m === 'solo' ? 'bear' : null;
-  index = 0; reset(); releaseAll();
+  index = Math.min(level, openLevel); reset(); releaseAll();
   showView('game');
 }
+
+// ---- Tiến trình: chỉ lưu trên thiết bị này (localStorage) màn cao nhất đã mở, tính từ 0. Không lưu vị trí giữa màn. ----
+const PROGRESS_KEY = 'twoPawsProgress';
+function loadProgress() {
+  try { const n = JSON.parse(localStorage.getItem(PROGRESS_KEY)).openLevel; return Number.isInteger(n) && n >= 0 && n < levels.length ? n : 0; }
+  catch { return 0; }
+}
+let openLevel = loadProgress();
+function saveProgress(n) {
+  n = Math.min(n, levels.length - 1);
+  if (n <= openLevel) return;
+  openLevel = n;
+  try { localStorage.setItem(PROGRESS_KEY, JSON.stringify({ openLevel })); } catch {}
+}
+function clearProgress() {
+  openLevel = 0;
+  try { localStorage.removeItem(PROGRESS_KEY); } catch {}
+  paintMenuProgress();
+}
+function paintMenuProgress() {
+  const more = openLevel > 0 ? ' · đã mở ' + (openLevel + 1) + '/' + levels.length + ' màn' : '';
+  $('soloSub').textContent = 'Tự điều khiển Gấu và Hổ' + more;
+  $('localSub').textContent = 'Hai người · Một màn hình' + more;
+}
+
+// Chọn màn cho Solo/Local. Người chơi mới (chưa mở màn nào) vào thẳng màn 1.
+let clearArmed = 0;
+function openPicker(m) {
+  if (openLevel === 0) { startLocal(m, 0); return; }
+  $('pkTitle').textContent = (m === 'solo' ? 'Chơi một mình' : 'Chơi cùng thiết bị') + ' · Chọn màn';
+  $('pkSub').textContent = 'Đã mở ' + (openLevel + 1) + '/' + levels.length + ' màn trên thiết bị này.';
+  const list = $('pkList');
+  list.replaceChildren();
+  levels.forEach((lv, i) => {
+    const b = document.createElement('button');
+    b.className = 'btn level' + (i === openLevel ? ' primary' : '');
+    b.textContent = (i > openLevel ? '🔒 ' : '') + (i + 1) + ' · ' + lv.name;
+    b.disabled = i > openLevel;
+    b.onclick = () => { closePicker(); startLocal(m, i); };
+    list.appendChild(b);
+  });
+  $('pkClear').textContent = 'Xóa tiến trình';
+  clearArmed = 0;
+  $('picker').hidden = false;
+  list.querySelector('.primary')?.focus();
+}
+function closePicker() { $('picker').hidden = true; clearArmed = 0; }
+$('pkCancel').onclick = closePicker;
+$('pkClear').onclick = () => {   // xóa là không hoàn lại được: bấm hai lần
+  if (Date.now() > clearArmed) { clearArmed = Date.now() + 3000; $('pkClear').textContent = 'Chắc chắn xóa?'; setTimeout(() => { if (Date.now() >= clearArmed && !$('picker').hidden) $('pkClear').textContent = 'Xóa tiến trình'; }, 3100); return; }
+  clearProgress(); closePicker();
+};
+addEventListener('keydown', (e) => { if (e.code === 'Escape' && !$('picker').hidden) { e.preventDefault(); closePicker(); } });
 
 // =====================================================================
 // Online
@@ -321,6 +377,7 @@ function applyState(s) {
   if (index !== s.index) { index = s.index; L = levels[index]; resetMotion(); }
   for (const p of [bear, tiger]) Object.assign(p, s[p === bear ? 'bear' : 'tiger']);
   ({ boxObj, leverOn, plateOn, riding, won, checkpoint, deathCount, notice, noticeTime } = s);
+  cpHit = s.cpHit || cpList().map(() => !!checkpoint);
 }
 function connected(flag) {
   if (networkReady !== flag) {
@@ -376,7 +433,7 @@ function openRoom(info) {
     if (view === 'lobby') renderLobby();
     syncHud(true);
     api('resume', credential()).catch((e) => {
-      if (online && e.message.includes('không tồn tại')) { exitRoom(false, 'lobby'); setLobbyMsg('Phòng đã đóng. Hãy tạo phòng mới.'); }
+      if (online && e.message.includes('không tồn tại')) roomClosed();
     });
   };
   clearInterval(heartbeat);
@@ -391,6 +448,21 @@ async function enter(kind) {
   catch (e) { setLobbyMsg(e.message); }
   finally { busy = false; $('createRoom').disabled = $('joinRoom').disabled = false; }
 }
+// Phòng không còn nữa (người kia đã đóng phòng, phòng hết hạn hoặc máy chủ khởi động lại): báo bằng hộp thoại, bấm OK về Menu.
+function roomClosed() {
+  if (!$('notice').hidden) return;
+  const tiger = online?.role === 'tiger';
+  releaseAll();
+  paused = true;   // khóa input, màn chơi đứng yên phía sau hộp thoại
+  $('pause').hidden = $('confirm').hidden = true;
+  $('nTitle').textContent = 'Phòng đã đóng';
+  $('nText').textContent = tiger
+    ? 'Gấu đã rời phòng (hoặc phòng không còn tồn tại). Bạn sẽ quay về Menu.'
+    : 'Phòng không còn tồn tại. Bạn sẽ quay về Menu.';
+  $('notice').hidden = false;
+  $('nOk').focus();
+}
+$('nOk').onclick = () => { $('notice').hidden = true; exitRoom(false, 'menu'); };
 function exitRoom(notify = true, to = 'menu') {
   const old = online;
   connected(false); requestGeneration++;
@@ -411,8 +483,8 @@ async function command(action) {
 // Nối nút
 // =====================================================================
 $('mOnline').onclick = () => { setLobbyMsg(''); showView('lobby'); };
-$('mSolo').onclick = () => startLocal('solo');
-$('mLocal').onclick = () => startLocal('local');
+$('mSolo').onclick = () => openPicker('solo');
+$('mLocal').onclick = () => openPicker('local');
 $('mHowto').onclick = () => showView('howto');
 $('howtoBack').onclick = () => showView('menu');
 $('mFs').onclick = toggleFullscreen;

@@ -23,6 +23,9 @@ Hoặc mở `start.bat` trên Windows. Rồi mở http://localhost:3000.
 - **Hai thiết bị cùng Wi-Fi:** chạy `ipconfig` trên PC, lấy IPv4 (ví dụ 192.168.1.10), mở `http://<IPv4>:3000` trên thiết bị kia. Cho phép Node.js qua Windows Firewall (mạng Private) nếu được hỏi.
 - **Online:** "Chơi Online" → người thứ nhất bấm "Tạo phòng" và gửi mã 6 ký tự (có nút Copy mã, và Chia sẻ nếu trình duyệt hỗ trợ). Người thứ hai nhập mã và bấm "Tham gia". Đủ hai người thì game tự bắt đầu. Cả hai đều có thể chơi lại hoặc chuyển màn (chơi lại luôn hỏi xác nhận để tránh bấm nhầm; online sẽ làm lại màn cho cả hai). Mở "Tạm dừng" để xem lại gợi ý của màn.
 - Mất kết nối: game tạm dừng và hiện bảng trạng thái từng người; tải lại cùng tab sẽ nối lại phiên. "Đóng phòng" (Gấu) đóng phòng, "Rời phòng" (Hổ) nhường chỗ.
+- **Đích:** cuối mỗi màn là một đống lửa trại. Cả hai cùng đứng bên lửa (và đã mở hết checkpoint) thì hoàn thành màn: hai bạn ngồi nghỉ hai bên lửa.
+- **Checkpoint:** muốn qua màn phải mở hết cờ; cờ chỉ bật khi cả hai cùng đứng trong vùng cờ. Chết thì hồi sinh ở cờ đã mở xa nhất.
+- **Tiến trình:** qua một màn thì màn kế được mở, lưu ngay trên thiết bị này (`localStorage`). Chơi một mình / Chơi cùng thiết bị cho chọn lại các màn đã mở; Online luôn bắt đầu từ màn 1. Không lưu vị trí giữa màn và không đồng bộ giữa các thiết bị; xóa dữ liệu trình duyệt hoặc "Xóa tiến trình" sẽ mất.
 - **Điện thoại:** nên xoay ngang. Có thể giữ nút di chuyển và nhấn nhảy cùng lúc. Thanh nút cảm ứng nằm dưới khung chơi (không đè lên màn chơi) và chỉ hiện khi phát hiện màn hình cảm ứng, không hiện trên PC dùng bàn phím. Giữ hai phím cùng nghĩa (A và ←) rồi thả một phím thì nhân vật vẫn đi tiếp; chỉ thả khi thả hết. Có nút "Toàn màn hình" khi trình duyệt hỗ trợ Fullscreen API.
 - Bản local độc lập `public/local.html` của v0.3.0 đã được gộp vào trang chính; đường dẫn cũ `/local.html` chuyển về `/`.
 

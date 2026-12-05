@@ -79,6 +79,7 @@ h1,h2,h3,p{margin:0}
 .guide-grid div{background:#edf1e6;border-radius:14px;padding:10px 12px;font-size:13px}
 .guide-grid .gi{display:block;font-size:22px;margin-bottom:2px}
 .guide-grid p{color:var(--soft);margin-top:2px}
+.guide-grid div:last-child:nth-child(odd){grid-column:1/-1}
 table{width:100%;border-collapse:collapse;font-size:13px}
 th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
 th{background:#eef2e6}
@@ -135,6 +136,11 @@ body.touch .keyhint{display:none}
 
 /* ---- Pause / xác nhận ---- */
 .overlay{position:absolute;inset:0;z-index:10;display:grid;place-items:center;background:rgba(48,75,61,.5);overflow:auto;padding:12px}
+.overlay.top{position:fixed;z-index:30}
+.levels{display:grid;gap:6px}
+.btn.level{text-align:left;display:flex;gap:8px;align-items:center;padding:8px 12px}
+.btn.level[disabled]{opacity:.5}
+@media (orientation:landscape) and (max-height:600px){.levels{grid-template-columns:1fr 1fr}.btn.level{font-size:13px;padding:6px 10px;min-height:40px}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:18px;width:min(100%,320px);display:grid;gap:9px;text-align:center;box-shadow:0 8px 22px #213b3a25}
 .card h3{font-size:22px}
 .hintbox{background:#edf1e6;border-radius:12px;padding:8px 10px;font-size:13px;text-align:left}

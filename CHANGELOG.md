@@ -1,5 +1,15 @@
 # Changelog
 
+## Chưa phát hành
+
+- Đích mỗi màn là **lửa trại** thay cho ngôi nhà (vẽ bằng canvas, không dùng asset ngoài): ngọn lửa Mochi co giãn nhẹ, ba khúc gỗ, vài viên đá, quầng sáng ấm và đốm lửa bay lên. 0/2 cháy nhẹ; 1/2 lửa lớn hơn một chút và hiện "Đang chờ… 1/2"; 2/2 (hoàn thành) Gấu và Hổ trượt về hai bên lửa và ngồi nghỉ, lửa sáng hơn, có trái tim, đốm lửa nhiều màu và vòng sáng lan ra, hộp thoại "Cùng nghỉ một chút nào!". Chỉ đổi hình vẽ và chữ: vùng đích (x 830–950), hitbox, vật lý, thiết kế màn và điều kiện thắng giữ nguyên; trạng thái lửa tính từ state của game nên Online hai máy khớp nhau.
+- Nút ở HUD khi hoàn thành: "Đi tiếp thôi! →"; màn cuối là "Về Menu" (Online: rời phòng) thay cho "Chơi từ đầu". Tên và gợi ý màn 1 và màn 3 đổi chữ "nhà" thành "lửa trại"; Hướng dẫn có mục "Lửa trại ở đích".
+- Luật qua màn mới: phải mở **hết** checkpoint của màn thì cổng nhà mới mở; về tới nhà mà còn thiếu cờ thì hiện "Chưa mở hết checkpoint (k/n)!" và không thắng. Cờ chỉ bật khi cả hai cùng đứng trong vùng cờ. Cổng nhà hiện "🚩 k/n" khi còn thiếu cờ. Hồi sinh ở checkpoint đã mở xa nhất.
+- Engine (cả `game-core.js` và `public/game.js`) hỗ trợ nhiều checkpoint mỗi màn: `cp` là một số hoặc mảng số, trạng thái `cpHit[]` có trong snapshot. 5 màn hiện tại giữ nguyên một cờ mỗi màn (coi như màn làm quen); các màn dài hơn sẽ thêm sau.
+- `createGame(levelsOverride)` và `createClientEngine({ levels })` cho phép test dựng màn riêng; thêm `tests/checkpoints.test.js` (luật mở hết cờ, nhiều cờ, hồi sinh, hai engine khớp nhau).
+- Lưu tiến trình trên thiết bị (`localStorage`, khóa `twoPawsProgress`): qua một màn (ở bất kỳ chế độ nào) thì mở màn kế. Menu hiện "đã mở N/5 màn"; Chơi một mình và Chơi cùng thiết bị có hộp "Chọn màn" (màn chưa mở bị khóa, có "Xóa tiến trình" cần bấm hai lần). Người chơi mới vào thẳng màn 1. Chỉ lưu màn đã mở, không lưu vị trí giữa màn; Online luôn bắt đầu từ màn 1 và tiến trình không đồng bộ giữa các thiết bị.
+- Online: khi phòng không còn nữa (Gấu rời phòng, phòng hết hạn hoặc máy chủ khởi động lại), người còn lại thấy hộp thoại "Phòng đã đóng" ngay trên màn chơi (đứng yên, khóa điều khiển); bấm OK (hoặc Enter/Esc) để về Menu. Trước đây bị đưa thẳng về sảnh kèm một dòng chữ nhỏ.
+
 ## 0.4.1
 
 Làm lại giao diện theo bản thiết kế mockup (`two-paws-ui-mockup.html`). Không đổi gameplay, vật lý, thiết kế màn, tạo hình Mochi hay giao thức mạng.
