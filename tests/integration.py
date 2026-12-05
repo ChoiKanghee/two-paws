@@ -46,7 +46,17 @@ try:
  # --- Giai đoạn 2: hardening ---
  r=get('/healthz');assert r.status==200 and r.read()==b'ok';passed('healthz')
  r=get('/');h=r.headers;assert r.status==200 and h['X-Content-Type-Options']=='nosniff' and "frame-ancestors 'none'" in h['Content-Security-Policy'] and h['Referrer-Policy']=='no-referrer';passed('security headers on page')
- r=get('/local.html');assert r.status==200 and 'Content-Security-Policy' in r.headers;passed('security headers on local page')
+ csp=get('/').headers['Content-Security-Policy'];assert "'unsafe-inline'" not in csp and "script-src 'self'" in csp and "style-src 'self'" in csp;passed('CSP has no unsafe-inline')
+ for path,kind in (('/style.css','text/css'),('/game.js','text/javascript'),('/app.js','text/javascript')):
+  r=get(path);assert r.status==200 and r.headers['Content-Type'].startswith(kind) and r.headers['X-Content-Type-Options']=='nosniff' and 'Content-Security-Policy' not in r.headers,path
+ passed('static files served with correct types')
+ class NoRedirect(urllib.request.HTTPRedirectHandler):
+  def redirect_request(self,*a,**k):return None
+ try:urllib.request.build_opener(NoRedirect).open(url+'/local.html',timeout=3);raise AssertionError('no redirect')
+ except urllib.error.HTTPError as e:assert e.code==302 and e.headers['Location']=='/';passed('old /local.html redirects to menu')
+ for path in ('/server.js','/game-core.js','/../server.js','/public/app.js','/package.json'):assert get(path).code==404,path
+ passed('only whitelisted files are served')
+ wait(lambda:a.state['players']=={'bear':True,'tiger':False,'tigerJoined':True});passed('players field: bear streaming, tiger joined but not streaming')
  assert get('/nope.html').code==404;passed('unknown path 404')
  # mỗi IP tối đa 5 phòng cùng lúc (a đã giữ 1 phòng); X-Forwarded-For giả không có tác dụng khi chưa bật TRUST_PROXY
  extra=[]
@@ -73,6 +83,21 @@ try:
    c=post('create',{},{'X-Forwarded-For':f'6.6.6.{i}, 10.9.9.9'},base=url2);assert 'token' in c,(i,c)
   c=post('create',{},{'X-Forwarded-For':'7.7.7.7, 10.9.9.9'},base=url2);assert c['status']==429;passed('TRUST_PROXY: cap per proxy-reported IP')
   c=post('create',{},{'X-Forwarded-For':'6.6.6.0, 10.8.8.8'},base=url2);assert 'token' in c,c;passed('TRUST_PROXY: other client IP unaffected')
+  # Hồi quy: chủ phòng đóng phòng khi người kia đang kết nối SSE không được làm sập server (ERR_STREAM_WRITE_AFTER_END)
+  def room2(xff):
+   h={'X-Forwarded-For':xff+', 10.1.1.1'};g=post('create',{},h,base=url2);t=post('join',{'code':g['code']},h,base=url2);return g,t
+  def sse2(info):
+   cn=http.client.HTTPConnection('127.0.0.1',port2,timeout=3);cn.request('GET','/api/events?code='+info['code']+'&token='+info['token']);rr=cn.getresponse();assert rr.status==200;return cn,rr
+  host,guest=room2('5.5.5.1');c1,r1=sse2(host);c2,r2=sse2(guest);time.sleep(.2)
+  assert post('leave',host,base=url2)['ok'];time.sleep(.3)
+  assert p2.poll() is None and urllib.request.urlopen(url2+'/healthz',timeout=3).read()==b'ok';passed('host closing room with guest connected keeps server alive')
+  assert post('resume',guest,base=url2)['status']==404;passed('closed room rejects the guest')
+  c1.close();c2.close()
+  # người khách rời khi chủ vẫn kết nối
+  host,guest=room2('5.5.5.2');c1,r1=sse2(host);c2,r2=sse2(guest);time.sleep(.2)
+  assert post('leave',guest,base=url2)['ok'];time.sleep(.3)
+  assert p2.poll() is None and post('resume',host,base=url2)['role']=='bear';passed('guest leaving keeps room and server alive')
+  c1.close();c2.close()
  finally:
   p2.terminate();p2.wait(timeout=5)
 finally:

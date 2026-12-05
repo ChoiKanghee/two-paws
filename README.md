@@ -1,6 +1,14 @@
-# Two Paws – v0.3.0 (Multiplayer prototype)
+# Two Paws – v0.4.0
 
-Game hợp tác hai người: Gấu và Hổ phong cách Mochi, 5 màn, cõng nhau, checkpoint chung, hồi sinh. Chơi online qua mã phòng, không cần tài khoản. Người tạo phòng là Gấu, người tham gia là Hổ.
+Game hợp tác hai người: Gấu và Hổ phong cách Mochi, 5 màn, cõng nhau, checkpoint chung, hồi sinh. Có ba chế độ chơi, không cần tài khoản.
+
+| Chế độ | Dùng khi | Bàn phím | Điện thoại |
+|---|---|---|---|
+| **Chơi Online** | 2 người, 2 thiết bị, nối bằng mã phòng (người tạo phòng là Gấu, người tham gia là Hổ) | A W D hoặc ← ↑ → (chỉ nhân vật của bạn) | Một bộ 3 nút `[←][↑][→]` |
+| **Chơi cùng thiết bị** | 2 người, 1 màn hình | Gấu: A W D · Hổ: ← ↑ → | Hai bộ nút độc lập, Gấu bên trái (nâu), Hổ bên phải (cam) |
+| **Chơi một mình** | 1 người điều khiển cả hai | A W D hoặc ← ↑ → cho nhân vật đang chọn; **Tab** để đổi | Một bộ nút và nút "Đổi nhân vật" |
+
+Nhân vật không được điều khiển đứng yên nhưng vẫn chịu vật lý (đang cõng thì vẫn được cõng, công tắc đã bật vẫn giữ). Không có AI.
 
 ## Chạy thử
 
@@ -13,19 +21,21 @@ npm start
 Hoặc mở `start.bat` trên Windows. Rồi mở http://localhost:3000.
 
 - **Hai thiết bị cùng Wi-Fi:** chạy `ipconfig` trên PC, lấy IPv4 (ví dụ 192.168.1.10), mở `http://<IPv4>:3000` trên thiết bị kia. Cho phép Node.js qua Windows Firewall (mạng Private) nếu được hỏi.
-- Người thứ nhất bấm "Tạo phòng" và gửi mã 6 ký tự. Người thứ hai nhập mã và bấm "Tham gia". Đủ 2 người thì game chạy.
-- Điều khiển: A/D/W (Gấu), phím mũi tên (Hổ), hoặc nút cảm ứng. Cả hai đều có thể chơi lại hoặc chuyển màn.
-- Mất kết nối: game tạm dừng; tải lại cùng tab sẽ nối lại phiên. "Rời phòng": Hổ nhường chỗ, Gấu đóng phòng.
-- Chơi local một máy: `/local.html` (cũng mở độc lập được từ file `public/local.html`).
+- **Online:** "Chơi Online" → người thứ nhất bấm "Tạo phòng" và gửi mã 6 ký tự (có nút Copy mã, và Chia sẻ nếu trình duyệt hỗ trợ). Người thứ hai nhập mã và bấm "Tham gia". Đủ hai người thì game tự bắt đầu. Cả hai đều có thể chơi lại hoặc chuyển màn (chơi lại online cần bấm hai lần để tránh bấm nhầm).
+- Mất kết nối: game tạm dừng và hiện bảng trạng thái từng người; tải lại cùng tab sẽ nối lại phiên. "Đóng phòng" (Gấu) đóng phòng, "Rời phòng" (Hổ) nhường chỗ.
+- **Điện thoại:** nên xoay ngang. Có thể giữ nút di chuyển và nhấn nhảy cùng lúc. Nút cảm ứng chỉ hiện khi phát hiện màn hình cảm ứng, không hiện trên PC dùng bàn phím. Có nút "Toàn màn hình" khi trình duyệt hỗ trợ Fullscreen API.
+- Bản local độc lập `public/local.html` của v0.3.0 đã được gộp vào trang chính; đường dẫn cũ `/local.html` chuyển về `/`.
 
 ## Cấu trúc
 
 ```
 server.js            HTTP + SSE server, quản lý phòng, giới hạn lạm dụng
 game-core.js         logic game phía server
-public/index.html    client online
-public/local.html    bản local
-tests/               test 5 màn (Node) và test tích hợp (Python)
+public/index.html    các màn hình: Menu, Sảnh online, Hướng dẫn, Gameplay
+public/style.css     giao diện và nút cảm ứng
+public/game.js       engine client + tạo hình Mochi (dùng cho Chơi cùng thiết bị / Chơi một mình, và để vẽ online)
+public/app.js        điều hướng, nhập liệu (bàn phím/cảm ứng), mạng online
+tests/               test 5 màn, test engine khớp nhau (Node) và test tích hợp (Python)
 docs/                kiến trúc, triển khai
 ```
 
@@ -39,12 +49,13 @@ npm test
 
 Cần Node.js và Python 3. `npm test` chạy hai bộ:
 
-- `tests/levels.test.js` (`node --test`): lái `game-core` bằng input hợp lệ và kiểm cả 5 màn thắng được, không ai bị hồi sinh. Đây là test hồi quy cho đúng một lời giải mỗi màn, không chứng minh mọi cách chơi.
-- `tests/integration.py`: khởi động server thật (cổng 38573 và 38574) và dùng hai client HTTP/SSE. Gồm 12 kiểm tra đồng bộ/phòng của v0.3.0 và 9 kiểm tra hardening: healthz, header bảo mật, giới hạn phòng theo IP, giới hạn tốc độ tạo/vào phòng, `TRUST_PROXY`.
+- `tests/levels.test.js` (`node --test`): cả 5 màn thắng được, không ai bị hồi sinh, trong **cả ba chế độ** và trên đúng engine của chế độ đó: Online (`game-core.js`), Chơi cùng thiết bị và Chơi một mình (`public/game.js` nạp trong `vm`). Ở Chơi một mình, mỗi tick chỉ một nhân vật nhận input (driver báo lỗi nếu vi phạm). Đây là test hồi quy cho đúng một lời giải mỗi màn, không chứng minh mọi cách chơi.
+- `tests/engine-parity.test.js`: chạy `game-core.js` và `public/game.js` song song với cùng input và so sánh snapshot sau **mỗi tick** (lời giải 5 màn + 5 phút input ngẫu nhiên cố định seed). Sửa vật lý ở một bên mà quên bên kia sẽ làm test này đỏ.
+- `tests/integration.py`: khởi động server thật (cổng 38573 và 38574) và dùng hai client HTTP/SSE. Gồm kiểm tra đồng bộ/phòng, hardening (healthz, header bảo mật, CSP không còn `unsafe-inline`, file tĩnh đúng loại và chỉ phục vụ danh sách file cho phép, `/local.html` chuyển hướng, giới hạn phòng/tốc độ theo IP, `TRUST_PROXY`) và hồi quy sập server khi Gấu đóng phòng lúc Hổ đang kết nối.
 
-**Đã kiểm (5/12/2026, Windows 11, Node 26.14, Python 3.12):** toàn bộ test trên đạt. Ngoài ra đã mở trang bằng trình duyệt tích hợp: tạo phòng, tham gia từ tab thứ hai, Hổ di chuyển và đồng bộ giữa hai tab, không có lỗi console với CSP mới; `local.html` cũng chạy. CI GitHub Actions chạy cùng test (Node 22).
+**Đã kiểm (5/12/2026, Windows 11, Node 26.14, Python 3.12):** toàn bộ test trên đạt; riêng các test mới đã được kiểm đột biến (đổi nhẹ hằng số vật lý ở một engine thì test đỏ; đưa lại mã server cũ thì test hồi quy đóng phòng đỏ). Giao diện được thử bằng trình duyệt tích hợp (giả lập màn hình 844×390 và chạm bằng sự kiện PointerEvent giả): menu, ba chế độ vào game, nút cảm ứng đúng số lượng/vị trí cho từng chế độ (Online 1 bộ, Local 2 bộ, Solo 1 bộ + Đổi nhân vật), đồng bộ giữa hai tab (Gấu bấm → Gấu đi ở cả hai tab; bàn phím A/D và mũi tên đều chỉ điều khiển Hổ ở máy Hổ), thả nút không kẹt phím, bảng mất kết nối, nối lại bằng tải lại trang, Gấu đóng phòng thì Hổ về sảnh với thông báo.
 
-**Chưa kiểm:** chơi hết 5 màn online bằng giao diện, điện thoại thật, mạng độ trễ cao, tải nhiều phòng, deploy Internet.
+**Chưa kiểm (cần bạn thử):** điện thoại thật (cảm giác bấm, đa chạm thật, độ trễ, thanh địa chỉ/safe-area/toàn màn hình trên iOS và Android); PC ↔ điện thoại online qua Internet; chơi hết 5 màn bằng tay trong giao diện (chỉ đã kiểm bằng kịch bản input trên engine); mạng độ trễ cao; tải nhiều phòng; deploy v0.4.0 lên Render.
 
 ## Giới hạn và việc cần làm
 
@@ -55,6 +66,7 @@ Còn lại:
 - Đứng sau proxy/CDN (Render, Cloudflare…) **phải** đặt biến môi trường `TRUST_PROXY` bằng số proxy phía trước (ví dụ `1`); nếu không, mọi người chơi bị tính chung một IP và chung hạn mức. Xem [docs/DEPLOY.md](docs/DEPLOY.md).
 - Hạn mức nằm trong RAM và tính theo IP, nên nhiều IP phối hợp vẫn có thể làm đầy 100 phòng. Chưa có xác thực người chơi.
 - Token phiên nằm trong URL của SSE (EventSource không gửi được header). Đã đặt `Referrer-Policy: no-referrer` và `Cache-Control: no-store`, nhưng token vẫn có thể xuất hiện trong log của proxy.
-- CSP còn cho phép `'unsafe-inline'` vì script và style nằm ngay trong HTML; sẽ siết lại nếu tách ra file riêng.
+- Nút cảm ứng ở chế độ ngang nằm đè lên mép dưới màn chơi (bán trong suốt) nên có thể che chân nhân vật lúc mới vào màn; chưa thử trên máy thật để chỉnh kích thước/độ mờ.
+- Màn hình dọc có khung chơi nhỏ; có nhắc xoay ngang nhưng không khóa hướng màn hình.
 - Nội suy/dự đoán phía client: animation online có thể giật; chưa đo.
 - Phòng chỉ lưu trong RAM, chỉ chạy được một instance.

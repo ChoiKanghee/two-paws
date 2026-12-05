@@ -1,0 +1,125 @@
+/* Two Paws v0.4.0 — giao diện. Phong cách Mochi: bo tròn mềm, màu dịu. */
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#f5f1e7;--ink:#3e5145;--soft:#67786b;--line:#c5cfbd;--card:#fffaf0;
+  --bear:181,138,99;--tiger:239,178,92;
+  --st:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-right,0px);
+  --sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);
+}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+h1,h2,h3{margin:0}
+.muted{color:var(--soft);font-size:13px;margin:6px 0}
+
+/* ---- khung màn hình ---- */
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;overflow:auto;
+  padding:calc(14px + var(--st)) calc(16px + var(--sr)) calc(14px + var(--sb)) calc(16px + var(--sl))}
+.center{margin:auto;width:min(100%,520px);display:flex;flex-direction:column;gap:12px}
+.center.wide{width:min(100%,720px)}
+
+/* ---- nút Mochi ---- */
+.btn{font:inherit;font-weight:700;color:#405444;background:#fffdf6;border:2px solid #b9c7b4;border-radius:18px;padding:12px 18px;cursor:pointer;
+  touch-action:manipulation;transition:transform .28s cubic-bezier(.34,1.8,.5,1),background .15s}
+.btn:active{transform:scale(.94);background:#d3e3c6;transition-duration:.06s}
+.btn.primary{background:#8fbf86;border-color:#6fa467;color:#fff}
+.btn.primary:active{background:#79ad70}
+.btn.small{padding:7px 12px;border-radius:14px;font-size:14px}
+.btn[disabled]{opacity:.55;pointer-events:none}
+.back{align-self:flex-start}
+
+/* ---- Menu ---- */
+.logo{font-size:clamp(34px,8vw,54px);letter-spacing:-.04em;text-align:center}
+.tagline{margin:-6px 0 6px;text-align:center;color:var(--soft)}
+.menu{display:grid;gap:10px}
+.btn.big{display:flex;align-items:center;gap:14px;text-align:left;padding:14px 18px;border-radius:22px}
+.btn.big .ico{font-size:28px}
+.btn.big b{display:block;font-size:17px}
+.btn.big small{display:block;color:var(--soft);font-weight:600;font-size:13px}
+.menu-foot{display:flex;justify-content:space-between;align-items:center;margin-top:4px}
+.ver{color:var(--soft);font-size:12px}
+
+/* ---- Lobby, hướng dẫn ---- */
+.panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.lbl{font-weight:700;font-size:14px}
+.or{display:flex;align-items:center;gap:10px;color:var(--soft);font-size:13px}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.joinrow{display:flex;gap:8px}
+.joinrow input{flex:1;min-width:0;font:700 20px system-ui;letter-spacing:.2em;text-transform:uppercase;text-align:center;padding:10px;border:2px solid #b9c7b4;border-radius:14px;background:#fff;color:var(--ink);-webkit-user-select:text;user-select:text}
+.code{font:800 clamp(34px,10vw,52px)/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.14em;text-align:center;padding:6px 0;color:#4c7255}
+.row2{display:flex;gap:8px;justify-content:center}
+.players{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.players li{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px 12px;font-weight:700}
+.players em{margin-left:auto;font-style:normal;font-weight:600;color:var(--soft);font-size:13px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#c9c9c0;flex:none;vertical-align:middle}
+.dot.on{background:#5fae6d}.dot.wait{background:#e3b357}.dot.off{background:#d28a80}
+.msg{min-height:20px;margin:0;text-align:center;color:#8a5a4a;font-weight:600}
+.text ul{margin:6px 0;padding-left:20px}
+.text p{margin:6px 0}
+.text h3{margin-top:10px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#eef2e6}
+
+/* ---- Gameplay ---- */
+.screen.game{padding:0;overflow:hidden}
+.hud{flex:none;display:flex;align-items:center;gap:8px;min-height:44px;
+  padding:calc(5px + var(--st)) calc(10px + var(--sr)) 5px calc(10px + var(--sl))}
+.hud-mid{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+.lvl{font-weight:800}
+.badge{font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;background:#eef2e6}
+.badge.bear{background:rgba(var(--bear),.28)}.badge.tiger{background:rgba(var(--tiger),.4)}
+.net{font-size:13px;font-weight:700;white-space:nowrap}
+#btnNext{background:#8fbf86;border-color:#6fa467;color:#fff;animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.06)}}
+
+.play{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
+.stagewrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 var(--sr) 0 var(--sl)}
+.stage{position:relative;width:100%;aspect-ratio:960/470}
+canvas{display:block;width:100%;height:100%;border-radius:16px;background:#e1eddc;box-shadow:0 5px 25px #354b3420;touch-action:none}
+.statusmsg{position:absolute;left:50%;top:11%;transform:translateX(-50%);max-width:90%;padding:4px 14px;border-radius:999px;
+  background:rgba(255,250,240,.86);font-weight:600;font-size:clamp(11px,1.6vw,15px);text-align:center;pointer-events:none}
+.banner{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(86%,300px);background:rgba(255,250,240,.96);
+  border:1px solid var(--line);border-radius:20px;padding:14px;display:grid;gap:8px;text-align:center;z-index:3}
+.keyhint{flex:none;margin:6px 10px 10px;text-align:center;font-size:13px;color:var(--soft)}
+.rotate{display:none;margin:4px 10px;text-align:center;font-size:13px;color:var(--soft)}
+
+/* ---- nút điều khiển cảm ứng ---- */
+.controls{--s:clamp(52px,17vw,78px);--gap:clamp(8px,3.4vw,26px);flex:none;display:none;justify-content:center;align-items:flex-end;flex-wrap:wrap;gap:8px 16px;
+  padding:6px calc(12px + var(--sr)) calc(10px + var(--sb)) calc(12px + var(--sl));pointer-events:none}
+body.touch .controls{display:flex}
+body.touch .keyhint{display:none}
+.controls[data-layout=split]{justify-content:space-between;flex-wrap:nowrap;gap:4px;--s:clamp(38px,12.2vw,64px);--gap:clamp(3px,1.2vw,12px)}
+.pad{display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none}
+.pad[data-role=bear]{--c:var(--bear)}.pad[data-role=tiger]{--c:var(--tiger)}
+.pad .row{display:flex;align-items:flex-end;gap:var(--gap)}
+.chip{font-size:12px;font-weight:800;padding:2px 10px;border-radius:999px;background:rgba(255,250,240,.8)}
+.pbtn{pointer-events:auto;width:var(--s);height:var(--s);padding:0;border-radius:34%;border:2px solid rgba(255,255,255,.65);
+  background:rgba(var(--c),.42);color:#fff;font:800 calc(var(--s)*.46)/1 system-ui;text-shadow:0 1px 2px rgba(60,40,20,.45);
+  display:grid;place-items:center;touch-action:none;-webkit-user-select:none;user-select:none;
+  transition:transform .42s cubic-bezier(.34,2,.5,1),background .12s}
+.pbtn.jump{width:calc(var(--s)*1.2);height:calc(var(--s)*1.2)}
+.pbtn.held{transform:scale(.9);background:rgba(var(--c),.82);transition-duration:.06s}
+.swap{pointer-events:auto;font:inherit;font-weight:800;padding:12px 18px;border-radius:18px;border:2px solid rgba(255,255,255,.7);
+  background:rgba(120,140,110,.62);color:#fff;touch-action:manipulation;transition:transform .3s cubic-bezier(.34,2,.5,1)}
+.swap:active{transform:scale(.92)}
+
+/* ---- ngang: nút nằm đè lên mép dưới màn chơi ---- */
+@media (orientation:landscape){
+  .controls{--s:clamp(38px,12vh,56px);--gap:clamp(8px,4vw,40px);position:absolute;left:0;right:0;bottom:0;flex-wrap:nowrap;padding-top:0;padding-bottom:calc(3px + var(--sb))}
+  .controls[data-layout=split]{--s:clamp(38px,12vh,54px);--gap:clamp(4px,1vw,10px)}
+  .swap{position:absolute;right:calc(14px + var(--sr));bottom:calc(10px + var(--sb))}
+  .hud{min-height:38px;padding-top:calc(3px + var(--st));padding-bottom:3px}
+  .chip{display:none}   /* ngang: nhãn sẽ đè lên nhân vật; nút vẫn phân biệt bằng màu nâu/cam và HUD */
+  .btn.small{padding:5px 10px}
+}
+@media (orientation:portrait){
+  body.touch .rotate{display:block}
+  .swap{order:3;flex-basis:100%;max-width:240px;margin:0 auto}
+}
+
+/* ---- Pause ---- */
+.overlay{position:absolute;inset:0;z-index:10;display:grid;place-items:center;background:rgba(62,81,69,.5)}
+.card{background:var(--card);border-radius:24px;padding:18px;width:min(86%,300px);display:grid;gap:10px;text-align:center}
+.card h3{font-size:20px}
