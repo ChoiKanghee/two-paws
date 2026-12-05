@@ -1,12 +1,12 @@
-# Two Paws – v0.4.1
+# Two Paws – v0.4.1 (+ các thay đổi chưa phát hành, xem CHANGELOG)
 
-Game hợp tác hai người: Gấu và Hổ phong cách Mochi, 5 màn, cõng nhau, checkpoint chung, hồi sinh. Có ba chế độ chơi, không cần tài khoản.
+Game hợp tác hai người: Gấu và Hổ phong cách Mochi, cõng nhau, checkpoint chung, hồi sinh, ba kỹ năng (Gấu dậm xuống; Hổ nhảy kép và Dash). Gồm **Tutorial** (T01–T08: 5 màn làm quen + 3 màn dạy kỹ năng) và **Adventure** (World 1, hiện có W1-01 "Tin nhau nào!": màn dài, 3 checkpoint, camera chia đoạn). Có ba chế độ chơi, không cần tài khoản.
 
 | Chế độ | Dùng khi | Bàn phím | Điện thoại |
 |---|---|---|---|
-| **Chơi Online** | 2 người, 2 thiết bị, nối bằng mã phòng (người tạo phòng là Gấu, người tham gia là Hổ) | A W D hoặc ← ↑ → (chỉ nhân vật của bạn) | Một bộ 3 nút `[←][↑][→]` |
-| **Chơi cùng thiết bị** | 2 người, 1 màn hình | Gấu: A W D · Hổ: ← ↑ → | Hai bộ nút độc lập, Gấu bên trái (nâu), Hổ bên phải (cam) |
-| **Chơi một mình** | 1 người điều khiển cả hai | A W D hoặc ← ↑ → cho nhân vật đang chọn; **Tab** để đổi | Một bộ nút và nút "Đổi nhân vật" |
+| **Chơi Online** | 2 người, 2 thiết bị, nối bằng mã phòng (người tạo phòng là Gấu, người tham gia là Hổ) | A W D hoặc ← ↑ →; **S** hoặc **↓** dùng kỹ năng (chỉ nhân vật của bạn) | Một bộ 3 nút `[←][↑][→]` |
+| **Chơi cùng thiết bị** | 2 người, 1 màn hình | Gấu: A W D + S · Hổ: ← ↑ → + ↓ | Hai bộ nút độc lập, Gấu bên trái (nâu), Hổ bên phải (cam) |
+| **Chơi một mình** | 1 người điều khiển cả hai | A W D hoặc ← ↑ → và S/↓ cho nhân vật đang chọn; **Tab** để đổi | Một bộ nút và nút "Đổi nhân vật" |
 
 Nhân vật không được điều khiển đứng yên nhưng vẫn chịu vật lý (đang cõng thì vẫn được cõng, công tắc đã bật vẫn giữ). Không có AI.
 
@@ -24,8 +24,10 @@ Hoặc mở `start.bat` trên Windows. Rồi mở http://localhost:3000.
 - **Online:** "Chơi Online" → người thứ nhất bấm "Tạo phòng" và gửi mã 6 ký tự (có nút Copy mã, và Chia sẻ nếu trình duyệt hỗ trợ). Người thứ hai nhập mã và bấm "Tham gia". Đủ hai người thì game tự bắt đầu. Cả hai đều có thể chơi lại hoặc chuyển màn (chơi lại luôn hỏi xác nhận để tránh bấm nhầm; online sẽ làm lại màn cho cả hai). Mở "Tạm dừng" để xem lại gợi ý của màn.
 - Mất kết nối: game tạm dừng và hiện bảng trạng thái từng người; tải lại cùng tab sẽ nối lại phiên. "Đóng phòng" (Gấu) đóng phòng, "Rời phòng" (Hổ) nhường chỗ.
 - **Đích:** cuối mỗi màn là một đống lửa trại. Cả hai cùng đứng bên lửa (và đã mở hết checkpoint) thì hoàn thành màn: hai bạn ngồi nghỉ hai bên lửa.
+- **Kỹ năng:** Gấu **Ground Slam** (đang ở trên không, nhấn S/nút ⬇ để dậm xuống: ấn công tắc dậm, phá sàn nứt). Hổ **Double Jump** (nhấn nhảy lần nữa khi đang bay) và **Dash** (↓/nút ⚡: lao nhanh một đoạn, hồi chiêu 1 giây, một lần mỗi lần ở trên không). Nút kỹ năng cảm ứng nằm cạnh cụm ← ↑ →, mờ khi chưa dùng được, có thanh tối dâng lên khi hồi chiêu; ẩn ở màn chưa mở kỹ năng.
+- **Về cờ (Retry Checkpoint):** nút ⚑ ở thanh trên (hiện khi đã mở cờ) đưa cả hai về cờ gần nhất, cần gạt/hộp/công tắc/sàn nứt trở lại như lúc mở cờ; luôn hỏi xác nhận (Online: cả hai người cùng về). "Chơi lại" vẫn reset cả màn.
 - **Checkpoint:** muốn qua màn phải mở hết cờ; cờ chỉ bật khi cả hai cùng đứng trong vùng cờ. Chết thì hồi sinh ở cờ đã mở xa nhất.
-- **Tiến trình:** qua một màn thì màn kế được mở, lưu ngay trên thiết bị này (`localStorage`). Chơi một mình / Chơi cùng thiết bị cho chọn lại các màn đã mở; Online luôn bắt đầu từ màn 1. Không lưu vị trí giữa màn và không đồng bộ giữa các thiết bị; xóa dữ liệu trình duyệt hoặc "Xóa tiến trình" sẽ mất.
+- **Tiến trình:** Tutorial và Adventure có tiến trình **riêng**; qua một màn thì màn kế trong cùng nhóm được mở, lưu trên thiết bị này (`localStorage`, `twoPawsProgress` = `{tutorial, adventure}`; dữ liệu cũ `{openLevel}` tự chuyển thành tiến trình Tutorial). W1-01 luôn mở, không bắt chơi lại Tutorial. Chơi một mình / Chơi cùng thiết bị cho chọn màn theo hai nhóm; Online: người tạo phòng chọn bắt đầu từ Tutorial hay Adventure, rồi cả hai chơi tuần tự (Online không khóa màn). Không lưu vị trí giữa màn và không đồng bộ giữa các thiết bị; xóa dữ liệu trình duyệt hoặc "Xóa tiến trình" sẽ mất.
 - **Điện thoại:** nên xoay ngang. Có thể giữ nút di chuyển và nhấn nhảy cùng lúc. Thanh nút cảm ứng nằm dưới khung chơi (không đè lên màn chơi) và chỉ hiện khi phát hiện màn hình cảm ứng, không hiện trên PC dùng bàn phím. Giữ hai phím cùng nghĩa (A và ←) rồi thả một phím thì nhân vật vẫn đi tiếp; chỉ thả khi thả hết. Có nút "Toàn màn hình" khi trình duyệt hỗ trợ Fullscreen API.
 - Bản local độc lập `public/local.html` của v0.3.0 đã được gộp vào trang chính; đường dẫn cũ `/local.html` chuyển về `/`.
 
@@ -33,12 +35,15 @@ Hoặc mở `start.bat` trên Windows. Rồi mở http://localhost:3000.
 
 ```
 server.js            HTTP + SSE server, quản lý phòng, giới hạn lạm dụng
-game-core.js         logic game phía server
+game-core.js         vỏ mỏng phía server: nạp engine.js + levels.js cho mỗi phòng
 public/index.html    các màn hình: Menu, Sảnh online, Hướng dẫn, Gameplay
 public/style.css     giao diện và nút cảm ứng
-public/game.js       engine client + tạo hình Mochi (dùng cho Chơi cùng thiết bị / Chơi một mình, và để vẽ online)
+public/levels.js     dữ liệu các màn (Tutorial T01–T08, Adventure W1-01) — dùng chung server/client
+public/engine.js     engine duy nhất (vật lý, kỹ năng, checkpoint, camera, Retry) — dùng chung server/client
+public/game.js       phần vẽ + tạo hình Mochi (dùng cho Chơi cùng thiết bị / Chơi một mình, và để vẽ online)
 public/app.js        điều hướng, nhập liệu (bàn phím/cảm ứng), mạng online
-tests/               test 5 màn, test engine khớp nhau (Node) và test tích hợp (Python)
+tests/               test màn, kỹ năng, World 1, engine khớp nhau (Node) và test tích hợp (Python)
+tools/               công cụ đo (tầm nhảy, Dash, khe) và thử màn — chỉ cho phát triển
 docs/                kiến trúc, triển khai
 ```
 
@@ -50,13 +55,15 @@ Chi tiết: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Hướng triển khai:
 npm test
 ```
 
-Cần Node.js và Python 3. `npm test` chạy hai bộ:
+Cần Node.js và Python 3. `npm test` chạy các bộ sau:
 
-- `tests/levels.test.js` (`node --test`): cả 5 màn thắng được, không ai bị hồi sinh, trong **cả ba chế độ** và trên đúng engine của chế độ đó: Online (`game-core.js`), Chơi cùng thiết bị và Chơi một mình (`public/game.js` nạp trong `vm`). Ở Chơi một mình, mỗi tick chỉ một nhân vật nhận input (driver báo lỗi nếu vi phạm). Đây là test hồi quy cho đúng một lời giải mỗi màn, không chứng minh mọi cách chơi.
-- `tests/engine-parity.test.js`: chạy `game-core.js` và `public/game.js` song song với cùng input và so sánh snapshot sau **mỗi tick** (lời giải 5 màn + 5 phút input ngẫu nhiên cố định seed). Sửa vật lý ở một bên mà quên bên kia sẽ làm test này đỏ.
+- `tests/levels.test.js` (`node --test`): cả 9 màn (T01–T08, W1-01) thắng được, không ai bị hồi sinh, trong **cả ba chế độ** và trên đúng engine của chế độ đó: Online (`game-core.js`), Chơi cùng thiết bị và Chơi một mình (`public/game.js` nạp trong `vm`). Ở Chơi một mình, mỗi tick chỉ một nhân vật nhận input (driver báo lỗi nếu vi phạm). Đây là test hồi quy cho đúng một lời giải mỗi màn, không chứng minh mọi cách chơi.
+- `tests/engine-parity.test.js`: chạy `game-core.js` và `public/game.js` song song với cùng input và so sánh snapshot sau **mỗi tick** (lời giải 9 màn + 5 phút input ngẫu nhiên cố định seed, có kỹ năng và Retry). Sửa vật lý ở một bên mà quên bên kia sẽ làm test này đỏ.
+- `tests/skills.test.js`: Slam, Nhảy kép, Dash (tầm, hồi chiêu, một lần mỗi lần ở trên không, không xuyên tường), cầu giữ nút, sàn nứt, camera chia đoạn, Retry Checkpoint; mỗi bài chạy song song engine server và client.
+- `tests/world1.test.js`: chất lượng thiết kế W1-01: Gấu/Hổ một mình không lách được tường, vực, nước, cổng; Retry sau từng checkpoint vẫn thắng; rơi vực/xuống nước vẫn hoàn thành; vị trí hồi sinh nằm trong khung nhìn và trên đất.
 - `tests/integration.py`: khởi động server thật (cổng 38573 và 38574) và dùng hai client HTTP/SSE. Gồm kiểm tra đồng bộ/phòng, hardening (healthz, header bảo mật, CSP không còn `unsafe-inline`, file tĩnh đúng loại và chỉ phục vụ danh sách file cho phép, `/local.html` chuyển hướng, giới hạn phòng/tốc độ theo IP, `TRUST_PROXY`) và hồi quy sập server khi Gấu đóng phòng lúc Hổ đang kết nối.
 
-**Đã kiểm (5/12/2026, Windows 11, Node 26.14, Python 3.12):** toàn bộ test trên đạt; riêng các test mới đã được kiểm đột biến (đổi nhẹ hằng số vật lý ở một engine thì test đỏ; đưa lại mã server cũ thì test hồi quy đóng phòng đỏ). Giao diện được thử bằng trình duyệt tích hợp, giả lập các cỡ 1280×720, 844×390, 390×700, 320×568 và chạm bằng sự kiện PointerEvent giả; ở mỗi cỡ kiểm tra bằng script: không tràn ngang, không phần tử nào ra ngoài khung nhìn, thanh nút nằm dưới khung chơi, cỡ nút. Đã thử: menu, ba chế độ vào game, nút cảm ứng đúng số lượng/vị trí cho từng chế độ (Online 1 bộ, Local 2 bộ, Solo 1 bộ + Đổi nhân vật), đồng bộ giữa hai tab (Gấu bấm → Gấu đi ở cả hai tab; bàn phím A/D và mũi tên đều chỉ điều khiển Hổ ở máy Hổ), thả nút không kẹt phím, bảng mất kết nối, nối lại bằng tải lại trang, Gấu đóng phòng thì Hổ về sảnh với thông báo.
+**Đã kiểm (6/12/2026, Windows 11, Node 26.14, Python 3.12):** 78 test Node và toàn bộ `tests/integration.py` đạt (kể cả tạo phòng Adventure, input `skill`, `retry`). Trong trình duyệt nhúng của app: Menu và hộp chọn màn hai nhóm (dữ liệu cũ `{openLevel:3}` tự chuyển thành Tutorial 4/8), vẽ W1-01 ở các đoạn camera, phím S/↓ ở chế độ cùng thiết bị, nút kỹ năng cảm ứng (sự kiện pointer giả lập) và thanh hồi chiêu, nút Về cờ + hộp xác nhận, phòng Online hai tab chọn Adventure và Hổ Dash đồng bộ sang tab kia, bố cục 844×390.
 
 **Chưa kiểm (cần bạn thử):** Messenger/Zalo in-app browser; chế độ giảm chuyển động (`prefers-reduced-motion`, mới chỉ có luật CSS và nhánh mã, chưa bật thử); điện thoại thật (cảm giác bấm, đa chạm thật, độ trễ, thanh địa chỉ/safe-area/toàn màn hình trên iOS và Android); PC ↔ điện thoại online qua Internet; chơi hết 5 màn bằng tay trong giao diện (chỉ đã kiểm bằng kịch bản input trên engine); mạng độ trễ cao; tải nhiều phòng; deploy v0.4.1 lên Render.
 

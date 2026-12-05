@@ -1,35 +1,27 @@
 'use strict';
-// Nạp public/game.js (engine chạy ở client cho chế độ Chơi cùng thiết bị / Chơi một mình) trong vm với DOM giả,
-// rồi bọc lại bằng cùng giao diện như game-core (input / release / step / next / reset / snapshot).
+// Nạp phía client (public/levels.js + public/engine.js + public/game.js) trong vm với DOM giả — đúng thứ tự như index.html —
+// rồi bọc lại bằng cùng giao diện như game-core (input / release / step / next / retry / reset / snapshot).
+// Engine là cùng một file với server; test này kiểm tra cách client ghép engine + phần vẽ không làm lệch kết quả.
 const vm = require('node:vm');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const SRC = path.join(__dirname, '..', '..', 'public', 'game.js');
-const CODES = { bear: ['KeyA', 'KeyD', 'KeyW'], tiger: ['ArrowLeft', 'ArrowRight', 'ArrowUp'] };
+const PUB = path.join(__dirname, '..', '..', 'public');
 
-module.exports = function createClientEngine({ levels } = {}) {
+module.exports = function createClientEngine({ levels, startIndex = 0 } = {}) {
   const noop = () => {};
   const ctx2d = new Proxy({}, { get: (t, k) => (k in t ? t[k] : noop), set: (t, k, v) => ((t[k] = v), true) });
   const canvas = { getContext: () => ctx2d, width: 960, height: 470 };
-  const context = vm.createContext({ document: { querySelector: () => canvas }, performance: { now: () => 0 } });
-  vm.runInContext(fs.readFileSync(SRC, 'utf8'), context, { filename: 'public/game.js' });
+  const context = vm.createContext({ document: { querySelector: () => canvas }, performance: { now: () => 0 }, self: {} });
+  context.self = context;
+  for (const f of ['levels.js', 'engine.js', 'game.js']) vm.runInContext(fs.readFileSync(path.join(PUB, f), 'utf8'), context, { filename: 'public/' + f });
   const run = (code) => vm.runInContext(code, context);
   if (levels) run(`levels.splice(0,levels.length,...${JSON.stringify(levels)})`);   // chỉ cho test: thay dữ liệu màn
-  run('reset()');
-  const { keys, pressed } = run('({keys,pressed})');
-  const step = run('step'), next = run('next'), reset = run('reset');
-  const SNAP = `(()=>{const q=p=>({x:p.x,y:p.y,vy:p.vy,face:p.face,grounded:p.grounded,dead:p.dead});
-    return JSON.stringify({index,bear:q(bear),tiger:q(tiger),boxObj,leverOn,plateOn,riding,won,checkpoint,cpHit,deathCount,notice,noticeTime});})()`;
-  function input(role, held, jump) {
-    const c = CODES[role];
-    for (let i = 0; i < 3; i++) (held[i] ? keys.add(c[i]) : keys.delete(c[i]));
-    if (jump) pressed.add(c[2]);
-  }
-  function release(role) {
-    input(role, [false, false, false], false);
-    pressed.delete(CODES[role][2]);
-    run(`${role}.jumpBuffer=0`);
-  }
-  return { step, next, reset, input, release, snapshot: () => JSON.parse(run(SNAP)) };
+  run(`setLevel(${startIndex})`);
+  return {
+    step: run('step'), next: run('next'), retry: run('retry'), reset: run('reset'), setLevel: run('setLevel'),
+    input: run('input'), release: run('release'),
+    snapshot: () => JSON.parse(run('JSON.stringify(snapshot())')),
+    run,
+  };
 };

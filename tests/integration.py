@@ -14,7 +14,7 @@ class Client:
      if line.startswith(b'data: '): self.state=json.loads(line[6:])
    except Exception:pass
   threading.Thread(target=read,daemon=True).start()
- def input(self,held,jump=False): self.seq+=1;return post('input',{**self.info,'held':held,'jump':jump,'seq':self.seq})
+ def input(self,held,jump=False,skill=False): self.seq+=1;return post('input',{**self.info,'held':held,'jump':jump,'skill':skill,'seq':self.seq})
  def close(self): self.generation+=1; self.conn.sock.shutdown(2);self.conn.close()
 def post(action,data,headers=None,base=None):
  try:
@@ -43,12 +43,23 @@ try:
  b.close();wait(lambda:not a.state['ready']);x=a.state['game']['bear']['x'];a.input([False,True,False]);time.sleep(.2);assert a.state['game']['bear']['x']==x;passed('disconnect pause')
  assert post('resume',b.info)['role']=='tiger';b.connect();wait(lambda:a.state['ready'] and b.state['ready']);assert b.state['game']['riding'];b.input([False,False,True],True);wait(lambda:not a.state['game']['riding']);passed('resume and jump off')
  post('leave',b.info);wait(lambda:not a.state['ready']);assert post('join',{'code':a.info['code']})['role']=='tiger';passed('leave/rejoin')
+
+ # --- Adventure online: chọn màn bắt đầu, kỹ năng, Retry Checkpoint ---
+ c=post('create',{'start':8});assert 'token' in c,c;ca=Client(c);ca.connect();wait(lambda:ca.state is not None)
+ assert ca.state['game']['index']==8 and ca.state['game']['bear']['x']==130 and len(ca.state['game']['cpHit'])==3;passed('create with start=W1-01 starts the Adventure')
+ assert post('create',{'start':3})['status']==400 and post('create',{'start':'x'})['status']==400;passed('invalid start level rejected')
+ cb=Client(post('join',{'code':c['code']}));cb.connect();wait(lambda:ca.state['ready'] and cb.state and cb.state['ready'])
+ x0=cb.state['game']['tiger']['x'];cb.input([False,True,False],False,True);time.sleep(.3);cb.input([False,False,False]);time.sleep(.2)
+ gx=cb.state['game']['tiger'];assert gx['x']-x0>110 and gx['dcd']>0 and ca.state['game']['tiger']['x']==gx['x'];passed('tiger dash over the network (skill input synced)')
+ assert post('input',{**cb.info,'held':[False,False,False],'jump':False,'skill':'yes','seq':10**9})['status']==400;passed('bad skill field rejected')
+ assert post('retry',cb.info)['ok'];wait(lambda:ca.state['game']['tiger']['x']==50 and ca.state['game']['notice']=='' or ca.state['game']['tiger']['x']==50);passed('retry command (no checkpoint yet = restart level)')
+ assert post('leave',ca.info)['ok'];time.sleep(.2)
  # --- Giai đoạn 2: hardening ---
  r=get('/healthz');assert r.status==200 and r.read()==b'ok';passed('healthz')
  r=get('/');h=r.headers;assert r.status==200 and h['X-Content-Type-Options']=='nosniff' and "frame-ancestors 'none'" in h['Content-Security-Policy'] and h['Referrer-Policy']=='no-referrer';passed('security headers on page')
  page=get('/').read().decode();assert 'user-scalable' not in page and 'maximum-scale' not in page and '<script>' not in page and '<style' not in page and ' style=' not in page;passed('page does not block zoom and has no inline script/style')
  csp=get('/').headers['Content-Security-Policy'];assert "'unsafe-inline'" not in csp and "script-src 'self'" in csp and "style-src 'self'" in csp;passed('CSP has no unsafe-inline')
- for path,kind in (('/style.css','text/css'),('/game.js','text/javascript'),('/app.js','text/javascript')):
+ for path,kind in (('/style.css','text/css'),('/levels.js','text/javascript'),('/engine.js','text/javascript'),('/game.js','text/javascript'),('/app.js','text/javascript')):
   r=get(path);assert r.status==200 and r.headers['Content-Type'].startswith(kind) and r.headers['X-Content-Type-Options']=='nosniff' and 'Content-Security-Policy' not in r.headers,path
  passed('static files served with correct types')
  class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -65,16 +76,16 @@ try:
   c=post('create',{},{'X-Forwarded-For':f'9.9.9.{i}'});assert 'token' in c,c;extra.append(c)
  c=post('create',{},{'X-Forwarded-For':'9.9.9.99'});assert c['status']==429 and 'quá nhiều phòng' in c['error'];passed('per-IP room cap (XFF ignored by default)')
  for c in extra:assert post('leave',c)['ok']
- # giới hạn tốc độ tạo phòng: 10 lần/phút/IP; đã dùng 6 (a + 4 + 1 bị từ chối)
+ # giới hạn tốc độ tạo phòng: 10 lần/phút/IP; đã dùng 9 (a + 3 của test Adventure + 4 + 1 bị từ chối)
  limited=None
  for i in range(8):
   c=post('create',{})
   if c.get('status')==429:limited=c;break
   assert post('leave',c)['ok']
- assert limited and 'quá nhanh' in limited['error'] and i==4,(i,limited);passed('create rate limit')
- # giới hạn dò mã phòng: 30 lần join/phút/IP (đã dùng 3)
+ assert limited and 'quá nhanh' in limited['error'] and i==1,(i,limited);passed('create rate limit')
+ # giới hạn dò mã phòng: 30 lần join/phút/IP (đã dùng 4)
  res=[post('join',{'code':'ZZZZZZ'}).get('status') for _ in range(30)]
- assert res[0]==404 and res[-1]==429 and res.index(429)==27,res;passed('join rate limit')
+ assert res[0]==404 and res[-1]==429 and res.index(429)==26,res;passed('join rate limit')
  # TRUST_PROXY=1: hạn mức tính theo địa chỉ proxy thêm vào cuối X-Forwarded-For; phần giả ở đầu không có tác dụng
  port2=port+1;url2=f'http://127.0.0.1:{port2}'
  p2=subprocess.Popen(['node','server.js'],cwd=root,env={**os.environ,'PORT':str(port2),'TRUST_PROXY':'1'},stdout=subprocess.PIPE,stderr=subprocess.PIPE)

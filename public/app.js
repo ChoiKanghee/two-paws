@@ -1,9 +1,9 @@
 'use strict';
-// Two Paws v0.4.1 — giao diện, điều khiển và kết nối. Engine và phần vẽ nằm trong game.js.
+// Two Paws — giao diện, điều khiển và kết nối. Engine và phần vẽ nằm trong game.js.
 const $ = (id) => document.getElementById(id);
 const ROLES = {
-  bear: { name: 'Gấu', emoji: '🐻', keys: ['KeyA', 'KeyD', 'KeyW'] },      // trái, phải, nhảy
-  tiger: { name: 'Hổ', emoji: '🐯', keys: ['ArrowLeft', 'ArrowRight', 'ArrowUp'] },
+  bear: { name: 'Gấu', emoji: '🐻', keys: ['KeyA', 'KeyD', 'KeyW', 'KeyS'], skill: 'slam' },      // trái, phải, nhảy, kỹ năng (Slam)
+  tiger: { name: 'Hổ', emoji: '🐯', keys: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'], skill: 'dash' },   // kỹ năng: Dash (nhảy kép là nhấn nhảy lần nữa)
 };
 const GAME_KEYS = new Set([...ROLES.bear.keys, ...ROLES.tiger.keys]);
 const VIEWS = ['menu', 'lobby', 'howto', 'game'];
@@ -15,11 +15,13 @@ let soloRole = 'bear';
 let paused = false;
 let touchMode = false;
 let online = null, stream = null, sequence = 0, networkReady = false, sending = false;
-let pendingJump = false, dirty = false, heartbeat = 0, previousInput = '', requestGeneration = 0;
+let pendingJump = false, pendingSkill = false, dirty = false, heartbeat = 0, previousInput = '', requestGeneration = 0;
 let roomReady = false, netSeen = false, busy = false;
 let players = { bear: false, tiger: false, tigerJoined: false };
 const kbHeld = new Map();   // phím vật lý -> phím game đã ánh xạ lúc nhấn
 const padButtons = [...document.querySelectorAll('.pbtn')];
+const skillButtons = [...document.querySelectorAll('.sbtn')];
+const isSkillKey = (k) => k === ROLES.bear.keys[3] || k === ROLES.tiger.keys[3];
 
 // =====================================================================
 // Điều khiển
@@ -59,6 +61,11 @@ function up(k, src) {
   if (keys.delete(k)) sendInput();
 }
 
+// Kỹ năng là một lần bấm (không giữ): Local/Solo đưa vào hàng đợi phím của engine, Online gửi cờ `skill` cho server.
+function fireSkill(k) {
+  if (!inputOpen() || !isSkillKey(k)) return;
+  if (mode === 'online') { pendingSkill = true; sendInput(); } else pressed.add(k);
+}
 function releaseButton(b) {
   if (b._k) { up(b._k, b); b._k = null; }
   b._ids.clear();
@@ -66,8 +73,9 @@ function releaseButton(b) {
 }
 // Thả mọi thứ: phím, nút cảm ứng, bộ đệm nhảy. Dùng khi đổi nhân vật, mất focus, mở menu...
 function releaseAll() {
-  keys.clear(); pressed.clear(); kbHeld.clear(); holders.clear(); pendingJump = false;
+  keys.clear(); pressed.clear(); kbHeld.clear(); holders.clear(); pendingJump = false; pendingSkill = false;
   padButtons.forEach((b) => { b._k = null; b._ids.clear(); b.classList.remove('held'); });
+  skillButtons.forEach((b) => b.classList.remove('held'));
   for (const p of [bear, tiger]) p.jumpBuffer = 0;
   sendInput();
 }
@@ -84,7 +92,7 @@ addEventListener('keydown', (e) => {
   if (e.repeat || kbHeld.has(e.code)) return;
   const k = mapKey(e.code);
   kbHeld.set(e.code, k);
-  down(k, e.code);
+  if (isSkillKey(k)) fireSkill(k); else down(k, e.code);
 });
 addEventListener('keyup', (e) => {
   const k = kbHeld.get(e.code);
@@ -108,6 +116,31 @@ for (const b of padButtons) {
   b.addEventListener('pointerup', end);
   b.addEventListener('pointercancel', end);
   b.addEventListener('lostpointercapture', end);
+}
+// Nút kỹ năng cảm ứng: bấm một lần là dùng một lần; mỗi nút theo dõi con trỏ riêng nên vừa giữ ← vừa bấm kỹ năng được.
+for (const b of skillButtons) {
+  b.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    if (e.pointerType !== 'mouse') setTouchMode(true);
+    b.classList.add('held');
+    fireSkill(mapKey(b.dataset.key));
+  });
+  const end = () => b.classList.remove('held');
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, end);
+}
+// Trạng thái nút kỹ năng: ẩn khi màn chưa mở kỹ năng; sáng khi dùng được ngay; thanh tối dâng lên khi đang hồi chiêu.
+function updateSkillUi() {
+  for (const b of skillButtons) {
+    const role = b.dataset.role, has = view === 'game' && !!(L.skills && L.skills.includes(ROLES[role].skill));
+    if (b.hidden === has) b.hidden = !has;
+    if (!has) continue;
+    let ready, cd = 0;
+    if (role === 'tiger') { const DC = typeof DASH_CD === 'number' ? DASH_CD : 1; cd = Math.min(1, tiger.dcd / DC); ready = tiger.dcd <= 0 && (tiger.grounded || !tiger.ad) && !tiger.dead && !won; }
+    else ready = !bear.grounded && !bear.slam && !bear.dead && !won;   // Slam chỉ dùng được khi đang ở trên không
+    b.classList.toggle('ready', ready);
+    b.classList.toggle('dim', !ready);
+    b.style.setProperty('--cd', cd.toFixed(2));
+  }
 }
 // Lưới an toàn: trình duyệt di động đôi khi không gửi pointerup (cử chỉ hệ thống, ngón trượt ra mép).
 function safetyEnd(e) { for (const b of padButtons) if (b._ids.has(e.pointerId)) { b._ids.delete(e.pointerId); if (!b._ids.size) releaseButton(b); } }
@@ -160,6 +193,7 @@ function showView(v) {
 }
 
 function applyLayout() {
+  updateSkillUi();
   const role = activeRole();
   const bearOn = mode === 'local' || role === 'bear';
   const tigerOn = mode === 'local' || role === 'tiger';
@@ -170,9 +204,9 @@ function applyLayout() {
   $('controls').dataset.layout = mode === 'local' ? 'split' : 'center';
   $('swap').hidden = mode !== 'solo';
   const hint = {
-    online: 'Di chuyển: A W D hoặc ← ↑ →. Bạn chỉ điều khiển nhân vật của mình.',
-    local: '🐻 Gấu: A W D   ·   🐯 Hổ: ← ↑ →',
-    solo: 'A W D hoặc ← ↑ →   ·   Tab: đổi nhân vật',
+    online: 'A W D hoặc ← ↑ →   ·   S hoặc ↓: kỹ năng   ·   Bạn chỉ điều khiển nhân vật của mình.',
+    local: '🐻 Gấu: A W D, S dậm   ·   🐯 Hổ: ← ↑ →, ↓ Dash',
+    solo: 'A W D hoặc ← ↑ →   ·   S hoặc ↓: kỹ năng   ·   Tab: đổi nhân vật',
   }[mode] || '';
   $('keyhint').textContent = hint;
 }
@@ -207,11 +241,14 @@ function paintPlayer(dotId, textId, role) {
 }
 function syncHud(force) {
   if (hudIndex !== index) { hudIndex = index; lastMsg = ''; }
-  const key = [view, mode, index, won, online?.role, soloRole, roomReady, netSeen, players.bear, players.tiger, players.tigerJoined].join('|');
+  const key = [view, mode, index, won, checkpoint, online?.role, soloRole, roomReady, netSeen, players.bear, players.tiger, players.tigerJoined].join('|');
   if (!force && key === hudKey) return;
   hudKey = key;
-  if (won && view === 'game') saveProgress(index + 1);   // qua màn thì mở màn kế (mọi chế độ, trên thiết bị này)
-  $('hudLevel').textContent = 'Màn ' + (index + 1) + '/' + levels.length;
+  if (won && view === 'game') saveWin(index);   // qua màn thì mở màn kế trong nhóm (mọi chế độ, trên thiết bị này)
+  const g = groupInfo(L.group);
+  $('hudLevel').textContent = (L.group === 'adventure' ? 'Adventure ' : 'Tutorial ') + (index - g.start + 1) + '/' + g.count;
+  $('btnRetry').hidden = !checkpoint || won;
+  $('pRetry').hidden = !checkpoint || won;
   const badge = $('hudBadge');
   if (mode === 'online') { badge.textContent = 'Bạn: ' + ROLES[online.role].emoji + ' ' + ROLES[online.role].name; badge.className = 'badge ' + online.role; }
   else if (mode === 'solo') { badge.textContent = 'Đang chơi: ' + ROLES[soloRole].emoji + ' ' + ROLES[soloRole].name; badge.className = 'badge ' + soloRole; }
@@ -220,7 +257,7 @@ function syncHud(force) {
   if (mode === 'online') { paintPlayer('hudBearDot', null, 'bear'); paintPlayer('hudTigerDot', null, 'tiger'); }
   $('btnNext').hidden = !won;
   $('hud').classList.toggle('won', won);
-  $('btnNext').textContent = index === levels.length - 1 ? 'Về Menu' : 'Đi tiếp thôi! →';
+  $('btnNext').textContent = lastInGroup() ? 'Về Menu' : 'Đi tiếp thôi! →';
   const banner = $('netBanner');
   banner.hidden = !(mode === 'online' && !roomReady);
   if (!banner.hidden) {
@@ -237,7 +274,7 @@ setStatus = (msg) => {
   el.textContent = msg;
   el.hidden = !msg;
   clearTimeout(hintTimer);
-  if (msg && msg === L.hint) hintTimer = setTimeout(() => { el.hidden = true; }, 8000);
+  if (msg && (msg === L.hint || (L.hints && L.hints.includes(msg)))) hintTimer = setTimeout(() => { el.hidden = true; }, 8000);
 };
 
 // ---- Pause / Menu / xác nhận chơi lại ----
@@ -247,27 +284,36 @@ function openPause() {
   paused = true;
   $('pause').hidden = false;
   $('pauseNote').textContent = mode === 'online' ? 'Game online vẫn chạy khi bạn mở menu.' : '';
-  $('pHint').textContent = L.hint;
+  $('pHint').textContent = levelHint();
   $('pLeave').textContent = mode === 'online' ? 'Rời phòng · về Menu' : 'Về Menu';
   $('pFs').hidden = !fsSupported;
 }
 function closePause() { paused = false; $('pause').hidden = true; $('confirm').hidden = true; }
-function openConfirm() {
+// Hộp xác nhận dùng chung: 'restart' (chơi lại cả màn) hoặc 'retry' (về checkpoint gần nhất). Online: cả hai người cùng chịu, nên luôn hỏi.
+let confirmKind = 'restart';
+function openConfirm(kind = 'restart') {
   if (view !== 'game') return;
+  confirmKind = kind;
   releaseAll();
   paused = true;
   $('pause').hidden = true;
-  $('cNote').textContent = mode === 'online' ? 'Cả hai người sẽ bắt đầu lại màn này.' : 'Màn này sẽ bắt đầu lại từ đầu.';
+  const retry = kind === 'retry';
+  $('cTitle').textContent = retry ? 'Về checkpoint?' : 'Chơi lại màn?';
+  $('cNote').textContent = retry
+    ? (mode === 'online' ? 'Cả hai người sẽ về checkpoint gần nhất; cần gạt, hộp… trở lại như lúc mở cờ.' : 'Gấu và Hổ về checkpoint gần nhất; cần gạt, hộp… trở lại như lúc mở cờ.')
+    : (mode === 'online' ? 'Cả hai người sẽ bắt đầu lại màn này.' : 'Màn này sẽ bắt đầu lại từ đầu.');
+  $('cRestart').textContent = retry ? '⚑ Về cờ' : '↻ Chơi lại';
   $('confirm').hidden = false;
 }
 function doRestart() {
+  const retryIt = confirmKind === 'retry';
   closePause();
   lastMsg = '';
-  if (mode === 'online') command('reset');
-  else { reset(); releaseAll(); }
+  if (mode === 'online') command(retryIt ? 'retry' : 'reset');
+  else { retryIt ? retry() : reset(); releaseAll(); }
 }
 function nextLevel() {
-  if (index === levels.length - 1) { $('pLeave').onclick(); return; }   // màn cuối: về Menu (Online: rời phòng)
+  if (lastInGroup()) { $('pLeave').onclick(); return; }   // màn cuối của Tutorial / Adventure: về Menu (Online: rời phòng)
   if (mode === 'online') { command('next'); return; }
   next(); releaseAll();
 }
@@ -290,54 +336,79 @@ $('mFs').hidden = !fsSupported;
 function startLocal(m, level = 0) {
   mode = m; online = null; soloRole = 'bear';
   markerRole = m === 'solo' ? 'bear' : null;
-  index = Math.min(level, openLevel); reset(); releaseAll();
+  index = isOpen(level) ? level : groupInfo(levels[level].group).start; reset(); releaseAll();
   showView('game');
 }
 
-// ---- Tiến trình: chỉ lưu trên thiết bị này (localStorage) màn cao nhất đã mở, tính từ 0. Không lưu vị trí giữa màn. ----
+// ---- Tiến trình: chỉ lưu trên thiết bị này (localStorage). Tutorial và Adventure có tiến trình RIÊNG, mỗi nhóm lưu chỉ số (tính từ 0 trong nhóm) của màn cao nhất đã mở. ----
+// Định dạng cũ {openLevel:n} (n = màn cũ cao nhất đã mở, 0–4) chính là chỉ số trong Tutorial (T01–T05 giữ nguyên thứ tự) → chuyển thành {tutorial:n, adventure:0}.
+// Người chơi cũ không phải chơi lại Tutorial để vào Adventure: màn đầu mỗi nhóm luôn mở.
 const PROGRESS_KEY = 'twoPawsProgress';
-function loadProgress() {
-  try { const n = JSON.parse(localStorage.getItem(PROGRESS_KEY)).openLevel; return Number.isInteger(n) && n >= 0 && n < levels.length ? n : 0; }
-  catch { return 0; }
+const GROUPS = ['tutorial', 'adventure'];
+const GROUP_NAME = { tutorial: 'Tutorial', adventure: 'Adventure · World 1' };
+function groupInfo(g) {
+  const start = levels.findIndex((l) => l.group === g);
+  return { start, count: levels.filter((l) => l.group === g).length };
 }
-let openLevel = loadProgress();
-function saveProgress(n) {
-  n = Math.min(n, levels.length - 1);
-  if (n <= openLevel) return;
-  openLevel = n;
-  try { localStorage.setItem(PROGRESS_KEY, JSON.stringify({ openLevel })); } catch {}
+function loadProgress() {
+  const out = { tutorial: 0, adventure: 0 };
+  try {
+    const raw = JSON.parse(localStorage.getItem(PROGRESS_KEY)) || {};
+    const src = raw.tutorial !== undefined || raw.adventure !== undefined ? raw : { tutorial: raw.openLevel };
+    for (const g of GROUPS) { const n = src[g]; if (Number.isInteger(n) && n >= 0 && n < groupInfo(g).count) out[g] = n; }
+  } catch {}
+  return out;
+}
+let progress = loadProgress();
+const isOpen = (i) => { const g = groupInfo(levels[i].group); return i - g.start <= progress[levels[i].group]; };
+function savePersist() { try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress)); } catch {} }
+function saveWin(i) {   // thắng màn i: mở màn kế trong CÙNG nhóm (hết nhóm thì thôi)
+  const lv = levels[i], g = groupInfo(lv.group), rel = i - g.start + 1;
+  if (rel >= g.count || rel <= progress[lv.group]) return;
+  progress[lv.group] = rel;
+  savePersist();
 }
 function clearProgress() {
-  openLevel = 0;
+  progress = { tutorial: 0, adventure: 0 };
   try { localStorage.removeItem(PROGRESS_KEY); } catch {}
   paintMenuProgress();
 }
+const progressText = () => 'Tutorial ' + (progress.tutorial + 1) + '/' + groupInfo('tutorial').count + ' · Adventure ' + (progress.adventure + 1) + '/' + groupInfo('adventure').count;
 function paintMenuProgress() {
-  const more = openLevel > 0 ? ' · đã mở ' + (openLevel + 1) + '/' + levels.length + ' màn' : '';
+  const more = progress.tutorial > 0 || progress.adventure > 0 ? ' · ' + progressText() : '';
   $('soloSub').textContent = 'Tự điều khiển Gấu và Hổ' + more;
   $('localSub').textContent = 'Hai người · Một màn hình' + more;
 }
 
-// Chọn màn cho Solo/Local. Người chơi mới (chưa mở màn nào) vào thẳng màn 1.
+// Chọn màn cho Solo/Local: hai nhóm Tutorial và Adventure, mỗi nhóm có tiến trình riêng.
 let clearArmed = 0;
 function openPicker(m) {
-  if (openLevel === 0) { startLocal(m, 0); return; }
   $('pkTitle').textContent = (m === 'solo' ? 'Chơi một mình' : 'Chơi cùng thiết bị') + ' · Chọn màn';
-  $('pkSub').textContent = 'Đã mở ' + (openLevel + 1) + '/' + levels.length + ' màn trên thiết bị này.';
+  $('pkSub').textContent = 'Đã mở: ' + progressText() + ' (trên thiết bị này).';
   const list = $('pkList');
   list.replaceChildren();
-  levels.forEach((lv, i) => {
-    const b = document.createElement('button');
-    b.className = 'btn level' + (i === openLevel ? ' primary' : '');
-    b.textContent = (i > openLevel ? '🔒 ' : '') + (i + 1) + ' · ' + lv.name;
-    b.disabled = i > openLevel;
-    b.onclick = () => { closePicker(); startLocal(m, i); };
-    list.appendChild(b);
-  });
+  let primary = null;
+  for (const g of GROUPS) {
+    const h = document.createElement('p');
+    h.className = 'grp';
+    h.textContent = GROUP_NAME[g];
+    list.appendChild(h);
+    levels.forEach((lv, i) => {
+      if (lv.group !== g) return;
+      const open = isOpen(i), cur = i - groupInfo(g).start === progress[g];
+      const b = document.createElement('button');
+      b.className = 'btn level' + (cur && g === 'tutorial' ? ' primary' : '');
+      b.textContent = (open ? '' : '🔒 ') + lv.id + ' · ' + lv.name;
+      b.disabled = !open;
+      b.onclick = () => { closePicker(); startLocal(m, i); };
+      list.appendChild(b);
+      if (cur && g === 'tutorial') primary = b;
+    });
+  }
   $('pkClear').textContent = 'Xóa tiến trình';
   clearArmed = 0;
   $('picker').hidden = false;
-  list.querySelector('.primary')?.focus();
+  (primary || list.querySelector('.btn'))?.focus();
 }
 function closePicker() { $('picker').hidden = true; clearArmed = 0; }
 $('pkCancel').onclick = closePicker;
@@ -365,23 +436,22 @@ function sendInput(force = false) {
   if (!online || !networkReady) return;
   dirty = true;
   if (sending) return;
-  const held = roleKeys().map((k) => keys.has(k)), jump = pendingJump, sig = JSON.stringify(held);
-  if (!force && !jump && sig === previousInput) { dirty = false; return; }
-  pendingJump = false; dirty = false; sending = true; previousInput = sig;
+  const held = roleKeys().slice(0, 3).map((k) => keys.has(k)), jump = pendingJump, skill = pendingSkill, sig = JSON.stringify(held);
+  if (!force && !jump && !skill && sig === previousInput) { dirty = false; return; }
+  pendingJump = false; pendingSkill = false; dirty = false; sending = true; previousInput = sig;
   const gen = requestGeneration;
-  api('input', { ...credential(), held, jump, seq: ++sequence })
+  api('input', { ...credential(), held, jump, skill, seq: ++sequence })
     .catch(() => { if (gen === requestGeneration) previousInput = ''; })
-    .finally(() => { if (gen !== requestGeneration) return; sending = false; if (dirty || pendingJump) sendInput(); });
+    .finally(() => { if (gen !== requestGeneration) return; sending = false; if (dirty || pendingJump || pendingSkill) sendInput(); });
 }
 function applyState(s) {
-  if (index !== s.index) { index = s.index; L = levels[index]; resetMotion(); }
-  for (const p of [bear, tiger]) Object.assign(p, s[p === bear ? 'bear' : 'tiger']);
-  ({ boxObj, leverOn, plateOn, riding, won, checkpoint, deathCount, notice, noticeTime } = s);
-  cpHit = s.cpHit || cpList().map(() => !!checkpoint);
+  const changed = index !== s.index;
+  loadState(s);
+  if (changed) resetMotion();
 }
 function connected(flag) {
   if (networkReady !== flag) {
-    networkReady = flag; keys.clear(); pressed.clear(); pendingJump = false; previousInput = '';
+    networkReady = flag; keys.clear(); pressed.clear(); pendingJump = false; pendingSkill = false; previousInput = '';
     if (flag) sendInput(true);
   }
 }
@@ -440,11 +510,19 @@ function openRoom(info) {
   heartbeat = setInterval(() => sendInput(true), 500);
 }
 
+// Online: chủ phòng chọn phần chơi (Tutorial hoặc Adventure) khi tạo phòng; người vào sau chơi theo phòng.
+let startGroup = 'tutorial';
+for (const b of document.querySelectorAll('#startSeg .seg-b')) {
+  b.onclick = () => {
+    startGroup = b.dataset.group;
+    for (const o of document.querySelectorAll('#startSeg .seg-b')) { const on = o === b; o.classList.toggle('on', on); o.setAttribute('aria-checked', on); }
+  };
+}
 async function enter(kind) {
   if (busy) return;
   busy = true; $('createRoom').disabled = $('joinRoom').disabled = true;
   setLobbyMsg('Đang kết nối…');
-  try { openRoom(await api(kind, kind === 'join' ? { code: $('joinCode').value.trim().toUpperCase() } : {})); }
+  try { openRoom(await api(kind, kind === 'join' ? { code: $('joinCode').value.trim().toUpperCase() } : { start: groupInfo(startGroup).start })); }
   catch (e) { setLobbyMsg(e.message); }
   finally { busy = false; $('createRoom').disabled = $('joinRoom').disabled = false; }
 }
@@ -504,8 +582,10 @@ $('shareRoom').onclick = async () => {
 };
 
 $('btnMenu').onclick = openPause;
-$('btnRestart').onclick = openConfirm;
-$('pRestart').onclick = openConfirm;
+$('btnRestart').onclick = () => openConfirm('restart');
+$('pRestart').onclick = () => openConfirm('restart');
+$('btnRetry').onclick = () => openConfirm('retry');
+$('pRetry').onclick = () => openConfirm('retry');
 $('cRestart').onclick = doRestart;
 $('cCancel').onclick = closePause;
 $('howtoOk').onclick = () => showView('menu');
@@ -526,6 +606,7 @@ function loop(t) {
     const simulate = !paused && (mode === 'local' || mode === 'solo');   // online: server là nguồn sự thật
     while (acc >= 1 / 120) { if (simulate) step(1 / 120); updateMotion(1 / 120); acc -= 1 / 120; }
     draw();
+    updateSkillUi();
     syncHud();
   } else if (view === 'menu' && !reduceMotion.matches) {   // nhân vật ở Menu thở/nảy nhẹ; tắt khi người dùng chọn giảm chuyển động
     acc += dt;
