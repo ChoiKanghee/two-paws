@@ -203,6 +203,10 @@ body.touch .keyhint{display:none}
   /* dọc: còn dư chỗ phía trên khung chơi nên đặt gợi ý ra ngoài, không che màn chơi */
   .statusmsg{top:auto;bottom:calc(100% + 8px);width:max-content;max-width:min(100%,calc(100vw - 24px));font-size:13px;border-radius:14px;background:rgba(255,253,246,.95);border:1px solid var(--line)}
 }
+/* Chơi cùng thiết bị, dọc: tám nút (3 mũi tên + kỹ năng mỗi bên) phải vừa chiều ngang: cỡ nút co theo bề rộng màn hình (320 px → ~31 px, 390 px → ~38 px). */
+@media (orientation:portrait){
+  .controls[data-layout=split]{--s:clamp(28px,calc((100vw - 30px - var(--sl) - var(--sr)) / 9.4),48px);--gap:calc(var(--s)*.12);gap:4px;padding-left:calc(8px + var(--sl));padding-right:calc(8px + var(--sr))}
+}
 @media (orientation:portrait) and (max-width:700px){
   .menu-grid{grid-template-columns:1fr;gap:14px}
   #heroCanvas{max-width:300px}

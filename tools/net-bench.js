@@ -23,10 +23,20 @@ const SCRIPTS = {
     e.run('bear.x=250;bear.y=400-bear.h-14;bear.on=0;bear.grounded=true;riding=true;tiger.x=bear.x+(bear.w-tiger.w)/2;tiger.y=bear.y-tiger.h;tiger.grounded=true');
   } },
 };
+// Kịch bản dự đoán (--pred): cõng nhau, bệ chuyển động, hazard, kỹ năng. Gấu là nhân vật của mình (được dự đoán), Hổ là người kia.
+SCRIPTS.ride = { level: 'T01', sec: 8, ev: [[600, 'bear', [0, 1, 0]], [2600, 'bear', [0, 0, 0]], [3000, 'bear', [0, 0, 0], true], [4200, 'bear', [1, 0, 0]], [5200, 'bear', [0, 0, 0]]], setup: (e) => {   // Hổ ngồi trên đầu Gấu; Gấu đi, nhảy, quay lại
+  e.run('riding=true;tiger.x=bear.x+(bear.w-tiger.w)/2;tiger.y=bear.y-tiger.h;tiger.grounded=true');
+} };
+SCRIPTS.movingRide = { level: 'L03', sec: 10, ev: [[900, 'bear', [0, 1, 0]], [1500, 'bear', [0, 0, 0]], [4200, 'bear', [0, 0, 0], true]], setup: (e) => {   // Gấu cõng Hổ trên bệ tự động, Gấu đi vài bước rồi nhảy
+  e.run('bear.x=250;bear.y=400-bear.h-14;bear.on=0;bear.grounded=true;riding=true;tiger.x=bear.x+(bear.w-tiger.w)/2;tiger.y=bear.y-tiger.h;tiger.grounded=true');
+} };
+SCRIPTS.hazard = { level: 'L05', sec: 7, ev: [[500, 'bear', [0, 1, 0]], [5500, 'bear', [0, 0, 0]], [1000, 'tiger', [0, 1, 0]], [3000, 'tiger', [0, 0, 0]]] };   // Gấu đi thẳng vào chông (chết, hồi sinh)
+SCRIPTS.slam = { level: 'T06', sec: 6, ev: [[600, 'bear', [0, 1, 0]], [1400, 'bear', [0, 1, 0], true], [1900, 'bear', [0, 1, 0], false, true], [3500, 'bear', [0, 0, 0]]] };   // Gấu chạy, nhảy, dậm (Ground Slam)
+SCRIPTS.dash = { level: 'T08', sec: 6, ev: [[600, 'tiger', [0, 1, 0]], [1500, 'tiger', [0, 1, 0], true], [1900, 'tiger', [0, 1, 0], false, true], [3500, 'tiger', [0, 0, 0]], [800, 'bear', [0, 1, 0]], [2600, 'bear', [0, 0, 0]]] };   // người kia (Hổ) nhảy rồi Dash: Gấu của mình không biết trước
 const HELD = (a) => a.map(Boolean);
 
 function run({ script, mode, rtt, jitter, loss, seed = 1 }) {
-  const sc = SCRIPTS[script], srv = createClientEngine({ startIndex: lvIndex(sc.level) }), cli = createClientEngine({ startIndex: lvIndex(sc.level) });
+  const sc = { name: script, ...SCRIPTS[script] }, srv = createClientEngine({ startIndex: lvIndex(sc.level) }), cli = createClientEngine({ startIndex: lvIndex(sc.level) });
   if (sc.setup) sc.setup(srv);
   const par = { rtt, jitter, loss: loss / 100 };
   const L = { bearUp: NS.createLinkSim(par, seed), tigerUp: NS.createLinkSim(par, seed + 1), down: NS.createLinkSim(par, seed + 2) };
@@ -91,14 +101,14 @@ function metrics(sc, log, truth, rtt) {
   let run0 = 0;
   for (let i = 1; i < log.length; i++) {
     const t0 = log[i - 1].now, t1 = log[i].now;
-    if (t0 > 1300 && t1 < 2900 && sc.level === 'T01') {   // Hổ chạy đều ~1000..3000
+    if (t0 > 1300 && t1 < 2900 && sc.name === 'walk') {   // Hổ chạy đều ~1000..3000
       const dx = Math.abs(log[i].snap.tiger.x - log[i - 1].snap.tiger.x); steps.push(dx);
       if (dx < 0.01) { run0++; stalls.n++; stalls.max = Math.max(stalls.max, run0); } else run0 = 0;
     }
   }
   if (steps.length) { const m = steps.reduce((a, b) => a + b, 0) / steps.length; out.stepMean = m; out.jerk = Math.sqrt(steps.reduce((a, b) => a + (b - m) ** 2, 0) / steps.length) / (m || 1); out.stalls = stalls.n; out.stallMax = stalls.max; }
   // 3) độ trễ từ lúc bấm đến lúc thấy (Gấu = nhân vật của mình): phím phải lúc 500 ms
-  if (sc.level === 'T01') {
+  if (sc.name === 'walk') {
     const x0 = log.find((f) => f.now >= 450).snap.bear.x;
     const mv = log.find((f) => f.now > 500 && Math.abs(f.snap.bear.x - x0) > 0.5);
     out.startLatency = mv ? mv.now - 500 : NaN;
@@ -109,7 +119,7 @@ function metrics(sc, log, truth, rtt) {
     let e = 0, n = 0; for (const f of log) { e += Math.abs(f.snap.bear.x - tr('bear', f.now + rtt / 2).x); n++; } out.ownErr = e / n;   // so với server tại thời điểm input của mình sẽ có hiệu lực (now + RTT/2)
   }
   // 4) bệ + người đứng trên bệ: độ lệch tương đối so với truth (bệ tự động, Gấu cõng Hổ)
-  if (sc.level === 'L03') {
+  if (sc.name === 'platform') {
     let worst = 0;
     for (const f of log) {
       const m = f.snap.ob[0], rel = f.snap.bear.x - m.x, relY = (f.snap.bear.y + 88) - m.y;
@@ -117,6 +127,21 @@ function metrics(sc, log, truth, rtt) {
       if (f.now > 500) worst = Math.max(worst, Math.abs(rel - trel), Math.abs(relY - trelY), Math.abs((f.snap.tiger.x - f.snap.bear.x) - (tr('tiger', f.now).x - t0.x)));
     }
     out.riderOffset = worst;
+  }
+  // 5) dự đoán: sai số so với server tại now + RTT/2 (Gấu = của mình, Hổ = người kia) và số lần "giật" (nhảy vị trí giữa hai khung vượt mức chuyển động hợp lý), không tính 0,4 s quanh lúc hồi sinh
+  {
+    const pct = (a, p) => a.length ? a.slice().sort((x, y) => x - y)[Math.min(a.length - 1, Math.floor(a.length * p))] : NaN;
+    const err = { bear: [], tiger: [] }, pops = { bear: [], tiger: [] };
+    const deathAt = []; for (let i = 1; i < truth.length; i++) if (truth[i].deathCount !== truth[i - 1].deathCount) deathAt.push(i * TICK);
+    for (let i = 0; i < log.length; i++) {
+      const f = log[i], ref = Math.max(0, f.now + rtt / 2);
+      for (const r of ['bear', 'tiger']) {
+        const t0 = tr(r, ref); err[r].push(Math.hypot(f.snap[r].x - t0.x, f.snap[r].y - t0.y));
+        if (i && !deathAt.some((d) => Math.abs(d - f.now) < 400 + rtt)) { const p = log[i - 1].snap[r]; pops[r].push(Math.hypot(f.snap[r].x - p.x, f.snap[r].y - p.y)); }
+      }
+    }
+    for (const r of ['bear', 'tiger']) { out[r + 'ErrMean'] = err[r].reduce((a, b) => a + b, 0) / err[r].length; out[r + 'ErrP95'] = pct(err[r], .95); out[r + 'ErrMax'] = Math.max(...err[r]); out[r + 'PopMax'] = Math.max(...pops[r]); out[r + 'Pops'] = pops[r].filter((d) => d > 8).length; }
+    out.deaths = deathAt.length;
   }
   return out;
 }
@@ -153,4 +178,14 @@ function main() {
   else console.log(md);
   return res;
 }
-if (require.main === module) main(); else module.exports = { run, main };
+function mainPred() {
+  const conds = [{ rtt: 50, jitter: 10, loss: 0 }, { rtt: 100, jitter: 30, loss: 0 }, { rtt: 200, jitter: 60, loss: 3 }, { rtt: 300, jitter: 100, loss: 5 }];
+  const scripts = ['ride', 'movingRide', 'hazard', 'slam', 'dash'], rows = [];
+  for (const sname of scripts) for (const c of conds) for (const m of ['interp', 'predict']) rows.push({ sname, ...c, m, ...run({ script: sname, mode: m, ...c }) });
+  const f = (v, d = 1) => (v === undefined || Number.isNaN(v) ? '–' : v.toFixed(d));
+  let md = '# Prediction benchmark (MÔ PHỎNG, thời gian ảo)\n\nSinh bởi `node tools/net-bench.js --pred --md docs/PREDICTION-BENCH.md`. So nội suy (mặc định) với nội suy + dự đoán (`?predict=1`) trên kịch bản cõng nhau, cõng trên bệ chuyển động, hazard (chết/hồi sinh), Ground Slam và Dash của người kia. Sai số = khoảng cách giữa hình vẽ và server tại now + RTT/2 (px); giật = số khung mà nhân vật nhảy vị trí hơn 8 px so với khung trước (không tính 0,4 s + RTT quanh lúc hồi sinh); PopMax = bước nhảy lớn nhất. Gấu = nhân vật của mình, Hổ = người kia. Đây là MÔ PHỎNG, không phải số đo thiết bị thật.\n\n';
+  md += table(rows, [['kịch bản', (r) => r.sname], ['RTT', (r) => r.rtt], ['jitter', (r) => r.jitter], ['loss %', (r) => r.loss], ['chế độ', (r) => r.m], ['Gấu sai số tb', (r) => f(r.bearErrMean)], ['p95', (r) => f(r.bearErrP95)], ['max', (r) => f(r.bearErrMax)], ['giật', (r) => r.bearPops], ['PopMax', (r) => f(r.bearPopMax)], ['Hổ sai số tb', (r) => f(r.tigerErrMean)], ['p95', (r) => f(r.tigerErrP95)], ['max', (r) => f(r.tigerErrMax)], ['giật', (r) => r.tigerPops], ['PopMax', (r) => f(r.tigerPopMax)]]);
+  if (process.argv.includes('--md')) { const out = process.argv[process.argv.indexOf('--md') + 1]; fs.mkdirSync(require('node:path').dirname(out), { recursive: true }); fs.writeFileSync(out, md); console.log('đã ghi', out); } else console.log(md);
+  return rows;
+}
+if (require.main === module) (process.argv.includes('--pred') ? mainPred : main)(); else module.exports = { run, main, mainPred };

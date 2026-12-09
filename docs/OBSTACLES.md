@@ -19,3 +19,10 @@ Tham số chi tiết nằm ở comment ngay trên từng `OB.<type>` trong engin
 
 Quy tắc chung: tín hiệu `p/l/s/c/o` (biểu thức `p0|p1`, `!s0`, `l0&p2`); bệ chạy là mặt một chiều, nhân vật đứng trên được mang theo bằng độ dịch thật; trọng lượng Gấu 3 / Hổ 1 (Hổ ngồi trên Gấu tính cả hai).
 Test: `tests/obstacles.test.js` — lời giải bằng input thật ở co-op và solo, server + client engine so snapshot mỗi tick, hồi sinh/Retry, không softlock.
+
+## Retry Checkpoint: quy ước (đã chốt)
+`obRetry(c, saved)` khôi phục từ snapshot lúc mở checkpoint cho **mover, counter, seesaw** (vị trí/pha/độ nghiêng). Sáu loại còn lại **reset về trạng thái đầu màn** (`init`): fragile (sàn nguyên vẹn), spikes (pha đầu), rocks (chu kỳ đầu), tgate (cổng đóng), wind (pha đầu), flood (mực nước ban đầu). Đây là chủ ý: Retry là nút cứu hộ, trả về trạng thái an toàn và dễ chơi, không tái hiện đúng tình huống đã kẹt.
+
+Quy tắc thiết kế màn:
+- Sau checkpoint không được yêu cầu một tgate/flood/fragile **đã được xử lý trước checkpoint** vẫn ở trạng thái đó. Sau Retry chúng trở về đầu, nên phải có cách kích hoạt lại ở phía sau checkpoint.
+- Đừng đặt checkpoint ở chỗ người chơi cần cổng hẹn giờ đã mở sẵn mà không có công tắc/nút ở cùng khu.

@@ -52,3 +52,58 @@ Chưa commit, push hay deploy. Phạm vi: 12 cơ chế OBS-01–12 đã có sẵ
 
 ## Blocker
 - Không có blocker kỹ thuật. Cần bạn nghiệm thu và quyết định các mục Not Tested trước khi commit, push hay deploy.
+
+---
+
+# Đợt ổn định hoá v0.5.0 (code review trước khi thiết kế Adventure)
+
+Chưa commit, push hay deploy. Không thêm cơ chế mới, không thiết kế W1-02–05, không đổi art/kỹ năng/gameplay đã chốt ngoài các lỗi dưới đây.
+
+## P1: sửa lỗi
+| Mục | Kết quả | Bằng chứng | Trạng thái |
+|---|---|---|---|
+| (a) `drain()` làm mất/gộp Jump / Double Jump / Dash / Slam khi hàng đợi dài | Lỗi thật: hàng đợi > 5 thì áp 2–3 frame trong một tick, engine gộp hai sự kiện cùng loại (`pressed` là Set). Sửa: mỗi tick chỉ áp tối đa MỘT frame có sự kiện, frame sau chờ tick kế; vẫn bắt kịp bằng các frame không sự kiện | `tests/net.test.js` (14 frame: nhảy, nhảy, 12 rảnh → `aj === 1`, ack đúng); test fail khi bỏ bản sửa | **Pass** (test, server thật) |
+| (b) `rockStop()` bị comment mất kiểm tra `L.walls` | Lỗi thật: đá xuyên tường tĩnh rơi xuống nền. Sửa: khôi phục kiểm tra tường tĩnh (`!q.on`), giữ nguyên hành vi cũ với tường điều khiển bằng tín hiệu và với địa hình | `tests/stability.test.js` 5 test (đá + tường tĩnh + địa hình + tường có `on`); 3 test fail khi bỏ bản sửa | **Pass** (test) |
+| (c) `OB.*.retry()` | Chỉ báo cáo, KHÔNG đổi (xem bảng bên dưới) | đọc `public/engine.js` `obRetry` + `OB.*.retry` | **Có khác biệt với spec: đã chốt giữ nguyên, sửa chữ spec** |
+| (d) Input cũ đến muộn sau Restart / Retry / Disconnect / Reconnect | Lỗ hổng thật: frame gửi trước khi `rev` đổi có thể đến sau reset và áp vào ván mới. Sửa: mỗi frame mang `rev` (epoch); server bỏ frame có `rev` cũ (`inStale` trong `/api/diag`, vẫn ack để client không gửi lại); client chuyển epoch theo snapshot và bỏ `unacked/sentLog` cũ, huỷ nhảy/kỹ năng đang chờ; kết nối lại reset epoch | `tests/net.test.js` (frame rev cũ sau reset bị bỏ, `inStale` +1, rev mới có tác dụng); frame trùng seq đã có test từ trước | **Pass** (test, server thật). Reconnect/Disconnect trong trình duyệt: **Not Tested** |
+| (e) Mobile Local Co-op đủ 8 nút | Lỗi thật: ở 320×568 hai nút bên phải (→ của Hổ và ⚡ Dash) tràn ra ngoài màn hình. Sửa CSS: cỡ nút ở chế độ dọc co theo bề rộng (`public/style.css`, khối `@media (orientation:portrait)` cho `.controls[data-layout=split]`) | Đo bằng trình duyệt (giả lập viewport): 320×568 → 8 nút, 0 tràn, 0 đè canvas, 0 đè nhau, nút nhỏ nhất 30 px; 390×844 → 0 tràn, nhỏ nhất 38 px; 844×390 → 0 tràn, nhỏ nhất 46 px. Multi-touch (PointerEvent giả, 3 pointer cùng lúc: → Gấu, → Hổ, nhảy Hổ): cả hai đi cùng lúc và Hổ nhảy được | **Pass** (giả lập). Cảm ứng thật trên thiết bị: **Not Tested**. Lưu ý: 30 px ở 320 px nhỏ hơn mức 44 px khuyến nghị; vẫn không thể lớn hơn nếu phải đủ 8 nút trên một hàng |
+
+### Retry Checkpoint: obstacle nào khôi phục snapshot, obstacle nào reset
+`obRetry(c, saved)` gọi `OB.<loại>.retry(c, saved)` nếu loại đó có hàm nhận snapshot; còn lại gọi `init(c)` (trạng thái ban đầu, bỏ qua snapshot).
+
+| Loại | Retry làm gì | So với spec (“phase/timer, vị trí bệ, đá, sàn, nước về snapshot hợp lệ”) |
+|---|---|---|
+| mover (OBS-01–03) | Khôi phục vị trí/pha từ snapshot checkpoint, xoá cờ cảnh báo/chặn | Khớp |
+| counter (thang máy đối trọng) | Khôi phục độ cao hai đầu từ snapshot | Khớp |
+| seesaw (bập bênh) | Khôi phục độ nghiêng từ snapshot | Khớp |
+| fragile (sàn sập) | `init`: sàn nguyên vẹn, KHÔNG nhớ sàn đã sập trước checkpoint | **Khác**: về trạng thái đầu màn, không phải lúc mở checkpoint |
+| spikes (chông chu kỳ) | `init`: pha đầu | **Khác** (pha/timer về đầu) |
+| rocks (đá rơi) | `init`: đá về vị trí/chu kỳ ban đầu | **Khác** |
+| tgate (cổng hẹn giờ) | `init`: cổng đóng | **Khác** (cổng đã mở trước checkpoint bị đóng lại) |
+| wind (quạt) | `init` | **Khác** (pha về đầu) |
+| flood (nước dâng) | `init`: mực nước ban đầu | **Khác** (không nhớ mực nước/trạng thái kích hoạt lúc checkpoint) |
+
+Nhận xét: sáu loại “reset về trạng thái đầu” đều an toàn (không tạo softlock theo các test hiện có) nhưng không đúng chữ của spec nếu yêu cầu “đúng lúc mở checkpoint”. Chưa sửa vì bạn yêu cầu chỉ báo cáo. Cần bạn chọn: (1) giữ như hiện tại và sửa chữ trong spec, hoặc (2) bổ sung snapshot cho sáu loại này.
+
+## P2: tối ưu Multiplayer
+Chi tiết số liệu: `docs/PREDICTION-BENCH.md` (sinh bằng `node tools/net-bench.js --pred --md docs/PREDICTION-BENCH.md`; MÔ PHỎNG thời gian ảo, không phải thiết bị thật).
+- **Độ lệch dự đoán vs server**: với RTT 50–100 ms, sai số vị trí so với server giảm từ 8–28 px (chỉ nội suy) xuống ≈ 0–0,3 px cho nhân vật của mình, ở các kịch bản cõng nhau, cõng trên bệ chuyển động, hazard, Ground Slam, Dash. Với RTT 200 ms + 3 % mất gói: trung bình 1–4 px, p95 6–22 px. Với RTT 300 ms + jitter 100 + 5 % mất gói: p95 44–74 px.
+- **Điểm yếu**: khi RTT ≥ 200 ms kèm mất gói, bản dự đoán có “giật” (bước nhảy vị trí giữa hai khung) lớn hơn nội suy ở một số kịch bản (ví dụ Slam, RTT 300: bước lớn nhất ≈ 108 px so với ≈ 62 px; cõng nhau RTT 200: 36 px so với 18 px). Dự đoán còn dự đoán sai nhân vật kia (Hổ Dash): sai số p95 tới 150 px ở điều kiện xấu nhất. Hồi sinh luôn tạo bước nhảy lớn (do server dịch chuyển), cả hai chế độ như nhau.
+- **Reconciliation smoothing: KHÔNG thêm.** Lý do: dự đoán vẫn tắt mặc định (`?predict=1` mới bật); chỉ cải thiện được đúng cho trường hợp RTT thấp–vừa; làm mượt đúng đắn cho bệ chuyển động + cõng nhau cần thử trên thiết bị thật, và tôi không muốn thêm cơ chế khó kiểm chứng. Đề xuất nếu muốn bật mặc định: làm mượt phần dư với thời hằng ≈ 100 ms (trừ khi lệch > 120 px thì snap) và đo lại.
+- **Kết luận: giữ Prediction tắt mặc định.** Bằng chứng mới chỉ đến từ mô phỏng, chưa có thiết bị/mạng thật.
+- **CPU, băng thông, 60 Hz** (đo tại máy dev, engine thật): snapshot ≈ 0,7–0,8 KB (JSON) → 60 Hz × 2 client ≈ 80–95 KB/s mỗi phòng (≈ 0,65–0,75 Mbit/s). Một tick mô phỏng ≈ 5 µs, một snapshot + stringify ≈ 2 µs → CPU lý thuyết ≈ 0,07 % một lõi cho mô phỏng 120 Hz + snapshot 60 Hz mỗi phòng (chưa tính ghi SSE và HTTP). Đã đo trước đó trên Render: ≈ 59 snapshot/s, p95 khoảng cách 23 ms (một máy, một phòng). **Not Tested**: nhiều phòng đồng thời trên Render free tier, và đo CPU thực của Render.
+
+## P3: kiểm thử
+| Mục | Kết quả | Trạng thái |
+|---|---|---|
+| Nhảy kép + Dash bypass nước W1-01 | `tests/world1.test.js`: thêm lưới > 500 tổ hợp (3 điểm xuất phát × thời điểm nhảy × nhảy kép × Dash) cùng test cũ; không tổ hợp nào qua nước 520 | **Pass** (test). Thử tay bằng phím thật: Not Tested |
+| Toàn bộ `npm test` gồm `tests/integration.py` | Node: 212 test pass, 0 fail (nay gồm `stability`, `online-labs`); `integration.py`: 34 PASS, không FAIL (máy có Python 3.12) | **Pass** |
+| Online hai client cho mọi Lab / Terrain | Server chỉ cho tạo phòng ở màn đầu mỗi nhóm; màn sau chỉ tới bằng cách thắng màn trước. Qua mạng thật: L01 và R01 **Pass** (`tests/online-labs.test.js`: hai client, input hai bên, ack, retry/reset tăng rev). L02–L12 và R02–R06: lời giải đầy đủ chạy trên engine server và so với engine client mỗi tick, nhưng KHÔNG đi qua HTTP/SSE thật | L01, R01: **Pass**. L02–L12, R02–R06 qua mạng thật: **Not Tested** |
+| Tổ hợp nhiều cơ chế | `tests/stability.test.js`: 27 tổ hợp (obstacle của hai màn lab ghép vào một màn, địa hình nếu có), 30 s input ngẫu nhiên cố định hạt giống, engine server và client khớp, mọi giá trị hữu hạn, không văng khỏi thế giới. Không chứng minh các màn ghép là giải được | **Pass** (chỉ kiểm ổn định và khớp engine, không kiểm giải được) |
+| Retry / Restart / Respawn trong trình duyệt | Respawn: Gấu chết ở L05, hồi sinh đúng chỗ. Restart: Chơi lại → xác nhận → số lần hồi sinh về 0, nhân vật về xuất phát. Retry Checkpoint: nút chỉ hiện sau khi mở checkpoint; sau khi đẩy hai nhân vật đi chỗ khác, Retry đưa về checkpoint và hiện “Đã về checkpoint gần nhất”, số lần hồi sinh giữ nguyên | **Pass** (chế độ cùng thiết bị). Reconnect trong trình duyệt: **Not Tested** |
+| So hình với mockup (`two-paws-obstacle-lab.html`, `two-paws-terrain-network-lab.html`) | Chưa so | **Not Tested** |
+
+## Còn lại / cần bạn quyết định
+1. Retry của sáu loại obstacle: **đã chốt giữ nguyên (reset về trạng thái đầu)**; spec đã sửa chữ, quy tắc thiết kế ở `docs/OBSTACLES.md`.
+2. Có muốn tôi làm reconciliation smoothing và đo lại trước khi cân nhắc bật Prediction mặc định không.
+3. Not Tested: thiết bị cảm ứng thật, mạng thật nhiều phòng/Render, Online qua mạng cho L02–L12/R02–R06, Reconnect trong trình duyệt, so mockup.

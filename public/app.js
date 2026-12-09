@@ -40,7 +40,7 @@ const viaLink = (dir, fn) => {
   simQ.splice(i, 0, { at, fn });
   if (!simTimer) simTimer = setTimeout(simPump, Math.max(0, simQ[0].at - performance.now()));
 };
-let unacked = [], sentLog = [], inflight = 0, postQueued = false;
+let unacked = [], sentLog = [], inflight = 0, postQueued = false, netRev = 0;   // netRev: "đời" của phòng (tăng khi reset/retry/next/đổi kết nối); frame mang rev để server bỏ frame cũ đến muộn
 let roomReady = false, netSeen = false, busy = false;
 let players = { bear: false, tiger: false, tigerJoined: false };
 const kbHeld = new Map();   // phím vật lý -> phím game đã ánh xạ lúc nhấn
@@ -468,7 +468,7 @@ function sendInput(force = false) {
   const held = roleKeys().slice(0, 3).map((k) => keys.has(k)), jump = pendingJump, skill = pendingSkill, sig = JSON.stringify(held);
   if (!force && !jump && !skill && sig === previousInput) return;
   pendingJump = false; pendingSkill = false; previousInput = sig;
-  const f = { seq: ++sequence, held, jump, skill, t: performance.now() };
+  const f = { seq: ++sequence, held, jump, skill, rev: netRev, t: performance.now() };
   unacked.push(f); if (unacked.length > 256) unacked.shift();
   if (jump || skill || force) sentLog.push(f);
   if (sentLog.length > 64) sentLog.shift();
@@ -480,7 +480,7 @@ function postFrames() {
   if (inflight >= 3) { postQueued = true; return; }
   const gen = requestGeneration, sent = unacked.slice(-32), t0 = performance.now();
   inflight++; diag.d.posts++;
-  const data = { ...credential(), frames: sent.map(({ seq, held, jump, skill }) => ({ seq, held, jump, skill })) };
+  const data = { ...credential(), frames: sent.map(({ seq, held, jump, skill, rev }) => ({ seq, held, jump, skill, rev })) };
   new Promise((ok) => viaLink('up', ok)).then(() => api('input', data))
     .then((r) => new Promise((ok) => viaLink('down', () => ok(r))))
     .then((r) => { if (gen !== requestGeneration) return; diag.rtt(performance.now() - t0); const upto = r.seq || 0; unacked = unacked.filter((f) => f.seq > upto); })
@@ -536,7 +536,7 @@ function renderLobby() {
 
 function openRoom(info) {
   online = info; mode = 'online'; markerRole = null;
-  requestGeneration++; sequence = Date.now() * 1000; inflight = 0; postQueued = false; unacked = []; sentLog = []; net.reset(); predictor = TwoPawsNet.createPredictor(info.role);
+  requestGeneration++; sequence = Date.now() * 1000; netRev = 0; inflight = 0; postQueued = false; unacked = []; sentLog = []; net.reset(); predictor = TwoPawsNet.createPredictor(info.role);
   roomReady = false; netSeen = false; players = { bear: false, tiger: false, tigerJoined: false };
   connected(false); releaseAll();
   try { sessionStorage.setItem('twoPawsRoom', JSON.stringify(info)); } catch {}
@@ -549,6 +549,7 @@ function openRoom(info) {
       if (gen !== requestGeneration || !online) return;
       const now = performance.now();
       netSeen = true;
+      if (typeof s.rev === 'number' && s.rev !== netRev) { netRev = s.rev; unacked = unacked.filter((f) => f.rev >= netRev); sentLog = sentLog.filter((f) => f.rev >= netRev); pendingJump = pendingSkill = false; }   // đời mới: bỏ input chưa xác nhận của đời cũ (nhảy/kỹ năng cũ không được áp vào màn vừa reset)
       players = s.players || players;
       roomReady = !!s.ready;
       connected(s.ready);   // đổi trạng thái sẵn sàng: xóa bộ đệm trước khi nhận snapshot mới
