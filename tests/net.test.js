@@ -63,6 +63,31 @@ describe('Online: hàng đợi input + snapshot nhịp mô phỏng', () => {
     const d = await get('/api/diag'); assert.ok(d.inDup >= 3, 'frame trùng phải bị bỏ: ' + d.inDup);
     assert.ok(ct.last().game.tiger.vy >= before - 1, 'nhảy thêm do frame trùng');
   });
+  it('hàng đợi dài (bắt kịp 2–3 frame/tick): hai lần nhảy liền nhau vẫn thành nhảy rồi nhảy kép, không bị gộp trong một tick', async () => {
+    await post('reset', { code: bear.code, token: bear.token }); await wait(400);
+    const base = Date.now() * 1000 + 100;
+    const f = (k, jump) => ({ seq: base + k, held: [false, false, false], jump, skill: false });
+    const frames = [f(1, true), f(2, true), ...[3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].map((k) => f(k, false))];   // 14 frame: hàng đợi > 12 → bắt kịp 3 frame/tick
+    const r = await post('input', { code: bear.code, token: tiger.token, frames });
+    assert.equal(r.status, 200);
+    await wait(500);
+    const s = ct.last();
+    assert.equal(s.game.tiger.aj, 1, 'hai cú nhảy bị gộp thành một khi hàng đợi dài (mất Nhảy kép)');
+    assert.equal(s.ack.tiger, base + 14);
+  });
+  it('frame gửi trước Reset/Retry nhưng đến muộn (rev cũ) bị bỏ: nhảy cũ không được áp vào màn vừa reset; frame rev mới vẫn chạy', async () => {
+    await post('reset', { code: bear.code, token: bear.token }); await wait(300);
+    const rev = ct.last().rev, base = Date.now() * 1000 + 500, d0 = (await get('/api/diag')).inStale;
+    const f = (k, r) => ({ seq: base + k, held: [false, false, false], jump: true, skill: false, rev: r });
+    const stale = await post('input', { code: bear.code, token: tiger.token, frames: [f(1, rev - 1)] });
+    assert.equal(stale.status, 200); assert.equal(stale.body.seq, base + 1, 'frame cũ vẫn được xác nhận để client ngừng gửi lại');
+    await wait(250);
+    assert.ok(ct.last().game.tiger.grounded && ct.last().game.tiger.aj === 0, 'nhảy cũ đã bị áp vào màn mới');
+    assert.equal((await get('/api/diag')).inStale, d0 + 1);
+    await post('input', { code: bear.code, token: tiger.token, frames: [f(2, rev)] });
+    await wait(150);
+    assert.ok(!ct.last().game.tiger.grounded, 'frame rev mới phải được áp (Hổ nhảy)');
+  });
   it('input định dạng cũ (một frame, không `frames`) vẫn chạy; frame sai định dạng bị 400', async () => {
     const r = await post('input', { code: bear.code, token: bear.token, held: [false, true, false], jump: false, seq: Date.now() * 1000 });
     assert.equal(r.status, 200);

@@ -420,7 +420,8 @@ function rockStop(c, x) {
   let y = H + 60;
   const take = (q) => { if (q.x < x1 && q.x + q.w > x0 && q.y > top && q.y < y) y = q.y; };
   floors().forEach(take); (L.plat || []).forEach(take);
-  if (L.terrain) { const g = trSup(x0, S); if (g && g.y > top && g.y < y) y = g.y; }   // đá dừng trên mặt đồi (L.walls || []).forEach((q) => { if (!q.on) take(q); });
+  if (L.terrain) { const g = trSup(x0, S); if (g && g.y > top && g.y < y) y = g.y; }   // đá dừng trên mặt đồi
+  (L.walls || []).forEach((q) => { if (!q.on) take(q); });
   return y;
 }
 function rockLanes(c, s) { return c.pattern ? c.pattern[s.cyc % c.pattern.length] : c.lanes.map((_, j) => j); }

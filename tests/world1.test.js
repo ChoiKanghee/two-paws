@@ -81,6 +81,21 @@ describe('W1-01: không có đường tắt', () => {
       for (let d = 0.1; d <= 0.9; d += 0.1) assert.equal(attempt({ j: [j], s: [j + d] }), false, 'nhảy + Dash qua được nước?');
     }
   });
+  it('khu C: tổ hợp nhảy + nhảy kép + Dash (mọi thứ tự/thời điểm, có và không có đà) cũng không qua được nước 520', () => {
+    const attempt = (events, start) => {
+      const e = fresh();
+      place(e, { hit: 2, bear: [1612, 400], tiger: [start, 400] });
+      sim(e, 'tiger', 'R', 3.5, events);
+      const s = e.snapshot();
+      return s.tiger.x > 2490 && s.deathCount === 0;
+    };
+    let n = 0;
+    for (const start of [1700, 1850, 1925]) for (let j = 0; j <= 0.3; j += 0.1) for (let j2 = 0.1; j2 <= 0.5; j2 += 0.1) for (let d = 0; d <= 1.2; d += 0.1) {
+      n++;
+      assert.equal(attempt({ j: [j, j + j2], s: [j + d] }, start), false, `vượt nước: start=${start} j=${j} j2=${j2} dash=${j + d}`);
+    }
+    assert.ok(n > 500);
+  });
   it('khu D: cổng chỉ mở khi Gấu dậm công tắc — Hổ không nhảy qua nổi cổng cao', () => {
     const e = fresh();
     place(e, { hit: 3, bear: [2490, 400], tiger: [2750, 335] });
