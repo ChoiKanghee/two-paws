@@ -8,7 +8,10 @@
 //   floors: các đoạn nền [{x,w}] (khoảng trống = vực) · plat: bục · walls: tường/cửa {x,y,w,h,on} · water, spikes: vùng (một hoặc mảng)
 //   levers: cần gạt (chỉ Hổ) · pads: nút giữ {x,w,who,y?} · bridges: cầu giữ nút {x,y,w,show} · cracks: sàn nứt {x,y,w,h}
 //   slamPads: công tắc dậm {x,w,y?} · launch: Slam làm Hổ nảy lên · box · lever/plate/gate/pit/tunnel: cơ cấu cũ của T01–T05
-// Biểu thức tín hiệu (on/show): 'p0' nút giữ 0 · 'l0' cần gạt 0 · 's0' công tắc dậm 0 · 'c0' sàn nứt 0 · '!x' phủ định · 'a|b' hoặc · 'a&b' và.
+//   terrain: [{ pts: [[x, y], …], steep?, up?, down?, grip?, pull?, vmax?, box?, boxPull?, kind? }] — mặt đất gấp khúc / dốc, xem docs/TERRAIN.md · boxReset: biểu thức đưa hộp về chỗ cũ · pads có `who: 'box'`
+//   obstacles: [{ type: 'mover' | 'counter' | 'seesaw' | 'fragile' | 'spikes' | 'rocks' | 'tgate' | 'wind' | 'flood', ... }] — Obstacle System, xem docs/OBSTACLES.md
+//   start: [xGấu, xHổ] chỗ xuất phát (mặc định 130, 50) · pads/levers có thể có `label` (chữ hiển thị)
+// Biểu thức tín hiệu (on/show): 'p0' nút giữ 0 · 'l0' cần gạt 0 · 's0' công tắc dậm 0 · 'c0' sàn nứt 0 · 'o0' tín hiệu ra của obstacle 0 · '!x' phủ định · 'a|b' hoặc · 'a&b' và.
 (function (root) {
   const tutorial = [
     { id: 'T01', group: 'tutorial', name: 'Cùng nhau đến bên lửa', hint: 'Hổ nhảy lên đầu Gấu, rồi bật lên bục cao để mở đường.', plat: [{ x: 450, y: 214, w: 182, h: 19 }], lever: { x: 557, y: 175, w: 32, h: 39 }, gate: 755, cp: 670 },
@@ -60,7 +63,85 @@
       ],
       spikes: { x: 1790, w: 50 }, water: { x: 1960, w: 520 } },
   ];
-  const levels = tutorial.concat(adventure);
+  // ---- Obstacle Lab (nội bộ, group 'lab'): mỗi màn thử MỘT cơ chế của Obstacle System (docs/OBSTACLES.md), một khung 960, mở đủ 3 kỹ năng
+  // để kiểm tra không lách được bằng nhảy kép + Dash. Không nằm trong chuỗi Tutorial/Adventure; chỉ hiện trong menu khi mở trang với ?lab.
+  const P = (x, w, label, y) => ({ x, w, who: 'any', label, ...(y === undefined ? {} : { y }) });   // nút giữ (ai đứng lên cũng được)
+  const lab = [
+    { id: 'L01', name: 'Thang máy lên xuống', hint: 'Đứng lên bệ một lúc để bệ chở lên đỉnh tường. Nút GỌI BỆ ở hai tầng gọi bệ về cho bạn.',
+      floors: [{ x: 0, w: 300 }, { x: 410, w: 550 }], walls: [{ x: 410, y: 150, w: 140, h: 250 }],
+      pads: [P(220, 50, 'GỌI BỆ'), P(470, 50, 'GỌI BỆ', 150)],
+      obstacles: [{ type: 'mover', mode: 'call', a: [300, 400], b: [300, 150], w: 110, speed: 110, toA: 'p0', toB: 'p1', ride: .6 }], cp: 700 },
+    { id: 'L02', name: 'Bệ ngang qua vực', hint: 'Đứng yên trên bệ để bệ chở qua vực. Nút GỌI BỆ ở hai bờ gọi bệ về, kể cả khi bệ trống.',
+      floors: [{ x: 0, w: 220 }, { x: 640, w: 320 }], pads: [P(175, 40, 'GỌI BỆ'), P(665, 45, 'GỌI BỆ')],
+      obstacles: [{ type: 'mover', mode: 'call', a: [220, 400], b: [520, 400], w: 120, speed: 110, toA: 'p0', toB: 'p1', ride: .6 }], cp: 760 },
+    { id: 'L03', name: 'Bệ tự động', hint: 'Bệ tự chạy qua lại và dừng ở hai đầu. Canh lúc bệ đỗ để bước lên; lỡ chuyến thì đợi chuyến sau.',
+      floors: [{ x: 0, w: 220 }, { x: 640, w: 320 }],
+      obstacles: [{ type: 'mover', mode: 'auto', a: [220, 400], b: [520, 400], w: 120, speed: 100, dwell: 1.2 }], cp: 760 },
+    { id: 'L04', name: 'Bệ giữ công tắc', hint: 'Giữ nút thì bệ chạy sang bờ phải; nhả thì bệ nhấp nháy rồi quay về. Nút bên phải giữ bệ cho người còn lại.',
+      floors: [{ x: 0, w: 220 }, { x: 640, w: 320 }], pads: [P(175, 40, 'GIỮ NÚT'), P(665, 45, 'GIỮ NÚT')],
+      obstacles: [{ type: 'mover', mode: 'hold', a: [220, 400], b: [520, 400], w: 120, speed: 100, on: 'p0|p1', release: 'return', warn: .3 }], cp: 760 },
+    { id: 'L05', name: 'Chông bật/tắt', hint: 'Đứng trên nút thì chông thu xuống. Rời nút, chông rung báo trước rồi bật lại. Hai bờ đều có nút.',
+      pads: [P(200, 60, 'HẠ CHÔNG'), P(650, 50, 'HẠ CHÔNG')],
+      obstacles: [{ type: 'spikes', x: 300, w: 320, down: 'p0|p1', warn: .6 }], cp: 760 },
+    { id: 'L06', name: 'Đá rơi', hint: 'Bóng đen và bụi báo chỗ đá sắp rơi. Tránh vùng bóng, hoặc trú dưới mái che.',
+      plat: [{ x: 380, y: 262, w: 100, h: 16, kind: 'roof' }],
+      obstacles: [{ type: 'rocks', lanes: [260, 340, 430, 520, 600], pattern: [[0, 2, 4], [1, 3]], size: 34, top: 18, warn: 1, rest: 1.2 }], cp: 760 },
+    { id: 'L07', name: 'Sàn dễ vỡ', hint: 'Sàn gỗ nứt dần khi có người đứng: Gấu nặng làm nứt nhanh hơn Hổ, Gấu dậm là vỡ. Đi liền một mạch, đừng cõng nhau. Sàn mọc lại sau vài giây.',
+      floors: [{ x: 0, w: 260 }, { x: 620, w: 340 }],
+      obstacles: [0, 1, 2, 3, 4, 5].map((j) => ({ type: 'fragile', x: 260 + 60 * j, y: 400, w: 60, h: 16, bear: .85, tiger: 3, regrow: 3 })), cp: 760 },
+    { id: 'L08', name: 'Cửa hẹn giờ', hint: 'Đứng lên nút để mở cửa; rời nút thì cửa còn mở 3 giây. Bên kia cũng có nút mở lại.',
+      pads: [P(300, 60, 'MỞ CỬA'), P(640, 50, 'MỞ CỬA')],
+      obstacles: [{ type: 'tgate', x: 560, w: 26, open: 'p0|p1', time: 3 }], cp: 760 },
+    { id: 'L09', name: 'Thang máy đối trọng', hint: 'Gấu đứng lên bệ trái: bệ trái hạ, bệ trong giếng nâng Hổ lên tới cần gạt. Gạt cần là cổng mở cho Gấu.',
+      start: [130, 100],
+      walls: [{ x: 0, y: 0, w: 12, h: 400 }, { x: 64, y: 0, w: 16, h: 340 }, { x: 680, y: 0, w: 24, h: 400, on: '!l0' }],
+      levers: [{ x: 22, y: 101, w: 32, h: 39 }],
+      obstacles: [{ type: 'counter', a: { x: 200, w: 100, y: 330, d: 70 }, b: { x: 12, w: 52, y: 400, d: 260 }, min: 0, speed: 90, pulley: 60 }], cp: 770 },
+    { id: 'L10', name: 'Bập bênh + Ground Slam', hint: 'Hổ chui vào giếng, đứng ở đầu phải bập bênh. Gấu nhảy lên đầu trái rồi dậm (S/⬇): Hổ được phóng lên bục có cần gạt, giếng mở cho Gấu.',
+      walls: [{ x: 510, y: -300, w: 16, h: 616, on: '!l0' }, { x: 570, y: -300, w: 30, h: 700, on: '!l0' }],   // vách giếng chạm xuống y 316: Gấu không chui vào dưới giếng được (chặn cõng nhau + nhảy kép), Hổ thì vừa; kéo dài lên khỏi màn: không nhảy vượt đỉnh
+      plat: [{ x: 526, y: 40, w: 44, h: 12 }], levers: [{ x: 530, y: 1, w: 32, h: 39 }],
+      obstacles: [{ type: 'seesaw', x: 420, y: 370, len: 300, amp: 26, h: 10, launch: 840, drift: 1.5 }], cp: 760 },
+    { id: 'L11', name: 'Quạt gió', hint: 'Gió thổi ngược làm Hổ bay lùi; Gấu nặng vẫn đi được. Hổ nấp sau lưng Gấu, ngồi trên đầu Gấu, hoặc một người giữ nút TẮT QUẠT.',
+      pads: [P(190, 60, 'TẮT QUẠT')],
+      obstacles: [{ type: 'wind', x: 300, y: 0, w: 340, h: 400, fx: -430, on: '!p0', bearK: .25, reach: 260 }], cp: 760 },
+    { id: 'L12', name: 'Mực nước dâng', hint: 'Nút KÍCH HOẠT làm nước dâng và mở cửa thoát. Hổ ngồi trên đầu Gấu để qua; lên bục cao gặp nút VAN XẢ để rút nước.',
+      plat: [{ x: 330, y: 330, w: 100, h: 16 }, { x: 470, y: 240, w: 100, h: 16 }],
+      pads: [P(220, 50, 'KÍCH HOẠT'), P(490, 50, 'VAN XẢ', 240)],
+      obstacles: [
+        { type: 'flood', x: 200, w: 500, low: 400, high: 280, rise: 20, warn: 1.5, hold: 6, drain: 60, trigger: 'p0', valve: 'p1' },
+        { type: 'tgate', x: 690, w: 26, open: 'o0', time: .6 },
+      ], cp: 770 },
+  ];
+  // ---- Terrain Lab (nội bộ, group 'tlab'): R01–R06 thử 6 loại địa hình (docs/TERRAIN.md). Checkpoint và đích luôn nằm trên nền phẳng y = 400.
+  const tlab = [
+    { id: 'R01', name: 'Dốc lên', hint: 'Gấu đẩy hộp lên dốc, đặt vào nút ĐẶT HỘP trên đồi để mở cổng. Hộp rơi mất thì bấm nút RESET HỘP.',
+      box: { x: 120, y: 350, w: 50, h: 50 }, boxReset: 'p1',
+      terrain: [{ pts: [[200, 400], [380, 280], [560, 280]] }],
+      pads: [P(440, 60, 'ĐẶT HỘP', 280), { x: 50, w: 50, who: 'any', label: 'RESET HỘP' }].map((q, i) => (i === 0 ? { ...q, who: 'box' } : q)),
+      walls: [{ x: 650, y: 0, w: 24, h: 400, on: '!p0' }], cp: 770 },
+    { id: 'R02', name: 'Dốc xuống', hint: 'Xuống dốc là tăng tốc, lên dốc thì chậm lại. Cuối dốc có vực: nhảy qua hoặc canh tốc độ.',
+      start: [130, 50], floors: [{ x: 0, w: 640 }, { x: 740, w: 220 }],
+      terrain: [{ pts: [[0, 240], [190, 240], [520, 400], [640, 400]], pull: 520, grip: 500, down: 1.1, vmax: 330 }], cp: 800 },
+    { id: 'R03', name: 'Đồi nhấp nhô', hint: 'Ba ngọn đồi liền nhau. Đi, nhảy, cõng nhau qua các đỉnh; không bị giật hay lún.',
+      terrain: [{ pts: [[130, 400], [210, 335], [290, 385], [350, 345], [430, 270], [510, 330], [590, 400]] }], cp: 760 },
+    { id: 'R04', name: 'Dốc trơn', hint: 'Đá băng rất trơn: thả phím vẫn trượt. Nhảy khỏi băng trước khi hết sàn; đáp xuống đất thường là dừng ngay.',
+      start: [130, 50], floors: [{ x: 0, w: 660 }, { x: 780, w: 180 }],
+      terrain: [{ pts: [[0, 250], [200, 250]] }, { pts: [[200, 250], [440, 400], [660, 400]], kind: 'ice', grip: 120, pull: 380, vmax: 380 }], cp: 840 },
+    { id: 'R05', name: 'Dốc cho hộp trượt', hint: 'Gấu đẩy hộp qua mép dốc: hộp trượt xuống nút ĐẶT HỘP ở chân dốc và mở cổng. Trượt lố hay kẹt thì bấm RESET HỘP trên đồi.',
+      start: [130, 50], box: { x: 170, y: 200, w: 50, h: 50 }, boxReset: 'p1',
+      terrain: [{ pts: [[0, 250], [260, 250], [520, 400]], box: 'slide', boxPull: 400 }],
+      pads: [{ x: 540, w: 90, who: 'box', label: 'ĐẶT HỘP' }, { x: 50, w: 50, who: 'any', label: 'RESET HỘP', y: 250 }],
+      walls: [{ x: 700, y: 0, w: 24, h: 400, on: '!p0' }], cp: 790 },
+    { id: 'R06', name: 'Dốc đứng', hint: 'Dốc đứng không đi bộ lên được và không đứng lại trên đó được. Hổ nhảy kép lên đồi rồi bấm GỌI BỆ cho Gấu; hoặc Gấu cõng Hổ nhảy từ đầu.',
+      floors: [{ x: 0, w: 250 }, { x: 360, w: 600 }],   // khe 250–360 là giếng của thang máy
+      terrain: [{ pts: [[400, 400], [430, 190], [600, 190], [630, 400]], kind: 'steep' }],
+      plat: [{ x: 352, y: 190, w: 40, h: 12, kind: 'step' }],
+      pads: [P(430, 60, 'GỌI BỆ', 190)],
+      obstacles: [{ type: 'mover', mode: 'call', a: [250, 400], b: [250, 190], w: 110, speed: 130, start: 1, toA: 'p0', ride: .6 }], cp: 770 },
+  ];
+  tlab.forEach((l) => { l.group = 'tlab'; l.skills = ['slam', 'dj', 'dash']; });
+  lab.forEach((l) => { l.group = 'lab'; l.skills = ['slam', 'dj', 'dash']; });
+  const levels = tutorial.concat(adventure, lab, tlab);
   if (typeof module !== 'undefined' && module.exports) module.exports = levels;
   else root.TWO_PAWS_LEVELS = levels;
 })(typeof self !== 'undefined' ? self : this);

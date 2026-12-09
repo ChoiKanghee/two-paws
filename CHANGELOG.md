@@ -2,6 +2,15 @@
 
 ## Chưa phát hành
 
+### v0.5.0: Online mượt hơn, Obstacle System, Terrain System
+
+- **Online mượt hơn** (chi tiết: `docs/NETWORK.md`). Server gửi snapshot 60 Hz kèm `tick`, `st`, `rev`, `ack`, xếp input theo frame (một frame mỗi tick), có `/api/diag` và hành động `ping`. Client (`public/netsync.js`, file tĩnh mới) nội suy snapshot với độ trễ tự điều chỉnh, không ngoại suy; dự đoán bằng `replay()` là thử nghiệm (`?predict=1`). Công cụ: overlay `?debug`, giả lập đường truyền `?netsim=RTT,jitter,mất%`, `tools/net-bench.js` (kết quả: `docs/NETWORK-BENCH.md`). Giao thức vẫn SSE + POST. Chưa thử trên hai thiết bị thật trên mạng thật.
+- **Obstacle System (OBS-01–12)** (chi tiết: `docs/OBSTACLES.md`). Mười hai cơ chế dùng chung server/client trong `engine.js`: thang máy, bệ ngang, bệ tự động, bệ giữ công tắc, chông, đá rơi, sàn dễ vỡ, cửa hẹn giờ, đối trọng, bập bênh, quạt gió, nước dâng. Mười hai màn thử L01–L12 (nhóm **Lab**, chỉ hiện khi mở trang với `?lab`, không lưu tiến trình, không nằm trong chuỗi Tutorial/Adventure).
+- **Terrain System (TER-01–06)** (chi tiết: `docs/TERRAIN.md`). Mặt đất gấp khúc / dốc (`terrain` trong `levels.js`): bước lên dốc, dốc đứng không đứng lại được, băng trơn có quán tính, hộp trượt xuống dốc kèm nút RESET HỘP. Sáu màn thử R01–R06 (nhóm **Terrain**, cũng chỉ hiện khi mở `?lab`). Chỉ bật khi màn có `terrain`; màn cũ chạy đúng như trước.
+- **Sửa lỗi.** `?lab` không hiện nhóm Lab/Terrain vì regex trong `app.js` chứa một ký tự backspace thô thay cho ``.
+- **Test.** 173 test Node (thêm `netsync`, `net`, `obstacles`, `terrain`); đã chơi trọn L01–L12 và R01–R06 bằng phím thật trong trình duyệt. Báo cáo: `docs/MILESTONE-REPORT.md`. Chưa chạy `tests/integration.py` (máy thử không có Python).
+- Không đổi W1-01 và chưa làm W1-02…05.
+
 ### Tutorial, kỹ năng và World 1 (milestone 1–6 của `two-paws-game-design-v2.md`)
 
 - **Tách Tutorial / Adventure.** 5 màn cũ thành T01–T05 (luật, hitbox, vật lý giữ nguyên; chưa có kỹ năng mới). Thêm ba màn dạy kỹ năng: T06 Ground Slam, T07 Nhảy kép (hai màn này không có chỗ chết), T08 Dash (có một khe: rơi thì hồi sinh ở đầu màn). Adventure/World 1: **W1-01 "Tin nhau nào!"** (4 khu, 3 checkpoint chung, camera chia đoạn). Chưa làm W1-02…05.

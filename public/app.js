@@ -14,8 +14,33 @@ let mode = null;            // 'online' | 'local' | 'solo'
 let soloRole = 'bear';
 let paused = false;
 let touchMode = false;
-let online = null, stream = null, sequence = 0, networkReady = false, sending = false;
-let pendingJump = false, pendingSkill = false, dirty = false, heartbeat = 0, previousInput = '', requestGeneration = 0;
+let online = null, stream = null, sequence = 0, networkReady = false;
+let pendingJump = false, pendingSkill = false, heartbeat = 0, previousInput = '', requestGeneration = 0;
+// ---- Mạng Online: nội suy (netsync.js), chẩn đoán, giả lập đường truyền — xem docs/NETWORK.md ----
+// URL: ?debug (overlay + bảng Network Lab) · ?interp=0 (tắt nội suy, như trước v0.5) · ?predict=1 (dự đoán + hòa giải, thử nghiệm) · ?netsim=RTT,jitter,mất%
+const QS = new URLSearchParams(location.search);
+const NETDBG = QS.has('debug') || QS.has('netlab');
+const net = TwoPawsNet.createNetView({ interp: QS.get('interp') !== '0', typeOf: (li, i) => levels[li]?.obstacles?.[i]?.type });
+const diag = TwoPawsNet.createDiag();
+let predictOn = QS.get('predict') === '1', predictor = null;
+const sim = { on: false, rtt: 100, jitter: 30, loss: 0 };
+{ const q = (QS.get('netsim') || '').split(',').map(Number); if (q.length > 0 && q[0] > 0) Object.assign(sim, { on: true, rtt: q[0], jitter: q[1] || 0, loss: (q[2] || 0) / 100 }); }
+const link = TwoPawsNet.createLinkSim(sim, 7);
+const simQ = []; let simTimer = 0;   // hàng đợi giao gói theo đúng thứ tự thời điểm đến (một bộ hẹn giờ; tab nền bị throttle cũng không đảo thứ tự)
+function simPump() {
+  simTimer = 0;
+  const now = performance.now();
+  while (simQ.length && simQ[0].at <= now) simQ.shift().fn();
+  if (simQ.length && !simTimer) simTimer = setTimeout(simPump, Math.max(0, simQ[0].at - performance.now()));
+}
+const viaLink = (dir, fn) => {
+  if (!sim.on) return fn();
+  const at = link.send(dir, performance.now()); let i = simQ.length;
+  while (i > 0 && simQ[i - 1].at > at) i--;
+  simQ.splice(i, 0, { at, fn });
+  if (!simTimer) simTimer = setTimeout(simPump, Math.max(0, simQ[0].at - performance.now()));
+};
+let unacked = [], sentLog = [], inflight = 0, postQueued = false;
 let roomReady = false, netSeen = false, busy = false;
 let players = { bear: false, tiger: false, tigerJoined: false };
 const kbHeld = new Map();   // phím vật lý -> phím game đã ánh xạ lúc nhấn
@@ -246,7 +271,7 @@ function syncHud(force) {
   hudKey = key;
   if (won && view === 'game') saveWin(index);   // qua màn thì mở màn kế trong nhóm (mọi chế độ, trên thiết bị này)
   const g = groupInfo(L.group);
-  $('hudLevel').textContent = (L.group === 'adventure' ? 'Adventure ' : 'Tutorial ') + (index - g.start + 1) + '/' + g.count;
+  $('hudLevel').textContent = ({ adventure: 'Adventure ', lab: 'Lab ', tlab: 'Terrain ' }[L.group] || 'Tutorial ') + (index - g.start + 1) + '/' + g.count;
   $('btnRetry').hidden = !checkpoint || won;
   $('pRetry').hidden = !checkpoint || won;
   const badge = $('hudBadge');
@@ -345,7 +370,10 @@ function startLocal(m, level = 0) {
 // Người chơi cũ không phải chơi lại Tutorial để vào Adventure: màn đầu mỗi nhóm luôn mở.
 const PROGRESS_KEY = 'twoPawsProgress';
 const GROUPS = ['tutorial', 'adventure'];
-const GROUP_NAME = { tutorial: 'Tutorial', adventure: 'Adventure · World 1' };
+const GROUP_NAME = { tutorial: 'Tutorial', adventure: 'Adventure · World 1', lab: 'Obstacle Lab (nội bộ)', tlab: 'Terrain Lab (nội bộ)' };
+// Obstacle Lab (12 màn thử Obstacle System): chỉ hiện khi mở trang với ?lab. Luôn mở, không lưu tiến trình.
+const LAB = /[?&]lab/.test(location.search);
+const PICK_GROUPS = LAB ? [...GROUPS, 'lab', 'tlab'] : GROUPS;
 function groupInfo(g) {
   const start = levels.findIndex((l) => l.group === g);
   return { start, count: levels.filter((l) => l.group === g).length };
@@ -360,10 +388,11 @@ function loadProgress() {
   return out;
 }
 let progress = loadProgress();
-const isOpen = (i) => { const g = groupInfo(levels[i].group); return i - g.start <= progress[levels[i].group]; };
+const isOpen = (i) => { if (/lab$/.test(levels[i].group)) return true; const g = groupInfo(levels[i].group); return i - g.start <= progress[levels[i].group]; };
 function savePersist() { try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress)); } catch {} }
 function saveWin(i) {   // thắng màn i: mở màn kế trong CÙNG nhóm (hết nhóm thì thôi)
   const lv = levels[i], g = groupInfo(lv.group), rel = i - g.start + 1;
+  if (!GROUPS.includes(lv.group)) return;
   if (rel >= g.count || rel <= progress[lv.group]) return;
   progress[lv.group] = rel;
   savePersist();
@@ -388,7 +417,7 @@ function openPicker(m) {
   const list = $('pkList');
   list.replaceChildren();
   let primary = null;
-  for (const g of GROUPS) {
+  for (const g of PICK_GROUPS) {
     const h = document.createElement('p');
     h.className = 'grp';
     h.textContent = GROUP_NAME[g];
@@ -432,26 +461,53 @@ async function api(path, data) {
 }
 const credential = () => ({ code: online.code, token: online.token });
 
+// Input gửi dạng frame {seq, held, jump, skill}: mỗi lần đổi phím / nhảy / kỹ năng là MỘT frame riêng (không gộp hai lần nhấn nhảy), tối đa 3 POST cùng bay;
+// mỗi POST mang lại mọi frame server chưa xác nhận nên gói mất hoặc đến sai thứ tự cũng không mất lần nhấn nào. Server áp mỗi tick một frame theo đúng thứ tự.
 function sendInput(force = false) {
   if (!online || !networkReady) return;
-  dirty = true;
-  if (sending) return;
   const held = roleKeys().slice(0, 3).map((k) => keys.has(k)), jump = pendingJump, skill = pendingSkill, sig = JSON.stringify(held);
-  if (!force && !jump && !skill && sig === previousInput) { dirty = false; return; }
-  pendingJump = false; pendingSkill = false; dirty = false; sending = true; previousInput = sig;
-  const gen = requestGeneration;
-  api('input', { ...credential(), held, jump, skill, seq: ++sequence })
-    .catch(() => { if (gen === requestGeneration) previousInput = ''; })
-    .finally(() => { if (gen !== requestGeneration) return; sending = false; if (dirty || pendingJump || pendingSkill) sendInput(); });
+  if (!force && !jump && !skill && sig === previousInput) return;
+  pendingJump = false; pendingSkill = false; previousInput = sig;
+  const f = { seq: ++sequence, held, jump, skill, t: performance.now() };
+  unacked.push(f); if (unacked.length > 256) unacked.shift();
+  if (jump || skill || force) sentLog.push(f);
+  if (sentLog.length > 64) sentLog.shift();
+  if (predictor) predictor.note(f);
+  postFrames();
 }
-function applyState(s) {
-  const changed = index !== s.index;
-  loadState(s);
+function postFrames() {
+  if (!online || !unacked.length) return;
+  if (inflight >= 3) { postQueued = true; return; }
+  const gen = requestGeneration, sent = unacked.slice(-32), t0 = performance.now();
+  inflight++; diag.d.posts++;
+  const data = { ...credential(), frames: sent.map(({ seq, held, jump, skill }) => ({ seq, held, jump, skill })) };
+  new Promise((ok) => viaLink('up', ok)).then(() => api('input', data))
+    .then((r) => new Promise((ok) => viaLink('down', () => ok(r))))
+    .then((r) => { if (gen !== requestGeneration) return; diag.rtt(performance.now() - t0); const upto = r.seq || 0; unacked = unacked.filter((f) => f.seq > upto); })
+    .catch(() => { diag.d.postFail++; })
+    .finally(() => { if (gen !== requestGeneration) return; inflight = Math.max(0, inflight - 1); if (postQueued || unacked.some((f) => !sent.includes(f))) { postQueued = false; postFrames(); } });
+}
+// Vẽ Online: mỗi khung hình lấy "render state" từ bộ đệm snapshot (nội suy, hoặc dự đoán nếu bật) rồi nạp vào engine để vẽ. State thật (authoritative) là snapshot mới nhất của server.
+function applyNetView(now) {
+  const env = net.latest();
+  if (!env) return;
+  let snap, changed;
+  if (predictOn && predictor && env.ready) {
+    changed = index !== env.game.index;
+    const plan = predictor.plan(env, now, net.serverNow(now), diag.d.rtt || 0);
+    replay(env.game, plan.n, plan.sched, 1 / 120);
+    ({ won, checkpoint, deathCount, notice, noticeTime } = env.game);   // kết quả (thắng, checkpoint, chết) chỉ lấy từ server
+  } else {
+    const v = net.view(now);
+    if (!v) return;
+    changed = index !== v.snap.index; snap = v.snap;
+    loadState(snap);
+  }
   if (changed) resetMotion();
 }
 function connected(flag) {
   if (networkReady !== flag) {
-    networkReady = flag; keys.clear(); pressed.clear(); pendingJump = false; pendingSkill = false; previousInput = '';
+    networkReady = flag; keys.clear(); pressed.clear(); pendingJump = false; pendingSkill = false; previousInput = ''; unacked = []; sentLog = []; net.reset(); if (predictor) predictor.clear();
     if (flag) sendInput(true);
   }
 }
@@ -480,7 +536,7 @@ function renderLobby() {
 
 function openRoom(info) {
   online = info; mode = 'online'; markerRole = null;
-  requestGeneration++; sequence = Date.now() * 1000; sending = false; dirty = false;
+  requestGeneration++; sequence = Date.now() * 1000; inflight = 0; postQueued = false; unacked = []; sentLog = []; net.reset(); predictor = TwoPawsNet.createPredictor(info.role);
   roomReady = false; netSeen = false; players = { bear: false, tiger: false, tigerJoined: false };
   connected(false); releaseAll();
   try { sessionStorage.setItem('twoPawsRoom', JSON.stringify(info)); } catch {}
@@ -488,15 +544,23 @@ function openRoom(info) {
   showView('lobby');
   stream = new EventSource('/api/events?' + new URLSearchParams(credential()));
   stream.onmessage = (e) => {
-    const s = JSON.parse(e.data);
-    netSeen = true;
-    players = s.players || players;
-    applyState(s.game);
-    roomReady = !!s.ready;
-    connected(s.ready);
-    if (view === 'lobby') renderLobby();
-    if (s.ready && view === 'lobby') showView('game');
-    syncHud();
+    const s = JSON.parse(e.data), gen = requestGeneration;
+    viaLink('down', () => {
+      if (gen !== requestGeneration || !online) return;
+      const now = performance.now();
+      netSeen = true;
+      players = s.players || players;
+      roomReady = !!s.ready;
+      connected(s.ready);   // đổi trạng thái sẵn sàng: xóa bộ đệm trước khi nhận snapshot mới
+      net.push(s, now); diag.snap(now);
+      const ack = (s.ack && s.ack[online.role]) || 0;
+      if (predictor) predictor.ack(ack);
+      while (sentLog.length && sentLog[0].seq <= ack) diag.ack(now - sentLog.shift().t);
+      applyNetView(now);
+      if (view === 'lobby') renderLobby();
+      if (s.ready && view === 'lobby') showView('game');
+      syncHud();
+    });
   };
   stream.onerror = () => {
     connected(false); roomReady = false; netSeen = false;
@@ -512,6 +576,7 @@ function openRoom(info) {
 
 // Online: chủ phòng chọn phần chơi (Tutorial hoặc Adventure) khi tạo phòng; người vào sau chơi theo phòng.
 let startGroup = 'tutorial';
+if (LAB) { for (const b of document.querySelectorAll('#startSeg [data-group$="lab"]')) b.hidden = false; $('startSeg').classList.add('four'); }
 for (const b of document.querySelectorAll('#startSeg .seg-b')) {
   b.onclick = () => {
     startGroup = b.dataset.group;
@@ -543,7 +608,7 @@ function roomClosed() {
 $('nOk').onclick = () => { $('notice').hidden = true; exitRoom(false, 'menu'); };
 function exitRoom(notify = true, to = 'menu') {
   const old = online;
-  connected(false); requestGeneration++;
+  connected(false); requestGeneration++; inflight = 0; postQueued = false;
   if (stream) stream.close();
   stream = null; clearInterval(heartbeat);
   online = null; roomReady = false; mode = null; markerRole = null;
@@ -602,6 +667,8 @@ function loop(t) {
   const dt = Math.min(.1, (t - last) / 1000);
   last = t;
   if (view === 'game') {
+    diag.frame(t);
+    if (mode === 'online' && online) applyNetView(t);
     acc += dt;
     const simulate = !paused && (mode === 'local' || mode === 'solo');   // online: server là nguồn sự thật
     while (acc >= 1 / 120) { if (simulate) step(1 / 120); updateMotion(1 / 120); acc -= 1 / 120; }
@@ -614,6 +681,38 @@ function loop(t) {
     drawHero(heroCtx, 640, 400);
   } else acc = 0;
   requestAnimationFrame(loop);
+}
+
+// ---- Debug / Network Lab (?debug): số đo mạng + nút bật/tắt nội suy, dự đoán và giả lập đường truyền (RTT, jitter, mất gói) ----
+if (NETDBG) {
+  const box = document.createElement('div'), pre = document.createElement('pre'), bar = document.createElement('div');
+  box.className = 'netdbg'; bar.className = 'netdbg-bar'; box.append(pre, bar); document.body.append(box);
+  const cyc = (label, get, vals, set) => {
+    const b = document.createElement('button'); b.type = 'button'; bar.append(b);
+    const paint = () => { b.textContent = label + ' ' + get(); };
+    b.onclick = () => { const i = vals.indexOf(get()); set(vals[(i + 1) % vals.length]); paint(); };
+    paint();
+  };
+  cyc('interp', () => (net.interp ? 'ON' : 'OFF'), ['ON', 'OFF'], (v) => net.setInterp(v === 'ON'));
+  cyc('predict', () => (predictOn ? 'ON' : 'OFF'), ['OFF', 'ON'], (v) => { predictOn = v === 'ON'; });
+  cyc('RTT', () => (sim.on ? sim.rtt : 0), [0, 50, 100, 200, 300], (v) => { sim.on = v > 0; sim.rtt = v; });
+  cyc('jitter', () => sim.jitter, [0, 30, 60, 100], (v) => { sim.jitter = v; });
+  cyc('loss%', () => sim.loss * 100, [0, 1, 3, 5], (v) => { sim.loss = v / 100; });
+  const rp = document.createElement('button'); rp.type = 'button'; rp.textContent = 'reset peaks'; rp.onclick = () => diag.resetPeaks(); bar.append(rp);
+  let srv = '';
+  const poll = () => fetch('/api/diag').then((r) => r.json()).then((d) => { srv = `server: tick ${d.ticksPerSec}/${d.tickHz} Hz · snap ${d.snapsPerSec}/s (cấu hình ${d.snapHz}) · ${d.avgSnapBytes} B/snap · loop lag avg ${d.loopAvgMs} max ${d.loopMaxMs} ms · ${d.rooms} phòng`; }).catch(() => { srv = 'server: không đọc được /api/diag'; });
+  poll(); setInterval(poll, 2000);
+  setInterval(() => {
+    const n = net.stats(), d = diag.d, env = net.latest();
+    pre.textContent = [
+      `mode ${mode || '-'}${online ? ' · ' + online.role : ''} · ${view}${sim.on ? ' · SIM ' + sim.rtt + 'ms ±' + sim.jitter + ' loss ' + sim.loss * 100 + '%' : ''}`,
+      `FPS ${d.fps} (min ${d.fpsMin}) · RTT ${d.rtt.toFixed(0)} ms (min ${d.rttMin === Infinity ? '-' : d.rttMin.toFixed(0)} max ${d.rttMax.toFixed(0)} jit ${d.rttJit.toFixed(0)}) · POST lỗi ${d.postFail}/${d.posts}`,
+      `snapshot ${d.snapRate.toFixed(1)}/s · khoảng cách max ${d.snapGapMax.toFixed(0)} ms · tick ${env ? env.tick : '-'} · st ${env ? env.st.toFixed(0) : '-'} · rev ${env ? env.rev : '-'}`,
+      `bộ đệm ${n.depth} · delay nội suy ${n.delay.toFixed(0)} ms · trễ hàng đợi p95 ${n.lateP95.toFixed(0)} ms · starve ${n.starve} · reset ${n.resets}`,
+      `input→ack ${d.inputAck.toFixed(0)} ms · chờ xác nhận ${unacked.length} · ${predictOn ? 'DỰ ĐOÁN (replay)' : net.interp ? 'NỘI SUY' : 'THÔ (không nội suy)'}`,
+      srv,
+    ].join(String.fromCharCode(10));
+  }, 250);
 }
 
 // ---- Menu: cảnh nền và nhân vật của game ----
