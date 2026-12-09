@@ -6,14 +6,15 @@
 |---|---|
 | `server.js` | HTTP server Node thuần (không phụ thuộc gói ngoài). Quản lý phòng, xác thực token, chạy vòng mô phỏng, phát snapshot. |
 | `game-core.js` | Vỏ mỏng phía server: nạp `public/engine.js` + `public/levels.js` thành một ván riêng cho mỗi phòng (`createGame(levelsOverride, startIndex)`; hai tham số chỉ dùng cho test và chọn màn bắt đầu). Không còn logic riêng. |
-| `public/levels.js` | Dữ liệu các màn (một nguồn cho cả server và client): Tutorial T01–T08 và Adventure W1-01. Danh sách trường của một màn nằm ở đầu file. |
+| `public/levels.js` | Dữ liệu các màn (một nguồn cho cả server và client): Tutorial T01–T08, Adventure W1-01, nhóm Lab L01–L12 (Obstacle) và Terrain R01–R06 (hai nhóm sau chỉ hiện khi mở `?lab`). Danh sách trường của một màn nằm ở đầu file. |
 | `public/engine.js` | **Engine duy nhất** (vật lý, cõng, hộp, cần gạt, nút, kỹ năng Slam/Nhảy kép/Dash, checkpoint, camera theo đoạn, hồi sinh, Retry Checkpoint). Là script cổ điển: client nạp bằng `<script>`, server chạy bằng `new Function('levels', src)`. Không chạm DOM. |
+| `public/netsync.js` | Phía client của Online mượt: nội suy snapshot, độ trễ tự điều chỉnh, dự đoán thử nghiệm, chẩn đoán, giả lập đường truyền. Bảng `LERP` phải liệt kê mọi loại obstacle. Xem `docs/NETWORK.md`. |
 | `public/index.html` | Các màn hình (Menu, Sảnh online, Hướng dẫn, Gameplay, Tạm dừng) và nút cảm ứng. Không có script/style inline. |
 | `public/style.css` | Giao diện Mochi, bố cục ngang/dọc, nút cảm ứng, safe-area. |
 | `public/game.js` | Chỉ còn phần vẽ và animation Mochi: `animal()`, `updateMotion()`, `drawScene()` (có camera `camX` trượt theo `viewWin()`, vẽ vật thể mới, hiệu ứng kỹ năng), `drawHud()`, lửa trại ở đích `drawCampfire()`/`sitPose()` (chỉ vẽ, tính từ state), `drawHero()`/`drawAvatar()` vẽ Menu và sảnh bằng chính hình của game. Nạp sau `engine.js`, trước `app.js`. |
 | `public/app.js` | Điều hướng giữa các màn hình, nhập liệu bàn phím/cảm ứng theo chế độ, vòng lặp, mạng online (SSE + POST). |
-| `tests/*.test.js`, `tests/helpers/` | `levels` (9 màn × 3 chế độ), `engine-parity` (server so với client từng tick, kể cả kỹ năng và Retry), `checkpoints`, `skills` (Slam / Nhảy kép / Dash / cầu giữ nút / camera / Retry), `world1` (không lách được câu đố, không kẹt, hồi sinh). `helpers/client-engine.js` nạp `levels.js` + `engine.js` + `game.js` trong `vm` với DOM giả. |
-| `tools/` | Công cụ phát triển (không chạy trong game): `measure.js`, `measure-ceiling.js` đo tầm nhảy/Dash/khe; `try-level.js` thử một màn. |
+| `tests/*.test.js`, `tests/helpers/` | `obstacles` (12 màn Lab, co-op và solo), `terrain` (R01–R06), `netsync` và `net` (nội suy, server thật), `levels` (9 màn × 3 chế độ), `engine-parity` (server so với client từng tick, kể cả kỹ năng và Retry), `checkpoints`, `skills` (Slam / Nhảy kép / Dash / cầu giữ nút / camera / Retry), `world1` (không lách được câu đố, không kẹt, hồi sinh). `helpers/client-engine.js` nạp `levels.js` + `engine.js` + `game.js` trong `vm` với DOM giả. |
+| `tools/` | Công cụ phát triển (không chạy trong game): `measure.js`, `measure-ceiling.js` đo tầm nhảy/Dash/khe; `try-level.js` thử một màn; `net-bench.js` đo độ mượt mạng; `lab-smoke.js` chạy thử các màn Lab. |
 | `tests/integration.py` | Test tích hợp: chạy server thật và hai client HTTP/SSE. |
 
 ## Luồng online
@@ -22,7 +23,7 @@
 2. Người thứ hai `POST /api/join {code}` → nhận `role: tiger`, `token`.
 3. Mỗi client mở `GET /api/events?code&token` (SSE). Khi cả hai luồng mở, `ready = true` và game chạy.
 4. Client gửi `POST /api/input {held[3], jump, skill, seq}` (`skill`: bấm kỹ năng một lần, tùy chọn) khi phím đổi, và mỗi 500 ms như heartbeat. Server bỏ qua `seq` cũ; nếu 1,8 s không có input thì thả phím của người đó.
-5. Server step 120 Hz, gửi snapshot toàn bộ trạng thái tối đa 30 Hz (và ngay sau reset/next/leave/đổi kết nối).
+5. Server step 120 Hz, gửi snapshot toàn bộ trạng thái 60 Hz (kèm `tick`, `st`, `rev`, `ack`; xem `docs/NETWORK.md`) (và ngay sau reset/next/leave/đổi kết nối).
 6. `reset`, `next`, `retry`: cả hai người đều có quyền; `next` chỉ có hiệu lực khi đã thắng màn; `retry` đưa cả hai về checkpoint gần nhất và trả cần gạt/hộp/công tắc/sàn nứt về lúc mở cờ đó (chưa có cờ thì như `reset`).
 7. Snapshot SSE có thêm `ready` và `players: {bear, tiger, tigerJoined}` (luồng SSE của từng người đang mở, và Hổ đã vào phòng chưa) để sảnh và HUD hiện trạng thái từng người.
 8. Mất một luồng SSE → `ready = false`, game tạm dừng, input được thả. Client tự nối lại (`EventSource`) và gọi `resume`.
@@ -38,6 +39,8 @@ Phòng lưu trong RAM (tối đa 100). Phòng chưa đủ người bị dọn sa
 - **Kỹ năng bật theo màn** (`L.skills`): T01–T05 không có; T06 Slam, T07 Nhảy kép, T08 Dash; Adventure có cả ba. Nhấn kỹ năng là sự kiện một lần (`pressed`), không phải phím giữ.
 - Tên biến toàn cục của `game.js`/`app.js` không được trùng thuộc tính của `window` (ví dụ `screen`, `status`, `name`): khai báo `let`/`const` cùng tên sẽ gây lỗi cú pháp.
 - Hoạt ảnh Mochi (`animal()`, `updateMotion()`) chỉ nằm ở client và là phần đã chốt; không thay đổi nếu chưa được yêu cầu.
+- **Obstacle System** (`OB.<type>` trong `engine.js`, tài liệu `docs/OBSTACLES.md`) và **Terrain System** (khối "Terrain System", `docs/TERRAIN.md`): thêm cơ chế mới thì khai báo `OB.<type>`, thêm loại đó vào bảng `LERP` của `netsync.js` và viết lời giải trong `tests/helpers/`. Terrain chỉ bật khi màn có `terrain`.
+- Khi sửa file bằng lệnh shell, tránh ghi `` qua sed/heredoc: ký tự backspace thô đã từng lọt vào regex trong `app.js`.
 - Vì phòng nằm trong RAM và SSE kéo dài, chỉ chạy **một instance** server.
 
 ## Giới hạn lạm dụng và bảo mật (Giai đoạn 2)

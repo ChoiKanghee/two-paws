@@ -8,7 +8,7 @@
 const W = 960, H = 470, ground = 400;
 const keys = new Set(), pressed = new Set();
 const COYOTE = .12, JUMP_BUFFER = .15;
-const bear = { w: 62, h: 88, speed: 185, jump: 420 }, tiger = { w: 40, h: 48, speed: 240, jump: 540 };
+const bear = { w: 62, h: 88, speed: 185, jump: 420, vx: 0 }, tiger = { w: 40, h: 48, speed: 240, jump: 540, vx: 0 };
 // Phím điều khiển của từng nhân vật: trái, phải, nhảy, kỹ năng.
 const CONTROLS = { bear: ['KeyA', 'KeyD', 'KeyW', 'KeyS'], tiger: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'] };
 // Kỹ năng (số đề xuất để playtest; xem tests/skills.test.js, nơi đo tầm nhảy/dash thực tế của engine).
@@ -41,6 +41,7 @@ function sig(n) {
     case 'p': return n === 'plate' ? plateOn : !!padOn[i];     // plate (cũ) · p0, p1… nút giữ
     case 's': return !!swOn[i];                                // s0… công tắc dậm (đã bật)
     case 'c': return !!crkOn[i];                               // c0… sàn nứt (đã vỡ)
+    case 'o': return !!(obs[i] && obs[i].out);                 // o0… tín hiệu ra của obstacle thứ i (xem docs/OBSTACLES.md)
   }
   return false;
 }
@@ -52,7 +53,8 @@ function spawn(p, atCheckpoint = false) {
   let x;
   if (atCheckpoint && k >= 0) x = sp ? sp[p === bear ? 0 : 1] : respawnX() + (p === bear ? -35 : 10);
   else x = L.start ? L.start[p === bear ? 0 : 1] : (p === bear ? 130 : 50);
-  Object.assign(p, { x, y: ground - p.h, vy: 0, grounded: true, face: 1, dead: 0, coyote: COYOTE, jumpBuffer: 0, aj: 0, ad: 0, dash: 0, dcd: 0, dvy: 0, slam: false });
+  Object.assign(p, { x, y: ground - p.h, vx: 0, vy: 0, grounded: true, face: 1, dead: 0, coyote: COYOTE, jumpBuffer: 0, aj: 0, ad: 0, dash: 0, dcd: 0, dvy: 0, slam: false, on: -1 });
+  if (L.terrain) { const g = trSup(p.x, p.w); if (g && g.y < ground) p.y = g.y - p.h; }   // đồi chiếm chỗ xuất phát: đứng trên mặt đồi, không lọt vào trong
 }
 function clearMotion() { if (typeof resetMotion === 'function') resetMotion(); }   // game.js (client) định nghĩa; server không có
 function reset() {
@@ -61,10 +63,12 @@ function reset() {
   lvOn = (L.levers || []).map(() => false); padOn = (L.pads || []).map(() => false); swOn = (L.slamPads || []).map(() => false);
   crkOn = (L.cracks || []).map(() => false); br = (L.bridges || []).map(() => ({ on: false, warn: 0 }));
   slamAt = null; cpSnap = null; detach = 0; deathCount = 0; notice = ''; noticeTime = 0;
+  obs = obCfg().map((c) => obType(c).init(c));
   spawn(bear); spawn(tiger); clearMotion(); keys.clear(); pressed.clear();
 }
 function setLevel(i) { index = i; reset(); }
-function next() { if (!won) return; index = (index + 1) % levels.length; reset(); }
+// Sang màn kế. Obstacle Lab / Terrain Lab (group 'lab' / 'tlab', nội bộ) không nằm trong chuỗi chơi: từ Tutorial/Adventure không đi tiếp vào Lab mà quay về màn 0.
+function next() { if (!won) return; let n = (index + 1) % levels.length; if (/lab$/.test(levels[n].group) && L.group !== levels[n].group) n = /lab$/.test(L.group) ? n : 0; index = n; reset(); }
 // Retry Checkpoint: đưa cả hai về checkpoint đã mở xa nhất và trả các cơ cấu về đúng lúc mở checkpoint đó (cứu hộp kẹt, cầu mất...).
 // Chưa mở checkpoint nào thì giống chơi lại màn. Không đổi số lần hồi sinh.
 function retry() {
@@ -74,6 +78,7 @@ function retry() {
   boxObj = s.boxObj ? { ...s.boxObj } : null; leverOn = s.leverOn; plateOn = s.plateOn;
   lvOn = [...s.lvOn]; swOn = [...s.swOn]; crkOn = [...s.crkOn];
   padOn = padOn.map(() => false); br = br.map(() => ({ on: false, warn: 0 }));
+  obs = obCfg().map((c, i) => obRetry(c, s.ob && s.ob[i]));
   riding = false; detach = 0; slamAt = null;
   spawn(bear, true); spawn(tiger, true); clearMotion(); keys.clear(); pressed.clear();
   notice = 'Đã về checkpoint gần nhất'; noticeTime = 1.5;
@@ -88,6 +93,7 @@ function solids() {
   if (L.gate && !unlocked()) a.push({ x: L.gate, y: 0, w: 23, h: ground });
   if (L.tunnel && !leverOn) a.push(L.tunnel);
   for (const q of L.walls || []) if (!q.on || cond(q.on)) a.push(q);   // tường/cửa: đặc khi biểu thức `on` đúng (không có `on` = luôn đặc)
+  obCfg().forEach((c, i) => { const t = OB[c.type]; if (t.solids && obs[i]) t.solids(c, obs[i], a); });   // cửa hẹn giờ đang đóng
   return a;
 }
 function floors() {
@@ -96,9 +102,9 @@ function floors() {
 }
 function liveCracks() { return (L.cracks || []).filter((c, i) => !crkOn[i]); }
 function liveBridges() { return (L.bridges || []).filter((q, i) => br[i] && br[i].on); }   // đáp lên từ trên, không chặn ngang (như bục)
-function moveX(p, dx) {
+function moveX(p, dx, stick) {
   if (!dx) return;
-  const [lo, hi] = viewWin();
+  const x0 = p.x, [lo, hi] = viewWin();
   p.x = Math.max(lo + 12, Math.min(hi - p.w - 12, p.x + dx));
   for (const a of solids()) if (overlap(p, a)) p.x = dx > 0 ? a.x - p.w : a.x + a.w;
   if (boxObj && overlap(p, boxObj)) {
@@ -110,6 +116,7 @@ function moveX(p, dx) {
     }
     if (overlap(p, boxObj)) p.x = dx > 0 ? boxObj.x - p.w : boxObj.x + boxObj.w;
   }
+  if (L.terrain) trResolve(p, x0, stick);
 }
 
 // ---- một nhân vật trong một tick: di chuyển, nhảy, kỹ năng, trọng lực, đáp ----
@@ -126,21 +133,35 @@ function physics(p, dt, l, r, j, s) {
     p.vy = -p.jump * DJ_K; p.aj = 1; p.jumpBuffer = 0;
   }
   if (isT && skill('dash') && pressed.has(s) && p.dcd <= 0 && p.dash <= 0 && (p.grounded || !p.ad)) {   // Dash: trên đất hoặc trên không; một lần mỗi lần ở trên không
-    p.dash = DASH_T; p.dcd = DASH_CD; p.dvy = p.grounded ? 0 : p.vy; if (!p.grounded) p.ad = 1;   // lơ lửng 0,18 giây rồi tiếp tục đúng vận tốc cũ: tầm Dash cố định, không phụ thuộc lúc bấm
+    p.vx = 0; p.dash = DASH_T; p.dcd = DASH_CD; p.dvy = p.grounded ? 0 : p.vy; if (!p.grounded) p.ad = 1;   // lơ lửng 0,18 giây rồi tiếp tục đúng vận tốc cũ: tầm Dash cố định, không phụ thuộc lúc bấm
     const dd = dir(l, r); if (dd) p.face = dd;
     d = p.face;
   }
   if (!isT && skill('slam') && pressed.has(s) && !p.grounded && !p.slam) { p.slam = true; d = 0; }   // Ground Slam: chỉ khi đang ở trên không
   const dashing = p.dash > 0;
-  moveX(p, d * (dashing ? DASH_V : p.speed) * dt);
+  if (dashing || !L.terrain) moveX(p, d * (dashing ? DASH_V : p.speed) * dt); else trMove(p, d, dt);   // địa hình: dốc, trơn, trượt (Terrain System bên dưới)
+  if (!dashing) {   // vùng gió (Dash giữ nguyên tầm cố định: không chịu gió khi đang lao)
+    const [wx, wy] = windAt(p);
+    if (wx) moveX(p, wx * dt);
+    if (wy < 0) { if (p.vy > -WIND_UP_MAX) p.vy = Math.max(-WIND_UP_MAX, p.vy + wy * dt); } else if (wy) p.vy += wy * dt;
+  }
   const oldY = p.y, oldBottom = p.y + p.h;
   if (dashing) { p.vy = 0; p.dash = Math.max(0, p.dash - dt); if (p.dash === 0) p.vy = p.dvy; } else p.vy += 1050 * dt;
   if (p.slam) p.vy = Math.max(p.vy, SLAM_V);
-  p.y += p.vy * dt; p.grounded = false;
-  const a = [...floors(), ...(L.plat || []), ...liveCracks(), ...liveBridges(), ...solids(), ...(boxObj ? [boxObj] : [])];
+  const was = p.on;
+  p.y += p.vy * dt; p.grounded = false; p.on = -1;
+  const a = [...floors(), ...(L.plat || []), ...liveCracks(), ...liveBridges(), ...solids(), ...(boxObj ? [boxObj] : []), ...obSurfaces()];
   if (p.vy >= 0) {
-    const land = a.filter((q) => oldBottom <= q.y + .15 && p.y + p.h >= q.y && p.x + p.w > q.x && p.x < q.x + q.w).sort((u, v) => u.y - v.y)[0];
-    if (land) { p.y = land.y - p.h; p.vy = 0; p.grounded = true; if (p.slam) slamImpact(p); }
+    // Bệ chuyển động: so với vị trí của bệ ĐẦU tick (py) để bệ đi lên không "lọt" qua chân người đang rơi.
+    // Bằng độ cao: ưu tiên mặt đang đứng (was), rồi đến mặt tĩnh → đứng giữa bờ và bệ đang đỗ thì không bị bệ chở đi.
+    const pref = (q) => (q.oi === undefined ? 1 : obKey(q.oi, q.part) === was ? 2 : 0);
+    const land = a.filter((q) => oldBottom <= (q.py === undefined ? q.y : Math.max(q.y, q.py)) + .15 && p.y + p.h >= q.y && p.x + p.w > q.x && p.x < q.x + q.w).sort((u, v) => u.y - v.y || pref(v) - pref(u))[0];
+    const tl = L.terrain ? trSup(p.x, p.w) : null;   // mặt đồi: chạm khi chân đã chạm/xuống dưới mặt; mặt cao hơn (bệ hoặc đồi) thắng
+    if (tl && p.y + p.h >= tl.y - .01 && (!land || tl.y <= land.y)) {
+      p.y = tl.y - p.h; p.vy = 0; p.on = -1;
+      if (trSteep(tl)) { p.grounded = false; p.coyote = 0; p.slam = false; }   // dốc đứng không đứng được: trượt xuống
+      else { p.grounded = true; if (p.slam) slamImpact(p); }
+    } else if (land) { p.y = land.y - p.h; p.vy = 0; p.grounded = true; p.on = land.oi === undefined ? -1 : obKey(land.oi, land.part); if (p.slam) slamImpact(p); }
   } else {
     for (const q of [...solids(), ...(boxObj ? [boxObj] : [])]) if (oldY >= q.y + q.h - .1 && p.y < q.y + q.h && p.x + p.w > q.x && p.x < q.x + q.w) { p.y = q.y + q.h; p.vy = 0; break; }
   }
@@ -155,16 +176,423 @@ function slamImpact(p) {
   if (L.launch && !tiger.dead && !riding && tiger.grounded && Math.abs(tiger.y + tiger.h - fy) < 3 && Math.abs(tiger.x + tiger.w / 2 - cx) < 130) {
     tiger.vy = -tiger.jump * LAUNCH_K; tiger.grounded = false; tiger.coyote = 0; tiger.jumpBuffer = 0; tiger.aj = 0;
   }
+  obSlam(p);
 }
 function kill(p, reason) {
   if (p.dead) return;
   const victims = p === bear && riding ? [bear, tiger] : [p];
   if (riding && (p === bear || p === tiger)) { riding = false; detach = .3; }
-  for (const q of victims) { q.dead = 1; q.vy = 0; q.grounded = false; q.coyote = 0; q.jumpBuffer = 0; q.slam = false; q.dash = 0; q.dvy = 0; q.aj = 0; q.ad = 0; deathCount++; }
+  for (const q of victims) { q.dead = 1; q.vx = 0; q.vy = 0; q.grounded = false; q.coyote = 0; q.jumpBuffer = 0; q.slam = false; q.dash = 0; q.dvy = 0; q.aj = 0; q.ad = 0; q.on = -1; deathCount++; }
   notice = reason + ' · Hồi sinh sau 1 giây'; noticeTime = 1.5;
 }
 function inZone(p, x, w) { return !p.dead && p.x + p.w / 2 >= x && p.x + p.w / 2 <= x + w; }
-function puzzleState() { return { boxObj: boxObj ? { ...boxObj } : null, leverOn, plateOn, lvOn: [...lvOn], swOn: [...swOn], crkOn: [...crkOn] }; }
+function puzzleState() { return { boxObj: boxObj ? { ...boxObj } : null, leverOn, plateOn, lvOn: [...lvOn], swOn: [...swOn], crkOn: [...crkOn], ob: obs.map((s) => ({ ...s })) }; }
+
+// =====================================================================
+// Obstacle System (v0.5.1) — L.obstacles = [{ type, ... }]. Dữ liệu cấu hình: xem docs/OBSTACLES.md.
+// Trạng thái của obstacle i nằm trong obs[i] (chỉ số và boolean, không có mảng lồng) → snapshot, Retry Checkpoint, Online.
+// Mọi thời gian đếm bằng dt của tick (không setTimeout/Date.now), không có random: server và client cho ra cùng kết quả.
+// Bệ (mover, counter, seesaw, fragile) là bục MỘT CHIỀU như L.plat: đáp từ trên, nhảy xuyên từ dưới, không chặn ngang.
+// =====================================================================
+const OB_W = { bear: 3, tiger: 1 };   // trọng lượng cho đối trọng / bập bênh: Gấu 3, Hổ 1, Gấu cõng Hổ 4
+const LAUNCH_MAX = 900;               // bập bênh: vận tốc phóng tối đa (giới hạn cấu hình `launch`)
+const WIND_UP_MAX = 330;              // gió dọc: gió không đẩy lên nhanh hơn mức này
+let obs = [];
+const OB = {};
+function obCfg() { return L.obstacles || []; }
+function obType(c) { const t = OB[c.type]; if (!t) throw Error('Obstacle không hợp lệ: ' + c.type); return t; }
+function toward(v, to, d) { return v < to ? Math.min(to, v + d) : Math.max(to, v - d); }
+function obKey(i, k) { return i * 8 + k; }   // p.on: bệ đang đứng = obstacle i, phần k (−1: không đứng trên obstacle)
+function obRiders(i, k) {   // người đứng trên phần k của obstacle i. Hổ đang ngồi trên đầu Gấu đi theo Gấu (không tính riêng, không chở hai lần)
+  const q = obKey(i, k), out = [];
+  if (!bear.dead && bear.on === q) out.push(bear);
+  if (!tiger.dead && !riding && tiger.on === q) out.push(tiger);
+  return out;
+}
+function obWeight(p) { return p === bear ? OB_W.bear + (riding && !tiger.dead ? OB_W.tiger : 0) : OB_W.tiger; }
+function obLoad(i, k) { return obRiders(i, k).reduce((w, p) => w + obWeight(p), 0); }
+function onTop(p, q) { return !p.dead && p.grounded && !(p === tiger && riding) && Math.abs(p.y + p.h - q.y) < 1.5 && p.x + p.w > q.x && p.x < q.x + q.w; }
+// Bệ đi lên dy (<0): người đứng trên (kể cả Hổ trên đầu Gấu) có bị ép vào tường/trần không? Có thì bệ dừng tại chỗ — không nghiền, không đẩy vào vật rắn.
+function obCanLift(i, k, dy) {
+  if (dy >= 0) return true;
+  const so = solids();
+  return obRiders(i, k).every((p) => {
+    const b = p === bear && riding && !tiger.dead ? { x: bear.x, y: tiger.y, w: bear.w, h: bear.y + bear.h - tiger.y } : p, m = { x: b.x, y: b.y + dy, w: b.w, h: b.h };
+    return !so.some((a) => overlap(m, a) && !overlap(b, a));
+  });
+}
+function obSurfaces() { const a = []; obCfg().forEach((c, i) => { const t = OB[c.type]; if (t.surfaces && obs[i]) t.surfaces(c, obs[i], i, a); }); return a; }
+function obUpdate(dt) { obCfg().forEach((c, i) => { const t = OB[c.type]; if (t.update) t.update(c, obs[i], i, dt); }); }
+function obHazard(p) { const c = obCfg(); for (let i = 0; i < c.length; i++) { const t = OB[c[i].type]; const r = t.hazard && t.hazard(c[i], obs[i], p); if (r) return r; } return null; }
+function obRetry(c, saved) { const t = obType(c); if (!saved) return t.init(c); const s = { ...saved }; return t.retry ? t.retry(c, s) : s; }
+// Chở người đứng trên bệ theo độ dời THỰC của bệ trong tick này (ngang qua moveX nên không xuyên tường; dọc cộng thẳng).
+function carry() {
+  for (const p of [bear, tiger]) {
+    if (p.dead || p.on < 0 || (p === tiger && riding)) continue;
+    const i = p.on >> 3, c = obCfg()[i], d = c && OB[c.type].delta ? OB[c.type].delta(c, obs[i], p.on & 7) : null;
+    if (!d) { p.on = -1; continue; }   // bệ không còn (sàn vỡ): rơi theo vật lý thường
+    const x0 = p.x;
+    if (d[0]) moveX(p, d[0]);
+    if (d[1]) p.y += d[1];
+    if (p.motion) p.motion.x += p.x - x0;   // animation: bị chở không phải tự bước
+  }
+}
+// Gấu tiếp đất bằng Ground Slam: bập bênh (nếu dậm vào một đầu) và sàn dễ vỡ có cờ slam.
+function obSlam(p) {
+  const fy = p.y + p.h;
+  obCfg().forEach((c, i) => {
+    const s = obs[i];
+    if (c.type === 'seesaw' && (p.on === obKey(i, 0) || p.on === obKey(i, 1))) s.snap = p.on & 7;
+    if (c.type === 'fragile' && c.slam !== false && s.ph === 0 && Math.abs(c.y - fy) < 1.5 && p.x + p.w > c.x && p.x < c.x + c.w) { fragileBreak(s); notice = 'Gấu dậm vỡ sàn gỗ!'; noticeTime = 1.5; }
+  });
+}
+// Gió: vận tốc đẩy ngang (px/s) và gia tốc dọc (px/s²) lên một nhân vật. Gấu chịu bearK (mặc định 0,25). Hổ đứng sau lưng Gấu (phía cuối gió) thì được che.
+function windAt(p) {
+  let vx = 0, ay = 0;
+  obCfg().forEach((c, i) => {
+    if (c.type !== 'wind' || !obs[i] || !obs[i].on || !overlap(p, c)) return;
+    const k = p === bear ? (c.bearK ?? .25) : windShield(c) ? 0 : 1;
+    vx += (c.fx || 0) * k; ay += (c.fy || 0) * k;
+  });
+  return [vx, ay];
+}
+function windShield(c) {
+  if (bear.dead || c.shield === false || !overlap(bear, c)) return false;
+  const reach = c.reach ?? 260, bx = bear.x + bear.w / 2, tx = tiger.x + tiger.w / 2, by = bear.y + bear.h / 2, ty = tiger.y + tiger.h / 2;
+  if (c.fx) { const up = c.fx > 0 ? tx - bx : bx - tx; return up > 0 && up < reach && tiger.y < bear.y + bear.h && tiger.y + tiger.h > bear.y; }
+  if (c.fy) { const up = c.fy < 0 ? by - ty : ty - by; return up > 0 && up < reach && tiger.x < bear.x + bear.w && tiger.x + tiger.w > bear.x; }
+  return false;
+}
+
+// ---- 01–04 · mover: bệ chạy giữa hai điểm a → b (ngang, dọc hoặc chéo) ----
+// mode 'auto' (03): tự chạy qua lại, dừng `dwell` giây ở hai đầu · 'hold' (04): `on` đúng thì về b, sai thì về a (release 'return') hoặc đứng lại ('stop'),
+// đổi hướng luôn báo trước `warn` giây · 'call' (01, 02): sườn lên của `toA`/`toB` gọi bệ về đầu đó; `ride`: có người bước lên bệ đang đỗ thì sau `ride` giây bệ tự sang đầu kia.
+function moverPos(c, s) { s.x = c.a[0] + (c.b[0] - c.a[0]) * s.t; s.y = c.a[1] + (c.b[1] - c.a[1]) * s.t; }
+OB.mover = {
+  init(c) {
+    const t = c.start || 0, s = { t, goal: c.mode === 'auto' ? 1 - t : t, wait: c.mode === 'auto' ? (c.delay ?? c.dwell ?? 1) : 0, warn: 0, want: t, occ: false, board: 0, ea: false, eb: false, blk: false, out: t >= 1, x: 0, y: 0, px: 0, py: 0 };
+    moverPos(c, s); s.px = s.x; s.py = s.y; return s;
+  },
+  update(c, s, i, dt) {
+    s.px = s.x; s.py = s.y;
+    const occ = obRiders(i, 0).length > 0;
+    if (c.mode === 'auto') {
+      if (s.wait > 0) s.wait = Math.max(0, s.wait - dt);
+      else if (s.t === s.goal) s.goal = 1 - s.goal;
+    } else if (c.mode === 'hold') {
+      const want = cond(c.on) ? 1 : c.release === 'stop' ? -1 : 0;
+      if (want !== s.want) { s.want = want; s.warn = c.warn ?? BRIDGE_WARN; }   // nhả/giữ nút: báo trước rồi mới đổi hướng
+      if (s.warn > 0 && (s.warn -= dt) <= 0) { s.warn = 0; s.goal = want < 0 ? s.t : want; }
+    } else {
+      const a = !!(c.toA && cond(c.toA)), b = !!(c.toB && cond(c.toB));
+      if (a && !s.ea) s.goal = 0;
+      if (b && !s.eb) s.goal = 1;
+      s.ea = a; s.eb = b;
+      if (c.ride) {
+        const parked = s.t === s.goal && (s.t === 0 || s.t === 1);
+        if (!occ || !parked) s.board = 0;
+        else if (!s.occ) s.board = c.ride;
+        else if (s.board > 0 && (s.board -= dt) <= 0) { s.board = 0; s.goal = 1 - s.t; }
+      }
+    }
+    if (s.t !== s.goal && !(c.mode === 'auto' && s.wait > 0)) {
+      const len = Math.hypot(c.b[0] - c.a[0], c.b[1] - c.a[1]) || 1, nt = toward(s.t, s.goal, (c.speed || 90) * dt / len);
+      if (obCanLift(i, 0, (c.b[1] - c.a[1]) * (nt - s.t))) {
+        s.t = nt; s.blk = false;
+        if (c.mode === 'auto' && s.t === s.goal) s.wait = c.dwell ?? 1;
+      } else s.blk = true;
+    }
+    moverPos(c, s); s.occ = occ; s.out = s.t >= 1;
+  },
+  surfaces(c, s, i, a) { a.push({ x: s.x, y: s.y, w: c.w, h: c.h || 14, py: s.py, oi: i, part: 0 }); },
+  delta(c, s) { return [s.x - s.px, s.y - s.py]; },
+  retry(c, s) { s.warn = 0; s.board = 0; s.blk = false; s.ea = s.eb = false; s.px = s.x; s.py = s.y; return s; },
+};
+
+// ---- 09 · counter: hai bệ nối dây, tải bên nào nặng thì bên đó xuống, bên kia lên ----
+// a/b: {x, w, y, d}: y = độ cao khi t = 0, d = quãng đi cho mỗi đơn vị t (A xuống, B lên khi t tăng). t ∈ [min, 1]; tải bằng nhau → về t = 0 (cân bằng).
+// Đi thẳng tới đích với tốc độ cố định rồi dừng hẳn: không dao động. `lock`: biểu thức chốt (đúng thì đứng yên).
+function counterPos(c, s) { s.ya = c.a.y + s.t * c.a.d; s.yb = c.b.y - s.t * c.b.d; }
+OB.counter = {
+  init(c) { const s = { t: c.start || 0, ya: 0, yb: 0, pya: 0, pyb: 0, lock: false, blk: false, out: false }; counterPos(c, s); s.pya = s.ya; s.pyb = s.yb; s.out = s.t >= 1; return s; },
+  update(c, s, i, dt) {
+    s.pya = s.ya; s.pyb = s.yb;
+    s.lock = !!(c.lock && cond(c.lock));
+    if (!s.lock) {
+      const d = obLoad(i, 0) - obLoad(i, 1), goal = d > 0 ? 1 : d < 0 ? (c.min ?? -1) : 0;
+      const nt = toward(s.t, goal, (c.speed || 80) * dt / (Math.max(c.a.d, c.b.d) || 1));
+      if (nt !== s.t) {
+        if (obCanLift(i, 0, (nt - s.t) * c.a.d) && obCanLift(i, 1, -(nt - s.t) * c.b.d)) { s.t = nt; s.blk = false; } else s.blk = true;
+      }
+    }
+    counterPos(c, s); s.out = s.t >= 1;
+  },
+  surfaces(c, s, i, a) { const h = c.h || 14; a.push({ x: c.a.x, y: s.ya, w: c.a.w, h, py: s.pya, oi: i, part: 0 }, { x: c.b.x, y: s.yb, w: c.b.w, h, py: s.pyb, oi: i, part: 1 }); },
+  delta(c, s, k) { return [0, k === 0 ? s.ya - s.pya : s.yb - s.pyb]; },
+  retry(c, s) { s.pya = s.ya; s.pyb = s.yb; s.blk = false; return s; },
+};
+
+// ---- 10 · seesaw: bập bênh hai nửa (trái: phần 0, phải: phần 1), tâm x, mặt ở độ cao y khi cân, lệch ±amp ----
+// Bình thường nghiêng chậm theo tải (drift/giây). Gấu Ground Slam xuống một nửa đang KHÔNG ở dưới → nửa đó sập xuống ngay, Hổ đứng ở nửa kia bị phóng lên
+// với vận tốc `launch` (≤ LAUNCH_MAX). Nửa đã ở dưới thì Slam không phóng → không phóng liên tục. Nửa kia bị trần chặn thì không bật.
+function seesawPos(c, s) { s.yl = c.y + s.tilt * c.amp; s.yr = c.y - s.tilt * c.amp; }
+OB.seesaw = {
+  init(c) { const s = { tilt: c.start || 0, yl: 0, yr: 0, pyl: 0, pyr: 0, snap: -1, fx: 0, out: false }; seesawPos(c, s); s.pyl = s.yl; s.pyr = s.yr; return s; },
+  update(c, s, i, dt) {
+    s.pyl = s.yl; s.pyr = s.yr; s.fx = Math.max(0, s.fx - dt);
+    if (s.snap >= 0) {
+      const k = s.snap, g = k === 0 ? 1 : -1, o = 1 - k;
+      s.snap = -1;
+      if (s.tilt * g < .5) {
+        const launch = !tiger.dead && !riding && tiger.grounded && tiger.on === obKey(i, o), old = s.tilt;
+        s.tilt = g; seesawPos(c, s);
+        if (!obCanLift(i, o, o === 0 ? s.yl - s.pyl : s.yr - s.pyr)) { s.tilt = old; seesawPos(c, s); }
+        else if (launch) {
+          tiger.y = (o === 0 ? s.yl : s.yr) - tiger.h; tiger.vy = -Math.min(LAUNCH_MAX, c.launch || 760);
+          tiger.grounded = false; tiger.on = -1; tiger.coyote = 0; tiger.jumpBuffer = 0; tiger.aj = 0; tiger.ad = 0;   // còn nguyên nhảy kép và Dash trên không
+          s.fx = .6; notice = 'Bập bênh phóng Hổ lên!'; noticeTime = 1.2;
+        }
+      }
+    } else {
+      const d = obLoad(i, 0) - obLoad(i, 1);
+      if (d) {
+        const nt = toward(s.tilt, d > 0 ? 1 : -1, (c.drift ?? 1.5) * dt), dy = (nt - s.tilt) * c.amp;
+        if (obCanLift(i, 0, dy) && obCanLift(i, 1, -dy)) s.tilt = nt;
+      }
+    }
+    seesawPos(c, s); s.out = s.fx > 0;
+  },
+  surfaces(c, s, i, a) { const h = c.h || 12, half = c.len / 2; a.push({ x: c.x - half, y: s.yl, w: half, h, py: s.pyl, oi: i, part: 0 }, { x: c.x, y: s.yr, w: half, h, py: s.pyr, oi: i, part: 1 }); },
+  delta(c, s, k) { return [0, k === 0 ? s.yl - s.pyl : s.yr - s.pyr]; },
+  retry(c, s) { s.snap = -1; s.fx = 0; s.pyl = s.yl; s.pyr = s.yr; s.out = false; return s; },
+};
+
+// ---- 07 · fragile: sàn nguyên (ph 0) → nứt dần khi có người đứng (k 0→1; Gấu `bear` giây, Hổ `tiger` giây, cõng nhau cộng lại) → sập (ph 1, 0,35 s)
+// → mất (ph 2) → mọc lại sau `regrow` giây khi không ai chắn chỗ (0 = không mọc lại, chỉ Retry). `slam` (mặc định true): Ground Slam phá ngay.
+function fragileBreak(s) { s.ph = 1; s.t = .35; s.k = 1; }
+OB.fragile = {
+  init() { return { k: 0, ph: 0, t: 0, out: false }; },
+  update(c, s, i, dt) {
+    if (s.ph === 0) {
+      const tb = c.bear ?? .8, tt = c.tiger ?? 2.5;
+      let r = 0;
+      if (onTop(bear, c)) r += 1 / tb + (riding && !tiger.dead ? 1 / tt : 0);
+      if (onTop(tiger, c)) r += 1 / tt;
+      if (r) s.k = Math.min(1, s.k + r * dt);
+      if (s.k >= 1) fragileBreak(s);
+    } else if (s.ph === 1) { if ((s.t -= dt) <= 0) { s.ph = 2; s.t = c.regrow ?? 4; } }
+    else if (c.regrow !== 0 && (s.t = Math.max(0, s.t - dt)) <= 0) {
+      const box = { x: c.x, y: c.y - 2, w: c.w, h: (c.h || 16) + 2 };
+      if (![bear, tiger].some((p) => !p.dead && overlap(p, box))) { s.ph = 0; s.k = 0; }
+    }
+    s.out = s.ph !== 0;
+  },
+  surfaces(c, s, i, a) { if (s.ph === 0) a.push({ x: c.x, y: c.y, w: c.w, h: c.h || 16, oi: i, part: 0 }); },
+  delta(c, s) { return s.ph === 0 ? [0, 0] : null; },
+  retry(c) { return OB.fragile.init(c); },
+};
+
+// ---- 05 · spikes: chông trên đoạn {x, w, y?}. `down`: biểu thức (đúng → thu chông) hoặc `cycle: [giây bật, giây thu]`, `delay` lệch pha.
+// Trước khi bật lại luôn báo trước `warn` giây (ph 2: rung, ló đầu). Chỉ nguy hiểm khi bật HẲN (ph 0, k = 1).
+OB.spikes = {
+  init(c) { return { k: 1, ph: 0, t: c.cycle ? (c.delay ?? c.cycle[0]) : 0, out: false }; },
+  update(c, s, i, dt) {
+    const W = c.warn ?? .6;
+    if (c.down) {
+      if (cond(c.down)) s.ph = 1;
+      else if (s.ph === 1) { s.ph = 2; s.t = W; }
+      else if (s.ph === 2 && (s.t -= dt) <= 0) { s.ph = 0; s.t = 0; }
+    } else if (c.cycle && (s.t -= dt) <= 0) {
+      if (s.ph === 0) { s.ph = 1; s.t = c.cycle[1]; } else if (s.ph === 1) { s.ph = 2; s.t = W; } else { s.ph = 0; s.t = c.cycle[0]; }
+    }
+    s.k = s.ph === 0 ? toward(s.k, 1, dt / .1) : toward(s.k, 0, dt / .12);
+    s.out = s.k <= 0;
+  },
+  hazard(c, s, p) { const y = c.y ?? ground; return s.ph === 0 && s.k >= 1 && p.y + p.h > y - 13 && p.y < y && p.x + p.w > c.x + 8 && p.x < c.x + c.w - 8 ? 'Chạm chông!' : null; },
+  retry(c) { return OB.spikes.init(c); },
+};
+
+// ---- 06 · rocks: đá rơi theo chu kỳ cố định: nghỉ `rest` → báo trước `warn` (bóng + bụi) → rơi (gia tốc g) → vỡ 0,35 s → nghỉ.
+// lanes: x tâm từng làn; pattern: các làn rơi ở mỗi chu kỳ (lặp lại), không random. Đá dừng ở mặt tĩnh cao nhất dưới làn (nền, bục, tường) → mái che là chỗ trú.
+// Chỉ có hitbox khi đang rơi và chưa chạm đất; hitbox trùng hình viên đá.
+function rockStop(c, x) {
+  const S = c.size || 34, x0 = x - S / 2, x1 = x + S / 2, top = c.top ?? 0;
+  let y = H + 60;
+  const take = (q) => { if (q.x < x1 && q.x + q.w > x0 && q.y > top && q.y < y) y = q.y; };
+  floors().forEach(take); (L.plat || []).forEach(take);
+  if (L.terrain) { const g = trSup(x0, S); if (g && g.y > top && g.y < y) y = g.y; }   // đá dừng trên mặt đồi (L.walls || []).forEach((q) => { if (!q.on) take(q); });
+  return y;
+}
+function rockLanes(c, s) { return c.pattern ? c.pattern[s.cyc % c.pattern.length] : c.lanes.map((_, j) => j); }
+function rockY(c, s, j) { return Math.min(s.ry, rockStop(c, c.lanes[j]) - (c.size || 34)); }
+OB.rocks = {
+  init(c) { return { ph: 0, t: c.delay ?? c.rest ?? 1.4, cyc: 0, ry: c.top ?? 0, vy: 0, out: false }; },
+  update(c, s, i, dt) {
+    if (s.ph === 2) {
+      s.vy += (c.g || 1400) * dt; s.ry += s.vy * dt;
+      if (rockLanes(c, s).every((j) => s.ry >= rockStop(c, c.lanes[j]) - (c.size || 34))) { s.ph = 3; s.t = .35; }
+    } else if ((s.t -= dt) <= 0) {
+      if (s.ph === 0) { s.ph = 1; s.t = c.warn ?? 1; }
+      else if (s.ph === 1) { s.ph = 2; s.t = 0; s.ry = c.top ?? 0; s.vy = 0; }
+      else { s.ph = 0; s.t = c.rest ?? 1.4; s.cyc++; }
+    }
+    s.out = s.ph === 2;
+  },
+  hazard(c, s, p) {
+    if (s.ph !== 2) return null;
+    const S = c.size || 34;
+    for (const j of rockLanes(c, s)) {
+      const y = rockY(c, s, j);
+      if (s.ry < rockStop(c, c.lanes[j]) - S && overlap(p, { x: c.lanes[j] - S / 2 + 3, y: y + 3, w: S - 6, h: S - 6 })) return 'Đá rơi trúng!';
+    }
+    return null;
+  },
+  retry(c) { return OB.rocks.init(c); },
+};
+
+// ---- 08 · tgate: cửa hẹn giờ {x, y?, w?, h?}. `open` đúng → mở và nạp đầy `time` giây; rời nút thì đếm ngược.
+// Hết giờ chỉ đóng khi không ai đứng trong khung cửa (không kẹp, không đẩy người vào tường). Khi đóng là vật rắn: không xuyên kể cả Dash.
+function gateRect(c) { const y = c.y ?? 0; return { x: c.x, y, w: c.w ?? 26, h: c.h ?? ground - y }; }
+OB.tgate = {
+  init() { return { t: 0, open: false, out: false }; },
+  update(c, s, i, dt) {
+    if (c.open && cond(c.open)) { s.t = c.time ?? 4; s.open = true; }
+    else if (s.t > 0) s.t = Math.max(0, s.t - dt);
+    if (s.open && s.t <= 0) { const r = gateRect(c); if (![bear, tiger].some((p) => !p.dead && overlap(p, r))) s.open = false; }
+    s.out = s.open;
+  },
+  solids(c, s, a) { if (!s.open) a.push(gateRect(c)); },
+  retry(c) { return OB.tgate.init(c); },
+};
+
+// ---- 11 · wind: vùng gió {x, y, w, h, fx, fy}. fx: px/s đẩy ngang; fy: px/s² (âm = gió thổi lên). Bật theo `on` (biểu thức), `cycle: [bật, tắt]` hoặc luôn bật.
+// Gấu chịu bearK (0,25); Hổ được Gấu che khi đứng sau Gấu (trong `reach` px); Hổ ngồi trên đầu Gấu không chịu gió; Dash không bị gió đổi tầm.
+OB.wind = {
+  init(c) { return { on: !c.on, t: c.cycle ? (c.delay ?? c.cycle[0]) : 0, out: !c.on }; },
+  update(c, s, i, dt) {
+    if (c.on) s.on = cond(c.on);
+    else if (c.cycle && (s.t -= dt) <= 0) { s.on = !s.on; s.t = s.on ? c.cycle[0] : c.cycle[1]; }
+    s.out = s.on;
+  },
+  retry(c) { return OB.wind.init(c); },
+};
+
+// ---- 12 · flood: nước dâng trong đoạn {x, w}. Sườn lên của `trigger` → báo trước `warn` giây → dâng `rise` px/s từ `low` lên `high`
+// → giữ `hold` giây (0 = giữ mãi) → rút `drain` px/s về `low`. Sườn lên của `valve` (van xả) rút nước ngay. Nước nông theo luật cũ (Hổ chạm là ngã);
+// sâu hơn `deep` × chiều cao Gấu (0,72) thì Gấu cũng gặp nạn. Nhân vật tính theo tâm ngang trong vùng.
+OB.flood = {
+  init(c) { return { lv: c.low ?? ground, ph: 0, t: 0, et: false, ev: false, out: false }; },
+  update(c, s, i, dt) {
+    const low = c.low ?? ground, trig = !!(c.trigger && cond(c.trigger)), valve = !!(c.valve && cond(c.valve));
+    if (trig && !s.et && s.ph === 0) { s.ph = 1; s.t = c.warn ?? 1.5; notice = 'Nước sắp dâng!'; noticeTime = 1.5; }
+    if (valve && !s.ev && s.ph >= 1 && s.ph <= 3) { s.ph = 4; notice = 'Đã mở van xả!'; noticeTime = 1.2; }
+    s.et = trig; s.ev = valve;
+    if (s.ph === 1 && (s.t -= dt) <= 0) { s.ph = 2; s.t = 0; }
+    if (s.ph === 2 && (s.lv = toward(s.lv, c.high, (c.rise ?? 20) * dt)) === c.high) { s.ph = 3; s.t = c.hold ?? 8; }
+    else if (s.ph === 3 && c.hold !== 0 && (s.t -= dt) <= 0) s.ph = 4;
+    if (s.ph === 4 && (s.lv = toward(s.lv, low, (c.drain ?? 60) * dt)) === low) s.ph = 0;
+    s.out = s.ph !== 0;
+  },
+  hazard(c, s, p) {
+    const cx = p.x + p.w / 2;
+    if (cx < c.x || cx > c.x + c.w) return null;
+    const depth = p.y + p.h - s.lv;
+    if (p === tiger && depth > 4) return 'Hổ rơi xuống nước!';
+    if (p === bear && depth > p.h * (c.deep ?? .72)) return 'Nước sâu quá!';
+    return null;
+  },
+  retry(c) { return OB.flood.init(c); },
+};
+
+// =====================================================================
+// Terrain System (v0.5.2) — L.terrain = [{ pts: [[x, y], …], … }]: mỗi phần tử là một MẶT ĐẤT gấp khúc (x tăng dần), đặc từ mặt xuống đáy màn.
+// Có thể chồng lên nền phẳng (L.floors): vật đứng trên mặt CAO nhất. Chỉ chạy khi màn có `terrain`: màn cũ (T01–T08, W1-01, Lab 01–12) giữ nguyên vật lý.
+// Tham số (đều tùy chọn, ghi lại trong docs/TERRAIN.md): steep (|dốc| tối đa đi bộ được, mặc định 1 ≈ 45°; lớn hơn = dốc đứng, không đứng được, trượt xuống),
+//   up / down (hệ số tốc độ khi đi lên / xuống dốc; mặc định 1 − 0,4·|dốc| và 1 + 0,3·|dốc|), grip (gia tốc tối đa của người chơi, px/s²: thấp = trơn; bỏ qua = điều khiển trực tiếp),
+//   pull (lực kéo xuống dốc, px/s² cho mỗi đơn vị dốc; cân bằng ở target + pull·dốc·speed/grip), vmax (tốc độ tối đa), box: 'slide' (hộp trượt xuống dốc) + boxPull, kind: 'dirt'|'ice' (chỉ hình vẽ).
+// Va chạm: chân đứng trên điểm CAO nhất trong 3 điểm lấy mẫu dưới thân (hai mép + giữa); đi vào sườn dốc thì được nâng lên nếu độ cao cần leo ≤ steep·dx + 1,5 px, nếu không là tường
+// (không xuyên: mặt đất đặc xuống đáy màn nên kiểm tra theo vị trí cuối của tick không bỏ sót ở tốc độ Dash/Slam). Xuống dốc bám đất (không bay lơ lửng từng nhịp); mép vực thì rơi.
+// =====================================================================
+const TR = { WALK: 1, STEP: 1.5, SLIDE_A: 1000, SLIDE_V: 340, AIR_DECAY: 3, BOX_G: 1050, BOX_V: 380 };
+function trOne(t, x) {
+  const q = t.pts;
+  if (x < q[0][0] || x > q[q.length - 1][0]) return null;
+  let i = 1; while (i < q.length - 1 && x > q[i][0]) i++;
+  const a = q[i - 1], b = q[i], s = (b[1] - a[1]) / (b[0] - a[0]);
+  return { y: a[1] + s * (x - a[0]), s, t };
+}
+function trAt(x) { let best = null; for (const t of L.terrain || []) { const r = trOne(t, x); if (r && (!best || r.y < best.y)) best = r; } return best; }
+function trSup(x, w) {   // mặt đất dưới một vật rộng w, bên trái x: điểm cao nhất trong 3 mẫu (độ dốc/loại cũng của điểm đó: chính là chỗ vật đang tựa)
+  let best = null;
+  for (const sx of [x + 3, x + w / 2, x + w - 3]) { const r = trAt(sx); if (r && (!best || r.y < best.y)) best = r; }
+  return best;
+}
+function trSteep(g) { return Math.abs(g.s) > (g.t.steep ?? TR.WALK); }
+// Sau khi đổi x: nâng lên theo dốc đi được, chặn lại nếu là tường/dốc đứng, hoặc bám xuống khi đang đi trên đất.
+function trResolve(p, x0, stick) {
+  const g = trSup(p.x, p.w), feet = p.y + p.h, dx = Math.abs(p.x - x0);
+  if (!g) {   // hết đồi, bước tiếp lên nền phẳng: bám xuống nền nếu chênh nhỏ (không "nhảy cóc" một nhịp)
+    if (stick) for (const f of floors()) if (p.x + p.w > f.x && p.x < f.x + f.w && f.y >= feet && f.y - feet <= TR.WALK * dx + TR.STEP) p.y = f.y - p.h;
+    return;
+  }
+  if (feet > g.y + .01) {
+    if (feet - g.y <= (g.t.steep ?? TR.WALK) * dx + TR.STEP) p.y = g.y - p.h; else { p.x = x0; p.vx = 0; }
+  } else if (stick && g.y - feet <= Math.abs(g.s) * dx + TR.STEP) p.y = g.y - p.h;
+}
+// Di chuyển ngang trên địa hình (thay cho moveX thẳng): dốc thường điều khiển trực tiếp (có hệ số lên/xuống dốc), `grip`/`pull` cho dốc trơn và dốc tăng tốc, dốc đứng thì trượt.
+function trMove(p, d, dt) {
+  const g = trSup(p.x, p.w), feet = p.y + p.h, touch = g && Math.abs(feet - g.y) <= TR.STEP + .5 && p.vy >= 0 && p.on < 0;
+  if (touch && trSteep(g)) {
+    p.vx = Math.max(-TR.SLIDE_V, Math.min(TR.SLIDE_V, p.vx + Math.sign(g.s) * TR.SLIDE_A * dt));
+    p.coyote = 0; moveX(p, p.vx * dt, true); return;
+  }
+  if (touch && p.grounded) {
+    const t = g.t, s = g.s, a = Math.min(1, Math.abs(s)), k = d ? (d * s > 0 ? (t.down ?? 1 + .3 * a) : (t.up ?? 1 - .4 * a)) : 1, target = d * p.speed * k;
+    if (t.grip === undefined && !t.pull) p.vx = target;
+    else {   // vx tiến về `target` với tốc độ phản hồi grip/speed (1/s; gia tốc đầu = grip px/s²), cộng lực kéo xuống dốc: cân bằng ở target + pull·dốc·speed/grip
+      p.vx += (target - p.vx) * Math.min(1, (t.grip ?? 1500) / p.speed * dt) + (t.pull || 0) * s * dt;
+      if (!d && Math.abs(p.vx) < 5 && Math.abs(s) < .05) p.vx = 0;
+      const vm = t.vmax ?? p.speed * 1.6; p.vx = Math.max(-vm, Math.min(vm, p.vx));
+    }
+    const x0 = p.x; moveX(p, p.vx * dt, true);
+    if (p.x === x0) p.vx = 0;   // bị chặn (tường, hộp, dốc đứng): mất đà
+    return;
+  }
+  if (p.grounded) p.vx = 0;   // nền phẳng thường: dừng ngay như luật cũ
+  moveX(p, d * p.speed * dt + p.vx * dt);   // trên không: điều khiển trực tiếp + đà còn lại (nhảy khỏi dốc trơn) tắt dần
+  p.vx = Math.abs(p.vx) < 1 ? 0 : p.vx * Math.max(0, 1 - TR.AIR_DECAY * dt);
+}
+// Hộp trên địa hình: đứng trên mặt cao nhất (đồi, nền, bục), trượt xuống dốc có `box: 'slide'`, rơi khi hết mặt đỡ; rơi khỏi màn thì về chỗ cũ. Gấu vẫn đẩy hộp như cũ (moveX).
+// L.boxReset: biểu thức tín hiệu — sườn lên đưa hộp về chỗ cũ (nếu chỗ cũ trống) để cứu hộp kẹt/rơi.
+function boxHome() { return { ...L.box, vx: 0, vy: 0, rp: 0 }; }
+function boxStep(dt) {
+  const b = boxObj;
+  if (!b || !L.terrain) return;
+  b.vx = b.vx || 0; b.vy = b.vy || 0;
+  if (L.boxReset) {
+    const on = cond(L.boxReset), h = boxHome();
+    if (on && !b.rp && ![bear, tiger].some((p) => !p.dead && overlap(p, h))) { h.rp = 1; boxObj = h; return; }
+    b.rp = on ? 1 : 0;
+  }
+  const support = () => {
+    const g = trSup(b.x, b.w); let y = g ? g.y : Infinity, gg = g;
+    for (const q of [...floors(), ...(L.plat || [])]) if (b.x + b.w > q.x && b.x < q.x + q.w && q.y >= b.y + b.h - 2 && q.y < y) { y = q.y; gg = null; }
+    return { y, g: gg };
+  };
+  let sp = support();
+  if (b.y + b.h >= sp.y - .01 && b.vy >= 0) {
+    b.y = sp.y - b.h; b.vy = 0;
+    const slide = sp.g && sp.g.t.box === 'slide' && Math.abs(sp.g.s) > .08;
+    b.vx = slide ? Math.max(-TR.BOX_V, Math.min(TR.BOX_V, b.vx + (sp.g.t.boxPull ?? 700) * sp.g.s * dt)) : toward(b.vx, 0, 900 * dt);
+    if (b.vx) {
+      const x0 = b.x, [lo, hi] = viewWin();
+      b.x = Math.max(lo + 4, Math.min(hi - b.w - 4, b.x + b.vx * dt));
+      if (solids().some((a) => overlap(b, a)) || [bear, tiger].some((p) => !p.dead && overlap(b, p))) { b.x = x0; b.vx = 0; }
+      else { sp = support(); const drop = sp.y - (b.y + b.h); if (drop > 0 && drop <= Math.abs(sp.g ? sp.g.s : 0) * Math.abs(b.x - x0) + TR.STEP) b.y = sp.y - b.h; else if (b.y + b.h > sp.y + .01) b.y = sp.y - b.h; }
+    }
+  } else { b.vy += TR.BOX_G * dt; b.y += b.vy * dt; }
+  if (b.y > H + 40) { const h = boxHome(); h.rp = b.rp; boxObj = h; }   // rơi khỏi màn: về chỗ cũ (không mất hộp vĩnh viễn)
+}
 
 // ---- một tick của cả màn ----
 function step(dt) {
@@ -175,6 +603,7 @@ function step(dt) {
     p.dead = Math.max(0, p.dead - dt);
     if (p.dead <= .00001) { spawn(p, checkpoint); if (p.motion) { p.motion.x = p.x; p.motion.impact = .12; } }
   }
+  obUpdate(dt); carry();   // obstacle chạy trước (đọc tín hiệu của tick trước), rồi chở người đang đứng trên bệ theo đúng độ dời của bệ
   const oldBearY = bear.y, oldTigerBottom = tiger.y + tiger.h;
   if (!bear.dead) physics(bear, dt, 'KeyA', 'KeyD', 'KeyW', 'KeyS');
   if (!tiger.dead) {
@@ -191,17 +620,19 @@ function step(dt) {
     } else {
       physics(tiger, dt, 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown');
       if (!bear.dead && !detach && tiger.vy >= 0 && oldTigerBottom <= oldBearY + 4 && tiger.y + tiger.h >= bear.y && tiger.x + tiger.w > bear.x + 7 && tiger.x < bear.x + bear.w - 7) {
-        riding = true; tiger.x = bear.x + (bear.w - tiger.w) / 2; tiger.y = bear.y - tiger.h; tiger.vy = 0; tiger.grounded = bear.grounded; tiger.coyote = 0; tiger.jumpBuffer = 0;
+        riding = true; tiger.x = bear.x + (bear.w - tiger.w) / 2; tiger.y = bear.y - tiger.h; tiger.vy = 0; tiger.grounded = bear.grounded; tiger.coyote = 0; tiger.jumpBuffer = 0; tiger.on = -1;
         tiger.aj = 0; tiger.ad = 0; tiger.dash = 0; tiger.dvy = 0;   // đáp thành công lên đầu Gấu: đặt lại cú nhảy kép và dash trên không
       }
     }
   }
+  boxStep(dt);   // hộp trên địa hình: trọng lực, trượt dốc, rơi vực → về chỗ cũ, tín hiệu reset (chỉ màn có `terrain`)
   // nguy hiểm
   for (const p of [bear, tiger]) {
     if (p.dead) continue;
     if (p.y > H + 20) kill(p, 'Rơi xuống vực!');
     else if (spikesList().some((sp) => p.y + p.h > ground - 12 && p.x + p.w > sp.x + 10 && p.x < sp.x + sp.w - 10)) kill(p, 'Chạm gai!');
     else if (p === tiger && !riding && watersList().some((q) => p.y + p.h > ground - 18 && p.x + p.w > q.x + 5 && p.x < q.x + q.w - 5)) kill(p, 'Hổ rơi xuống nước!');
+    else { const why = obHazard(p); if (why) kill(p, why); }   // chông, đá rơi, nước dâng
   }
   // cần gạt (chỉ Hổ, đứng trên đất, không đang được cõng) và nút
   if (L.lever && !tiger.dead && !riding && tiger.grounded && overlap(tiger, L.lever)) leverOn = true;
@@ -214,7 +645,7 @@ function step(dt) {
   // nút giữ: chỉ bật khi có nhân vật đứng trên (không latch); who: 'bear' | 'tiger' | 'any'
   (L.pads || []).forEach((q, i) => {
     const y = q.y === undefined ? ground : q.y, on = (p) => !p.dead && p.grounded && Math.abs(p.y + p.h - y) < 2 && p.x + p.w / 2 >= q.x && p.x + p.w / 2 <= q.x + q.w;
-    padOn[i] = q.who === 'bear' ? on(bear) : q.who === 'tiger' ? on(tiger) : (on(bear) || on(tiger));
+    padOn[i] = q.who === 'bear' ? on(bear) : q.who === 'tiger' ? on(tiger) : q.who === 'box' ? !!(boxObj && boxObj.x + boxObj.w / 2 >= q.x && boxObj.x + boxObj.w / 2 <= q.x + q.w && Math.abs(boxObj.y + boxObj.h - y) < 3) : (on(bear) || on(tiger));
   });
   // cầu giữ nút: hiện khi biểu thức `show` đúng; mất nút thì nhấp nháy BRIDGE_WARN giây rồi mất collision
   (L.bridges || []).forEach((q, i) => {
@@ -251,18 +682,37 @@ function release(role) {
   pressed.delete(CONTROLS[role][2]); pressed.delete(CONTROLS[role][3]);
   (role === 'bear' ? bear : tiger).jumpBuffer = 0;
 }
-function playerState(p) { return { x: p.x, y: p.y, vy: p.vy, face: p.face, grounded: p.grounded, dead: p.dead, aj: p.aj, ad: p.ad, dash: p.dash, dcd: p.dcd, slam: p.slam }; }
+function playerState(p) { return { x: p.x, y: p.y, vy: p.vy, face: p.face, grounded: p.grounded, dead: p.dead, aj: p.aj, ad: p.ad, dash: p.dash, dcd: p.dcd, slam: p.slam, on: p.on, vx: p.vx, coyote: p.coyote, jumpBuffer: p.jumpBuffer, dvy: p.dvy }; }
 function snapshot() {
   return {
-    index, bear: playerState(bear), tiger: playerState(tiger), boxObj, leverOn, plateOn, riding, won, checkpoint, cpHit: [...cpHit], deathCount, notice, noticeTime,
+    index, detach, keys: [...keys], bear: playerState(bear), tiger: playerState(tiger), boxObj, leverOn, plateOn, riding, won, checkpoint, cpHit: [...cpHit], deathCount, notice, noticeTime,
     lv: [...lvOn], pad: [...padOn], sw: [...swOn], crk: [...crkOn], br: br.map((b) => ({ on: b.on, warn: b.warn })), slamAt: slamAt ? { ...slamAt } : null,
+    ob: obs.map((o) => ({ ...o })),
   };
 }
 // Client Online: dựng lại trạng thái từ snapshot của server (không chạy mô phỏng).
 function loadState(s) {
-  if (index !== s.index) { index = s.index; L = levels[index]; }
+  const same = index === s.index;
+  if (!same) { index = s.index; L = levels[index]; }
+  // Người đứng trên bệ đang chạy: bệ chở đi chứ không phải tự bước → trừ độ dời của bệ khỏi nhịp bước của animation (chỉ là hình vẽ).
+  if (same && s.ob) for (const [p, n] of [[bear, s.bear], [tiger, s.tiger]]) {
+    const o = n.on >= 0 && n.on === p.on && obs[n.on >> 3], m = o && s.ob[n.on >> 3];
+    if (p.motion && m && typeof m.x === 'number' && typeof o.x === 'number') p.motion.x += m.x - o.x;
+  }
+  obs = s.ob ? s.ob.map((o) => ({ ...o })) : obCfg().map((c) => obType(c).init(c));   // sao chép: replay (dự đoán) không được làm hỏng snapshot gốc
   Object.assign(bear, s.bear); Object.assign(tiger, s.tiger);
-  ({ boxObj, leverOn, plateOn, riding, won, checkpoint, deathCount, notice, noticeTime } = s);
-  cpHit = s.cpHit || cpList().map(() => !!checkpoint);
-  lvOn = s.lv || []; padOn = s.pad || []; swOn = s.sw || []; crkOn = s.crk || []; br = s.br || []; slamAt = s.slamAt || null;
+  ({ riding, won, checkpoint, deathCount, notice, noticeTime, leverOn, plateOn } = s);
+  boxObj = s.boxObj ? { ...s.boxObj } : null; detach = s.detach || 0;
+  cpHit = s.cpHit ? [...s.cpHit] : cpList().map(() => !!checkpoint);
+  lvOn = [...(s.lv || [])]; padOn = [...(s.pad || [])]; swOn = [...(s.sw || [])]; crkOn = [...(s.crk || [])]; br = (s.br || []).map((b) => ({ ...b })); slamAt = s.slamAt ? { ...s.slamAt } : null;
+}
+// Dự đoán phía client (Online, tùy chọn): dựng lại trạng thái từ snapshot rồi chạy CHÍNH engine này `n` tick với phím đang giữ + input chưa được server xác nhận.
+// sched(i) → mảng [role, held[3], jump, skill] cần áp ở tick i. Chỉ để vẽ: kết quả không bao giờ gửi đi hay quyết định thắng/thua/câu đố (server luôn là nguồn sự thật).
+function replay(s, n, sched, dt) {
+  loadState(s); keys.clear(); pressed.clear();
+  for (const k of s.keys || []) keys.add(k);
+  for (let i = 0; i < n; i++) {
+    for (const f of sched(i) || []) input(f[0], f[1], f[2], f[3]);
+    step(dt);
+  }
 }

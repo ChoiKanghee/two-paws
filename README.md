@@ -1,4 +1,4 @@
-# Two Paws – v0.4.1 (+ các thay đổi chưa phát hành, xem CHANGELOG)
+# Two Paws – v0.5.0 (chưa phát hành; xem CHANGELOG)
 
 Game hợp tác hai người: Gấu và Hổ phong cách Mochi, cõng nhau, checkpoint chung, hồi sinh, ba kỹ năng (Gấu dậm xuống; Hổ nhảy kép và Dash). Gồm **Tutorial** (T01–T08: 5 màn làm quen + 3 màn dạy kỹ năng) và **Adventure** (World 1, hiện có W1-01 "Tin nhau nào!": màn dài, 3 checkpoint, camera chia đoạn). Có ba chế độ chơi, không cần tài khoản.
 
@@ -61,7 +61,10 @@ Cần Node.js và Python 3. `npm test` chạy các bộ sau:
 - `tests/engine-parity.test.js`: chạy `game-core.js` và `public/game.js` song song với cùng input và so sánh snapshot sau **mỗi tick** (lời giải 9 màn + 5 phút input ngẫu nhiên cố định seed, có kỹ năng và Retry). Sửa vật lý ở một bên mà quên bên kia sẽ làm test này đỏ.
 - `tests/skills.test.js`: Slam, Nhảy kép, Dash (tầm, hồi chiêu, một lần mỗi lần ở trên không, không xuyên tường), cầu giữ nút, sàn nứt, camera chia đoạn, Retry Checkpoint; mỗi bài chạy song song engine server và client.
 - `tests/world1.test.js`: chất lượng thiết kế W1-01: Gấu/Hổ một mình không lách được tường, vực, nước, cổng; Retry sau từng checkpoint vẫn thắng; rơi vực/xuống nước vẫn hoàn thành; vị trí hồi sinh nằm trong khung nhìn và trên đất.
+- `tests/obstacles.test.js`: 12 màn Lab (L01–L12) thắng được bằng input thật ở co-op và solo, bẫy/bệ đúng chu kỳ, không lách được, Retry và snapshot Online. `tests/terrain.test.js`: sáu màn Terrain (R01–R06) co-op và solo, fuzz không NaN. `tests/netsync.test.js`, `tests/net.test.js`: nội suy snapshot và server thật (hàng đợi input, snapshot 60 Hz, `/api/diag`). Hai nhóm màn thử chỉ hiện khi mở trang với `?lab`.
 - `tests/integration.py`: khởi động server thật (cổng 38573 và 38574) và dùng hai client HTTP/SSE. Gồm kiểm tra đồng bộ/phòng, hardening (healthz, header bảo mật, CSP không còn `unsafe-inline`, file tĩnh đúng loại và chỉ phục vụ danh sách file cho phép, `/local.html` chuyển hướng, giới hạn phòng/tốc độ theo IP, `TRUST_PROXY`) và hồi quy sập server khi Gấu đóng phòng lúc Hổ đang kết nối.
+
+**Đợt v0.5.0 (10/12/2026, Windows 11, Node 26.14):** 173 test Node đạt (`node --test` các file trên, trừ `integration.py`). Trong trình duyệt nhúng: chơi trọn L01–L12 (cùng thiết bị) và R01–R06 (một mình) bằng phím thật, 0 chết. **Chưa chạy lại `tests/integration.py`** (máy này không có Python); chưa thử hai thiết bị thật, mobile, Online hai tab cho Lab/Terrain. Xem `docs/MILESTONE-REPORT.md`.
 
 **Đã kiểm (6/12/2026, Windows 11, Node 26.14, Python 3.12):** 78 test Node và toàn bộ `tests/integration.py` đạt (kể cả tạo phòng Adventure, input `skill`, `retry`). Trong trình duyệt nhúng của app: Menu và hộp chọn màn hai nhóm (dữ liệu cũ `{openLevel:3}` tự chuyển thành Tutorial 4/8), vẽ W1-01 ở các đoạn camera, phím S/↓ ở chế độ cùng thiết bị, nút kỹ năng cảm ứng (sự kiện pointer giả lập) và thanh hồi chiêu, nút Về cờ + hộp xác nhận, phòng Online hai tab chọn Adventure và Hổ Dash đồng bộ sang tab kia, bố cục 844×390.
 
