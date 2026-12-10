@@ -412,33 +412,51 @@ function paintMenuProgress() {
 }
 
 // Chọn màn cho Solo/Local: hai nhóm Tutorial và Adventure, mỗi nhóm có tiến trình riêng.
-let clearArmed = 0;
+let clearArmed = 0, pickGroup = null;
 function openPicker(m) {
   $('pkTitle').textContent = (m === 'solo' ? 'Chơi một mình' : 'Chơi cùng thiết bị') + ' · Chọn màn';
   $('pkSub').textContent = 'Đã mở: ' + progressText() + ' (trên thiết bị này).';
   const list = $('pkList');
   list.replaceChildren();
+  // Mỗi nhóm là một mục gập/mở (<details>), mỗi lúc chỉ mở một nhóm cho danh sách ngắn gọn.
+  // Mặc định mở nhóm đang chơi dở: Adventure khi đã vào Adventure hoặc đã mở hết Tutorial, còn lại Tutorial; lần sau nhớ nhóm vừa mở.
+  const tc = groupInfo('tutorial').count;
+  const want = PICK_GROUPS.includes(pickGroup) ? pickGroup : progress.adventure > 0 || progress.tutorial >= tc - 1 ? 'adventure' : 'tutorial';
   let primary = null;
   for (const g of PICK_GROUPS) {
-    const h = document.createElement('p');
-    h.className = 'grp';
-    h.textContent = GROUP_NAME[g];
-    list.appendChild(h);
+    const info = groupInfo(g), lab = /lab$/.test(g);
+    const box = document.createElement('details');
+    box.className = 'grp-box';
+    box.open = g === want;
+    const sum = document.createElement('summary');
+    const name = document.createElement('span'); name.className = 'grp'; name.textContent = GROUP_NAME[g];
+    const cnt = document.createElement('span'); cnt.className = 'cnt'; cnt.textContent = lab ? info.count + ' màn' : (progress[g] + 1) + '/' + info.count;
+    sum.append(name, cnt);
+    box.appendChild(sum);
+    const items = document.createElement('div');
+    items.className = 'grp-list';
+    box.appendChild(items);
+    box.addEventListener('toggle', () => {
+      if (!box.open) return;
+      pickGroup = g;
+      for (const o of list.querySelectorAll('details')) if (o !== box) o.open = false;
+    });
+    list.appendChild(box);
     levels.forEach((lv, i) => {
       if (lv.group !== g) return;
-      const open = isOpen(i), cur = i - groupInfo(g).start === progress[g];
+      const open = isOpen(i), k = i - info.start, cur = !lab && k === progress[g];
       const b = document.createElement('button');
-      b.className = 'btn level' + (cur && g === 'tutorial' ? ' primary' : '');
+      b.className = 'btn level' + (cur ? ' primary' : '');
       // Số thứ tự trong nhóm nằm trong huy hiệu tròn, tên đứng riêng, trạng thái ở bên phải (🔒 khoá · ✓ đã qua). Mã màn (T01, W1-02) chỉ còn trong nhãn đọc màn hình và tooltip.
-      const k = i - groupInfo(g).start, done = /lab$/.test(g) ? false : k < progress[g];
+      const done = !lab && k < progress[g];
       const span = (cls, txt) => { const e = document.createElement('span'); e.className = cls; e.textContent = txt; return e; };
       b.append(span('num', String(k + 1)), span('nm', lv.name), span('st', open ? (done ? '✓' : '') : '🔒'));
       b.title = lv.id;
       b.setAttribute('aria-label', lv.id + ' · ' + lv.name + (open ? (done ? ' (đã qua)' : '') : ' (đang khoá)'));
       b.disabled = !open;
       b.onclick = () => { closePicker(); startLocal(m, i); };
-      list.appendChild(b);
-      if (cur && g === 'tutorial') primary = b;
+      items.appendChild(b);
+      if (cur && g === want) primary = b;
     });
   }
   $('pkClear').textContent = 'Xóa tiến trình';
@@ -460,7 +478,7 @@ addEventListener('keydown', (e) => {
   if (e.key !== 'Tab') return;
   const id = MODALS.find((m) => !$(m).hidden);
   if (!id) return;
-  const items = [...$(id).querySelectorAll('button, input, a[href]')].filter((el) => !el.disabled && el.offsetParent);
+  const items = [...$(id).querySelectorAll('button, input, a[href], summary')].filter((el) => !el.disabled && el.offsetParent);
   if (!items.length) return;
   e.preventDefault();
   const i = items.indexOf(document.activeElement);
