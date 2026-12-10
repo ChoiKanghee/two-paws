@@ -10,7 +10,7 @@ const PUB = path.join(__dirname, '..', '..', 'public');
 
 module.exports = function createClientEngine({ levels, startIndex = 0 } = {}) {
   const noop = () => {};
-  const ctx2d = new Proxy({}, { get: (t, k) => (k in t ? t[k] : noop), set: (t, k, v) => ((t[k] = v), true) });
+  const ctx2d = new Proxy({ createLinearGradient: () => ({ addColorStop: noop }) }, { get: (t, k) => (k in t ? t[k] : noop), set: (t, k, v) => ((t[k] = v), true) });
   const canvas = { getContext: () => ctx2d, width: 960, height: 470 };
   const context = vm.createContext({ document: { querySelector: () => canvas }, performance: { now: () => 0 }, self: {} });
   context.self = context;
