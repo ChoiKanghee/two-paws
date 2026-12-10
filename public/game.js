@@ -247,6 +247,38 @@ function drawTerrain(){
   if(t.box==='slide'&&q.length>2)text('HỘP TRƯỢT',(q[1][0]+q[2][0])/2,(q[1][1]+q[2][1])/2+46,11,'#f1ede0','center');
  }
 }
+// Nước nông (L.water): chỉ là hình vẽ, vùng nguy hiểm do engine quyết định. Lớp sau: lòng hồ có độ sâu (chuyển màu, vệt sáng đáy, bờ đất bo tròn).
+// Lớp trước (sau khi vẽ nhân vật): mặt nước trong mờ gợn sóng phủ lên chân Gấu, có vòng sóng quanh Gấu đang lội.
+const WTOP=ground-12;
+function waveY(x,t){return WTOP+Math.sin(x*.045+t*2.2)*1.6+Math.sin(x*.11-t*3.1)*.9;}
+function waterPath(q,t,bottom){c.beginPath();c.moveTo(q.x,bottom);c.lineTo(q.x,waveY(q.x,t));for(let x=q.x+6;x<q.x+q.w;x+=6)c.lineTo(x,waveY(x,t));c.lineTo(q.x+q.w,waveY(q.x+q.w,t));c.lineTo(q.x+q.w,bottom);c.closePath();}
+function drawWater(front){
+ const t=performance.now()/1000;
+ for(const q of [].concat(L.water||[])){
+  c.save();
+  if(!front){
+   const g=c.createLinearGradient(0,WTOP,0,H);g.addColorStop(0,'#a9dbe0');g.addColorStop(.35,'#7fbccb');g.addColorStop(1,'#4f8ea2');
+   waterPath(q,t,H+30);c.fillStyle=g;c.fill();
+   c.clip();
+   c.globalAlpha=.18;   // vệt sáng lay động dưới nước
+   for(let k=0;k<Math.ceil(q.w/70);k++){const x=q.x+20+k*70+Math.sin(t*.9+k*1.7)*10,y=ground+22+(k%3)*13;line(x,y,x+26,y+Math.sin(t+k)*3,'#ffffff',3);}
+   c.restore();c.save();
+   for(const [x,d] of [[q.x,1],[q.x+q.w,-1]]){   // bờ đất bo tròn hai bên
+    c.fillStyle='#a78b6f';c.beginPath();c.moveTo(x,ground-2);c.quadraticCurveTo(x+d*10,ground+2,x+d*6,H+30);c.lineTo(x-d*4,H+30);c.lineTo(x-d*4,ground-2);c.fill();
+    rr(x-7,ground-3,14,8,4,'#779a69');
+   }
+  }else{
+   c.globalAlpha=.42;waterPath(q,t,ground+6);c.fillStyle='#8fcbd6';c.fill();c.globalAlpha=1;
+   c.strokeStyle='#eef9f6';c.lineWidth=2.5;c.lineCap='round';c.beginPath();
+   for(let x=q.x+4;x<=q.x+q.w-4;x+=5)x===q.x+4?c.moveTo(x,waveY(x,t)):c.lineTo(x,waveY(x,t));c.stroke();
+   for(let k=0;k<Math.floor(q.w/90);k++){const ph=(t*.6+k*.37)%1;if(ph<.5){c.globalAlpha=Math.sin(ph*Math.PI*2)*.9;const x=q.x+45+k*90+((k*53)%30);text('✦',x,WTOP+6,9,'#ffffff','center');}}
+   c.globalAlpha=1;
+   const cx=bear.x+bear.w/2;
+   if(!bear.dead&&bear.grounded&&cx>q.x&&cx<q.x+q.w){const r=(t*1.3)%1;c.globalAlpha=.7*(1-r);c.strokeStyle='#f4fbf8';c.lineWidth=2;c.beginPath();c.ellipse(cx,WTOP+1,bear.w*.5+r*22,3+r*3,0,0,Math.PI*2);c.stroke();}
+  }
+  c.restore();
+ }
+}
 function drawObstacles(front){obCfg().forEach((q,i)=>{const s=obs[i],f=OBD[q.type];if(s&&f)f(q,s,front);});}
 function drawScene(){
  updateCam();const o1=camX*.25,o2=camX*.45;
@@ -256,7 +288,7 @@ function drawScene(){
  c.save();c.translate(-camX,0);
  if(L.floors){const fl=[...L.floors].sort((a,b)=>a.x-b.x);for(let i=0;i<fl.length-1;i++){const a=fl[i].x+fl[i].w,b=fl[i+1].x;if(b>a){rr(a,ground,b-a,70,0,'#5c6d65');if(b-a>=120)text('VỰC SÂU',(a+b)/2,ground+54,14,'#e0e7d8','center');}}}
  for(const f of floors()){rr(f.x,ground,f.w,70,0,'#a78b6f');rr(f.x,ground,f.w,10,3,'#779a69');for(let x=f.x+25;x<f.x+f.w-4;x+=83){line(x,ground+2,x-3,ground-7,'#88a976',2);line(x,ground+2,x+6,ground-5,'#88a976',2)}}
- for(const q of [].concat(L.water||[])){rr(q.x,ground-22,q.w,92,0,'#8dc5d1');for(let x=q.x+7;x<q.x+q.w-8;x+=35){line(x,ground-15,x+16,ground-15,'#bce1df',2);}if(q.w>=200)text('Gấu cõng Hổ qua nước',q.x+q.w/2,ground+39,14,'#386e7b','center');}
+ drawWater(false);
  if(L.pit){let q=L.pit;if(leverOn){rr(q.x,ground,q.w,14,3,'#ba976b');for(let x=q.x+12;x<q.x+q.w;x+=24)line(x,ground+2,x,ground+12,'#8e6e4d',2);}else{rr(q.x,ground,q.w,70,0,'#5c6d65');text('VỰC SÂU',q.x+q.w/2,ground+38,14,'#e0e7d8','center');}}
  drawTerrain();
  for(const q of L.plat||[]){rr(q.x,q.y,q.w,q.h,5,'#a88d6f');rr(q.x,q.y,q.w,6,3,'#779a69');}
@@ -281,6 +313,7 @@ function drawScene(){
  if(won){const or=riding;riding=false;try{for(const [p,b] of [[bear,true],[tiger,false]])if(!p.dead){const s=sitPose(p,b);ell(s.x+s.w/2,ground+1,s.w*.45,3,'#00000018');animal(s,b);}}finally{riding=or;}}
  else{for(const p of [bear,tiger])if(!p.dead&&!(p===tiger&&riding)&&p.grounded)ell(p.x+p.w/2,p.y+p.h+1,p.w*.45,3,'#00000018');if(!bear.dead)animal(bear,true);if(!tiger.dead)animal(tiger,false);}
  if(!won)drawFx();
+ drawWater(true);       // lớp mặt nước phủ lên chân Gấu khi lội
  drawObstacles(true);    // trước mặt nhân vật: nước (nhìn thấy phần ngập), đá đang rơi, luồng gió, cảnh báo
  if(!won&&riding)text('♥',bear.x+bear.w+12,tiger.y+13,24,'#d88b83','center');if(markerRole&&!won)drawMarker(markerRole);   // thắng: nhân vật trượt về chỗ ngồi bên lửa nên vòng đánh dấu ở vị trí thật sẽ bị bỏ lại
  c.restore();

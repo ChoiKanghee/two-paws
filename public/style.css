@@ -158,6 +158,11 @@ body.touch .keyhint{display:none}
 .seg-b.on{background:#fffdf6;color:var(--ink);box-shadow:0 1px 4px #354b3425}
 .btn.level{text-align:left;display:flex;gap:8px;align-items:center;padding:8px 12px}
 .btn.level[disabled]{opacity:.5}
+.btn.level .num{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#e4ecdd;color:#4c6a52;font-size:13px;font-weight:850}
+.btn.level .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btn.level .st{flex:none;font-size:13px;color:#69ac76;font-weight:850}
+.btn.level.primary .num{background:#ffffff33;color:#fff}
+.btn.level.primary .st{color:#fff}
 @media (orientation:landscape) and (max-height:600px){.levels{grid-template-columns:1fr 1fr}.btn.level{font-size:13px;padding:6px 10px;min-height:40px}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:18px;width:min(100%,320px);display:grid;gap:9px;text-align:center;box-shadow:0 8px 22px #213b3a25}
 .card h3{font-size:22px}

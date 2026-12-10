@@ -429,7 +429,12 @@ function openPicker(m) {
       const open = isOpen(i), cur = i - groupInfo(g).start === progress[g];
       const b = document.createElement('button');
       b.className = 'btn level' + (cur && g === 'tutorial' ? ' primary' : '');
-      b.textContent = (open ? '' : '🔒 ') + lv.id + ' · ' + lv.name;
+      // Số thứ tự trong nhóm nằm trong huy hiệu tròn, tên đứng riêng, trạng thái ở bên phải (🔒 khoá · ✓ đã qua). Mã màn (T01, W1-02) chỉ còn trong nhãn đọc màn hình và tooltip.
+      const k = i - groupInfo(g).start, done = /lab$/.test(g) ? false : k < progress[g];
+      const span = (cls, txt) => { const e = document.createElement('span'); e.className = cls; e.textContent = txt; return e; };
+      b.append(span('num', String(k + 1)), span('nm', lv.name), span('st', open ? (done ? '✓' : '') : '🔒'));
+      b.title = lv.id;
+      b.setAttribute('aria-label', lv.id + ' · ' + lv.name + (open ? (done ? ' (đã qua)' : '') : ' (đang khoá)'));
       b.disabled = !open;
       b.onclick = () => { closePicker(); startLocal(m, i); };
       list.appendChild(b);
