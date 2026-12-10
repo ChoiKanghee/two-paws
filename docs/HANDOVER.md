@@ -3,7 +3,7 @@
 Dành cho người/tài khoản tiếp quản. Đọc file này trước, rồi `README.md`, `CHANGELOG.md`, `docs/MILESTONE-REPORT.md`.
 
 ## 1. Dự án là gì
-Game web platformer 2D hợp tác 2 người (Gấu + Hổ, phong cách Mochi). Node.js thuần, không cần `npm install`. Ba chế độ: Online (mã phòng, SSE + POST, server-authoritative), Chơi cùng thiết bị, Chơi một mình. Có Tutorial T01–T08 và Adventure World 1 (hiện chỉ có W1-01). Chi tiết: `README.md`, `docs/ARCHITECTURE.md`.
+Game web platformer 2D hợp tác 2 người (Gấu + Hổ, phong cách Mochi). Node.js thuần, không cần `npm install`. Ba chế độ: Online (mã phòng, SSE + POST, server-authoritative), Chơi cùng thiết bị, Chơi một mình. Có Tutorial T01–T08 và Adventure World 1 (W1-01 … W1-05; W1-02…05 thêm ở nhánh `w1-levels`, xem 6b). Chi tiết: `README.md`, `docs/ARCHITECTURE.md`.
 
 ## 2. Trạng thái git (lúc handover)
 - Nhánh hiện tại: `v0.5.1-version-bump`, cắt từ `main` sau khi gộp PR #6–#10 (world-1, room-closed-modal…). Toàn bộ công việc cũ (Tutorial, kỹ năng, W1-01, netsync, Obstacle System, Terrain System, ổn định hoá v0.5.1) **đã nằm trong lịch sử**.
@@ -33,6 +33,12 @@ Game web platformer 2D hợp tác 2 người (Gấu + Hổ, phong cách Mochi). 
 2. Nghiệm thu các mục Not Tested ở mục 5, ưu tiên hai thiết bị thật.
 3. Thiết kế và làm **W1-02 → W1-05** (chưa có). Dùng obstacle và terrain đã có; mọi màn mới phải thắng được ở cả 3 chế độ, không bypass bắt buộc bằng Double Jump + Dash, không softlock (xem "Master acceptance" trong `docs/handoff/two-paws-claude-prompt.md`).
 4. Chỉ cân nhắc WebSocket hoặc bật prediction sau khi đo với thiết bị thật, đừng tự đổi transport.
+
+## 6b. Cập nhật 10/12/2026 (phiên tiếp quản)
+- v0.5.1 đã commit và push lên `origin/v0.5.1-version-bump` (kèm sửa focus hộp thoại); PR vào `main` do chủ repo tự tạo.
+- Nhánh `w1-levels` (cắt từ `v0.5.1-version-bump`): thêm **W1-02 … W1-05**, lời giải co-op/solo, `tests/world1-levels.test.js`. `npm test`: 285 test Node pass, `integration.py` 34 PASS.
+- Ghi chú thiết kế: W1-03 khu C (nước dâng) và khu D (bệ tự chạy) là chướng ngại canh nhịp, mỗi nhân vật tự qua được; W1-04 khu C Hổ tự nhảy qua được vực 240 nhưng Gấu vẫn cần Hổ giữ nút. Các câu đố phối hợp còn lại đều có test chống lách.
+- Chưa: thời lượng 5–10 phút mỗi màn chưa đo với người chơi thật; Online hai tab và phím thật cho W1-02…05 trong trình duyệt chưa thử (xem `docs/MILESTONE-REPORT.md`).
 
 ## 7. Cách chạy nhanh
 ```sh

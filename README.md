@@ -1,6 +1,6 @@
 # Two Paws – v0.5.1 (chưa phát hành; xem CHANGELOG)
 
-Game hợp tác hai người: Gấu và Hổ phong cách Mochi, cõng nhau, checkpoint chung, hồi sinh, ba kỹ năng (Gấu dậm xuống; Hổ nhảy kép và Dash). Gồm **Tutorial** (T01–T08: 5 màn làm quen + 3 màn dạy kỹ năng) và **Adventure** (World 1, hiện có W1-01 "Tin nhau nào!": màn dài, 3 checkpoint, camera chia đoạn). Có ba chế độ chơi, không cần tài khoản.
+Game hợp tác hai người: Gấu và Hổ phong cách Mochi, cõng nhau, checkpoint chung, hồi sinh, ba kỹ năng (Gấu dậm xuống; Hổ nhảy kép và Dash). Gồm **Tutorial** (T01–T08: 5 màn làm quen + 3 màn dạy kỹ năng) và **Adventure** (World 1: W1-01 … W1-05, màn dài 3–4 checkpoint, camera chia đoạn). Có ba chế độ chơi, không cần tài khoản.
 
 | Chế độ | Dùng khi | Bàn phím | Điện thoại |
 |---|---|---|---|
@@ -38,7 +38,7 @@ server.js            HTTP + SSE server, quản lý phòng, giới hạn lạm d�
 game-core.js         vỏ mỏng phía server: nạp engine.js + levels.js cho mỗi phòng
 public/index.html    các màn hình: Menu, Sảnh online, Hướng dẫn, Gameplay
 public/style.css     giao diện và nút cảm ứng
-public/levels.js     dữ liệu các màn (Tutorial T01–T08, Adventure W1-01) — dùng chung server/client
+public/levels.js     dữ liệu các màn (Tutorial T01–T08, Adventure W1-01…05) — dùng chung server/client
 public/engine.js     engine duy nhất (vật lý, kỹ năng, checkpoint, camera, Retry) — dùng chung server/client
 public/game.js       phần vẽ + tạo hình Mochi (dùng cho Chơi cùng thiết bị / Chơi một mình, và để vẽ online)
 public/app.js        điều hướng, nhập liệu (bàn phím/cảm ứng), mạng online
@@ -57,10 +57,10 @@ npm test
 
 Cần Node.js và Python 3. `npm test` chạy các bộ sau:
 
-- `tests/levels.test.js` (`node --test`): cả 9 màn (T01–T08, W1-01) thắng được, không ai bị hồi sinh, trong **cả ba chế độ** và trên đúng engine của chế độ đó: Online (`game-core.js`), Chơi cùng thiết bị và Chơi một mình (`public/game.js` nạp trong `vm`). Ở Chơi một mình, mỗi tick chỉ một nhân vật nhận input (driver báo lỗi nếu vi phạm). Đây là test hồi quy cho đúng một lời giải mỗi màn, không chứng minh mọi cách chơi.
-- `tests/engine-parity.test.js`: chạy `game-core.js` và `public/game.js` song song với cùng input và so sánh snapshot sau **mỗi tick** (lời giải 9 màn + 5 phút input ngẫu nhiên cố định seed, có kỹ năng và Retry). Sửa vật lý ở một bên mà quên bên kia sẽ làm test này đỏ.
+- `tests/levels.test.js` (`node --test`): cả 13 màn (T01–T08, W1-01…05) thắng được, không ai bị hồi sinh, trong **cả ba chế độ** và trên đúng engine của chế độ đó: Online (`game-core.js`), Chơi cùng thiết bị và Chơi một mình (`public/game.js` nạp trong `vm`). Ở Chơi một mình, mỗi tick chỉ một nhân vật nhận input (driver báo lỗi nếu vi phạm). Đây là test hồi quy cho đúng một lời giải mỗi màn, không chứng minh mọi cách chơi.
+- `tests/engine-parity.test.js`: chạy `game-core.js` và `public/game.js` song song với cùng input và so sánh snapshot sau **mỗi tick** (lời giải mọi màn + 5 phút input ngẫu nhiên cố định seed, có kỹ năng và Retry). Sửa vật lý ở một bên mà quên bên kia sẽ làm test này đỏ.
 - `tests/skills.test.js`: Slam, Nhảy kép, Dash (tầm, hồi chiêu, một lần mỗi lần ở trên không, không xuyên tường), cầu giữ nút, sàn nứt, camera chia đoạn, Retry Checkpoint; mỗi bài chạy song song engine server và client.
-- `tests/world1.test.js`: chất lượng thiết kế W1-01: Gấu/Hổ một mình không lách được tường, vực, nước, cổng; Retry sau từng checkpoint vẫn thắng; rơi vực/xuống nước vẫn hoàn thành; vị trí hồi sinh nằm trong khung nhìn và trên đất.
+- `tests/world1.test.js`: chất lượng thiết kế W1-01: Gấu/Hổ một mình không lách được tường, vực, nước, cổng; Retry sau từng checkpoint vẫn thắng; rơi vực/xuống nước vẫn hoàn thành; vị trí hồi sinh nằm trong khung nhìn và trên đất. `tests/world1-levels.test.js`: cùng loại kiểm tra cho W1-02…05 (Hổ/Gấu một mình không mở hết cờ, lưới nhảy kép + Dash không lách được, Retry sau từng cờ ở co-op và solo, không vòng chết khi đứng yên ở chỗ hồi sinh).
 - `tests/obstacles.test.js`: 12 màn Lab (L01–L12) thắng được bằng input thật ở co-op và solo, bẫy/bệ đúng chu kỳ, không lách được, Retry và snapshot Online. `tests/terrain.test.js`: sáu màn Terrain (R01–R06) co-op và solo, fuzz không NaN. `tests/netsync.test.js`, `tests/net.test.js`: nội suy snapshot và server thật (hàng đợi input, snapshot 60 Hz, `/api/diag`). Hai nhóm màn thử chỉ hiện khi mở trang với `?lab`.
 - `tests/integration.py`: khởi động server thật (cổng 38573 và 38574) và dùng hai client HTTP/SSE. Gồm kiểm tra đồng bộ/phòng, hardening (healthz, header bảo mật, CSP không còn `unsafe-inline`, file tĩnh đúng loại và chỉ phục vụ danh sách file cho phép, `/local.html` chuyển hướng, giới hạn phòng/tốc độ theo IP, `TRUST_PROXY`) và hồi quy sập server khi Gấu đóng phòng lúc Hổ đang kết nối.
 

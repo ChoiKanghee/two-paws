@@ -149,3 +149,29 @@ Chạy trên Windows 11, Node 26.14, `npm start` (localhost:3000), trình duyệ
 - Hai thiết bị thật: cùng Wi-Fi, khác mạng, PC–Mobile, mất mạng thật rồi nối lại. Hướng dẫn tự thử: `docs/REAL-DEVICE-TEST.md`.
 - Online hai tab cho Lab/Terrain (L01–L12, R01–R06) trong trình duyệt; Solo cho Lab trong trình duyệt.
 - So hình với mockup.
+
+## World 1: W1-02 … W1-05 (10/12/2026, nhánh `w1-levels`)
+
+Bốn màn mới theo mục 7 của `docs/handoff/two-paws-game-design-v2.md`, chỉ thêm dữ liệu trong `public/levels.js` (không đổi luật trong `engine.js`, không đổi transport, prediction vẫn tắt).
+
+| Mục | Cách thử | Kết quả | Trạng thái |
+|---|---|---|---|
+| Thắng được ở 3 chế độ | `tests/levels.test.js`: lời giải bằng input thật trên engine server (Online) và engine client (cùng thiết bị, một mình; solo mỗi tick một nhân vật) | 4/4 màn thắng, 0 lần chết | **Pass** (engine, không phải trình duyệt) |
+| Server và client khớp nhau | `tests/engine-parity.test.js`: so snapshot từng tick theo lời giải và fuzz | Khớp | **Pass** |
+| Không lách bằng nhảy kép + Dash | `tests/world1-levels.test.js`: lưới 260 tổ hợp thời điểm nhảy / nhảy kép / Dash ở các vực 680, chông dưới trần thấp, nước 520; Hổ một mình và Gấu một mình spam 60 giây | 0 lần lọt; một mình không mở hết cờ | **Pass** |
+| Không softlock / vòng chết | Retry ngay sau từng checkpoint (co-op và solo) rồi chạy tiếp lời giải; đứng yên 6 giây ở mọi chỗ hồi sinh; lỡ chuyến bệ W1-03 → rơi → hồi sinh | Đều thắng / không chết / hồi sinh đúng | **Pass** |
+| Chỗ hồi sinh | Trong khung nhìn đoạn đó, trên đất, không trên cầu/gai/nước | Đúng | **Pass** |
+| Vẽ trong trình duyệt | Chơi một mình, chọn màn từ hộp chọn màn; mở từng đoạn bằng cách đặt checkpoint qua console (chỉ để xem), chụp màn hình 18 đoạn | Đủ địa hình, nhãn nút, cổng, nước, bệ; console 0 lỗi | **Pass** (xem hình, không chơi tay) |
+| `npm test` | Toàn bộ | 285 test Node pass, 0 fail; `integration.py` 34 PASS | **Pass** |
+
+**Ghi chú thiết kế (trung thực):**
+- W1-03 khu C (nước dâng) và khu D (bệ tự chạy) là chướng ngại canh nhịp, không phải câu đố bắt buộc phối hợp: mỗi nhân vật tự qua được. Gợi ý trong màn đề nghị cõng nhau nhưng không bắt buộc.
+- W1-04 khu C: Hổ tự nhảy qua được vực 240, nhưng Gấu vẫn chỉ qua được khi Hổ giữ nút bên kia.
+- W1-02 khu D: khi nhảy qua hộp, Hổ có thể đáp lên đầu Gấu (Gấu đang đứng GẤU NẶNG); nhảy tiếp sang phải là xuống được.
+- Hổ ngồi trên đầu Gấu không bị kiểm va chạm với trần (lỗi hình đã biết từ W1-01) vẫn còn.
+
+**Not Tested:**
+- Chơi tay W1-02…05 trong trình duyệt bằng phím thật (từ đầu tới lửa trại), ở cả ba chế độ.
+- Online hai tab cho W1-02…05.
+- Thời lượng 5–10 phút mỗi màn với người chơi thật; độ khó cảm nhận.
+- Cảm ứng thật / hai thiết bị thật (như mục trước).

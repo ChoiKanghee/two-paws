@@ -63,6 +63,146 @@
       ],
       spikes: { x: 1790, w: 50 }, water: { x: 1960, w: 520 } },
   ];
+  // ---- W1-02 … W1-05: cùng khung như W1-01: mỗi đoạn rộng một khung nhìn 960, đoạn k bắt đầu ở 850·k (cams), checkpoint k ở 850·(k+1) + 45,
+  // lửa trại ở 850·n + 820 (vùng đích chạm mép phải khung: đi quá cũng vẫn đứng trong vùng). Cổng/tường chặn đường đều cao từ y = −300 (không bay qua được kể cả đứng trên đầu Gấu + nhảy kép).
+  // Vực/nước mà Hổ không được tự qua rộng ≥ 680 (> nhảy kép + Dash ≈ 619) hoặc nằm dưới trần thấp.
+  const seg = (n) => Array.from({ length: n + 1 }, (_, k) => 850 * k);
+  const cps = (n) => Array.from({ length: n }, (_, k) => 850 * (k + 1) + 45);
+  const spw = (n) => Array.from({ length: n }, (_, k) => [850 * (k + 1) + 15, 850 * (k + 1) + 50]);
+  const GATE = (x, on, w = 24) => ({ x, y: -300, w, h: 700, on });
+  const CURB = (x) => ({ x, y: 370, w: 20, h: 30 });   // gờ thấp: chặn hộp, người nhảy qua được
+  //  W1-02 "Hổ đừng nhảy!"
+  //  A  x 0–960      Khe hẹp cao 60 (chỉ Hổ chui lọt) → cần gạt mở khe cho Gấu → gai → CP1 (895)
+  //  B  x 850–1810   Cầu tạm: vực 680; bệ chạy khi có người giữ nút (HỔ GIỮ bờ trái / GẤU GIỮ bờ phải), nhả nút thì bệ quay về → CP2 (1745)
+  //  C  x 1700–2660  Chông thụt dưới trần thấp (không nhảy qua được): giữ nút HẠ CHÔNG cho người kia qua rồi đổi bên → CP3 (2595)
+  //  D  x 2550–3510  Hổ lên bục gạt cần mở cổng; Gấu đẩy hộp vào ĐẶT HỘP rồi đứng lên GẤU NẶNG: cửa mở, còn mở 4 giây sau khi rời nút → lửa trại (3370)
+  adventure.push(
+    { id: 'W1-02', group: 'adventure', name: 'Hổ đừng nhảy!', skills: ['slam', 'dj', 'dash'],
+      hint: 'Gấu không chui lọt khe hẹp. Hổ chui qua, gạt cần mở đường cho Gấu, rồi cả hai nhảy qua gai.',
+      hints: [
+        'Gấu không chui lọt khe hẹp. Hổ chui qua, gạt cần mở đường cho Gấu, rồi cả hai nhảy qua gai.',
+        'Gấu đứng lên bệ, Hổ giữ nút HỔ GIỮ: bệ chở Gấu qua vực. Gấu sang bờ phải đứng nút GẤU GIỮ để chở Hổ. Hổ đừng nhảy khỏi nút khi Gấu đang trên bệ!',
+        'Trần thấp, không nhảy qua chông được. Một người giữ nút HẠ CHÔNG cho người kia qua, rồi người kia giữ nút bên phải.',
+        'Hổ lên bục gạt cần mở cổng. Gấu đẩy hộp vào ĐẶT HỘP rồi đứng lên GẤU NẶNG: cửa mở, rời nút vẫn còn 4 giây.',
+      ],
+      cp: cps(3), spawns: spw(3), cams: seg(3), goal: 3370,
+      floors: [{ x: 0, w: 1010 }, { x: 1690, w: 1820 }],
+      walls: [
+        { x: 330, y: -300, w: 160, h: 640, on: '!l0' },           // A: khe hẹp (đáy 340: Hổ cao 48 chui lọt, Gấu cao 88 thì không)
+        { x: 1880, y: -300, w: 400, h: 612 },                     // C: trần thấp 312 trên dải chông (Gấu vừa lọt, không ai nhảy cao được)
+        CURB(2790), GATE(3000, '!l1'), CURB(3170),                // D: gờ chặn hộp, cổng cần gạt, gờ dừng hộp đúng chỗ ĐẶT HỘP
+      ],
+      levers: [{ x: 600, y: 361, w: 32, h: 39 }, { x: 2715, y: 211, w: 32, h: 39 }],
+      plat: [{ x: 2680, y: 250, w: 100, h: 16 }],
+      spikes: { x: 720, w: 50 },
+      box: { x: 2900, y: 350, w: 50, h: 50 },
+      pads: [
+        { x: 940, w: 50, who: 'tiger', label: 'HỔ GIỮ' }, { x: 1700, w: 40, who: 'bear', label: 'GẤU GIỮ' },
+        { x: 1805, w: 50, who: 'any', label: 'HẠ CHÔNG' }, { x: 2300, w: 50, who: 'any', label: 'HẠ CHÔNG' },
+        { x: 3060, w: 110, who: 'box', label: 'ĐẶT HỘP' }, { x: 3210, w: 60, who: 'bear', label: 'GẤU NẶNG' },
+      ],
+      obstacles: [
+        { type: 'mover', mode: 'hold', a: [1010, 400], b: [1570, 400], w: 120, speed: 130, on: 'p0|p1', release: 'return', warn: .3 },
+        { type: 'spikes', x: 1900, w: 360, down: 'p2|p3', warn: .6 },
+        { type: 'tgate', x: 3290, y: -300, w: 26, h: 700, open: 'p4&p5', time: 4 },
+      ] },
+  );
+  //  W1-03 "Gấu dậm nhẹ thôi!"
+  //  A  x 0–960      Sàn gỗ dễ vỡ qua vực 360 (Gấu đi liền một mạch; Gấu dậm là vỡ) → Hổ lên bục gạt cần mở cổng → CP1 (895)
+  //  B  x 850–1810   Bập bênh: Hổ chui vào giếng đứng đầu phải, Gấu dậm đầu trái phóng Hổ lên bục cần gạt, vách giếng mở (hình học của L10) → CP2 (1745)
+  //  C  x 1700–2660  Hố nước sâu: KÍCH HOẠT làm nước dâng và mở cửa thoát; Gấu cõng Hổ qua trước khi nước quá sâu; VAN XẢ trên bục cao (hình học của L12) → CP3 (2595)
+  //  D  x 2550–3510  Bệ tự chạy qua vực 680 (Hổ không tự bay qua), đỗ 1,5 giây mỗi đầu → lửa trại (3370)
+  adventure.push(
+    { id: 'W1-03', group: 'adventure', name: 'Gấu dậm nhẹ thôi!', skills: ['slam', 'dj', 'dash'],
+      hint: 'Sàn gỗ nứt khi có người đứng: Gấu đi liền một mạch, đừng dậm! Hổ lên bục gạt cần mở cổng.',
+      hints: [
+        'Sàn gỗ nứt khi có người đứng: Gấu đi liền một mạch, đừng dậm! Hổ lên bục gạt cần mở cổng.',
+        'Hổ chui vào giếng, đứng ở đầu phải bập bênh. Gấu nhảy lên đầu trái rồi dậm (S/⬇): Hổ bay lên bục cần gạt, giếng mở cho Gấu.',
+        'Hổ ngồi trên đầu Gấu. Bước qua KÍCH HOẠT: nước dâng và cửa thoát mở, đi nhanh qua trước khi nước sâu. VAN XẢ trên bục cao rút nước.',
+        'Bệ tự chạy qua vực và đỗ ở hai đầu. Canh lúc bệ đỗ để bước lên; lỡ chuyến thì đợi chuyến sau.',
+      ],
+      cp: cps(3), spawns: spw(3), cams: seg(3), goal: 3370,
+      floors: [{ x: 0, w: 360 }, { x: 720, w: 1930 }, { x: 3330, w: 180 }],
+      walls: [
+        GATE(800, '!l0'),                                                          // A: cổng, mở bằng cần gạt trên bục
+        { x: 1360, y: -300, w: 16, h: 616, on: '!l1' }, { x: 1420, y: -300, w: 30, h: 700, on: '!l1' },   // B: vách giếng (như L10)
+      ],
+      levers: [{ x: 748, y: 191, w: 32, h: 39 }, { x: 1380, y: 1, w: 32, h: 39 }],
+      plat: [{ x: 735, y: 230, w: 60, h: 16 }, { x: 1376, y: 40, w: 44, h: 12 }, { x: 2030, y: 330, w: 100, h: 16 }, { x: 2170, y: 240, w: 100, h: 16 }],
+      pads: [{ x: 1920, w: 50, who: 'any', label: 'KÍCH HOẠT' }, { x: 2190, w: 50, who: 'any', label: 'VAN XẢ', y: 240 }],
+      obstacles: [
+        ...[0, 1, 2, 3, 4, 5].map((j) => ({ type: 'fragile', x: 360 + 60 * j, y: 400, w: 60, h: 16, bear: .85, tiger: 3, regrow: 3 })),   // o0–o5
+        { type: 'seesaw', x: 1270, y: 370, len: 300, amp: 26, h: 10, launch: 840, drift: 1.5 },                                        // o6
+        { type: 'flood', x: 1900, w: 500, low: 400, high: 280, rise: 20, warn: 1.5, hold: 6, drain: 60, trigger: 'p0', valve: 'p1' },  // o7
+        { type: 'tgate', x: 2390, y: -300, w: 26, h: 700, open: 'o7', time: .6 },                                                      // o8
+        { type: 'mover', mode: 'auto', a: [2650, 400], b: [3210, 400], w: 120, speed: 120, dwell: 1.5 },                               // o9
+      ] },
+  );
+  //  W1-04 "Đợi nhau một chút"
+  //  A  x 0–960      Khe 300: Hổ nhảy + Dash (hoặc nhảy kép) sang bờ kia gạt cần bắc cầu cho Gấu → CP1 (895)
+  //  B  x 850–1810   Thang nâng trong giếng lên vách cao 300: Hổ giữ nút HỔ GIỮ dưới đất, Gấu giữ nút trên đỉnh vách; nhả nút thì thang hạ → CP2 (1745)
+  //  C  x 1700–2660  Hai cầu nối tiếp qua hai vực 240 với đảo giữa: mỗi cầu hiện khi có người đứng một trong hai nút của nó → CP3 (2595)
+  //  D  x 2550–3510  Gấu đẩy hộp làm bậc lên gờ cao, đứng nút GẤU NẶNG; Hổ đứng nút HỔ GIỮ: cửa mở, rời nút còn 5 giây → lửa trại (3370)
+  adventure.push(
+    { id: 'W1-04', group: 'adventure', name: 'Đợi nhau một chút', skills: ['slam', 'dj', 'dash'],
+      hint: 'Khe quá rộng cho Gấu. Hổ nhảy rồi Dash (hoặc nhảy kép) sang bờ kia, gạt cần bắc cầu cho Gấu.',
+      hints: [
+        'Khe quá rộng cho Gấu. Hổ nhảy rồi Dash (hoặc nhảy kép) sang bờ kia, gạt cần bắc cầu cho Gấu.',
+        'Gấu đứng lên thang, Hổ giữ nút HỔ GIỮ: thang nâng Gấu lên đỉnh vách. Gấu giữ nút trên đỉnh để đưa Hổ lên. Nhả nút là thang hạ!',
+        'Mỗi cầu chỉ hiện khi có người đứng trên một nút của nó. Đợi nhau: người này giữ nút, người kia qua, rồi đổi lại.',
+        'Gấu đẩy hộp sát gờ cao làm bậc, leo lên đứng GẤU NẶNG. Hổ đứng HỔ GIỮ: cửa mở, rời nút vẫn còn 5 giây.',
+      ],
+      cp: cps(3), spawns: spw(3), cams: seg(3), goal: 3370,
+      floors: [{ x: 0, w: 330 }, { x: 630, w: 520 }, { x: 1260, w: 640 }, { x: 2140, w: 150 }, { x: 2530, w: 980 }],
+      walls: [{ x: 1260, y: 100, w: 160, h: 300 }, CURB(2640), { x: 3000, y: 300, w: 120, h: 100 }],   // B: vách cao 300 · D: gờ chặn hộp, gờ cao 100
+      levers: [{ x: 700, y: 361, w: 32, h: 39 }],
+      box: { x: 2780, y: 350, w: 50, h: 50 },
+      bridges: [
+        { x: 330, y: 400, w: 300, h: 14, show: 'l0' },                                    // A
+        { x: 1900, y: 400, w: 240, h: 14, show: 'p2|p3' }, { x: 2290, y: 400, w: 240, h: 14, show: 'p4|p5' },   // C
+      ],
+      pads: [
+        { x: 1060, w: 50, who: 'tiger', label: 'HỔ GIỮ' }, { x: 1300, w: 50, y: 100, who: 'any', label: 'NÂNG THANG' },
+        { x: 1830, w: 50, who: 'any', label: 'CẦU 1' }, { x: 2145, w: 40, who: 'any', label: 'CẦU 1' },
+        { x: 2245, w: 40, who: 'any', label: 'CẦU 2' }, { x: 2540, w: 40, who: 'any', label: 'CẦU 2' },
+        { x: 3040, w: 60, y: 300, who: 'bear', label: 'GẤU NẶNG' }, { x: 3200, w: 50, who: 'tiger', label: 'HỔ GIỮ' },
+      ],
+      obstacles: [
+        { type: 'mover', mode: 'hold', a: [1150, 400], b: [1150, 100], w: 110, speed: 110, on: 'p0|p1', release: 'return', warn: .3 },
+        { type: 'tgate', x: 3300, y: -300, w: 26, h: 700, open: 'p6&p7', time: 5 },
+      ] },
+  );
+  //  W1-05 "Không ai bị bỏ lại" (4 checkpoint)
+  //  A  x 0–960      Nước nông 520: Hổ phải ngồi trên đầu Gấu → CP1 (895)
+  //  B  x 850–1810   Cầu niềm tin qua vực 680: nút trái HOẶC nút phải giữ cầu → CP2 (1745)
+  //  C  x 1700–2660  Hai dải gai (nhảy qua) rồi Gấu nhảy lên bục, dậm công tắc mở cổng → CP3 (2595)
+  //  D  x 2550–3510  Khe 160 dưới trần thấp: Hổ Dash qua, nhảy kép lên bục cao gạt cần hạ cầu cho Gấu (như W1-01 khu D) → CP4 (3445)
+  //  E  x 3400–4360  Công tắc phối hợp: Gấu đứng GẤU GIỮ, Hổ đứng HỔ GIỮ trên bục: cửa mở, rời nút còn 6 giây → lửa trại (4220)
+  adventure.push(
+    { id: 'W1-05', group: 'adventure', name: 'Không ai bị bỏ lại', skills: ['slam', 'dj', 'dash'],
+      hint: 'Nước nông: Hổ ngồi trên đầu Gấu, Gấu cõng Hổ qua.',
+      hints: [
+        'Nước nông: Hổ ngồi trên đầu Gấu, Gấu cõng Hổ qua.',
+        'Cầu niềm tin: một người đứng giữ nút để hiện cầu, người kia đi qua; qua rồi thì giữ nút bên kia cho bạn.',
+        'Nhảy qua hai dải gai. Gấu nhảy lên bục rồi dậm xuống công tắc (S/⬇) để mở cổng.',
+        'Gấu không qua nổi khe dưới trần thấp. Hổ nhảy + Dash qua khe, nhảy kép lên bục cao gạt cần hạ cầu cho Gấu.',
+        'Gấu đứng GẤU GIỮ, Hổ nhảy kép lên bục đứng HỔ GIỮ: cửa mở. Rời nút vẫn còn 6 giây, cùng chạy về lửa trại!',
+      ],
+      cp: cps(4), spawns: spw(4), cams: seg(4), goal: 4220,
+      floors: [{ x: 0, w: 1010 }, { x: 1690, w: 1315 }, { x: 3165, w: 1195 }],
+      water: { x: 250, w: 520 },
+      spikes: [{ x: 1900, w: 50 }, { x: 2080, w: 50 }],
+      walls: [GATE(2450, '!s0'), { x: 2975, y: -300, w: 220, h: 612 }],   // C: cổng mở bằng công tắc dậm · D: trần thấp trên khe
+      plat: [{ x: 2250, y: 335, w: 130, h: 16 }, { x: 3225, y: 200, w: 100, h: 16 }, { x: 3800, y: 220, w: 90, h: 16 }],
+      slamPads: [{ x: 2280, w: 70, y: 335 }],
+      levers: [{ x: 3255, y: 161, w: 32, h: 39 }],
+      bridges: [{ x: 1010, y: 400, w: 680, h: 14, show: 'p0|p1' }, { x: 3005, y: 400, w: 160, h: 14, show: 'l0' }],
+      pads: [
+        { x: 960, w: 40, who: 'any' }, { x: 1695, w: 40, who: 'any' },
+        { x: 3720, w: 60, who: 'bear', label: 'GẤU GIỮ' }, { x: 3820, w: 50, y: 220, who: 'tiger', label: 'HỔ GIỮ' },
+      ],
+      obstacles: [{ type: 'tgate', x: 3950, y: -300, w: 26, h: 700, open: 'p2&p3', time: 6 }] },
+  );
   // ---- Obstacle Lab (nội bộ, group 'lab'): mỗi màn thử MỘT cơ chế của Obstacle System (docs/OBSTACLES.md), một khung 960, mở đủ 3 kỹ năng
   // để kiểm tra không lách được bằng nhảy kép + Dash. Không nằm trong chuỗi Tutorial/Adventure; chỉ hiện trong menu khi mở trang với ?lab.
   const P = (x, w, label, y) => ({ x, w, who: 'any', label, ...(y === undefined ? {} : { y }) });   // nút giữ (ai đứng lên cũng được)
