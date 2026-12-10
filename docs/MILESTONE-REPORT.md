@@ -170,8 +170,34 @@ Bốn màn mới theo mục 7 của `docs/handoff/two-paws-game-design-v2.md`, c
 - W1-02 khu D: khi nhảy qua hộp, Hổ có thể đáp lên đầu Gấu (Gấu đang đứng GẤU NẶNG); nhảy tiếp sang phải là xuống được.
 - Hổ ngồi trên đầu Gấu không bị kiểm va chạm với trần (lỗi hình đã biết từ W1-01) vẫn còn.
 
-**Not Tested:**
+**Not Tested (lúc viết mục này; hai mục đầu đã thử ở mục "Chơi trọn W1-02…05 trong trình duyệt" bên dưới):**
 - Chơi tay W1-02…05 trong trình duyệt bằng phím thật (từ đầu tới lửa trại), ở cả ba chế độ.
 - Online hai tab cho W1-02…05.
 - Thời lượng 5–10 phút mỗi màn với người chơi thật; độ khó cảm nhận.
 - Cảm ứng thật / hai thiết bị thật (như mục trước).
+
+## Chơi trọn W1-02 … W1-05 trong trình duyệt (11/12/2026)
+
+**Cách thử.** Trình duyệt nhúng của app, `http://localhost:3000`, server `node server.js` thật. Mình không dùng `run()` hay đặt vị trí: một bộ lái chạy trong trang bấm **sự kiện bàn phím giả lập** (`KeyboardEvent` keydown/keyup) theo đúng kịch bản lời giải trong `tests/helpers/solutions.js` (chuyển sang async), đọc trạng thái game mỗi khung hình để quyết định bước tiếp. Input đi qua đúng đường của người chơi: `app.js` (ánh xạ phím, Tab đổi nhân vật ở Solo, gửi input Online) → engine/server. Vào màn bằng hộp chọn màn và nút "Đi tiếp thôi!" thật. Thời gian là thời gian thật (120 tick/giây).
+- **Solo:** đổi nhân vật bằng Tab (sự kiện giả lập), mỗi lúc chỉ một nhân vật nhận phím.
+- **Chơi cùng thiết bị:** Gấu A/W/D/S, Hổ ←/↑/→/↓ cùng lúc.
+- **Online:** tab 1 tạo phòng (Gấu, bắt đầu từ Adventure), tab 2 nhập mã vào (Hổ). Bộ lái ở tab Gấu đọc snapshot mới nhất của server (`net.latest()`, không nội suy), bấm phím Gấu ngay trong tab, gửi phím Hổ sang tab Hổ qua `BroadcastChannel`; tab Hổ tự bấm phím và gửi input lên server như người chơi. Online bắt đầu ở W1-01 nên cũng chơi luôn W1-01.
+
+| Màn | Solo | Cùng thiết bị | Online hai tab |
+|---|---|---|---|
+| W1-01 | — | — | **Pass**: thắng, 0 chết, 29 s |
+| W1-02 | **Pass**: thắng, 0 chết, 40,7 s, 18 lần Tab | **Pass**: 0 chết, 40,7 s | **Pass** ở lần 2: 0 chết, 40,8 s (lần 1 dừng, xem dưới) |
+| W1-03 | **Pass**: 0 chết, 31,2 s, 10 lần Tab | **Pass**: 0 chết, 31,2 s | **Pass**: 0 chết, 42,9 s |
+| W1-04 | **Pass**: 0 chết, 40,4 s, 18 lần Tab | **Pass**: 0 chết, 39,8 s | **Pass** ở lần 2: 0 chết, 39,9 s (lần 1 dừng, xem dưới) |
+| W1-05 | **Pass**: 0 chết, 39,4 s, 14 lần Tab | **Pass**: 0 chết, 37,8 s | **Pass**: 0 chết, 38 s; tab Hổ cũng thấy thắng, cùng vị trí |
+
+Console hai tab: 0 lỗi. Log server: 0 lỗi. Nút "Đi tiếp thôi!" sang đúng màn kế; màn cuối hiện "Hoàn thành màn W1-05!" và "Về Menu".
+
+**Hai lần dừng ở Online (không phải lỗi màn).** Lần đầu ở W1-02 và W1-04, Hổ đứng yên giữa đoạn đường (không chết) cho tới khi bộ lái hết giờ chờ. Nguyên nhân: hai tab nằm chung một ô trình duyệt nên tab Hổ chạy nền (1 khung hình/giây) và bị chuyển ẩn/hiện; khi tab bị ẩn, `app.js` thả hết phím (`visibilitychange` → `releaseAll`, chủ ý để không kẹt phím). Đã ghi nhận sự kiện ẩn tab trong lúc chạy. Sau khi cho bộ lái gửi lại trạng thái phím đang giữ mỗi khung hình (như người chơi vẫn giữ phím trên máy riêng), chơi lại hai màn đó đều thắng. Trên hai thiết bị thật, mỗi tab đều hiện nên không gặp tình huống này; vẫn cần thử thật (`docs/REAL-DEVICE-TEST.md`).
+
+**Phát hiện nhỏ:** trong hộp chọn màn, màn cuối nhóm (T08, W1-05) không bao giờ hiện ✓ "đã qua" vì tiến trình chỉ lưu "màn cao nhất đã mở". Chưa sửa.
+
+**Vẫn Not Tested:**
+- Phím vật lý thật (người bấm), cảm ứng thật, hai thiết bị thật.
+- Retry Checkpoint / rơi chết giữa W1-02…05 trong trình duyệt (đã có test Node, chưa thử trong trình duyệt).
+- Thời lượng và độ khó với người chơi thật: lời giải "biết trước" chỉ mất 30–43 giây mỗi màn, chưa nói gì về 5–10 phút của người chơi lần đầu.
