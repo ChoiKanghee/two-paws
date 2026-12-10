@@ -2,11 +2,23 @@
 
 ## Chưa phát hành
 
+### World 1: W1-02 … W1-05
+
+- **Bốn màn Adventure mới** (dữ liệu trong `public/levels.js`, không đổi luật engine). Mỗi màn 4–5 đoạn, mỗi đoạn rộng một khung 960, checkpoint ở mép đoạn, camera chia đoạn như W1-01.
+  - **W1-02 "Hổ đừng nhảy!"** (3 cờ): khe hẹp chỉ Hổ chui lọt + cần gạt → gai; bệ giữ nút qua vực 680 (HỔ GIỮ / GẤU GIỮ); chông thụt dưới trần thấp, giữ nút HẠ CHÔNG cho nhau; hộp vào ĐẶT HỘP + Gấu đứng GẤU NẶNG mở cửa hẹn giờ 4 giây.
+  - **W1-03 "Gấu dậm nhẹ thôi!"** (3 cờ): sàn gỗ dễ vỡ qua vực (Gấu dậm là vỡ) + bục cần gạt; bập bênh, Gấu dậm phóng Hổ lên cần gạt; nước dâng mở cửa thoát, có van xả; bệ tự chạy qua vực 680.
+  - **W1-04 "Đợi nhau một chút"** (3 cờ): khe 300 qua bằng Dash, gạt cần bắc cầu; thang nâng lên vách 300 (Hổ giữ nút dưới, Gấu giữ nút trên); hai cầu giữ nút nối tiếp qua đảo giữa; Gấu đẩy hộp làm bậc lên gờ GẤU NẶNG, Hổ đứng HỔ GIỮ.
+  - **W1-05 "Không ai bị bỏ lại"** (4 cờ): cõng qua nước 520; cầu niềm tin qua vực 680; hai dải gai + Gấu dậm công tắc mở cổng; khe 160 dưới trần thấp (Dash) + nhảy kép lên cần gạt hạ cầu; công tắc phối hợp (Gấu dưới đất, Hổ trên bục) mở cửa 6 giây.
+- **Lời giải** cho cả bốn màn ở co-op và solo (`tests/helpers/solutions.js`), tự chạy trong `levels.test.js` (ba engine) và `engine-parity.test.js` (so snapshot từng tick + fuzz).
+- **`tests/world1-levels.test.js`** (61 test): vị trí hồi sinh nằm trong khung và không trên cầu/gai/nước; đứng yên ở mọi chỗ hồi sinh không chết; Hổ một mình và Gấu một mình 60 giây không mở hết cờ; Retry ngay sau từng checkpoint vẫn thắng (co-op và solo); lưới thử nhảy + nhảy kép + Dash (260 tổ hợp) không lách được các vực/chông/nước/cổng cần phối hợp.
+- **Test.** 285 test Node + 34 kiểm tra `integration.py`.
+
 ### v0.5.1: ổn định hoá sau code review
 
 - **Sửa lỗi Online.** `drain()` không còn gộp Nhảy/Nhảy kép/Dash/Slam khi hàng đợi input dài; frame input mang `rev` nên frame cũ đến muộn sau Restart/Retry/Reconnect bị bỏ (`inStale` trong `/api/diag`).
 - **Sửa lỗi engine.** `rockStop()` kiểm tra lại tường tĩnh, đá không còn xuyên tường.
 - **Mobile.** 8 nút Local Co-op vừa màn 320 px chiều dọc.
+- **Bàn phím.** Hộp Tạm dừng tự focus "Tiếp tục", hộp xác nhận Về cờ / Chơi lại tự focus "Hủy"; Tab / Shift+Tab chỉ đi vòng trong hộp đang mở, không lọt ra nút HUD phía sau.
 - **Chốt.** Retry Checkpoint: mover/counter/seesaw khôi phục snapshot, sáu loại còn lại reset về đầu (`docs/OBSTACLES.md`). Prediction vẫn tắt mặc định (`docs/PREDICTION-BENCH.md`).
 - **Test.** 212 test Node + 34 kiểm tra `integration.py`. Chi tiết và mục Not Tested: `docs/MILESTONE-REPORT.md`.
 
