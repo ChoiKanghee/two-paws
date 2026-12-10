@@ -7,6 +7,7 @@
 - **Sửa lỗi Online.** `drain()` không còn gộp Nhảy/Nhảy kép/Dash/Slam khi hàng đợi input dài; frame input mang `rev` nên frame cũ đến muộn sau Restart/Retry/Reconnect bị bỏ (`inStale` trong `/api/diag`).
 - **Sửa lỗi engine.** `rockStop()` kiểm tra lại tường tĩnh, đá không còn xuyên tường.
 - **Mobile.** 8 nút Local Co-op vừa màn 320 px chiều dọc.
+- **Bàn phím.** Hộp Tạm dừng tự focus "Tiếp tục", hộp xác nhận Về cờ / Chơi lại tự focus "Hủy"; Tab / Shift+Tab chỉ đi vòng trong hộp đang mở, không lọt ra nút HUD phía sau.
 - **Chốt.** Retry Checkpoint: mover/counter/seesaw khôi phục snapshot, sáu loại còn lại reset về đầu (`docs/OBSTACLES.md`). Prediction vẫn tắt mặc định (`docs/PREDICTION-BENCH.md`).
 - **Test.** 212 test Node + 34 kiểm tra `integration.py`. Chi tiết và mục Not Tested: `docs/MILESTONE-REPORT.md`.
 

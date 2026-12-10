@@ -312,6 +312,7 @@ function openPause() {
   $('pHint').textContent = levelHint();
   $('pLeave').textContent = mode === 'online' ? 'Rời phòng · về Menu' : 'Về Menu';
   $('pFs').hidden = !fsSupported;
+  $('pResume').focus();
 }
 function closePause() { paused = false; $('pause').hidden = true; $('confirm').hidden = true; }
 // Hộp xác nhận dùng chung: 'restart' (chơi lại cả màn) hoặc 'retry' (về checkpoint gần nhất). Online: cả hai người cùng chịu, nên luôn hỏi.
@@ -329,6 +330,7 @@ function openConfirm(kind = 'restart') {
     : (mode === 'online' ? 'Cả hai người sẽ bắt đầu lại màn này.' : 'Màn này sẽ bắt đầu lại từ đầu.');
   $('cRestart').textContent = retry ? '⚑ Về cờ' : '↻ Chơi lại';
   $('confirm').hidden = false;
+  $('cCancel').focus();   // mặc định là Hủy: hộp này để tránh bấm nhầm, Enter ngay không được làm mất tiến trình
 }
 function doRestart() {
   const retryIt = confirmKind === 'retry';
@@ -446,6 +448,20 @@ $('pkClear').onclick = () => {   // xóa là không hoàn lại được: bấm 
   clearProgress(); closePicker();
 };
 addEventListener('keydown', (e) => { if (e.code === 'Escape' && !$('picker').hidden) { e.preventDefault(); closePicker(); } });
+
+// Giữ phím Tab trong hộp thoại đang mở (aria-modal): không cho focus lọt ra nút HUD/menu phía sau.
+const MODALS = ['notice', 'confirm', 'pause', 'picker'];   // thứ tự ưu tiên: hộp nằm trên cùng trước
+addEventListener('keydown', (e) => {
+  if (e.key !== 'Tab') return;
+  const id = MODALS.find((m) => !$(m).hidden);
+  if (!id) return;
+  const items = [...$(id).querySelectorAll('button, input, a[href]')].filter((el) => !el.disabled && el.offsetParent);
+  if (!items.length) return;
+  e.preventDefault();
+  const i = items.indexOf(document.activeElement);
+  const n = i < 0 ? (e.shiftKey ? items.length - 1 : 0) : (i + (e.shiftKey ? -1 : 1) + items.length) % items.length;
+  items[n].focus();
+}, true);
 
 // =====================================================================
 // Online

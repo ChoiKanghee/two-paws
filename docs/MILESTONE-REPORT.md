@@ -107,3 +107,45 @@ Chi tiết số liệu: `docs/PREDICTION-BENCH.md` (sinh bằng `node tools/net-
 1. Retry của sáu loại obstacle: **đã chốt giữ nguyên (reset về trạng thái đầu)**; spec đã sửa chữ, quy tắc thiết kế ở `docs/OBSTACLES.md`.
 2. Có muốn tôi làm reconciliation smoothing và đo lại trước khi cân nhắc bật Prediction mặc định không.
 3. Not Tested: thiết bị cảm ứng thật, mạng thật nhiều phòng/Render, Online qua mạng cho L02–L12/R02–R06, Reconnect trong trình duyệt, so mockup.
+
+---
+
+# Nghiệm thu trình duyệt v0.5.1 (10/12/2026)
+
+Chạy trên Windows 11, Node 26.14, `npm start` (localhost:3000), trình duyệt nhúng của Claude desktop app (Chromium), pane hiển thị ở khoảng 60 khung hình/giây. Không sửa mã. Trước đó `npm test`: 212 test Node pass, 0 fail; `integration.py` 34 PASS.
+
+**Cách nhập liệu (để đọc kết quả cho đúng):**
+- *Phím thật* ở đây là sự kiện bàn phím do trình duyệt sinh (CDP), đi qua đúng đường của phím vật lý: dùng cho Esc, Tab, Enter, W, ↑.
+- Riêng **giữ** phím di chuyển nhiều giây thì không làm được bằng công cụ này (mỗi lần nhấn chỉ kéo dài dưới một khung hình, 30 lần nhấn → ≈ 6 px). Các đoạn đi bộ dài dùng `KeyboardEvent` gửi bằng JavaScript vào cùng trình xử lý `keydown`/`keyup` của `app.js`. Đây là **giả lập**, không phải phím vật lý.
+- Cảm ứng: chạm bằng chuột qua trình duyệt (pointerType `mouse`) và `PointerEvent` giả lập kiểu `touch`. Không có thiết bị cảm ứng thật.
+
+| Mục | Cách thử | Kết quả | Trạng thái |
+|---|---|---|---|
+| Solo: đổi nhân vật bằng Tab | Phím thật Tab nhiều lần; HUD đổi "Đang chơi: 🐻 Gấu / 🐯 Hổ"; nhân vật không được chọn đứng yên khi nhân vật kia nhảy | Đúng | **Pass** |
+| Solo: thắng trọn T01 | Gấu đứng làm bệ, Hổ nhảy lên đầu Gấu → bục → gạt cần; cả hai mở cờ rồi tới lửa trại; đổi nhân vật bằng Tab thật, di chuyển bằng sự kiện giả lập | "Hoàn thành! Không ai bị bỏ lại phía sau.", hồi sinh 0 | **Pass** (di chuyển giả lập) |
+| Solo: Retry Checkpoint bằng bàn phím | Esc → Tab tới "⚑ Về checkpoint gần nhất" → Enter → Tab tới "⚑ Về cờ" → Enter | Hổ từ x≈222 về x=680, Gấu về 635; hiện "Đã về checkpoint gần nhất"; đứng yên 1,5 s không trôi (không kẹt phím); phím thật ↑ sau đó vẫn nhảy được | **Pass** |
+| Solo: Restart bằng bàn phím | Esc → Tab → "↻ Chơi lại màn" → Enter → xác nhận → Enter | Về vị trí xuất phát (130 / 50), nút Về cờ ẩn; phím thật W sau đó Gấu nhảy, Hổ đứng yên | **Pass** |
+| Online hai tab: vào phòng | Tab 1 tạo phòng (Gấu, Tutorial), tab 2 nhập mã + Enter (Hổ) | Game tự bắt đầu ở T01 | **Pass** |
+| Online: đồng bộ di chuyển | Mỗi tab điều khiển nhân vật của mình, đọc vị trí ở tab kia | Hai tab cùng vị trí (ví dụ Hổ x=410 ở cả hai) | **Pass** |
+| Online: Retry Checkpoint bằng bàn phím (từ tab Hổ) | Esc → Tab → Enter → Tab → Enter | Cả hai tab cùng về (635 / 680), cả hai hiện "Đã về checkpoint gần nhất"; phím thật ↑ ở tab Hổ sau đó tab Gấu thấy Hổ nhảy | **Pass** |
+| Online: Restart bằng bàn phím (từ tab Gấu) | Esc → Tab → Enter → Tab → Enter | Tab Hổ thấy cả hai về xuất phát, nút Về cờ ẩn; phím thật W ở tab Gấu sau đó tab Hổ thấy Gấu nhảy | **Pass** |
+| Online: Reconnect (tải lại tab Hổ) | Tải lại tab Hổ | Vào lại thẳng màn chơi với vai Hổ, tab Gấu vẫn trong phòng; Hổ đi tiếp được và tab Gấu thấy cùng vị trí. Màn tạm dừng lúc mất kết nối diễn ra quá nhanh nên không quan sát được (đã có trong `integration.py`) | **Pass** (reload cùng máy). Mất mạng thật: **Not Tested** |
+| Online: lỗi | Console hai tab, log server | 0 lỗi | **Pass** |
+| Mobile 320×568 (giả lập thiết bị, có cảm ứng) | Chơi cùng thiết bị, W1-01 | 8 nút, 0 tràn, 0 đè canvas, 0 đè nhau, nhỏ nhất 31 px, không cuộn ngang; canvas 304×148 | **Pass** (giả lập). Nút 31 px < 44 px khuyến nghị: đánh đổi đã biết |
+| Mobile 390×844 | Như trên | 8 nút, 0 tràn/đè, nhỏ nhất 38 px; canvas 374×183 | **Pass** (giả lập) |
+| Mobile 844×390 | Trình duyệt chỉ giả lập cảm ứng khi rộng < 768, nên bật chế độ cảm ứng bằng `setTouchMode(true)` | 8 nút, 0 tràn/đè, nhỏ nhất 47 px; canvas 567×278 | **Pass** (giả lập, bật cảm ứng bằng tay) |
+| PC 1280×720 | Không cảm ứng | 0 nút cảm ứng, canvas 1264×618 nằm trọn trong khung, không cuộn | **Pass** |
+| Chạm nút "Gấu nhảy" | Bấm chuột thật vào nút ở 320×568 | Gấu nhảy (y 312 → 229) | **Pass** (chuột, không phải ngón tay) |
+| Đa chạm | 3 `PointerEvent` touch cùng lúc: → Gấu, → Hổ, nhảy Hổ | Gấu đi 160 px, Hổ đi 251 px và nhảy; thả ra không trôi, không nút nào kẹt `.held` | **Pass** (giả lập) |
+
+**Phát hiện nhỏ:**
+1. **Đã sửa (cùng ngày).** Hộp Tạm dừng và hộp xác nhận (Về cờ / Chơi lại) không tự đặt focus, và Tab lọt ra các nút HUD phía sau (1 đến 6 lần Tab mới tới nút xác nhận). Sửa trong `public/app.js`: mở Tạm dừng thì focus "▶ Tiếp tục"; mở hộp xác nhận thì focus **"Hủy"** (Enter ngay không làm mất tiến trình); Tab / Shift+Tab đi vòng trong hộp đang mở (Tạm dừng, xác nhận, chọn màn, thông báo). Esc vẫn đóng hộp như trước.
+   Kiểm lại bằng phím thật (Solo, T01): Esc → focus `pResume`; 6 lần Tab + Shift+Tab đi vòng `pRetry → pRestart → pFs → pLeave → pResume → pRetry → pResume`; Esc, Tab, Enter mở hộp Về cờ với focus ở `cCancel`, rồi Tab, Enter → về cờ; Enter ngay trong hộp Chơi lại → huỷ, vị trí giữ nguyên; Tab, Enter → chơi lại; sau đó Tab vẫn đổi nhân vật; hộp chọn màn bỏ qua màn bị khoá và focus không lọt ra ngoài. Console 0 lỗi; `npm test` 212 pass, 0 fail. **Pass.** Trình đọc màn hình: **Not Tested**.
+2. Thử nghiệm đã mở khoá T02 trong `localStorage` của trình duyệt nhúng (do thắng T01 ở Solo).
+
+**Vẫn Not Tested sau đợt này:**
+- Phím vật lý trên bàn phím thật (giữ phím lâu, nhấn nhiều phím cùng lúc).
+- Cảm ứng thật, safe-area và thanh địa chỉ trên iOS/Android, toàn màn hình trên điện thoại.
+- Hai thiết bị thật: cùng Wi-Fi, khác mạng, PC–Mobile, mất mạng thật rồi nối lại. Hướng dẫn tự thử: `docs/REAL-DEVICE-TEST.md`.
+- Online hai tab cho Lab/Terrain (L01–L12, R01–R06) trong trình duyệt; Solo cho Lab trong trình duyệt.
+- So hình với mockup.
