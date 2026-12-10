@@ -2,6 +2,14 @@
 
 ## Chưa phát hành
 
+### v0.5.1: ổn định hoá sau code review
+
+- **Sửa lỗi Online.** `drain()` không còn gộp Nhảy/Nhảy kép/Dash/Slam khi hàng đợi input dài; frame input mang `rev` nên frame cũ đến muộn sau Restart/Retry/Reconnect bị bỏ (`inStale` trong `/api/diag`).
+- **Sửa lỗi engine.** `rockStop()` kiểm tra lại tường tĩnh, đá không còn xuyên tường.
+- **Mobile.** 8 nút Local Co-op vừa màn 320 px chiều dọc.
+- **Chốt.** Retry Checkpoint: mover/counter/seesaw khôi phục snapshot, sáu loại còn lại reset về đầu (`docs/OBSTACLES.md`). Prediction vẫn tắt mặc định (`docs/PREDICTION-BENCH.md`).
+- **Test.** 212 test Node + 34 kiểm tra `integration.py`. Chi tiết và mục Not Tested: `docs/MILESTONE-REPORT.md`.
+
 ### v0.5.0: Online mượt hơn, Obstacle System, Terrain System
 
 - **Online mượt hơn** (chi tiết: `docs/NETWORK.md`). Server gửi snapshot 60 Hz kèm `tick`, `st`, `rev`, `ack`, xếp input theo frame (một frame mỗi tick), có `/api/diag` và hành động `ping`. Client (`public/netsync.js`, file tĩnh mới) nội suy snapshot với độ trễ tự điều chỉnh, không ngoại suy; dự đoán bằng `replay()` là thử nghiệm (`?predict=1`). Công cụ: overlay `?debug`, giả lập đường truyền `?netsim=RTT,jitter,mất%`, `tools/net-bench.js` (kết quả: `docs/NETWORK-BENCH.md`). Giao thức vẫn SSE + POST. Chưa thử trên hai thiết bị thật trên mạng thật.

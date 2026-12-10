@@ -1,4 +1,4 @@
-# Two Paws – v0.5.0 (chưa phát hành; xem CHANGELOG)
+# Two Paws – v0.5.1 (chưa phát hành; xem CHANGELOG)
 
 Game hợp tác hai người: Gấu và Hổ phong cách Mochi, cõng nhau, checkpoint chung, hồi sinh, ba kỹ năng (Gấu dậm xuống; Hổ nhảy kép và Dash). Gồm **Tutorial** (T01–T08: 5 màn làm quen + 3 màn dạy kỹ năng) và **Adventure** (World 1, hiện có W1-01 "Tin nhau nào!": màn dài, 3 checkpoint, camera chia đoạn). Có ba chế độ chơi, không cần tài khoản.
 
