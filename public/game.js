@@ -249,9 +249,14 @@ function drawTerrain(){
 }
 // Nước nông (L.water): chỉ là hình vẽ, vùng nguy hiểm do engine quyết định. Lớp sau: lòng hồ có độ sâu (chuyển màu, vệt sáng đáy, bờ đất bo tròn).
 // Lớp trước (sau khi vẽ nhân vật): mặt nước trong mờ gợn sóng phủ lên chân Gấu, có vòng sóng quanh Gấu đang lội.
-const WTOP=ground-12;
+const WTOP=ground+4;   // mặt nước thấp hơn mép cỏ một chút: nhìn như lòng hồ trũng, không dâng quá mặt đất
 function waveY(x,t){return WTOP+Math.sin(x*.045+t*2.2)*1.6+Math.sin(x*.11-t*3.1)*.9;}
 function waterPath(q,t,bottom){c.beginPath();c.moveTo(q.x,bottom);c.lineTo(q.x,waveY(q.x,t));for(let x=q.x+6;x<q.x+q.w;x+=6)c.lineTo(x,waveY(x,t));c.lineTo(q.x+q.w,waveY(q.x+q.w,t));c.lineTo(q.x+q.w,bottom);c.closePath();}
+// Gấu đang đứng trong nước nông: vẽ lún xuống WADE px (chỉ hình vẽ, vị trí thật trong engine không đổi), Hổ ngồi trên đầu lún theo.
+// Lún tới ngực Gấu (≈ cao bằng cả con Hổ) để nhìn là biết Hổ không lội được; lún dần trong 45 px đầu tính từ mép bờ (bờ dốc), không tụt đột ngột.
+const WADE=28;
+function wadeDepth(p){const cx=p.x+p.w/2;let d=0;for(const q of [].concat(L.water||[]))if(cx>q.x&&cx<q.x+q.w)d=Math.max(d,Math.min(1,Math.min(cx-q.x,q.x+q.w-cx)/45));return d;}
+function wadeSink(){return !bear.dead&&bear.grounded&&Math.abs(bear.y+bear.h-ground)<1?Math.round(WADE*wadeDepth(bear)):0;}
 function drawWater(front){
  const t=performance.now()/1000;
  for(const q of [].concat(L.water||[])){
@@ -268,13 +273,14 @@ function drawWater(front){
     rr(x-7,ground-3,14,8,4,'#779a69');
    }
   }else{
-   c.globalAlpha=.42;waterPath(q,t,ground+6);c.fillStyle='#8fcbd6';c.fill();c.globalAlpha=1;
+   const g=c.createLinearGradient(0,WTOP,0,H);g.addColorStop(0,'#a9dbe0');g.addColorStop(.35,'#7fbccb');g.addColorStop(1,'#4f8ea2');
+   c.globalAlpha=.78;waterPath(q,t,H+30);c.fillStyle=g;c.fill();c.globalAlpha=1;   // phủ lên phần thân Gấu dưới nước (vẫn thấy mờ mờ)
    c.strokeStyle='#eef9f6';c.lineWidth=2.5;c.lineCap='round';c.beginPath();
    for(let x=q.x+4;x<=q.x+q.w-4;x+=5)x===q.x+4?c.moveTo(x,waveY(x,t)):c.lineTo(x,waveY(x,t));c.stroke();
    for(let k=0;k<Math.floor(q.w/90);k++){const ph=(t*.6+k*.37)%1;if(ph<.5){c.globalAlpha=Math.sin(ph*Math.PI*2)*.9;const x=q.x+45+k*90+((k*53)%30);text('✦',x,WTOP+6,9,'#ffffff','center');}}
    c.globalAlpha=1;
    const cx=bear.x+bear.w/2;
-   if(!bear.dead&&bear.grounded&&cx>q.x&&cx<q.x+q.w){const r=(t*1.3)%1;c.globalAlpha=.7*(1-r);c.strokeStyle='#f4fbf8';c.lineWidth=2;c.beginPath();c.ellipse(cx,WTOP+1,bear.w*.5+r*22,3+r*3,0,0,Math.PI*2);c.stroke();}
+   if(wadeSink()>0&&cx>q.x&&cx<q.x+q.w){const r=(t*1.3)%1;c.globalAlpha=.7*(1-r);c.strokeStyle='#f4fbf8';c.lineWidth=2;c.beginPath();c.ellipse(cx,WTOP+1,bear.w*.5+r*22,3+r*3,0,0,Math.PI*2);c.stroke();}
   }
   c.restore();
  }
@@ -311,7 +317,8 @@ function drawScene(){
  cpList().forEach((cp,i)=>{const hit=cpHit[i];rr(cp-48,ground-3,96,5,2,hit?'#69ac76':'#b9c5b1');line(cp,ground-72,cp,ground-4,'#8e775e',3);c.fillStyle=hit?'#69ac76':'#b2b8a8';c.beginPath();c.moveTo(cp,ground-72);c.lineTo(cp+30,ground-72);c.lineTo(cp+23,ground-62);c.lineTo(cp+30,ground-52);c.lineTo(cp,ground-52);c.fill();text(hit?'✓ ĐÃ LƯU':'CHECKPOINT',cp,ground-83,11,'#557858','center');});
  drawCampfire(L!==HERO_L);
  if(won){const or=riding;riding=false;try{for(const [p,b] of [[bear,true],[tiger,false]])if(!p.dead){const s=sitPose(p,b);ell(s.x+s.w/2,ground+1,s.w*.45,3,'#00000018');animal(s,b);}}finally{riding=or;}}
- else{for(const p of [bear,tiger])if(!p.dead&&!(p===tiger&&riding)&&p.grounded)ell(p.x+p.w/2,p.y+p.h+1,p.w*.45,3,'#00000018');if(!bear.dead)animal(bear,true);if(!tiger.dead)animal(tiger,false);}
+ else{const sink=wadeSink();for(const p of [bear,tiger])if(!p.dead&&!(p===tiger&&riding)&&p.grounded&&!(p===bear&&sink))ell(p.x+p.w/2,p.y+p.h+1,p.w*.45,3,'#00000018');
+  if(!bear.dead){c.save();c.translate(0,sink);animal(bear,true);c.restore();}if(!tiger.dead){c.save();c.translate(0,riding?sink:0);animal(tiger,false);c.restore();}}
  if(!won)drawFx();
  drawWater(true);       // lớp mặt nước phủ lên chân Gấu khi lội
  drawObstacles(true);    // trước mặt nhân vật: nước (nhìn thấy phần ngập), đá đang rơi, luồng gió, cảnh báo

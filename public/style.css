@@ -149,8 +149,15 @@ body.touch .keyhint{display:none}
 .overlay{position:absolute;inset:0;z-index:10;display:grid;place-items:center;background:rgba(48,75,61,.5);overflow:auto;padding:12px}
 .overlay.top{position:fixed;z-index:30}
 .levels{display:grid;gap:6px}
-.levels .grp{grid-column:1/-1;margin:6px 0 0;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);text-align:left}
-.levels .grp:first-child{margin-top:0}
+.grp-box{border:1px solid #d5e0cf;border-radius:14px;background:#f6f8f0}
+.grp-box>summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;cursor:pointer;border-radius:14px;touch-action:manipulation}
+.grp-box>summary::-webkit-details-marker{display:none}
+.grp-box>summary::after{content:'▾';color:var(--soft);font-size:14px;transition:transform .15s}
+.grp-box[open]>summary::after{transform:rotate(180deg)}
+.grp-box>summary:focus-visible{outline:3px solid #9cc5a5;outline-offset:2px}
+.levels .grp{flex:1;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);text-align:left}
+.grp-box .cnt{font-size:12px;font-weight:800;color:#6a8068;background:#e4ecdd;border-radius:10px;padding:2px 8px}
+.grp-list{display:grid;gap:6px;padding:0 8px 8px}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#e8eee0;border-radius:14px;padding:4px}
 .seg-b{font:inherit;font-weight:800;font-size:14px;min-height:40px;border:0;border-radius:11px;background:transparent;color:var(--soft);touch-action:manipulation}
 .seg.three{grid-template-columns:1fr 1fr 1fr}
@@ -163,7 +170,7 @@ body.touch .keyhint{display:none}
 .btn.level .st{flex:none;font-size:13px;color:#69ac76;font-weight:850}
 .btn.level.primary .num{background:#ffffff33;color:#fff}
 .btn.level.primary .st{color:#fff}
-@media (orientation:landscape) and (max-height:600px){.levels{grid-template-columns:1fr 1fr}.btn.level{font-size:13px;padding:6px 10px;min-height:40px}}
+@media (orientation:landscape) and (max-height:600px){.grp-list{grid-template-columns:1fr 1fr}.btn.level{font-size:13px;padding:6px 10px;min-height:40px}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:18px;width:min(100%,320px);display:grid;gap:9px;text-align:center;box-shadow:0 8px 22px #213b3a25}
 .card h3{font-size:22px}
 .hintbox{background:#edf1e6;border-radius:12px;padding:8px 10px;font-size:13px;text-align:left}
