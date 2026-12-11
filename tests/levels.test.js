@@ -11,6 +11,7 @@ const createGame = require('../game-core');
 const createClientEngine = require('./helpers/client-engine');
 const { Driver } = require('./helpers/driver');
 const { levels } = require('./helpers/solutions');
+const LEVELS = require('../public/levels.js');
 
 const configs = [
   ['Online (game-core, 2 người)', () => createGame(), 'coop'],
@@ -29,9 +30,11 @@ for (const [label, make, mode] of configs) {
         d.expectWon(i);
       });
     });
-    it('hoàn thành màn cuối rồi quay lại màn 1', () => {
+    // Chuỗi next() của engine đi tiếp sang World 2 (W2-01); hết W2 (màn sau là Lab) thì về màn 1.
+    // Giao diện không dùng next() ở màn cuối một nhóm: app đưa về Menu (lastInGroup), nên World 2 vẫn mở theo tiến trình riêng.
+    it('hoàn thành W1-05 thì next() sang W2-01, chưa thắng', () => {
       d.next();
-      assert.equal(d.s.index, 0);
+      assert.equal(LEVELS[d.s.index].id, 'W2-01');
       assert.equal(d.s.won, false);
     });
   });

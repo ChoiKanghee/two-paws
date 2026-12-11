@@ -51,6 +51,8 @@ if(action==='reset'||action==='next'||action==='retry'){if(!ready(r))return repl
 return reply(res,404,{error:'Không tìm thấy'});
 }catch(e){if(!res.headersSent)reply(res,e.status||500,{error:e.status?e.message:'Lỗi server'});else res.end();}});
 let last=performance.now(),acc=0;setInterval(()=>{const t=performance.now(),lag=t-last;diag.loopAvg+=(lag-diag.loopAvg)*.02;if(lag>diag.loopMax)diag.loopMax=lag;acc+=Math.min(.1,lag/1000);last=t;const now=Date.now();while(acc>=1/TICK_HZ){diag.ticks++;for(const r of rooms.values())if(ready(r)){for(const role of ['bear','tiger'])if(now-r[role].last>1800){r.game.release(role);r[role].q.length=0;}drain(r);r.game.step(1/TICK_HZ);r.tick++;if(r.tick%SNAP_DIV===0)broadcast(r);}acc-=1/TICK_HZ;}},8);
-setInterval(()=>{const now=Date.now();for(const [k,r] of rooms){if(!ready(r)&&now-r.touched>TTL){for(const role of ['bear','tiger'])r[role]?.res?.end();rooms.delete(k);}else if(!ready(r))broadcast(r);}},100);
+// Mất kết nối giữa mini game: server ngừng tick (đồng hồ ván dừng, nối lại chơi tiếp đúng giờ). Mất quá MINI_DROP_MS thì hủy ván, không thưởng, đưa cả hai về chỗ vào.
+const MINI_DROP_MS=5000;
+setInterval(()=>{const now=Date.now();for(const [k,r] of rooms){if(ready(r)){r.lostAt=0;continue;}if(!r.lostAt)r.lostAt=now;if(now-r.touched>TTL){for(const role of ['bear','tiger'])r[role]?.res?.end();rooms.delete(k);continue;}if(r.tiger&&now-r.lostAt>MINI_DROP_MS&&r.game.cancelMini()){r.rev++;for(const q of ['bear','tiger'])if(r[q])r[q].q.length=0;}broadcast(r);}},100);
 setInterval(()=>{const now=Date.now();for(const [k,h] of hits)if(now>h.reset)hits.delete(k);},WINDOW).unref();
 const port=Number(process.env.PORT)||3000;server.listen(port,'0.0.0.0',()=>console.log('Two Paws: http://localhost:'+port));

@@ -271,7 +271,7 @@ function syncHud(force) {
   hudKey = key;
   if (won && view === 'game') saveWin(index);   // qua màn thì mở màn kế trong nhóm (mọi chế độ, trên thiết bị này)
   const g = groupInfo(L.group);
-  $('hudLevel').textContent = ({ adventure: 'Adventure ', lab: 'Lab ', tlab: 'Terrain ' }[L.group] || 'Tutorial ') + (index - g.start + 1) + '/' + g.count;
+  $('hudLevel').textContent = (L.world ? 'World ' + L.world + ' · ' : ({ lab: 'Lab ', tlab: 'Terrain ', vlab: 'Lab v2 ', mlab: 'Mini game ' }[L.group] || 'Tutorial ')) + (index - g.start + 1) + '/' + g.count;
   $('btnRetry').hidden = !checkpoint || won;
   $('pRetry').hidden = !checkpoint || won;
   const badge = $('hudBadge');
@@ -281,6 +281,7 @@ function syncHud(force) {
   $('hudNet').hidden = mode !== 'online';
   if (mode === 'online') { paintPlayer('hudBearDot', null, 'bear'); paintPlayer('hudTigerDot', null, 'tiger'); }
   $('btnNext').hidden = !won;
+  showResults(won && view === 'game' && scoredLevel());
   $('hud').classList.toggle('won', won);
   $('btnNext').textContent = lastInGroup() ? 'Về Menu' : 'Đi tiếp thôi! →';
   const banner = $('netBanner');
@@ -345,6 +346,51 @@ function nextLevel() {
   next(); releaseAll();
 }
 
+// ---- Kết quả bên lửa trại (Gameplay v2 · M4) ----
+// Chỉ trình bày sổ điểm `ledger` của engine (ở Online là bản server gửi): không tự tính lại điểm, không lưu, nên refresh / nối lại / gửi trùng không cộng thêm gì.
+// Điểm cá nhân = vật phẩm + mini game đã kết thúc; điểm đội (puzzle, rương chung, thưởng đội) hiển thị riêng, không cộng vào xếp hạng.
+// Danh hiệu chỉ dùng số liệu có thật trong sổ; không suy đoán ý định (không có "Nam châm hút chông": engine chưa ghi nguyên nhân chết).
+function resultTitles(g) {
+  const t = [], R = ['bear', 'tiger'], E = { bear: '🐻', tiger: '🐯' };
+  const top = (f, min) => { const v = R.map(f), m = Math.max(...v); return m >= min ? R.filter((r, i) => v[i] === m) : []; };
+  const tag = (rs, name) => { if (rs.length) t.push(rs.map((r) => E[r]).join('') + ' ' + name); };
+  tag(top((r) => g.score[r] - g.mini[r], 1), 'Vua săn kho báu');
+  if (g.ride >= 3) tag(['bear'], 'Xe ôm tận tâm');
+  tag(top((r) => g.brain[r], 1), 'Bộ não của team');
+  tag(top((r) => g.deaths[r], 3), 'Chiến thần hồi sinh');
+  if (!g.deaths.bear && !g.deaths.tiger) t.push('🐻🐯 Cặp đôi hoàn hảo');
+  return t;
+}
+let resultsShown = false;
+function showResults(on) {
+  const box = $('results');
+  if (!on) { box.hidden = true; resultsShown = false; return; }
+  const g = ledger, solo = mode === 'solo', tot = { bear: g.score.bear, tiger: g.score.tiger };
+  $('rsSub').textContent = (L.world ? 'World ' + L.world + ' · ' : 'Lab · ') + L.id + ' ' + L.name + ' · cả hai đã về lửa trại';
+  $('rsRank').textContent = solo ? 'Chơi một mình · không xếp hạng đối kháng · tổng ' + (tot.bear + tot.tiger) + ' điểm'
+    : tot.bear === tot.tiger ? 'Đồng hạng · mỗi bạn ' + tot.bear + ' điểm' : (tot.bear > tot.tiger ? '🐻 Gấu' : '🐯 Hổ') + ' dẫn điểm cá nhân lượt này';
+  const rows = [['Điểm cá nhân', tot.bear, tot.tiger, 'total'], ['Vật phẩm đã nhặt', g.items.bear, g.items.tiger], ['Điểm vật phẩm', g.score.bear - g.mini.bear, g.score.tiger - g.mini.tiger],
+    ['Điểm mini game', g.mini.bear, g.mini.tiger], ['Thắng mini game', g.wins.bear, g.wins.tiger], ['Hồi sinh', g.deaths.bear, g.deaths.tiger]];
+  const body = $('rsBody'); body.textContent = '';
+  for (const [name, b, t, cls] of rows) {
+    const tr = document.createElement('tr'); if (cls) tr.className = cls;
+    const lead = name !== 'Hồi sinh' && b !== t ? (b > t ? 1 : 2) : 0;
+    [name, b, t].forEach((v, i) => { const td = document.createElement('td'); td.textContent = v; if (i && i === lead) td.className = 'lead'; tr.append(td); });
+    body.append(tr);
+  }
+  const solved = Object.keys(g.solved || {}).length, chests = g.items.team;
+  $('rsTeam').textContent = '♥ Điểm đội: ' + g.score.team + (solved ? ' · puzzle đã giải: ' + solved : '') + (chests ? ' · kho báu chung: ' + chests : '') + ' (không cộng vào xếp hạng cá nhân)';
+  const tl = $('rsTitles'); tl.textContent = '';
+  for (const s2 of resultTitles(g)) { const sp = document.createElement('span'); sp.textContent = s2; tl.append(sp); }
+  $('rsNext').textContent = lastInGroup() ? 'Về Menu' : 'Đi tiếp →';
+  $('rsMenu').hidden = lastInGroup();   // màn cuối nhóm: nút chính đã là Về Menu
+  box.hidden = false;
+  if (!resultsShown) { resultsShown = true; $('rsNext').focus({ preventScroll: true }); }
+}
+$('rsNext').onclick = () => nextLevel();
+$('rsAgain').onclick = () => { lastMsg = ''; if (mode === 'online') command('reset'); else { reset(); releaseAll(); } };
+$('rsMenu').onclick = () => $('pLeave').onclick();
+
 // ---- Toàn màn hình ----
 const root = document.documentElement;
 const fsSupported = !!(root.requestFullscreen || root.webkitRequestFullscreen);
@@ -361,103 +407,173 @@ $('mFs').hidden = !fsSupported;
 // Chơi local / solo
 // =====================================================================
 function startLocal(m, level = 0) {
-  mode = m; online = null; soloRole = 'bear';
+  mode = m; online = null; soloRole = 'bear'; setSolo(m === 'solo');   // Solo: mini game là thử thách cá nhân, không tính thắng/thua
   markerRole = m === 'solo' ? 'bear' : null;
   index = isOpen(level) ? level : groupInfo(levels[level].group).start; reset(); releaseAll();
   showView('game');
 }
 
-// ---- Tiến trình: chỉ lưu trên thiết bị này (localStorage). Tutorial và Adventure có tiến trình RIÊNG, mỗi nhóm lưu chỉ số (tính từ 0 trong nhóm) của màn cao nhất đã mở. ----
-// Định dạng cũ {openLevel:n} (n = màn cũ cao nhất đã mở, 0–4) chính là chỉ số trong Tutorial (T01–T05 giữ nguyên thứ tự) → chuyển thành {tutorial:n, adventure:0}.
-// Người chơi cũ không phải chơi lại Tutorial để vào Adventure: màn đầu mỗi nhóm luôn mở.
+// ---- Tiến trình: chỉ lưu trên thiết bị này (localStorage). Mỗi nhóm (Tutorial, World 1 = 'adventure', World 2 = 'w2'…) có tiến trình RIÊNG: chỉ số (tính từ 0 trong nhóm)
+// của màn cao nhất đã mở, cộng `cleared[nhóm] = true` khi đã thắng màn cuối của nhóm (để hiện ✓ ở màn cuối và mở World kế tiếp).
+// Định dạng cũ: {openLevel:n} (bản trước Tutorial/Adventure) → {tutorial:n}; {tutorial, adventure} (v0.5) giữ nguyên, World 1 không mất tiến trình.
+// Người chơi cũ không phải chơi lại Tutorial để vào Adventure: màn đầu của Tutorial và World 1 luôn mở. World 2+ mở khi đã qua màn cuối World trước.
 const PROGRESS_KEY = 'twoPawsProgress';
-const GROUPS = ['tutorial', 'adventure'];
-const GROUP_NAME = { tutorial: 'Tutorial', adventure: 'Adventure · World 1', lab: 'Obstacle Lab (nội bộ)', tlab: 'Terrain Lab (nội bộ)' };
+const WORLDS = levels.worlds || [];
+const hasLevels = (g) => levels.some((l) => l.group === g);
+const WORLD_GROUPS = WORLDS.filter((w) => hasLevels(w.group)).map((w) => w.group);   // World có màn thật (World chưa có màn là "Sắp ra mắt")
+const GROUPS = ['tutorial', ...WORLD_GROUPS];
+const worldOfGroup = (g) => WORLDS.find((w) => w.group === g);
+const GROUP_NAME = { tutorial: 'Tutorial', lab: 'Obstacle Lab (nội bộ)', tlab: 'Terrain Lab (nội bộ)', vlab: 'Gameplay Lab v2 (nội bộ)', mlab: 'Lab mini game (nội bộ)' };
+for (const w of WORLDS) GROUP_NAME[w.group] = 'World ' + w.n + ' · ' + w.name;
 // Obstacle Lab (12 màn thử Obstacle System): chỉ hiện khi mở trang với ?lab. Luôn mở, không lưu tiến trình.
 const LAB = /[?&]lab/.test(location.search);
-const PICK_GROUPS = LAB ? [...GROUPS, 'lab', 'tlab'] : GROUPS;
+const LAB_GROUPS = ['lab', 'tlab', 'vlab', 'mlab'];
+const PICK_GROUPS = LAB ? [...GROUPS, ...LAB_GROUPS] : GROUPS;
 function groupInfo(g) {
   const start = levels.findIndex((l) => l.group === g);
   return { start, count: levels.filter((l) => l.group === g).length };
 }
+function blankProgress() { const o = { cleared: {} }; for (const g of GROUPS) o[g] = 0; return o; }
 function loadProgress() {
-  const out = { tutorial: 0, adventure: 0 };
+  const out = blankProgress();
   try {
     const raw = JSON.parse(localStorage.getItem(PROGRESS_KEY)) || {};
     const src = raw.tutorial !== undefined || raw.adventure !== undefined ? raw : { tutorial: raw.openLevel };
     for (const g of GROUPS) { const n = src[g]; if (Number.isInteger(n) && n >= 0 && n < groupInfo(g).count) out[g] = n; }
+    const cl = raw.cleared && typeof raw.cleared === 'object' ? raw.cleared : {};
+    for (const g of GROUPS) if (cl[g] === true) out.cleared[g] = true;
   } catch {}
   return out;
 }
 let progress = loadProgress();
-const isOpen = (i) => { if (/lab$/.test(levels[i].group)) return true; const g = groupInfo(levels[i].group); return i - g.start <= progress[levels[i].group]; };
+// World mở khi: là World 1, hoặc World ngay trước đã qua hết (cleared). World chưa có màn: không bao giờ mở (Sắp ra mắt).
+function worldOpen(w) {
+  if (!w || !hasLevels(w.group)) return false;
+  if (w.n === 1) return true;
+  const prev = WORLDS.find((x) => x.n === w.n - 1);
+  return !!(prev && progress.cleared[prev.group]);
+}
+const isOpen = (i) => {
+  const g = levels[i].group;
+  if (/lab$/.test(g)) return true;
+  const w = worldOfGroup(g);
+  if (w && !worldOpen(w)) return false;
+  return i - groupInfo(g).start <= progress[g];
+};
 function savePersist() { try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress)); } catch {} }
-function saveWin(i) {   // thắng màn i: mở màn kế trong CÙNG nhóm (hết nhóm thì thôi)
+function saveWin(i) {   // thắng màn i: mở màn kế trong CÙNG nhóm; thắng màn cuối thì đánh dấu nhóm đã qua (mở World kế tiếp nếu có màn)
   const lv = levels[i], g = groupInfo(lv.group), rel = i - g.start + 1;
   if (!GROUPS.includes(lv.group)) return;
-  if (rel >= g.count || rel <= progress[lv.group]) return;
+  if (rel >= g.count) { if (!progress.cleared[lv.group]) { progress.cleared[lv.group] = true; savePersist(); } return; }
+  if (rel <= progress[lv.group]) return;
   progress[lv.group] = rel;
   savePersist();
 }
 function clearProgress() {
-  progress = { tutorial: 0, adventure: 0 };
+  progress = blankProgress();
   try { localStorage.removeItem(PROGRESS_KEY); } catch {}
   paintMenuProgress();
 }
-const progressText = () => 'Tutorial ' + (progress.tutorial + 1) + '/' + groupInfo('tutorial').count + ' · Adventure ' + (progress.adventure + 1) + '/' + groupInfo('adventure').count;
+const progressText = () => GROUPS.filter((g) => g === 'tutorial' || worldOpen(worldOfGroup(g)))
+  .map((g) => (g === 'tutorial' ? 'Tutorial ' : 'World ' + worldOfGroup(g).n + ' ') + (progress[g] + 1) + '/' + groupInfo(g).count).join(' · ');
 function paintMenuProgress() {
-  const more = progress.tutorial > 0 || progress.adventure > 0 ? ' · ' + progressText() : '';
+  const more = GROUPS.some((g) => progress[g] > 0 || progress.cleared[g]) ? ' · ' + progressText() : '';
   $('soloSub').textContent = 'Tự điều khiển Gấu và Hổ' + more;
   $('localSub').textContent = 'Hai người · Một màn hình' + more;
 }
 
-// Chọn màn cho Solo/Local: hai nhóm Tutorial và Adventure, mỗi nhóm có tiến trình riêng.
-let clearArmed = 0, pickGroup = null;
+// Chọn màn cho Solo/Local: mục Tutorial và mục Adventure (lưới 8 World + danh sách màn của World đang chọn). Mỗi lúc chỉ mở một mục (<details>).
+// Mặc định mở mục đang chơi dở: Adventure khi đã vào Adventure hoặc đã mở hết Tutorial, còn lại Tutorial; lần sau nhớ mục và World vừa chọn.
+let clearArmed = 0, pickGroup = null, pickWorld = null;
+const span = (cls, txt) => { const e = document.createElement('span'); e.className = cls; e.textContent = txt; return e; };
+function levelButton(m, i, info, lab, g) {
+  const lv = levels[i], open = isOpen(i), k = i - info.start, cur = !lab && k === progress[g];
+  const done = !lab && (k < progress[g] || (k === info.count - 1 && !!progress.cleared[g]));
+  const b = document.createElement('button');
+  b.className = 'btn level' + (cur ? ' primary' : '');
+  // Số thứ tự trong nhóm nằm trong huy hiệu tròn, tên đứng riêng, trạng thái ở bên phải (🔒 khoá · ✓ đã qua). Mã màn (T01, W1-02) chỉ còn trong nhãn đọc màn hình và tooltip.
+  b.append(span('num', String(k + 1)), span('nm', lv.name), span('st', open ? (done ? '✓' : '') : '🔒'));
+  b.title = lv.id;
+  b.setAttribute('aria-label', lv.id + ' · ' + lv.name + (open ? (done ? ' (đã qua)' : '') : ' (đang khoá)'));
+  b.disabled = !open;
+  b.onclick = () => { closePicker(); startLocal(m, i); };
+  return { b, cur };
+}
+function groupBox(list, key, title, count, open) {
+  const box = document.createElement('details');
+  box.className = 'grp-box';
+  box.open = open;
+  const sum = document.createElement('summary');
+  sum.append(span('grp', title), span('cnt', count));
+  box.appendChild(sum);
+  box.addEventListener('toggle', () => {
+    if (!box.open) return;
+    pickGroup = key;
+    for (const o of list.querySelectorAll('details')) if (o !== box) o.open = false;
+  });
+  list.appendChild(box);
+  return box;
+}
+// Trạng thái hiển thị của một World: 'open' (chơi được) · 'locked' (có màn, chưa mở) · 'soon' (chưa có màn: Sắp ra mắt).
+const worldState = (w) => (!hasLevels(w.group) ? 'soon' : worldOpen(w) ? 'open' : 'locked');
+function worldCount(w) { const g = w.group; return hasLevels(g) ? (progress.cleared[g] ? groupInfo(g).count : progress[g] + 1) + '/' + groupInfo(g).count : '—'; }
 function openPicker(m) {
   $('pkTitle').textContent = (m === 'solo' ? 'Chơi một mình' : 'Chơi cùng thiết bị') + ' · Chọn màn';
   $('pkSub').textContent = 'Đã mở: ' + progressText() + ' (trên thiết bị này).';
   const list = $('pkList');
   list.replaceChildren();
-  // Mỗi nhóm là một mục gập/mở (<details>), mỗi lúc chỉ mở một nhóm cho danh sách ngắn gọn.
-  // Mặc định mở nhóm đang chơi dở: Adventure khi đã vào Adventure hoặc đã mở hết Tutorial, còn lại Tutorial; lần sau nhớ nhóm vừa mở.
   const tc = groupInfo('tutorial').count;
-  const want = PICK_GROUPS.includes(pickGroup) ? pickGroup : progress.adventure > 0 || progress.tutorial >= tc - 1 ? 'adventure' : 'tutorial';
+  const advStarted = WORLD_GROUPS.some((g) => progress[g] > 0 || progress.cleared[g]) || progress.tutorial >= tc - 1;
+  const keys = ['tutorial', 'adv', ...(LAB ? LAB_GROUPS : [])];
+  const want = keys.includes(pickGroup) ? pickGroup : advStarted ? 'adv' : 'tutorial';
   let primary = null;
-  for (const g of PICK_GROUPS) {
-    const info = groupInfo(g), lab = /lab$/.test(g);
-    const box = document.createElement('details');
-    box.className = 'grp-box';
-    box.open = g === want;
-    const sum = document.createElement('summary');
-    const name = document.createElement('span'); name.className = 'grp'; name.textContent = GROUP_NAME[g];
-    const cnt = document.createElement('span'); cnt.className = 'cnt'; cnt.textContent = lab ? info.count + ' màn' : (progress[g] + 1) + '/' + info.count;
-    sum.append(name, cnt);
-    box.appendChild(sum);
-    const items = document.createElement('div');
-    items.className = 'grp-list';
-    box.appendChild(items);
-    box.addEventListener('toggle', () => {
-      if (!box.open) return;
-      pickGroup = g;
-      for (const o of list.querySelectorAll('details')) if (o !== box) o.open = false;
-    });
-    list.appendChild(box);
-    levels.forEach((lv, i) => {
-      if (lv.group !== g) return;
-      const open = isOpen(i), k = i - info.start, cur = !lab && k === progress[g];
-      const b = document.createElement('button');
-      b.className = 'btn level' + (cur ? ' primary' : '');
-      // Số thứ tự trong nhóm nằm trong huy hiệu tròn, tên đứng riêng, trạng thái ở bên phải (🔒 khoá · ✓ đã qua). Mã màn (T01, W1-02) chỉ còn trong nhãn đọc màn hình và tooltip.
-      const done = !lab && k < progress[g];
-      const span = (cls, txt) => { const e = document.createElement('span'); e.className = cls; e.textContent = txt; return e; };
-      b.append(span('num', String(k + 1)), span('nm', lv.name), span('st', open ? (done ? '✓' : '') : '🔒'));
-      b.title = lv.id;
-      b.setAttribute('aria-label', lv.id + ' · ' + lv.name + (open ? (done ? ' (đã qua)' : '') : ' (đang khoá)'));
-      b.disabled = !open;
-      b.onclick = () => { closePicker(); startLocal(m, i); };
-      items.appendChild(b);
-      if (cur && g === want) primary = b;
-    });
+  // Tutorial
+  {
+    const info = groupInfo('tutorial'), box = groupBox(list, 'tutorial', 'Tutorial', (progress.cleared.tutorial ? info.count : progress.tutorial + 1) + '/' + info.count, want === 'tutorial');
+    const items = document.createElement('div'); items.className = 'grp-list'; box.appendChild(items);
+    for (let i = info.start; i < info.start + info.count; i++) { const { b, cur } = levelButton(m, i, info, false, 'tutorial'); items.appendChild(b); if (cur && want === 'tutorial') primary = b; }
+  }
+  // Adventure: 8 World
+  {
+    const playable = WORLDS.filter((w) => worldState(w) === 'open');
+    const box = groupBox(list, 'adv', 'Adventure · 8 World', playable.length + '/' + WORLDS.length + ' World', want === 'adv');
+    const grid = document.createElement('div'); grid.className = 'world-grid'; grid.setAttribute('role', 'radiogroup'); grid.setAttribute('aria-label', 'Chọn World');
+    const levelsBox = document.createElement('div'); levelsBox.className = 'grp-list world-levels';
+    box.append(grid, levelsBox);
+    if (!pickWorld || worldState(WORLDS.find((w) => w.n === pickWorld) || {}) !== 'open') pickWorld = playable.length ? playable[playable.length - 1].n : 1;
+    const showWorld = () => {
+      levelsBox.replaceChildren();
+      for (const c of grid.children) { const on = +c.dataset.n === pickWorld; c.classList.toggle('on', on); c.setAttribute('aria-checked', on); }
+      const w = WORLDS.find((x) => x.n === pickWorld), info = groupInfo(w.group);
+      const head = document.createElement('p'); head.className = 'world-sub';
+      head.textContent = 'World ' + w.n + ' · ' + w.name + ' — Puzzle: ' + w.puzzle + ' · Vật phẩm: ' + w.item + ' · Mini game: ' + w.mini;
+      levelsBox.appendChild(head);
+      let first = null;
+      for (let i = info.start; i < info.start + info.count; i++) { const { b, cur } = levelButton(m, i, info, false, w.group); levelsBox.appendChild(b); if (cur) first = b; }
+      return first;
+    };
+    for (const w of WORLDS) {
+      const st = worldState(w), card = document.createElement('button');
+      card.type = 'button'; card.className = 'world-card ' + st; card.dataset.n = w.n;
+      card.setAttribute('role', 'radio');
+      const cv = document.createElement('canvas'); cv.width = 240; cv.height = 96; cv.className = 'world-art'; cv.setAttribute('aria-hidden', 'true');
+      drawWorldArt(cv.getContext('2d'), 240, 96, w);
+      const tag = { open: 'Chơi được', locked: '🔒 Đang khóa', soon: 'Sắp ra mắt' }[st];
+      const sub = st === 'open' ? 'Đã mở ' + worldCount(w) + ' màn' : st === 'locked' ? 'Qua màn cuối World ' + (w.n - 1) + ' để mở' : '5 màn dự kiến';
+      card.append(cv, span('wtag', 'WORLD ' + w.n + ' · ' + tag), span('wname', w.name), span('wsub', sub));
+      card.setAttribute('aria-label', 'World ' + w.n + ' · ' + w.name + ' · ' + tag + (st === 'open' ? ' · ' + sub : ''));
+      card.disabled = st !== 'open';
+      card.onclick = () => { pickWorld = w.n; showWorld()?.focus(); };
+      grid.appendChild(card);
+    }
+    const first = showWorld();
+    if (want === 'adv') primary = first || grid.querySelector('.world-card.on');
+  }
+  // Lab nội bộ (?lab)
+  for (const g of LAB ? LAB_GROUPS : []) {
+    const info = groupInfo(g), box = groupBox(list, g, GROUP_NAME[g], info.count + ' màn', want === g);
+    const items = document.createElement('div'); items.className = 'grp-list'; box.appendChild(items);
+    for (let i = info.start; i < info.start + info.count; i++) items.appendChild(levelButton(m, i, info, true, g).b);
   }
   $('pkClear').textContent = 'Xóa tiến trình';
   clearArmed = 0;
@@ -574,7 +690,7 @@ function renderLobby() {
 }
 
 function openRoom(info) {
-  online = info; mode = 'online'; markerRole = null;
+  online = info; mode = 'online'; markerRole = null; setSolo(false);
   requestGeneration++; sequence = Date.now() * 1000; netRev = 0; inflight = 0; postQueued = false; unacked = []; sentLog = []; net.reset(); predictor = TwoPawsNet.createPredictor(info.role);
   roomReady = false; netSeen = false; players = { bear: false, tiger: false, tigerJoined: false };
   connected(false); releaseAll();
@@ -616,7 +732,16 @@ function openRoom(info) {
 
 // Online: chủ phòng chọn phần chơi (Tutorial hoặc Adventure) khi tạo phòng; người vào sau chơi theo phòng.
 let startGroup = 'tutorial';
-if (LAB) { for (const b of document.querySelectorAll('#startSeg [data-group$="lab"]')) b.hidden = false; $('startSeg').classList.add('four'); }
+// Nút "World 1" có sẵn trong HTML (data-group 'adventure'); World 2+ có màn thật thì thêm nút. Chủ phòng chọn theo luật hiện tại (không khóa theo tiến trình
+// của thiết bị: người vào sau chơi theo phòng, không bị chặn vì tiến trình khác nhau).
+for (const w of WORLDS) {
+  if (w.n === 1 || !hasLevels(w.group)) continue;
+  const b = document.createElement('button');
+  b.className = 'seg-b'; b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', 'false'); b.dataset.group = w.group; b.textContent = 'World ' + w.n;
+  $('startSeg').insertBefore(b, $('startSeg').querySelector('[data-group="lab"]'));
+}
+if (LAB) for (const b of document.querySelectorAll('#startSeg [data-group$="lab"]')) b.hidden = false;
+{ const n = [...$('startSeg').children].filter((b) => !b.hidden).length; if (n >= 3) $('startSeg').classList.add(['three', 'four', 'five'][n - 3] || 'six'); }
 for (const b of document.querySelectorAll('#startSeg .seg-b')) {
   b.onclick = () => {
     startGroup = b.dataset.group;
