@@ -116,3 +116,58 @@ Quy ước báo cáo: **Pass** = đã chạy thật và đạt; **Fail** = đã 
 - Cân bằng điểm Gấu/Hổ là việc của thiết kế màn (M5). V01 chỉ để thử luật, chưa cân bằng.
 - Snapshot ở màn có điểm nặng thêm ~300 B (≈ +18 KB/s mỗi client ở 60 Hz). Chưa đo tác động lên mạng yếu; sẽ đo ở M6.
 - Thứ tự nhóm trong `levels` đổi (thêm `vlab` cuối mảng): bộ fuzz `stability.test.js` ghép cặp Lab theo chỉ số nên vài cặp thay đổi. Vẫn Pass; không ảnh hưởng màn chơi.
+
+---
+
+## M3 — Puzzle System: P01 Mật mã, P02 Cân trọng lượng, P03 Ghi nhớ (11/12/2026)
+
+**Đã làm**
+- `public/engine.js`, phần "Puzzle System" (một nguồn cho server và client). Cấu hình `L.puzzles = [{ id, type, reward?, done?, … }]`; tín hiệu mới `z<i>` (puzzle i đã giải) dùng cho cửa/cầu như các tín hiệu cũ, ví dụ cửa `walls: [{ …, on: '!z0' }]`.
+  - **P01 `code`** (mật mã ▲ ● ■):
+    - Bảng mã `clue` chỉ sáng khi vai được giao (`who`) đứng trên bệ đọc. Đây là "tín hiệu đơn giản" trong game: không cần nói chuyện ngoài game, không giả định bí mật tuyệt đối.
+    - Người kia bước lên các nút ký hiệu `pads` theo thứ tự `seq`. Chỉ vai trong `input` được nhập; server kiểm tra quyền bằng vai và vị trí thật của nhân vật trên nút.
+  - **P02 `scale`** (cân): tải thật trên hai bệ (Gấu 3, Hổ 1, hộp 2; đứng trên hộp đặt trên bệ cũng tính; Gấu cõng Hổ = 4). Hai bên cùng bằng `need` (3) liên tục 0,5 giây thì giải. Không đổi khối lượng vật lý toàn cục, không dùng click/teleport.
+  - **P03 `memory`** (ghi nhớ ☀ ◆ ☾ ✿):
+    - Bước lên đá "XEM" thì chuỗi 4 ký hiệu hiện 4 giây rồi ẩn. Xem lại bao nhiêu lần cũng được, không phạt.
+    - Hai người có thể chia nhau nhập nửa chuỗi; Solo nhập tuần tự.
+  - **Nhập:** bước vào nút mới tính, đứng yên không nhập lặp. Đủ độ dài mới so sánh: sai thì xóa input, báo "Sai thứ tự", thử lại (không chết, không trừ điểm). Hai người bước vào nút trong cùng tick: Gấu được xét trước, nên kết quả cố định.
+  - **Latch:** đã giải thì mở đến hết lượt chơi; bước lại nút không đổi gì.
+  - **Thưởng:** thưởng đội `reward` (mặc định 100) và "Bộ não của team" (`ledger.brain`: số lần nhập đúng của từng vai; với cân là người đang góp tải lúc giải) chỉ ghi ở lần giải đầu của lượt (`ledger.solved`).
+  - **Retry / checkpoint:** trạng thái puzzle nằm trong checkpoint snapshot như cần gạt.
+    - Giải trước checkpoint: Retry giữ cửa mở.
+    - Giải sau checkpoint: Retry trả về chưa giải. Giải lại vẫn mở cửa nhưng không thưởng, không cộng "Bộ não" lần hai.
+    - Input dở dang luôn bị xóa khi Retry.
+    - Chơi lại màn = lượt mới.
+  - **Snapshot:** có thêm `pz` (≈ 90 B) chỉ ở màn có puzzle; màn cũ không có khóa `pz`.
+- `public/game.js`: vẽ bảng mã (tối, có "?" khi chưa ai đọc; sáng khi đọc), nút ký hiệu có biển, bảng ô nhập (nhấp nháy đỏ khi sai, xanh "✓ ĐÃ MỞ"), đá XEM có thanh thời gian, cân có đòn cân nghiêng theo tải, số "x / 3" mỗi bên, vòng tiến độ giữ cân. Ký hiệu vẽ bằng hình phẳng, không dùng font emoji. Không thêm nút HUD; chơi bằng di chuyển nên bàn phím và cảm ứng dùng điều khiển sẵn có.
+- `public/levels.js`: thêm V02 "Lab mật mã", V03 "Lab cân đá", V04 "Lab ghi nhớ" vào nhóm Lab v2 (chỉ hiện với `?lab`, không lưu tiến trình, không lẫn vào Adventure).
+- Test mới:
+  - `tests/puzzles.test.js` (18 test): server và client chạy song song, so snapshot từng tick.
+  - `tests/online-puzzles.test.js` (3 test): server thật, hai client SSE: qua V01 → V02, giải mật mã bằng phím qua mạng, nối lại, Retry.
+
+**Checklist M3**
+
+| Hạng mục | Kết quả |
+|---|---|
+| P01: giải bằng input thật; sai thì xóa input, báo sai, không chết, cửa vẫn đóng; thử lại được | **Pass** (test + trình duyệt Local) |
+| P01: chỉ vai được giao nhập (Gấu bước qua nút không tính); bảng mã chỉ sáng khi Gấu đứng đọc | **Pass** (test + server thật) |
+| P02: tải thật — Gấu 3 \| Hổ 1 + hộp 2 giữ 0,5 s thì mở; rời sớm không mở; Hổ đứng trên hộp vẫn tính; Gấu cõng Hổ = 4 không thay được | **Pass** (test) · Local trong trình duyệt **Pass** |
+| P02: sau khi giải cả hai rời bệ đi qua cửa tới lửa trại (không bỏ lại ai) | **Pass** (test + trình duyệt) |
+| P03: chuỗi hiện rồi ẩn; xem lại được, không phạt; chia đôi chuỗi hai người; Solo tuần tự | **Pass** (test; Solo trong trình duyệt) |
+| Latch; thưởng đội một lần; "Bộ não" không tính trùng sau Retry / nối lại | **Pass** (test + server thật) |
+| Retry: input dở xóa; giải trước cờ giữ mở; giải sau cờ giải lại không thưởng lần hai; Chơi lại màn = lượt mới | **Pass** (test; Online: Retry qua mạng) |
+| Cả 3 chế độ: Local (V02, V03), Solo (V04), Online hai tab (V02) | **Pass** — giải bằng phím giả lập qua `app.js` |
+| Online: hai client thấy cùng `pz`/sổ điểm; tab Hổ thấy bảng mã sáng khi Gấu (tab kia) đọc | **Pass** (trình duyệt hai tab + test server thật) |
+| V02–V04 có lời giải tự động từ đầu tới lửa trại, 0 lần chết | **Pass** (`puzzles.test.js`) |
+| Mobile dọc 375 px: không tràn ngang | **Pass**. Ký hiệu nhỏ vì cả canvas thu nhỏ (như mọi màn hiện có). |
+| Cảm ứng thật / bàn phím vật lý / hai thiết bị thật | **Not Tested** |
+| Regression | **Pass** 334/334 Node + 34/34 integration |
+
+Ảnh: `docs/evidence/gameplay-v2/m3-*.jpg`.
+
+**Known issues / rủi ro**
+- Nút mật mã/ghi nhớ nằm liền nhau: đi bộ qua sẽ nhập ký hiệu đi qua, nên muốn bỏ qua một nút phải nhảy qua (Hổ dễ, Gấu khó hơn). Đây là chủ ý để puzzle cần suy nghĩ, nhưng cần playtest người thật ở W2-01 (M5) xem có khó chịu không. Gợi ý trong màn đã ghi "nhảy qua nút".
+- Gấu không nhảy qua được hộp 50 px khi hộp chắn lối, nhưng đẩy được hộp qua cửa sau khi mở. Ở V03 không kẹt; khi đặt cân vào W2-01 phải kiểm tra lại đường thoát.
+- Online, bảng mã hiện giống nhau trên hai máy (không giấu theo vai). Spec cho phép ("không giả định bí mật tuyệt đối"); cơ chế "Gấu phải đứng đọc" tạo phân vai.
+- Trong lần thử Online, `/api/diag` ghi `loopMaxMs` 119 ms (M2: 90 ms). Đây là đỉnh vòng lặp server khi máy đang chạy song song trình duyệt và test; trung bình 15,6 ms như cũ. Chưa đủ căn cứ cho là hồi quy; sẽ đo có kiểm soát ở M6.
+- Snapshot màn có puzzle nặng thêm ≈ 90 B.

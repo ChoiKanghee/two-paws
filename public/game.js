@@ -313,6 +313,56 @@ function updateItemFx(){
 function drawItemFx(){for(const f of itemFx){const e=(performance.now()-f.t)/900;c.save();c.globalAlpha=1-e;text(f.s,f.x,f.y-e*36,16,f.col,'center');c.restore();}}
 // Có hệ thống điểm trong màn này không (vật phẩm, puzzle, mini game, thưởng đội): màn cũ không hiện dòng điểm.
 function scoredLevel(){return scored();}
+// ---- Puzzle (Gameplay v2 · M3): chỉ vẽ từ trạng thái engine `pz` (server ở Online), không quyết định gì ----
+const SYM_COL={tri:'#d9825b',cir:'#5e9bc4',sq:'#7caa6c',sun:'#e3a93f',gem:'#5fa8bf',moon:'#8f83c4',flower:'#d97f9f'};
+const STONE='#f6efdc',STONE_D='#d8ccb0';
+function sym(n,x,y,r,bg=STONE,col){col=col||SYM_COL[n]||'#6a7f5f';c.fillStyle=col;c.beginPath();
+ if(n==='tri'){c.moveTo(x,y-r);c.lineTo(x+r*.95,y+r*.78);c.lineTo(x-r*.95,y+r*.78);c.closePath();c.fill();}
+ else if(n==='cir'){c.arc(x,y,r*.85,0,Math.PI*2);c.fill();}
+ else if(n==='sq'){c.roundRect(x-r*.78,y-r*.78,r*1.56,r*1.56,2);c.fill();}
+ else if(n==='gem'){c.moveTo(x,y-r);c.lineTo(x+r*.75,y);c.lineTo(x,y+r);c.lineTo(x-r*.75,y);c.closePath();c.fill();}
+ else if(n==='sun'){c.arc(x,y,r*.48,0,Math.PI*2);c.fill();for(let k=0;k<8;k++){const a=k*Math.PI/4;line(x+Math.cos(a)*r*.68,y+Math.sin(a)*r*.68,x+Math.cos(a)*r,y+Math.sin(a)*r,col,Math.max(2,r*.17));}}
+ else if(n==='moon'){c.arc(x,y,r*.85,0,Math.PI*2);c.fill();ell(x+r*.42,y-r*.22,r*.66,r*.66,bg);}
+ else if(n==='flower'){for(let k=0;k<5;k++){const a=k*Math.PI*2/5-Math.PI/2;ell(x+Math.cos(a)*r*.5,y+Math.sin(a)*r*.5,r*.38,r*.38,col);}ell(x,y,r*.3,r*.3,'#f3d27a');}
+ else text('?',x,y+r*.4,r*1.4,col,'center');}
+function pzPos(q){const cx=q.pads?(q.pads[0].x+q.pads[q.pads.length-1].x+q.pads[q.pads.length-1].w)/2:480;return q.board||{x:cx,y:150};}
+function slots(q,s,x,y,showAll){const n=q.seq.length,w=n*44+20,bad=s.err>0;
+ rr(x-w/2,y-30,w,60,12,s.ok?'#d9ecd2':bad&&blinkOn(120)?'#f2d0c4':STONE);c.strokeStyle=s.ok?'#79ad79':STONE_D;c.lineWidth=2;c.beginPath();c.roundRect(x-w/2,y-30,w,60,12);c.stroke();
+ for(let j=0;j<n;j++){const sx=x-w/2+32+j*44,d=showAll?q.seq[j]:(s.in[j]!==undefined?q.pads[+s.in[j]].sym:null);if(d)sym(d,sx,y,14,s.ok?'#d9ecd2':STONE);else ell(sx,y,6,6,STONE_D);}}
+function drawPuzzle(q,s){
+ if(q.type==='scale'){
+  const need=q.need??3,ca=q.a.x+q.a.w/2,cb=q.b.x+q.b.w/2,m=(ca+cb)/2,by=150,tilt=s.ok?0:Math.max(-.22,Math.min(.22,(s.la-s.lb)*.05)),hl=(cb-ca)/2;
+  rr(m-6,by,12,ground-by,4,'#9b8a6c');tri(m,by-10,m-16,by+12,m+16,by+12,'#8a7a5e');
+  const ya=by+Math.sin(tilt)*hl,yb=by-Math.sin(tilt)*hl;line(ca,ya,cb,yb,'#8a6f4f',7);ell(m,by,6,6,'#6f5a40');
+  for(const [q2,v,yy] of [[q.a,s.la,ya],[q.b,s.lb,yb]]){const cx=q2.x+q2.w/2,y=q2.y??ground,good=v===need;
+   line(cx-18,yy,cx-26,yy+28,'#8a6f4f',2);line(cx+18,yy,cx+26,yy+28,'#8a6f4f',2);rr(cx-34,yy+26,68,10,5,'#b9a37c');
+   badge(v+' / '+need,cx,yy+58,good||s.ok?'#d9ecd2':STONE,good||s.ok?'#3f7a48':'#6a5a40');
+   rr(q2.x,y-8,q2.w,10,4,s.ok?'#8fbf8a':good?'#cfe0a8':'#c9b58c');for(let x=q2.x+14;x<q2.x+q2.w-6;x+=22)line(x,y-6,x,y,'#a48f68',1.5);}
+  text(s.ok?'✓ CÂN BẰNG':'🐻 3 · 🐯 1 · HỘP 2',m,by-22,13,s.ok?'#3f7a48':'#5f5440','center');
+  if(!s.ok&&s.t>0){c.save();c.strokeStyle='#79ad79';c.lineWidth=4;c.beginPath();c.arc(m,by,13,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,s.t/(q.hold??.5)));c.stroke();c.restore();}
+  return;}
+ const roleIcon=r=>r==='bear'?'🐻':r==='tiger'?'🐯':'🐻🐯';
+ (q.pads||[]).forEach((p,k)=>{const y=p.y??ground,cx=p.x+p.w/2,on=s.pb===k||s.pt===k;
+  line(cx,y-8,cx,y-34,'#a48f68',3);rr(cx-18,y-70,36,36,9,STONE);c.strokeStyle=STONE_D;c.lineWidth=2;c.beginPath();c.roundRect(cx-18,y-70,36,36,9);c.stroke();sym(p.sym,cx,y-52,12);
+  rr(p.x,y-7,p.w,9,4,s.ok?'#8fbf8a':on?'#f0c96b':'#c9b58c');});
+ const P=pzPos(q);
+ if(q.type==='code'){
+  const cl=q.clue,cx=cl.x+cl.w/2,lit=s.lit||s.ok;
+  rr(cl.x,ground-5,cl.w,7,3,lit?'#f0c96b':'#c9b58c');line(cx,ground-6,cx,190,'#9b8a6c',5);
+  const w=q.seq.length*44+20;rr(cx-w/2,130,w,60,12,lit?'#fff6d8':'#e4dccb');if(lit){c.save();c.globalAlpha=.25;ell(cx,160,w*.65,45,'#ffd86b');c.restore();}
+  for(let j=0;j<q.seq.length;j++){const sx=cx-w/2+32+j*44;if(lit)sym(q.seq[j],sx,160,14,'#fff6d8');else text('?',sx,168,22,'#b3a88f','center');}
+  text(lit?'BẢNG MÃ':roleIcon(cl.who)+' ĐỨNG ĐÂY ĐỂ ĐỌC MÃ',cx,118,12,'#5f5440','center');
+  slots(q,s,P.x,P.y,false);text(s.ok?'✓ ĐÃ MỞ':s.err>0?'SAI MÃ · NHẬP LẠI':roleIcon(q.input||'any')+' NHẬP MẬT MÃ',P.x,P.y-40,12,s.err>0?'#b4553c':'#5f5440','center');
+ }else if(q.type==='memory'){
+  const sh=q.show,cx=sh.x+sh.w/2,y=sh.y??ground,show=s.t>0;
+  rr(sh.x,y-7,sh.w,9,4,show?'#f0c96b':'#c9b58c');text('XEM',cx,y+26,13,'#fff5de','center');
+  const w=q.seq.length*44+20;rr(cx-w/2,130,w,60,12,show?'#fff6d8':'#e4dccb');
+  for(let j=0;j<q.seq.length;j++){const sx=cx-w/2+32+j*44;if(show)sym(q.seq[j],sx,160,14,'#fff6d8');else text('?',sx,168,22,'#b3a88f','center');}
+  if(show)rr(cx-w/2+10,196,(w-20)*s.t/(q.time??4),5,3,'#e3a93f');
+  text(show?'NHỚ THỨ TỰ NÀY!':'BƯỚC LÊN ĐÁ "XEM" ĐỂ XEM LẠI',cx,118,12,'#5f5440','center');
+  slots(q,s,P.x,P.y,false);text(s.ok?'✓ ĐÃ MỞ':s.err>0?'SAI THỨ TỰ · NHẬP LẠI':'NHẬP THEO TRÍ NHỚ',P.x,P.y-40,12,s.err>0?'#b4553c':'#5f5440','center');
+ }}
+function drawPuzzles(){(L.puzzles||[]).forEach((q,i)=>{if(pz[i])drawPuzzle(q,pz[i]);});}
 function drawScene(){
  updateCam();const o1=camX*.25,o2=camX*.45,T=worldOf(L).theme;
  c.fillStyle=T.sky||'#e7efdf';c.fillRect(0,0,W,H);ell(790,80,38,38,T.sun||'#f7df9f');
@@ -337,6 +387,7 @@ function drawScene(){
  (L.slamPads||[]).forEach((q,i)=>{const y=q.y||ground,on=!!swOn[i];rr(q.x,y-6,q.w,8,4,on?'#70ae76':'#e08f5f');text(on?'ĐÃ BẬT':'GẤU DẬM XUỐNG',q.x+q.w/2,y-14,11,'#6a7f5f','center');});
  (L.cracks||[]).forEach((q,i)=>{if(crkOn[i])return;rr(q.x,q.y,q.w,q.h,3,'#c9b27c');line(q.x+q.w*.2,q.y+2,q.x+q.w*.35,q.y+q.h-2,'#9d8754',2);line(q.x+q.w*.65,q.y+2,q.x+q.w*.55,q.y+q.h-2,'#9d8754',2);});
  (L.bridges||[]).forEach((q,i)=>{const b=br[i];const on=b&&b.on,blink=on&&b.warn>0&&Math.floor(performance.now()/90)%2===0;c.save();c.globalAlpha=on?(blink?.3:1):.22;rr(q.x,q.y,q.w,q.h,q.kind==='step'?4:3,'#ba976b');for(let x=q.x+12;x<q.x+q.w-4;x+=24)line(x,q.y+2,x,q.y+q.h-2,'#8e6e4d',2);c.restore();});
+ drawPuzzles();
  drawItems();
  drawObstacles(false);   // Obstacle System: bệ, ray, chông, bóng đá, sàn, cửa, quạt (sau lưng nhân vật)
  if(boxObj){let q=boxObj;rr(q.x,q.y,q.w,q.h,4,'#bf976a');line(q.x+6,q.y+6,q.x+q.w-6,q.y+q.h-6,'#94704e',4);line(q.x+q.w-6,q.y+6,q.x+6,q.y+q.h-6,'#94704e',4);}

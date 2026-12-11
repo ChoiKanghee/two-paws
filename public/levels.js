@@ -10,8 +10,9 @@
 //   slamPads: công tắc dậm {x,w,y?} · launch: Slam làm Hổ nảy lên · box · lever/plate/gate/pit/tunnel: cơ cấu cũ của T01–T05
 //   terrain: [{ pts: [[x, y], …], steep?, up?, down?, grip?, pull?, vmax?, box?, boxPull?, kind? }] — mặt đất gấp khúc / dốc, xem docs/TERRAIN.md · boxReset: biểu thức đưa hộp về chỗ cũ · pads có `who: 'box'`
 //   obstacles: [{ type: 'mover' | 'counter' | 'seesaw' | 'fragile' | 'spikes' | 'rocks' | 'tgate' | 'wind' | 'flood', ... }] — Obstacle System, xem docs/OBSTACLES.md
+//   items: vật phẩm [{id, kind, x, y, who?, score?}] · puzzles: [{ id, type: 'code' | 'memory' | 'scale', ... }] — Gameplay v2, xem phần Puzzle System trong engine.js · bonus: {cp?, win?}
 //   start: [xGấu, xHổ] chỗ xuất phát (mặc định 130, 50) · pads/levers có thể có `label` (chữ hiển thị)
-// Biểu thức tín hiệu (on/show): 'p0' nút giữ 0 · 'l0' cần gạt 0 · 's0' công tắc dậm 0 · 'c0' sàn nứt 0 · 'o0' tín hiệu ra của obstacle 0 · '!x' phủ định · 'a|b' hoặc · 'a&b' và.
+// Biểu thức tín hiệu (on/show): 'p0' nút giữ 0 · 'l0' cần gạt 0 · 's0' công tắc dậm 0 · 'c0' sàn nứt 0 · 'o0' tín hiệu ra của obstacle 0 · 'g0' vật phẩm 0 đã nhặt · 'z0' puzzle 0 đã giải · '!x' phủ định · 'a|b' hoặc · 'a&b' và.
 (function (root) {
   const tutorial = [
     { id: 'T01', group: 'tutorial', name: 'Cùng nhau đến bên lửa', hint: 'Hổ nhảy lên đầu Gấu, rồi bật lên bục cao để mở đường.', plat: [{ x: 450, y: 214, w: 182, h: 19 }], lever: { x: 557, y: 175, w: 32, h: 39 }, gate: 755, cp: 670 },
@@ -318,6 +319,18 @@
         { id: 'coin2', kind: 'coin', x: 760, y: 150 },
       ],
       bridges: [{ x: 600, y: 180, w: 200, h: 14, show: 'g5' }], cp: 790 },
+    { id: 'V02', name: 'Lab mật mã', hint: 'Gấu đứng trên bệ đá để bảng mã sáng lên. Hổ bước lên nút ký hiệu đúng thứ tự trên bảng. Sai thì nhập lại từ đầu.',
+      puzzles: [{ id: 'code1', type: 'code', clue: { x: 290, w: 120, who: 'bear' }, input: 'tiger', seq: ['tri', 'cir', 'sq'], done: 'Mật mã đúng! Cửa đá đã mở',
+        pads: [{ x: 470, w: 60, sym: 'sq' }, { x: 580, w: 60, sym: 'tri' }, { x: 690, w: 60, sym: 'cir' }] }],
+      walls: [{ x: 790, y: 0, w: 26, h: 400, on: '!z0' }], cp: 880 },
+    { id: 'V03', name: 'Lab cân đá', hint: 'Cân chỉ mở khi HAI bên cùng nặng 3: Gấu = 3, Hổ = 1, hộp = 2. Gấu đẩy hộp sang bệ phải rồi quay về bệ trái.',
+      box: { x: 410, y: 350, w: 50, h: 50 },
+      puzzles: [{ id: 'scale1', type: 'scale', a: { x: 230, w: 140 }, b: { x: 500, w: 150 }, need: 3, done: 'Cân bằng! Cửa đá đã mở' }],
+      walls: [{ x: 760, y: 0, w: 26, h: 400, on: '!z0' }], cp: 880 },
+    { id: 'V04', name: 'Lab ghi nhớ', hint: 'Bước lên đá XEM để hiện chuỗi 4 ký hiệu trong vài giây. Nhớ rồi bước lên các nút đúng thứ tự (nhảy qua nút không cần). Xem lại bao nhiêu lần cũng được.',
+      puzzles: [{ id: 'mem1', type: 'memory', show: { x: 250, w: 80 }, time: 4, input: 'any', seq: ['moon', 'sun', 'flower', 'gem'], done: 'Nhớ giỏi quá! Cửa đá đã mở',
+        pads: [{ x: 400, w: 60, sym: 'sun' }, { x: 500, w: 60, sym: 'gem' }, { x: 600, w: 60, sym: 'moon' }, { x: 700, w: 60, sym: 'flower' }] }],
+      walls: [{ x: 790, y: 0, w: 26, h: 400, on: '!z0' }], cp: 880 },
   ];
   vlab.forEach((l) => { l.group = 'vlab'; l.skills = ['slam', 'dj', 'dash']; });
   const levels = tutorial.concat(adventure, world2, lab, tlab, vlab);
