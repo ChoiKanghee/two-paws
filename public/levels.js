@@ -281,7 +281,47 @@
   ];
   tlab.forEach((l) => { l.group = 'tlab'; l.skills = ['slam', 'dj', 'dash']; });
   lab.forEach((l) => { l.group = 'lab'; l.skills = ['slam', 'dj', 'dash']; });
-  const levels = tutorial.concat(adventure, lab, tlab);
+  adventure.forEach((l) => { l.world = 1; });
+  // ---- Adventure · World 2 "Hang động bí ẩn" (group 'w2'): W2-01 là vertical slice của Gameplay v2 (docs/GAMEPLAY-V2.md). ----
+  const world2 = [];
+  world2.forEach((l) => { l.group = 'w2'; l.world = 2; l.skills = l.skills || ['slam', 'dj', 'dash']; });
+  // ---- 8 World của Adventure (roadmap 8 × 5 màn). `group`: nhóm màn trong `levels` (W1 giữ group 'adventure' để không đổi tiến trình cũ).
+  // World chưa có màn nào trong `levels` là "Sắp ra mắt": hiện trên bản đồ nhưng không chơi được, không tự mở khóa.
+  // theme: bảng màu cảnh (bầu trời, đồi xa, đồi gần, đất, mép cỏ/rêu, ngọn cỏ, mặt trời/đèn, vực). W1 = đúng màu cảnh từ trước tới nay.
+  const WORLDS = [
+    { n: 1, group: 'adventure', name: 'Khu rừng tinh nghịch', item: 'Quả rừng', puzzle: 'Công tắc · Xếp hộp', mini: 'Coin Rush',
+      theme: { sky: '#e7efdf', far: '#d0dfc7', near: '#bcd1b1', ground: '#a78b6f', grass: '#779a69', blade: '#88a976', sun: '#f7df9f', pit: '#5c6d65' } },
+    { n: 2, group: 'w2', name: 'Hang động bí ẩn', item: 'Pha lê', puzzle: 'Mật mã · Cân trọng lượng', mini: 'Coin Rush',
+      theme: { sky: '#d5dce2', far: '#aab6c0', near: '#93a1ad', ground: '#8d8679', grass: '#7f919a', blade: '#97a8af', sun: '#f3d98f', pit: '#4d5763', plat: '#8f887b', cave: true } },
+    { n: 3, group: 'w3', name: 'Thung lũng băng giá', item: 'Bông tuyết', puzzle: 'Ghi nhớ · Đường trượt', mini: 'Đua trượt',
+      theme: { sky: '#e3eef4', far: '#bfd3df', near: '#a3bfcf', ground: '#9db5c3', grass: '#e6f1f6', blade: '#cfe2ec', sun: '#f5e3a8', pit: '#5f7482' } },
+    { n: 4, group: 'w4', name: 'Đầm lầy ngập nước', item: 'Ngọc trai', puzzle: 'Van nước · Nối ống', mini: 'Nhặt đồ nổi',
+      theme: { sky: '#d9e6dd', far: '#a9c3b5', near: '#8fb1a2', ground: '#7f8d70', grass: '#6fa9a4', blade: '#86b9b0', sun: '#f4dfa0', pit: '#47625c' } },
+    { n: 5, group: 'w5', name: 'Sa mạc gió cát', item: 'Hóa thạch', puzzle: 'Mê cung · Gương', mini: 'Săn kho báu',
+      theme: { sky: '#f3e5c6', far: '#e3c896', near: '#d6b780', ground: '#c39b69', grass: '#dcc08b', blade: '#e6cf9e', sun: '#f7d98c', pit: '#7d6447' } },
+    { n: 6, group: 'w6', name: 'Vương quốc trên mây', item: 'Sao nhỏ', puzzle: 'Hướng gió · Bố trí bệ', mini: 'Thi nhảy',
+      theme: { sky: '#e3edf6', far: '#c4d5e7', near: '#aac0d7', ground: '#a1b1c0', grass: '#f4f7fb', blade: '#dde7f1', sun: '#f6e2a6', pit: '#6c7d90' } },
+    { n: 7, group: 'w7', name: 'Núi lửa ngủ quên', item: 'Đá lửa', puzzle: 'Hẹn giờ · Nối mạch', mini: 'Survival',
+      theme: { sky: '#ecd6c6', far: '#cc9e8a', near: '#ba8778', ground: '#8e6e63', grass: '#e8965b', blade: '#efad7c', sun: '#f6d38e', pit: '#5b4440' } },
+    { n: 8, group: 'w8', name: 'Khu rừng ánh trăng', item: 'Mảnh trăng', puzzle: 'Puzzle tổng hợp', mini: 'Thử thách tổng hợp',
+      theme: { sky: '#4a5571', far: '#5f6e8b', near: '#71819b', ground: '#7d8a89', grass: '#95a59c', blade: '#a9b8ae', sun: '#f6e8b2', pit: '#333b4e', night: true } },
+  ];
+  // ---- Gameplay Lab v2 (nội bộ, group 'vlab', chỉ hiện với ?lab): thử riêng từng hệ thống mới (vật phẩm, puzzle, mini game) trước khi đưa vào W2-01.
+  // Không nằm trong chuỗi Tutorial/Adventure, không lưu tiến trình.
+  const vlab = [
+    { id: 'V01', name: 'Lab vật phẩm', hint: 'Quả rừng, xu: ai chạm trước người đó nhận. Mật ong 🐻 chỉ Gấu, pha lê 🐯 chỉ Hổ (bục cao). Rương GẤU + HỔ: cùng đứng sát mới mở, điểm vào quỹ đội. Mảnh ghép ? hiện cầu tới xu bí mật.',
+      plat: [{ x: 470, y: 250, w: 120, h: 16 }],
+      items: [
+        { id: 'berry1', kind: 'berry', x: 230, y: 380 }, { id: 'coin1', kind: 'coin', x: 300, y: 380 },
+        { id: 'honey1', kind: 'honey', x: 410, y: 380, who: 'bear' }, { id: 'crys1', kind: 'crystal', x: 530, y: 222, who: 'tiger' },
+        { id: 'chest1', kind: 'chest', x: 690, y: 380, who: 'both' }, { id: 'piece1', kind: 'piece', x: 560, y: 120 },
+        { id: 'coin2', kind: 'coin', x: 760, y: 150 },
+      ],
+      bridges: [{ x: 600, y: 180, w: 200, h: 14, show: 'g5' }], cp: 790 },
+  ];
+  vlab.forEach((l) => { l.group = 'vlab'; l.skills = ['slam', 'dj', 'dash']; });
+  const levels = tutorial.concat(adventure, world2, lab, tlab, vlab);
+  levels.worlds = WORLDS;   // thuộc tính của mảng (không phải một màn): engine/server chỉ duyệt phần tử nên không bị ảnh hưởng
   if (typeof module !== 'undefined' && module.exports) module.exports = levels;
   else root.TWO_PAWS_LEVELS = levels;
 })(typeof self !== 'undefined' ? self : this);
