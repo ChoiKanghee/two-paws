@@ -262,3 +262,21 @@ body.touch .keyhint{display:none}
 .netdbg pre{margin:0 0 4px;white-space:pre-wrap}
 .netdbg-bar{display:flex;flex-wrap:wrap;gap:4px}
 .netdbg-bar button{font:inherit;color:#d6f0dc;background:#3d5a49;border:0;border-radius:6px;padding:3px 7px}
+
+/* ---- Kết quả bên lửa trại (Gameplay v2 · M4): thẻ bên trái để vẫn thấy lửa trại ở bên phải màn chơi ---- */
+.overlay.results{background:rgba(48,75,61,.22);justify-items:start;padding:12px 12px 12px max(12px,3vw)}
+.rs-card{width:min(100%,430px);gap:7px;max-height:100%;overflow:auto}
+.rs-sub{font-size:13px;color:var(--soft)}
+.rs-rank{font-weight:850;color:#4c7255;background:#e7efdd;border-radius:12px;padding:6px 10px}
+.rs-table{width:100%;border-collapse:collapse;font-size:14px}
+.rs-table th,.rs-table td{padding:5px 6px;border-bottom:1px solid #e3e7da;text-align:right}
+.rs-table th:first-child,.rs-table td:first-child{text-align:left;color:var(--soft);font-weight:700}
+.rs-table tr.total td{font-weight:850;color:var(--ink);font-size:16px}
+.rs-table td.lead{color:#3f7a48}
+.rs-team{font-size:13px;color:#4c7255;font-weight:700}
+.rs-titles{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.rs-titles span{font-size:12px;font-weight:800;background:#fff1cf;color:#8a6420;border-radius:10px;padding:4px 8px}
+.rs-btns{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
+.rs-btns .btn{padding:8px 6px;font-size:14px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (max-width:700px){.overlay.results{justify-items:center;padding:8px}.rs-btns{grid-auto-flow:row}.rs-table{font-size:13px}}

@@ -271,7 +271,7 @@ function syncHud(force) {
   hudKey = key;
   if (won && view === 'game') saveWin(index);   // qua màn thì mở màn kế trong nhóm (mọi chế độ, trên thiết bị này)
   const g = groupInfo(L.group);
-  $('hudLevel').textContent = (L.world ? 'World ' + L.world + ' · ' : ({ lab: 'Lab ', tlab: 'Terrain ', vlab: 'Lab v2 ' }[L.group] || 'Tutorial ')) + (index - g.start + 1) + '/' + g.count;
+  $('hudLevel').textContent = (L.world ? 'World ' + L.world + ' · ' : ({ lab: 'Lab ', tlab: 'Terrain ', vlab: 'Lab v2 ', mlab: 'Mini game ' }[L.group] || 'Tutorial ')) + (index - g.start + 1) + '/' + g.count;
   $('btnRetry').hidden = !checkpoint || won;
   $('pRetry').hidden = !checkpoint || won;
   const badge = $('hudBadge');
@@ -281,6 +281,7 @@ function syncHud(force) {
   $('hudNet').hidden = mode !== 'online';
   if (mode === 'online') { paintPlayer('hudBearDot', null, 'bear'); paintPlayer('hudTigerDot', null, 'tiger'); }
   $('btnNext').hidden = !won;
+  showResults(won && view === 'game' && scoredLevel());
   $('hud').classList.toggle('won', won);
   $('btnNext').textContent = lastInGroup() ? 'Về Menu' : 'Đi tiếp thôi! →';
   const banner = $('netBanner');
@@ -345,6 +346,51 @@ function nextLevel() {
   next(); releaseAll();
 }
 
+// ---- Kết quả bên lửa trại (Gameplay v2 · M4) ----
+// Chỉ trình bày sổ điểm `ledger` của engine (ở Online là bản server gửi): không tự tính lại điểm, không lưu, nên refresh / nối lại / gửi trùng không cộng thêm gì.
+// Điểm cá nhân = vật phẩm + mini game đã kết thúc; điểm đội (puzzle, rương chung, thưởng đội) hiển thị riêng, không cộng vào xếp hạng.
+// Danh hiệu chỉ dùng số liệu có thật trong sổ; không suy đoán ý định (không có "Nam châm hút chông": engine chưa ghi nguyên nhân chết).
+function resultTitles(g) {
+  const t = [], R = ['bear', 'tiger'], E = { bear: '🐻', tiger: '🐯' };
+  const top = (f, min) => { const v = R.map(f), m = Math.max(...v); return m >= min ? R.filter((r, i) => v[i] === m) : []; };
+  const tag = (rs, name) => { if (rs.length) t.push(rs.map((r) => E[r]).join('') + ' ' + name); };
+  tag(top((r) => g.score[r] - g.mini[r], 1), 'Vua săn kho báu');
+  if (g.ride >= 3) tag(['bear'], 'Xe ôm tận tâm');
+  tag(top((r) => g.brain[r], 1), 'Bộ não của team');
+  tag(top((r) => g.deaths[r], 3), 'Chiến thần hồi sinh');
+  if (!g.deaths.bear && !g.deaths.tiger) t.push('🐻🐯 Cặp đôi hoàn hảo');
+  return t;
+}
+let resultsShown = false;
+function showResults(on) {
+  const box = $('results');
+  if (!on) { box.hidden = true; resultsShown = false; return; }
+  const g = ledger, solo = mode === 'solo', tot = { bear: g.score.bear, tiger: g.score.tiger };
+  $('rsSub').textContent = (L.world ? 'World ' + L.world + ' · ' : 'Lab · ') + L.id + ' ' + L.name + ' · cả hai đã về lửa trại';
+  $('rsRank').textContent = solo ? 'Chơi một mình · không xếp hạng đối kháng · tổng ' + (tot.bear + tot.tiger) + ' điểm'
+    : tot.bear === tot.tiger ? 'Đồng hạng · mỗi bạn ' + tot.bear + ' điểm' : (tot.bear > tot.tiger ? '🐻 Gấu' : '🐯 Hổ') + ' dẫn điểm cá nhân lượt này';
+  const rows = [['Điểm cá nhân', tot.bear, tot.tiger, 'total'], ['Vật phẩm đã nhặt', g.items.bear, g.items.tiger], ['Điểm vật phẩm', g.score.bear - g.mini.bear, g.score.tiger - g.mini.tiger],
+    ['Điểm mini game', g.mini.bear, g.mini.tiger], ['Thắng mini game', g.wins.bear, g.wins.tiger], ['Hồi sinh', g.deaths.bear, g.deaths.tiger]];
+  const body = $('rsBody'); body.textContent = '';
+  for (const [name, b, t, cls] of rows) {
+    const tr = document.createElement('tr'); if (cls) tr.className = cls;
+    const lead = name !== 'Hồi sinh' && b !== t ? (b > t ? 1 : 2) : 0;
+    [name, b, t].forEach((v, i) => { const td = document.createElement('td'); td.textContent = v; if (i && i === lead) td.className = 'lead'; tr.append(td); });
+    body.append(tr);
+  }
+  const solved = Object.keys(g.solved || {}).length, chests = g.items.team;
+  $('rsTeam').textContent = '♥ Điểm đội: ' + g.score.team + (solved ? ' · puzzle đã giải: ' + solved : '') + (chests ? ' · kho báu chung: ' + chests : '') + ' (không cộng vào xếp hạng cá nhân)';
+  const tl = $('rsTitles'); tl.textContent = '';
+  for (const s2 of resultTitles(g)) { const sp = document.createElement('span'); sp.textContent = s2; tl.append(sp); }
+  $('rsNext').textContent = lastInGroup() ? 'Về Menu' : 'Đi tiếp →';
+  $('rsMenu').hidden = lastInGroup();   // màn cuối nhóm: nút chính đã là Về Menu
+  box.hidden = false;
+  if (!resultsShown) { resultsShown = true; $('rsNext').focus({ preventScroll: true }); }
+}
+$('rsNext').onclick = () => nextLevel();
+$('rsAgain').onclick = () => { lastMsg = ''; if (mode === 'online') command('reset'); else { reset(); releaseAll(); } };
+$('rsMenu').onclick = () => $('pLeave').onclick();
+
 // ---- Toàn màn hình ----
 const root = document.documentElement;
 const fsSupported = !!(root.requestFullscreen || root.webkitRequestFullscreen);
@@ -361,7 +407,7 @@ $('mFs').hidden = !fsSupported;
 // Chơi local / solo
 // =====================================================================
 function startLocal(m, level = 0) {
-  mode = m; online = null; soloRole = 'bear';
+  mode = m; online = null; soloRole = 'bear'; setSolo(m === 'solo');   // Solo: mini game là thử thách cá nhân, không tính thắng/thua
   markerRole = m === 'solo' ? 'bear' : null;
   index = isOpen(level) ? level : groupInfo(levels[level].group).start; reset(); releaseAll();
   showView('game');
@@ -377,11 +423,11 @@ const hasLevels = (g) => levels.some((l) => l.group === g);
 const WORLD_GROUPS = WORLDS.filter((w) => hasLevels(w.group)).map((w) => w.group);   // World có màn thật (World chưa có màn là "Sắp ra mắt")
 const GROUPS = ['tutorial', ...WORLD_GROUPS];
 const worldOfGroup = (g) => WORLDS.find((w) => w.group === g);
-const GROUP_NAME = { tutorial: 'Tutorial', lab: 'Obstacle Lab (nội bộ)', tlab: 'Terrain Lab (nội bộ)', vlab: 'Gameplay Lab v2 (nội bộ)' };
+const GROUP_NAME = { tutorial: 'Tutorial', lab: 'Obstacle Lab (nội bộ)', tlab: 'Terrain Lab (nội bộ)', vlab: 'Gameplay Lab v2 (nội bộ)', mlab: 'Lab mini game (nội bộ)' };
 for (const w of WORLDS) GROUP_NAME[w.group] = 'World ' + w.n + ' · ' + w.name;
 // Obstacle Lab (12 màn thử Obstacle System): chỉ hiện khi mở trang với ?lab. Luôn mở, không lưu tiến trình.
 const LAB = /[?&]lab/.test(location.search);
-const LAB_GROUPS = ['lab', 'tlab', 'vlab'];
+const LAB_GROUPS = ['lab', 'tlab', 'vlab', 'mlab'];
 const PICK_GROUPS = LAB ? [...GROUPS, ...LAB_GROUPS] : GROUPS;
 function groupInfo(g) {
   const start = levels.findIndex((l) => l.group === g);
@@ -644,7 +690,7 @@ function renderLobby() {
 }
 
 function openRoom(info) {
-  online = info; mode = 'online'; markerRole = null;
+  online = info; mode = 'online'; markerRole = null; setSolo(false);
   requestGeneration++; sequence = Date.now() * 1000; netRev = 0; inflight = 0; postQueued = false; unacked = []; sentLog = []; net.reset(); predictor = TwoPawsNet.createPredictor(info.role);
   roomReady = false; netSeen = false; players = { bear: false, tiger: false, tigerJoined: false };
   connected(false); releaseAll();

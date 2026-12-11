@@ -362,6 +362,33 @@ function drawPuzzle(q,s){
   text(show?'NHỚ THỨ TỰ NÀY!':'BƯỚC LÊN ĐÁ "XEM" ĐỂ XEM LẠI',cx,118,12,'#5f5440','center');
   slots(q,s,P.x,P.y,false);text(s.ok?'✓ ĐÃ MỞ':s.err>0?'SAI THỨ TỰ · NHẬP LẠI':'NHẬP THEO TRÍ NHỚ',P.x,P.y-40,12,s.err>0?'#b4553c':'#5f5440','center');
  }}
+// ---- Mini game Coin Rush (Gameplay v2 · M4): chỉ vẽ từ trạng thái engine `mn` + sổ điểm ----
+function ring(x,y,r,f,col){c.save();c.strokeStyle=col;c.lineWidth=4;c.beginPath();c.arc(x,y,r,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.max(0,Math.min(1,f)));c.stroke();c.restore();}
+function drawMini(){
+ const m=L.mini;if(!m||!mn)return;const t=performance.now()/1000,done=ledger.minis&&ledger.minis[m.id],cx=m.x+m.w/2;
+ // biển vào (đường chính)
+ rr(m.x,ground-6,m.w,8,4,done?'#b9c5b1':'#f0c96b');line(cx,ground-6,cx,236,'#9b8a6c',5);
+ rr(cx-112,150,224,86,14,'#fff4d6');c.strokeStyle='#e0b45a';c.lineWidth=3;c.beginPath();c.roundRect(cx-112,150,224,86,14);c.stroke();
+ text('🪙 COIN RUSH',cx,178,17,'#9a6a1f','center');
+ if(done){text('✓ Đã chơi ván này',cx,202,13,'#4f7a52','center');text('🐻 '+done.b+' xu · 🐯 '+done.t+' xu',cx,222,13,'#6a5a40','center');}
+ else{text((m.time??30)+' giây · không bắt buộc',cx,202,12,'#6a5a40','center');text('Cả hai đứng ở đây để vào',cx,222,12,'#6a5a40','center');}
+ if(mn.ph==='ready')ring(cx,128,14,1-mn.t/1,'#e3a93f');
+ // đấu trường
+ const A=m.arena;
+ text('ĐẤU TRƯỜNG COIN RUSH',A+480,120,16,'#9a6a1f','center');
+ if(m.exit){const e=m.exit,ex=A+e.x;rr(ex,ground-6,e.w,8,4,'#d9a08a');text('THOÁT',ex+e.w/2,ground-16,12,'#8a4f3c','center');text('cả hai đứng 1 giây',ex+e.w/2,ground+24,11,'#fff5de','center');if(mn.ph==='run'&&mn.hold>0)ring(ex+e.w/2,ground-44,12,mn.hold/1,'#c46a4f');}
+ if(mn.ph==='run'){const el=(m.time??30)-mn.t;m.coins.forEach((q,i)=>{if(mn.got[i]==='.'&&el+1e-9>=(q[2]||0))drawItem({kind:'coin',x:A+q[0],y:q[1],who:q[3]},t);});}
+}
+function drawMiniHud(){
+ if(!mn||!(mn.ph==='count'||mn.ph==='run'||mn.ph==='end'))return;
+ const solo=soloRun;
+ rr(330,10,300,62,16,'#fffaf0ee');text('🪙 COIN RUSH',480,32,14,'#9a6a1f','center');
+ const sec=Math.ceil(mn.t-1e-9);
+ if(mn.ph==='run'){text('⏱ '+sec+'s',480,58,20,sec<=5?'#c4553c':'#4c6a4e','center');text('🐻 '+mn.sb,370,58,20,'#8a6544','center');text('🐯 '+mn.st,590,58,20,'#b77a2a','center');}
+ else if(mn.ph==='count'){text('Sẵn sàng…',480,58,16,'#4c6a4e','center');c.save();c.globalAlpha=.9;text(String(sec),480,250,96,'#e3a93f','center');c.restore();}
+ else{const b=mn.sb,ti=mn.st,msg=solo?'Thử thách một mình: '+(b+ti)+' xu':b===ti?'Hòa! Cả hai '+b+' xu':(b>ti?'🐻 Gấu':'🐯 Hổ')+' thắng Coin Rush!';
+  text('Hết giờ!',480,58,16,'#4c6a4e','center');rr(250,190,460,96,20,'#fffaf0');text(msg,480,232,24,'#4c7255','center');text('🐻 '+b+' xu (+'+b*(L.mini.coin??10)+')   ·   🐯 '+ti+' xu (+'+ti*(L.mini.coin??10)+')',480,264,15,'#6a8068','center');}
+}
 function drawPuzzles(){(L.puzzles||[]).forEach((q,i)=>{if(pz[i])drawPuzzle(q,pz[i]);});}
 function drawScene(){
  updateCam();const o1=camX*.25,o2=camX*.45,T=worldOf(L).theme;
@@ -388,6 +415,7 @@ function drawScene(){
  (L.cracks||[]).forEach((q,i)=>{if(crkOn[i])return;rr(q.x,q.y,q.w,q.h,3,'#c9b27c');line(q.x+q.w*.2,q.y+2,q.x+q.w*.35,q.y+q.h-2,'#9d8754',2);line(q.x+q.w*.65,q.y+2,q.x+q.w*.55,q.y+q.h-2,'#9d8754',2);});
  (L.bridges||[]).forEach((q,i)=>{const b=br[i];const on=b&&b.on,blink=on&&b.warn>0&&Math.floor(performance.now()/90)%2===0;c.save();c.globalAlpha=on?(blink?.3:1):.22;rr(q.x,q.y,q.w,q.h,q.kind==='step'?4:3,'#ba976b');for(let x=q.x+12;x<q.x+q.w-4;x+=24)line(x,q.y+2,x,q.y+q.h-2,'#8e6e4d',2);c.restore();});
  drawPuzzles();
+ drawMini();
  drawItems();
  drawObstacles(false);   // Obstacle System: bệ, ray, chông, bóng đá, sàn, cửa, quạt (sau lưng nhân vật)
  if(boxObj){let q=boxObj;rr(q.x,q.y,q.w,q.h,4,'#bf976a');line(q.x+6,q.y+6,q.x+q.w-6,q.y+q.h-6,'#94704e',4);line(q.x+q.w-6,q.y+6,q.x+6,q.y+q.h-6,'#94704e',4);}
@@ -410,8 +438,8 @@ function drawScene(){
 function levelHint(){return L.hints?L.hints[Math.min(hitCount(),L.hints.length-1)]:L.hint;}
 function lastInGroup(){return index>=levels.length-1||levels[index+1].group!==L.group;}
 function drawHud(){
- text((L.id||String(index+1).padStart(2,'0'))+' / '+L.name.toUpperCase(),24,35,17);text('Hồi sinh: '+deathCount,936,35,15,'#526950','right');if(scoredLevel()){const g=ledger.score;text('🐻 '+g.bear+'   🐯 '+g.tiger+'   ♥ Đội '+g.team,24,58,14,'#526950');}if(won){rr(210,126,540,204,24,'#fffaf0');text('Cùng nghỉ một chút nào!',480,200,32,'#4c7255','center');text('🐻  ♥  🐯',480,250,35,'#986b49','center');text(lastInGroup()?(L.world?'Hoàn thành màn '+L.id+'!':'Hoàn thành phần Tutorial!'):'Nhấn "Đi tiếp thôi!" để sang màn mới',480,295,16,'#6a8068','center');}let msg=won?'Hoàn thành! Không ai bị bỏ lại phía sau.':noticeTime>0?notice:L.id==='T05'&&checkpoint&&leverOn&&!plateOn?'Gấu cõng Hổ, giữ D + nhấn W để nhảy qua gai. Sau đó cùng đứng trên nút vàng.':levelHint();setStatus(msg);}
-function draw(){drawScene();drawHud();}
+ text((L.id||String(index+1).padStart(2,'0'))+' / '+L.name.toUpperCase(),24,35,17);text('Hồi sinh: '+deathCount,936,35,15,'#526950','right');if(scoredLevel()){const g=ledger.score;text('🐻 '+g.bear+'   🐯 '+g.tiger+'   ♥ Đội '+g.team,24,58,14,'#526950');}if(won&&!scoredLevel()){rr(210,126,540,204,24,'#fffaf0');text('Cùng nghỉ một chút nào!',480,200,32,'#4c7255','center');text('🐻  ♥  🐯',480,250,35,'#986b49','center');text(lastInGroup()?(L.world?'Hoàn thành màn '+L.id+'!':'Hoàn thành phần Tutorial!'):'Nhấn "Đi tiếp thôi!" để sang màn mới',480,295,16,'#6a8068','center');}let msg=won?'Hoàn thành! Không ai bị bỏ lại phía sau.':noticeTime>0?notice:L.id==='T05'&&checkpoint&&leverOn&&!plateOn?'Gấu cõng Hổ, giữ D + nhấn W để nhảy qua gai. Sau đó cùng đứng trên nút vàng.':levelHint();setStatus(msg);}
+function draw(){drawScene();drawHud();drawMiniHud();}
 
 // ---- Menu và sảnh: vẽ lại đúng cảnh nền và nhân vật của game (animal() và drawScene() không đổi), chỉ đổi nơi vẽ ----
 const HERO_L={name:'',hint:'',cp:99999};   // màn "trống": chỉ có đồi, mặt đất và lửa trại

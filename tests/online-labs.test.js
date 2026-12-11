@@ -42,7 +42,7 @@ describe('Online hai client: màn đầu Obstacle Lab (L01) và Terrain Lab (R01
   });
   after(() => child?.kill());
 
-  it('mạng thật vào được đúng 3 màn đầu nhóm: L01, R01 và V01 (Gameplay Lab v2)', () => assert.deepEqual(targets.map((t) => t.l.id), ['L01', 'R01', 'V01']));
+  it('mạng thật vào được đúng 4 màn đầu nhóm: L01, R01, V01 (Gameplay Lab v2) và V05 (Lab mini game)', () => assert.deepEqual(targets.map((t) => t.l.id), ['L01', 'R01', 'V01', 'V05']));
 
   for (const { l, i } of targets) {
     it(`${l.id}: tạo phòng, hai client cùng thấy màn, input hai bên được áp + ack, retry/reset tăng rev`, async () => {

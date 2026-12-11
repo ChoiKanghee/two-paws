@@ -4,7 +4,7 @@
 const fs = require('node:fs'), path = require('node:path');
 const SRC = fs.readFileSync(path.join(__dirname, 'public', 'engine.js'), 'utf8');
 const LEVELS = require('./public/levels.js');
-const API = '{step,reset,next,retry,input,release,snapshot,setLevel}';
+const API = '{step,reset,next,retry,input,release,snapshot,setLevel,cancelMini,setSolo}';
 const make = new Function('levels', SRC + '\nreset();\nreturn ' + API + ';');
 
 // levelsOverride chỉ dùng cho test (màn dựng riêng); startIndex: màn bắt đầu (Tutorial hoặc Adventure khi tạo phòng).

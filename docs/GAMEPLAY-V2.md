@@ -171,3 +171,75 @@ Quy ước báo cáo: **Pass** = đã chạy thật và đạt; **Fail** = đã 
 - Online, bảng mã hiện giống nhau trên hai máy (không giấu theo vai). Spec cho phép ("không giả định bí mật tuyệt đối"); cơ chế "Gấu phải đứng đọc" tạo phân vai.
 - Trong lần thử Online, `/api/diag` ghi `loopMaxMs` 119 ms (M2: 90 ms). Đây là đỉnh vòng lặp server khi máy đang chạy song song trình duyệt và test; trung bình 15,6 ms như cũ. Chưa đủ căn cứ cho là hồi quy; sẽ đo có kiểm soát ở M6.
 - Snapshot màn có puzzle nặng thêm ≈ 90 B.
+
+---
+
+## M4 — Mini game Coin Rush + kết quả & xếp hạng bên lửa trại (12/12/2026)
+
+**Đã làm**
+- `public/engine.js`, phần "Mini Game: Coin Rush" (một nguồn cho server và client).
+  - **Cấu hình:** `L.mini = { id, x, w, arena, time, coin, spawn, exit, coins }`.
+    - Đấu trường là một khung 960 px riêng nằm ngoài đường chính (`arena`): có nền riêng, camera chuyển sang khi vào ván, ngoài lúc đó không tới được.
+    - Xu `[x, y, t, who]` hiện ở giây `t` của ván; dùng chung luật nhặt với vật phẩm (`who`, cùng tick người gần hơn nhận).
+  - **Luồng:**
+    - `idle` → `ready`: cả hai cùng đứng ở biển COIN RUSH 1 giây.
+    - `count`: vào đấu trường, đếm ngược 3 giây, đứng yên.
+    - `run`: chạy `time` giây (30).
+    - `end`: tổng kết 3 giây, rồi về lại chỗ vào.
+    - Mỗi ván có số `round`.
+  - **Đồng hồ:** là dt của tick engine (ở Online là server). Server không chạy tick khi thiếu người, nên đồng hồ ván dừng theo; nối lại thì chơi tiếp đúng giờ, không đặt lại.
+  - **Chốt kết quả một lần:** `ledger.mini` + `ledger.score` (10 điểm/xu), `ledger.wins` (hơn xu thì thắng, bằng nhau là hòa, không ai được tính thắng). `ledger.minis[id]` đánh dấu đã chơi, nên mỗi lượt chơi chỉ một ván được tính và không farm qua Retry.
+  - **Hủy không thưởng và được chơi lại** khi:
+    - cả hai đứng ô THOÁT 1 giây;
+    - Retry (về cờ);
+    - mất kết nối quá 5 giây (`server.js` gọi `cancelMini()`).
+
+    Sau khi về chỗ vào, phải bước ra rồi cùng vào lại mới bắt đầu.
+  - **Không bắt buộc:** không vào vẫn về lửa trại bình thường. Chơi lại màn = lượt mới, được chơi lại.
+  - **Solo** (`setSolo(true)`, chỉ client đặt): thử thách cá nhân; vẫn có điểm xu nhưng không tính thắng/thua.
+  - **Snapshot:** có thêm `mn` (≈ 90 B) chỉ ở màn có mini game; màn cũ không có khóa `mn`.
+- `server.js`: hủy ván khi mất kết nối quá 5 giây (`MINI_DROP_MS`), tăng `rev`, xóa hàng input. Ngoài ra không đổi transport hay nhịp tick/snapshot.
+- `public/game.js`:
+  - biển COIN RUSH ("✓ Đã chơi ván này" + số xu) và vòng chờ vào;
+  - đấu trường: bục, xu 🐻/🐯/chung, ô THOÁT có vòng giữ;
+  - bảng giờ/xu trên cùng, số đếm ngược lớn, băng tổng kết ("🐻 Gấu thắng Coin Rush!" / "Hòa!" / "Thử thách một mình").
+- `public/index.html` + `app.js` + `style.css`: **màn kết quả** cho màn có điểm (vật phẩm / puzzle / mini game / thưởng đội).
+  - Giữ cảnh lửa trại (thẻ đặt bên trái, lửa trại vẫn thấy bên phải) và câu "Cùng nghỉ một chút nào!".
+  - Hai cột Gấu/Hổ: điểm cá nhân, vật phẩm, điểm vật phẩm, điểm mini game, số thắng, hồi sinh.
+  - Điểm đội hiện riêng, ghi rõ không cộng vào xếp hạng.
+  - Dòng xếp hạng: dẫn điểm / "Đồng hạng" / Solo "không xếp hạng đối kháng".
+  - Nút Đi tiếp / Chơi lại màn / Về Menu.
+  - Màn cũ (Tutorial, World 1) giữ nguyên hộp thắng cũ.
+- **Danh hiệu** (spec cho là tùy chọn; chỉ dùng số liệu có thật trong sổ): Vua săn kho báu (điểm vật phẩm thật cao nhất, bằng nhau thì cả hai), Xe ôm tận tâm (cõng ≥ 3 giây), Bộ não của team, Chiến thần hồi sinh (≥ 3 lần), Cặp đôi hoàn hảo (cả hai 0 lần hồi sinh). **Chưa làm** "Nam châm hút chông" vì engine chưa ghi nguyên nhân chết theo quan hệ nhân quả; không suy đoán.
+- **Lab:** V05 "Lab Coin Rush" đặt trong nhóm riêng `mlab` ("Mini game", chỉ hiện với `?lab`) để tạo phòng Online thẳng vào màn này.
+- **Test mới:**
+  - `tests/minigame.test.js` (14 test): server và client chạy song song, so snapshot từng tick.
+  - `tests/online-minigame.test.js` (4 test): server thật, hai client SSE.
+  - `tests/online-labs.test.js`: thêm V05 vào các màn đầu nhóm.
+
+**Checklist M4**
+
+| Hạng mục | Kết quả |
+|---|---|
+| Luồng idle → ready → count → run → end → return; một người không mở được; rời vùng khi ready thì thôi | **Pass** (test + trình duyệt) |
+| Đếm ngược đứng yên; đồng hồ theo tick; hết giờ chốt kết quả đúng một lần | **Pass** (test) |
+| Xu 🐻 chỉ Gấu, 🐯 chỉ Hổ, xu chung đúng một người nhận; xu hiện theo giây | **Pass** (test) |
+| Hòa: không ai thắng; thắng/thua không chặn Adventure; không vào vẫn về lửa trại | **Pass** (test) |
+| Không reward hai lần: chơi xong không vào lại; Retry sau khi chốt không cộng lại | **Pass** (test + server thật) |
+| Hủy (THOÁT / Retry / mất kết nối) không thưởng, về chỗ an toàn, chơi lại được | **Pass** (test; mất kết nối > 5 s qua server thật) |
+| Rớt mạng ngắn: đồng hồ dừng, nối lại đúng phase và giờ, không đặt lại | **Pass** (server thật) |
+| Solo không giả cạnh tranh | **Pass** (test + trình duyệt) |
+| Màn kết quả: số liệu đúng sổ; giống nhau trên hai client; tải lại tab không tính lại; đồng hạng | **Pass** (hai tab Online; Solo; Local). Hiển thị "Đồng hạng" chỉ kiểm qua logic, **chưa có ảnh**. |
+| Mobile dọc 375 px: thẻ kết quả vừa màn hình, không tràn | **Pass** |
+| Màn cũ không đổi (hộp thắng cũ, snapshot không có `mn`) | **Pass** |
+| Regression | **Pass** 356/356 Node + 34/34 integration |
+| Cảm ứng thật / hai thiết bị thật / mạng chập chờn thật | **Not Tested** |
+
+Ảnh: `docs/evidence/gameplay-v2/m4-*.jpg`. Riêng `m4-results-local.jpg` chụp trước khi sửa lỗi hai nút "Về Menu" trùng nhau ở màn cuối nhóm; `m4-results-solo.jpg` là sau khi sửa.
+
+**Known issues / rủi ro**
+- Cân bằng Coin Rush mới ở mức thiết kế. Hổ nhanh hơn (240 so với 185 px/s), nên xu chung được đặt gần chỗ Gấu xuất phát hơn. Bục giữa cần nhảy kép nên đấu trường giả định màn có kỹ năng `dj`. Cần playtest người thật ở W2-01.
+- Trong ván, ai cũng có thể bỏ đi bằng Retry (hủy cho cả hai). Có thể bị dùng để "chạy làng" khi sắp thua, nhưng hủy thì cả hai đều không được gì. Spec ưu tiên hủy không thưởng.
+- Màn kết quả che phần trái màn chơi; lửa trại vẫn thấy bên phải trên desktop, trên điện thoại dọc thì thẻ che gần hết. Spec không đòi chi tiết bố cục, cần bạn duyệt.
+- Rút kinh nghiệm: trong lúc thử, sau khi thoát ván hai nhân vật bị đặt ngay trong vùng vào và tự vào lại ván. Đã sửa (phải bước ra rồi vào lại) và có test.
+- Snapshot màn có mini game nặng thêm ≈ 90 B. Chưa đo trên mạng yếu (M6).

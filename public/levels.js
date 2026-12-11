@@ -10,6 +10,7 @@
 //   slamPads: công tắc dậm {x,w,y?} · launch: Slam làm Hổ nảy lên · box · lever/plate/gate/pit/tunnel: cơ cấu cũ của T01–T05
 //   terrain: [{ pts: [[x, y], …], steep?, up?, down?, grip?, pull?, vmax?, box?, boxPull?, kind? }] — mặt đất gấp khúc / dốc, xem docs/TERRAIN.md · boxReset: biểu thức đưa hộp về chỗ cũ · pads có `who: 'box'`
 //   obstacles: [{ type: 'mover' | 'counter' | 'seesaw' | 'fragile' | 'spikes' | 'rocks' | 'tgate' | 'wind' | 'flood', ... }] — Obstacle System, xem docs/OBSTACLES.md
+//   mini: Coin Rush { id, x, w, arena, time, coin, spawn, exit, coins } — xem phần Mini Game trong engine.js
 //   items: vật phẩm [{id, kind, x, y, who?, score?}] · puzzles: [{ id, type: 'code' | 'memory' | 'scale', ... }] — Gameplay v2, xem phần Puzzle System trong engine.js · bonus: {cp?, win?}
 //   start: [xGấu, xHổ] chỗ xuất phát (mặc định 130, 50) · pads/levers có thể có `label` (chữ hiển thị)
 // Biểu thức tín hiệu (on/show): 'p0' nút giữ 0 · 'l0' cần gạt 0 · 's0' công tắc dậm 0 · 'c0' sàn nứt 0 · 'o0' tín hiệu ra của obstacle 0 · 'g0' vật phẩm 0 đã nhặt · 'z0' puzzle 0 đã giải · '!x' phủ định · 'a|b' hoặc · 'a&b' và.
@@ -307,6 +308,18 @@
     { n: 8, group: 'w8', name: 'Khu rừng ánh trăng', item: 'Mảnh trăng', puzzle: 'Puzzle tổng hợp', mini: 'Thử thách tổng hợp',
       theme: { sky: '#4a5571', far: '#5f6e8b', near: '#71819b', ground: '#7d8a89', grass: '#95a59c', blade: '#a9b8ae', sun: '#f6e8b2', pit: '#333b4e', night: true } },
   ];
+  // ---- Coin Rush (mini game): đấu trường nằm ngoài đường chính (x ≥ RUSH_X), chỉ tới được khi cả hai vào ván.
+  // Công bằng bằng địa hình và phân bổ xu: mỗi đợt 5 giây có 2 xu 🐻 trên đất (Hổ không nhặt được), 2 xu 🐯 trên bục cao (Gấu không với tới), 1 xu chung ở giữa.
+  const RUSH_X = 1300, RUSH_PLAT = [[150, 280], [410, 230], [670, 280]];
+  function rushPlat() { return RUSH_PLAT.map(([x, y]) => ({ x: RUSH_X + x, y, w: 140, h: 16 })); }
+  function rushCoins() {
+    const ground = [[160, 860], [300, 640], [200, 760], [420, 900], [170, 560], [340, 820]], a = [];
+    for (let k = 0; k < 6; k++) {
+      const t = k * 5, p1 = RUSH_PLAT[k % 3], p2 = RUSH_PLAT[(k + 1) % 3];
+      a.push([ground[k][0], 372, t, 'bear'], [ground[k][1], 372, t, 'bear'], [p1[0] + 70, p1[1] - 22, t, 'tiger'], [p2[0] + 70, p2[1] - 22, t, 'tiger'], [k % 2 ? 520 : 440, 372, t]);
+    }
+    return a;
+  }
   // ---- Gameplay Lab v2 (nội bộ, group 'vlab', chỉ hiện với ?lab): thử riêng từng hệ thống mới (vật phẩm, puzzle, mini game) trước khi đưa vào W2-01.
   // Không nằm trong chuỗi Tutorial/Adventure, không lưu tiến trình.
   const vlab = [
@@ -333,7 +346,14 @@
       walls: [{ x: 790, y: 0, w: 26, h: 400, on: '!z0' }], cp: 880 },
   ];
   vlab.forEach((l) => { l.group = 'vlab'; l.skills = ['slam', 'dj', 'dash']; });
-  const levels = tutorial.concat(adventure, world2, lab, tlab, vlab);
+  // Lab mini game (nhóm riêng để tạo phòng Online thẳng vào Coin Rush khi thử; cũng chỉ hiện với ?lab).
+  const mlab = [
+    { id: 'V05', name: 'Lab Coin Rush', hint: 'Mini game không bắt buộc: cả hai đứng ở biển COIN RUSH để vào đấu trường 30 giây. Xu 🐻 trên đất cho Gấu, xu 🐯 trên bục cho Hổ, xu vàng ở giữa ai nhanh người đó lấy. Muốn thoát: cả hai đứng ô THOÁT.',
+      mini: { id: 'rush1', x: 470, w: 200, arena: RUSH_X, time: 30, coin: 10, spawn: [300, 640], exit: { x: 20, w: 110 }, coins: rushCoins() },
+      plat: rushPlat(), cp: [250, 880] },
+  ];
+  mlab.forEach((l) => { l.group = 'mlab'; l.skills = ['slam', 'dj', 'dash']; });
+  const levels = tutorial.concat(adventure, world2, lab, tlab, vlab, mlab);
   levels.worlds = WORLDS;   // thuộc tính của mảng (không phải một màn): engine/server chỉ duyệt phần tử nên không bị ảnh hưởng
   if (typeof module !== 'undefined' && module.exports) module.exports = levels;
   else root.TWO_PAWS_LEVELS = levels;
