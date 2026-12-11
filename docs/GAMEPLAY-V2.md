@@ -317,3 +317,104 @@ Quy ước báo cáo: **Pass** = đã chạy thật và đạt; **Fail** = đã 
 - Chuỗi `next()` của engine đổi sau W1-05 (xem trên). Giao diện không đi qua đường này ở màn cuối nhóm.
 
 **Số liệu regression M5:** `npm test` **Pass**: 388/388 test Node (thêm 32: `world2` 29 + `online-world2` 3) + 34/34 integration, exit 0. Gồm cả T01–T08, W1-01…05, Obstacle/Terrain/Gameplay Lab, engine parity, Online.
+
+## M6 — Integration, regression, nghiệm thu (12/12/2026)
+
+**Đã làm**
+- **Sửa nhỏ băng thông** (`public/engine.js`, một dòng). Màn cũ không còn gửi khóa `"ledger":null` trong snapshot. Trước đó mỗi snapshot màn cũ dài hơn bản trước v2 đúng 14 byte. Giờ snapshot màn cũ **giống hệt từng byte** bản `00b1e5d`. Test `collectibles` đổi từ "ledger bằng null" sang "không có khóa ledger". Client đã xử lý được trường hợp thiếu khóa này từ M2 (`game.js` dùng sổ rỗng).
+- **Công cụ đo mới** `tools/v2-bench.js`. Đo kích thước tin nhắn SSE và thời gian server xử lý một tick (step 120 Hz + snapshot 60 Hz, đúng nhịp `server.js`). Chạy so với bản trước v2:
+  - lệnh: `node tools/v2-bench.js --base <thư mục git archive 00b1e5d>`;
+  - kết quả lưu ở `docs/evidence/gameplay-v2/m6-bench.md`.
+- **Bảng kết quả bên lửa trại** (`public/style.css`): thẻ đưa vào giữa màn hình. Bản M4 đặt thẻ sát trái để chừa chỗ thấy lửa trại, nhưng nhìn như bị lệch (bạn báo khi thử V05). Nền phía sau vẫn mờ nhẹ, lửa trại vẫn thấy ở bên phải.
+- Không thêm màn, art hay framework. Không đổi transport, không bật prediction.
+
+**Benchmark: engine/server (máy này, Node v26, Windows; trung vị 5 lần, 60 s game mỗi màn)**
+
+| Màn | Snapshot trước v2 (byte TB / max) | Snapshot v2 | µs/tick trước v2 | µs/tick v2 |
+|---|---|---|---|---|
+| T01 | 768 / 827 | 768 / 827 | 3.2 | 2.7 |
+| W1-03 | 1426 / 1600 | 1426 / 1600 | 14.6 | 13.5 |
+| W1-05 | 972 / 1054 | 972 / 1054 | 6.8 | 7.1 |
+| L03 | 1021 / 1111 | 1021 / 1111 | 5.1 | 5.8 |
+| L06 | 904 / 972 | 904 / 972 | 5.3 | 5.1 |
+| V01 / V02 / V05 (Lab v2) | — | 1183 / 1151 / 1190 | — | 7.1 / 6.5 / 6.7 |
+| **W2-01** | — | **1743 / 1851** | — | **20.9** |
+
+- Màn cũ: byte không đổi. Thời gian tick lệch ±1 µs, nằm trong nhiễu đo.
+- W2-01 là màn nặng nhất: khoảng 21 µs/tick, tức **0,25 % ngân sách 8333 µs** của một tick 120 Hz. Snapshot khoảng 1,7 KB, nhân 60/s là khoảng 105 KB/s cho mỗi client.
+- Đây là số đo engine trên một máy, không phải đo mạng.
+
+**Benchmark: mạng mô phỏng (`tools/net-bench.js`, thời gian ảo)**
+- Chạy lại trên code M6. Cả 147 dòng bảng **trùng khớp** với `docs/NETWORK-BENCH.md` đã lưu (độ trễ input, tuổi hình ảnh, nội suy, dự đoán).
+- Nghĩa là nội suy và authoritative state không bị v2 làm xấu đi trong các kịch bản đã có (T01, L03, L05, T06, T08).
+- Đây là mô phỏng, không phải mạng thật.
+
+**Benchmark: trình duyệt, Online hai tab cùng máy, W2-01** (`?debug`, phòng tạo ở World 2; tab Hổ không có tiến trình nhưng vẫn vào được)
+
+| Số đo (tab Gấu, sau khoảng 15 s hai bên cùng chạy nhảy) | Giá trị |
+|---|---|
+| FPS | 60 (min 60) |
+| RTT POST | 4 ms (min 3, max 7–8), jitter 1 ms |
+| input → ack | 16–17 ms |
+| Snapshot nhận | 59,8–60,3 /s. Khoảng cách lớn nhất giữa hai snapshot 29–31 ms; starve 0 |
+| Trễ nội suy | 38 ms; hàng đợi p95 15 ms |
+| POST lỗi | 0 / 139 (lần đo sau: 0 / 228) |
+| Server | 119,9 tick/s; khoảng 1700 B/snapshot (khớp benchmark engine) |
+| Loop lag server | TB 15,2–15,5 ms, max 121,8 ms |
+
+- Loop lag trung bình khoảng 15 ms **không do W2-01**. Server rỗng (0 phòng, đo riêng 20 s) cũng là TB 15,6 ms, max 54,9 ms. Đây là độ phân giải timer `setInterval(8)` trên Windows. Server vẫn bù đủ 120 tick/s nhờ vòng `acc`.
+- Max 121,8 ms là một lần giật. Mình chưa xác định được nguyên nhân (có thể lúc tạo phòng hoặc tải trang). Cần đo lại trên máy chủ thật.
+- Ô "snap /s" phía server ghi 29–42, thấp hơn 60. Đây là số trung bình từ lúc server khởi động, gồm cả lúc chưa có phòng; client đo được 60/s.
+- Ảnh: `m6-online-debug-w2-01.jpg`.
+- Lưu ý: hai tab cùng máy qua localhost nên RTT gần 0. Số này **không** đại diện cho Wi-Fi/4G.
+
+**Trình duyệt: các phần M5 còn thiếu**
+- **Chơi một mình, W2-01 (desktop):** **Pass** cho khu A. Phím giả lập đi qua `app.js`: Gấu đẩy hộp tới 600, leo hộp rồi lên gờ; Tab đổi sang Hổ gạt cần; Tab đổi lại, hai bạn tới cờ 1. 0 lần chết. Khu B–D Solo trong trình duyệt **Not Tested** (đã có test Driver solo chạy hết màn).
+- **Mobile dọc 375×812 (giả lập):** **Pass**.
+  - Không tràn ngang (scrollWidth = 375).
+  - Có đủ nút cảm ứng ← ↑ → ⬇ và "Đổi nhân vật → Hổ", có gợi ý xoay ngang.
+  - Bấm giữ nút "Gấu sang phải" bằng pointer event cảm ứng 0,7 s: Gấu đi 129 px; thả ra thì không còn phím giữ.
+  - Ảnh: `m6-mobile-portrait-w2-01-solo.jpg`.
+- **Mobile ngang 812×375 (giả lập):** **Pass**. Không tràn ngang hay dọc, canvas và hàng nút đều vừa màn. Ảnh: `m6-mobile-landscape-w2-01-solo.jpg`.
+- Online khu C, D bằng tay; Coin Rush trong W2-01 trên trình duyệt: vẫn **Not Tested**. Đã có test parity và Driver chạy hết.
+
+**Checklist nghiệm thu §9**
+
+| Hạng mục | Kết quả |
+|---|---|
+| T01–T08, W1-01…05, Obstacle/Terrain Lab regression | **Pass** (`npm test`, xem cuối mục) |
+| Engine parity server/client (mọi màn có lời giải, gồm V01–V05, W2-01) | **Pass** |
+| Online HTTP/SSE hai client: tranh nhặt vật phẩm, puzzle, ván mini, Retry, chơi lại, nối lại, input cũ (stale) | **Pass** bằng test server thật (`online-items`, `online-puzzles`, `online-minigame`, `online-world2`, `integration.py`). Trình duyệt hai tab: vật phẩm, rương, mật mã, Coin Rush V05, W2-01 khu A–B **Pass** (M2–M5). |
+| PC trình duyệt: Local, Solo, Online | **Pass** (M2–M6, bằng phím giả lập qua `app.js`) |
+| Mobile dọc / ngang | **Pass** trên khung giả lập (M1, M3, M6). **Thiết bị thật Not Tested** |
+| Multi-touch cùng thiết bị (hai người bấm cùng lúc trên một màn hình cảm ứng) | **Not Tested**. Chỉ thử một ngón bằng pointer event giả lập |
+| Hai thiết bị thật | **Not Tested** (không có thiết bị) |
+| Đo FPS, RTT, jitter, input delay; không làm xấu nội suy / authoritative state | **Pass** trong phạm vi đã đo: bench engine trước/sau, mô phỏng mạng trùng khớp, hai tab localhost. Mạng thật, thiết bị thật **Not Tested** |
+| Người thật chơi tay W2-01 tới lửa trại, ghi thời lượng, mức vui/khó | **Not Tested**. Cần bạn hoặc người chơi thật. Lời giải tự động mất 46 s / 54 s / 59 s thời gian game |
+| Báo cáo: file đổi, commit, Pass/Fail/Not Tested, ảnh, blocker, rủi ro | **Pass** (tài liệu này) |
+
+**Commit của đợt Gameplay v2** (nhánh `gameplay-v2`, chưa push):
+- `f7f24ac` M0–M2
+- `88a5f57` M3
+- `9cde872` M4
+- `9b0e381` M5
+- M6: chờ bạn duyệt commit.
+
+**File đổi ở M6:**
+- `public/engine.js` (1 dòng)
+- `tests/collectibles.test.js` (1 dòng)
+- `tools/v2-bench.js` (mới)
+- `docs/GAMEPLAY-V2.md`
+- `docs/evidence/gameplay-v2/m6-*` (bench .md + 3 ảnh)
+
+**Blocker trước khi phát hành**
+1. Playtest người thật cho W2-01: thời lượng và độ vui/khó. Có thể W2-01 ngắn hơn mục tiêu 5–10 phút.
+2. Hai thiết bị thật trên mạng thật (Wi-Fi/4G) và multi-touch thật.
+3. Bạn duyệt quyết định **cân dùng tảng đá cố định** (engine chỉ một hộp mỗi màn), xem M5.
+
+**Regression risk**
+- Thay đổi `ledger` ở M6 là bỏ một khóa vốn luôn là `null`; client đọc qua `|| sổ rỗng`. Rủi ro thấp, đã có test.
+- Rủi ro lớn nhất của cả đợt là các luật engine mới (vật phẩm, puzzle, mini game, Retry khi chưa có cờ, chuỗi `next()`). Tất cả đã có test parity. Riêng luật "Retry chưa có cờ giữ sổ" (M2) đổi hành vi so với trước v2.
+- Snapshot màn W2-01 khoảng 1,7 KB, gấp khoảng 2 lần T01. Trên mạng yếu, băng thông tăng tương ứng. Chưa đo trên mạng thật.
+
+**Số liệu regression M6:** `npm test` **Pass**: 388/388 test Node + 34/34 integration, exit 0 (chạy sau thay đổi `ledger`).

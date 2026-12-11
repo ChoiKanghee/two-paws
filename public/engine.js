@@ -892,7 +892,7 @@ function snapshot() {
   return {
     index, detach, keys: [...keys], bear: playerState(bear), tiger: playerState(tiger), boxObj, leverOn, plateOn, riding, won, checkpoint, cpHit: [...cpHit], deathCount, notice, noticeTime,
     lv: [...lvOn], pad: [...padOn], sw: [...swOn], crk: [...crkOn], br: br.map((b) => ({ on: b.on, warn: b.warn })), slamAt: slamAt ? { ...slamAt } : null,
-    ob: obs.map((o) => ({ ...o })), ...(pz.length ? { pz: pz.map((o) => ({ ...o })) } : {}), ...(mn ? { mn: { ...mn } } : {}), ledger: scored() ? cloneLedger(ledger) : null,   // màn cũ (không vật phẩm/puzzle/mini game/thưởng đội): snapshot không nặng thêm byte nào
+    ob: obs.map((o) => ({ ...o })), ...(pz.length ? { pz: pz.map((o) => ({ ...o })) } : {}), ...(mn ? { mn: { ...mn } } : {}), ...(scored() ? { ledger: cloneLedger(ledger) } : {}),   // màn cũ (không vật phẩm/puzzle/mini game/thưởng đội): không có khóa ledger, snapshot không nặng thêm byte nào
   };
 }
 // Client Online: dựng lại trạng thái từ snapshot của server (không chạy mô phỏng).

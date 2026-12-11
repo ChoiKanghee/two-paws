@@ -158,6 +158,6 @@ describe('snapshot, tín hiệu, màn cũ', () => {
   it('màn cũ (Tutorial, World 1) không có hệ thống điểm: snapshot không mang sổ (không tốn thêm băng thông)', () => {
     const { levels } = require('./helpers/solutions');
     const d = new Driver([createGame()]);
-    levels('coop').forEach((l, i) => { if (i > 0) d.next(); l.run(d); d.expectWon(i); assert.equal(d.s.ledger, null, 'màn cũ không được gửi sổ điểm trong snapshot'); });
+    levels('coop').forEach((l, i) => { if (i > 0) d.next(); l.run(d); d.expectWon(i); assert.ok(!('ledger' in d.s), 'màn cũ không được gửi sổ điểm trong snapshot'); });
   });
 });
