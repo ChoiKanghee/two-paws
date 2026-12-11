@@ -65,7 +65,7 @@ describe('Terrain: vật lý', () => {
 });
 
 describe('Terrain: không ảnh hưởng màn cũ', () => {
-  it('chỉ R01–R06 có terrain', () => {
-    for (const l of LEVELS) assert.equal(!!l.terrain, /^R0\d$/.test(l.id), l.id);
+  it('chỉ R01–R06 và W2-01 (dốc vào hang) có terrain', () => {
+    for (const l of LEVELS) assert.equal(!!l.terrain, /^R0\d$/.test(l.id) || l.id === 'W2-01', l.id);
   });
 });

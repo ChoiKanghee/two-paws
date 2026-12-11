@@ -243,3 +243,77 @@ Quy ước báo cáo: **Pass** = đã chạy thật và đạt; **Fail** = đã 
 - Màn kết quả che phần trái màn chơi; lửa trại vẫn thấy bên phải trên desktop, trên điện thoại dọc thì thẻ che gần hết. Spec không đòi chi tiết bố cục, cần bạn duyệt.
 - Rút kinh nghiệm: trong lúc thử, sau khi thoát ván hai nhân vật bị đặt ngay trong vùng vào và tự vào lại ván. Đã sửa (phải bước ra rồi vào lại) và có test.
 - Snapshot màn có mini game nặng thêm ≈ 90 B. Chưa đo trên mạng yếu (M6).
+
+---
+
+## M5 — W2-01 "Bí mật dưới lòng đất" (vertical slice) (12/12/2026)
+
+**Đã làm**
+- `public/levels.js`: màn **W2-01** (nhóm `w2`, World 2), 3 checkpoint, 4 khu liền mạch, dùng lại obstacle/terrain có sẵn cộng 3 loại puzzle, vật phẩm và Coin Rush. Không thêm cơ chế mới.
+
+  | Khu | Nội dung | Ai làm gì |
+  |---|---|---|
+  | A · 0–960 | Dốc vào hang (terrain); Gấu đẩy hộp sát gờ đá rồi đứng lên hộp để trèo gờ; Hổ lên bục gạt cần mở cổng → CP1 | Gấu: hộp · Hổ: cần gạt |
+  | B · 850–1810 | **Mật mã hai khu**: Gấu đứng đá ĐỌC MÃ ở phòng trái (bảng chỉ sáng khi Gấu đứng); Hổ chui khe thấp 60 px sang phòng phải bước nút ○ ■ ▲. Đúng mã → vách giữa mở luôn (latch). **Đường phụ**: Hổ nhặt mảnh ghép trên cao → hiện bậc đá → Gấu lên gờ, cả hai cùng mở **rương chung** → CP2 | Gấu đọc · Hổ nhập |
+  | C · 1700–2660 | Đá rơi có bóng báo trước, trú dưới mái đá → **cân**: Gấu 3 một bên, Hổ 1 + tảng đá 2 bên kia → mở khóa **thang đối trọng**: Gấu đứng bệ trái, Hổ trong giếng được nâng lên gạt cần → giếng mở cho Gấu. **Coin Rush tùy chọn** ở khu an toàn trước cờ → CP3 | cả hai |
+  | D · 2550–3510 | **Ghi nhớ** 4 ký hiệu mở cửa đá → Hổ nhảy kép lên tầng trên gạt cần hiện bậc đá → Gấu lên, **dậm vỡ sàn nứt** → cả hai xuống hầm, đi dưới vách treo về lửa trại | Hổ mở đường · Gấu phá sàn |
+
+  - Pha lê riêng: Gấu 4 viên, Hổ 4 viên (100 điểm/viên). Pha lê Gấu nằm trên đường chính; 2 viên của Hổ nằm trên cao, phải chủ động nhảy lấy ("đường cao cho Hổ").
+  - Tổng khi đi hết: **Gấu 400 = Hổ 400**, điểm đội 500 (3 puzzle × 100 + rương 200). Chỉ đi đường chính: Gấu 400 / Hổ 200 / đội 300.
+  - Đấu trường Coin Rush đặt sau đích (x 3700), ngoài mọi khung nhìn của đường chính.
+- `public/engine.js`: thêm `base` cho bệ cân (tải cố định của tảng đá đặt sẵn, một dòng ở `pzLoad`). Lý do: engine chỉ hỗ trợ **một hộp mỗi màn** mà hộp đã dùng ở khu A.
+- `public/game.js`:
+  - vẽ tảng đá có số trên bệ cân; nhãn "🐻 3 · 🐯 1 · ĐÁ 2";
+  - nhặt mảnh ghép hiện "Đường bí mật!" thay cho "+0".
+- **Mở World 2:** sau khi qua W1-05 (luật M1). Online tạo phòng thẳng ở W2-01, vì đây là màn đầu nhóm.
+- **Chuỗi `next()` của engine:** giờ đi W1-05 → W2-01. Trước đây quay về T01. Giao diện không đổi: ở màn cuối nhóm, app vẫn đưa về Menu.
+- **Test mới:**
+  - `tests/helpers/w2-solution.js`: lời giải bằng input thật, coop và solo, có tùy chọn đường phụ và Coin Rush.
+  - `tests/world2.test.js`: 29 test.
+  - `tests/online-world2.test.js`: 3 test với server thật.
+- **Test sửa:**
+  - `levels.test.js`: chuỗi next sau W1-05 → W2-01.
+  - `terrain.test.js`: W2-01 cũng dùng terrain.
+
+**Checklist M5**
+
+| Hạng mục | Kết quả |
+|---|---|
+| 3 checkpoint, đường phụ, puzzle xen platforming, Coin Rush tùy chọn, lửa trại | **Pass** (test cấu trúc + chạy thật) |
+| Lời giải bằng input thật tới lửa trại, server và client khớp từng tick: coop, solo; đường chính và đường phụ | **Pass** (4 test) |
+| Retry ngay sau từng checkpoint (coop + solo × 3) vẫn thắng; sổ điểm không đổi qua Retry, thưởng đội không cộng lại | **Pass** (6 test) |
+| Không lách được câu đố bắt buộc | **Pass**. Các trường hợp đã kiểm (đều bằng test):<br>• Hổ một mình / Gấu một mình 60 s nhảy, Dash, dậm liên tục: không thắng.<br>• Khu A: Gấu không qua cổng.<br>• Khu B: Gấu không qua vách khi chưa giải mã.<br>• Khu C: Hổ trong giếng không chạm cần gạt bằng 216 tổ hợp nhảy/nhảy kép/Dash, kể cả khi cân đã giải; thang khóa khi cân chưa giải; cân không giải khi đổi chỗ hoặc đứng chung.<br>• Khu D: Gấu không lên tầng trên khi chưa có bậc; Hổ không xuống hầm khi sàn chưa vỡ. |
+| Không vòng chết (đứng yên ở đầu màn và mỗi chỗ hồi sinh); trú dưới mái đá 15 s không chết | **Pass** |
+| Coin Rush trong màn: vào, thoát bằng ô THOÁT (không thưởng, về chỗ vào), vào lại chơi hết giờ, chốt một lần, đi tiếp tới lửa trại | **Pass** (test). Chưa vào ván trong trình duyệt ở W2-01; giao diện ván đã thử ở V05 (M4). |
+| Trình duyệt, Chơi cùng thiết bị | **Pass**. Chạy hết màn, cả đường phụ, bằng lời giải đưa input qua API engine của trang (không qua bàn phím). Kết thúc ở màn kết quả "Đồng hạng · mỗi bạn 400 điểm". Đã chụp từng khu. |
+| Trình duyệt, Online hai tab | Khu A + B **Pass**, chơi bằng phím thật: đẩy hộp, leo gờ, gạt cần, cờ 1; mật mã nhập sai tự xóa rồi nhập đúng; hai tab cùng sổ điểm. Khu C, D **Not Tested** bằng tay Online (có parity engine + test server thật khu A). |
+| Online qua server thật (test) | **Pass**: tạo phòng ở W2-01; khu A bằng input gửi qua mạng; hai client cùng trạng thái ở cùng tick; Retry giữ sổ điểm. |
+| Chế độ Chơi một mình | **Pass** ở test (Driver solo). **Not Tested** trong trình duyệt. |
+| Mobile dọc/ngang cho W2-01 | **Not Tested** |
+| **Người thật chơi tay tới lửa trại, ghi thời lượng và mức vui/khó** | **Not Tested**. Mình không thay playtest bằng lời giải tự động. Lời giải tự động mất 46 s (đường chính) / 54 s (cả đường phụ) / 59 s (solo) thời gian game, khi đã biết hết đáp án. |
+| Regression | Xem số liệu `npm test` ở cuối mục này |
+
+Ảnh: `docs/evidence/gameplay-v2/m5-*.jpg|png`. Hai ảnh `m5-b-code-clue-lit.png` và `m5-c-overview.png` chụp trước hai chỉnh sửa dưới đây; các ảnh còn lại là bản sau sửa.
+
+**Đã sửa trong lúc thử**
+- Mảnh ghép đè lên bảng "NHẬP MẬT MÃ": chuyển sang trái, phía trên khe vách.
+- Nhãn "CẦN GẠT" trong giếng bị cắt ở mép trên: hạ cần xuống y 34, thang nâng cao 290. Test chống lách vẫn Pass.
+- Biển Coin Rush đè lên vách giếng: dời vùng vào sang phải.
+- Hổ đứng trên tầng trên, phía trên lửa trại, đã tính là "về đích". Sửa: thêm vách treo, đặt lửa trại sau vách; chỉ tới được qua hầm.
+- Lỗ hổng có thể lách: Hổ nhảy kép trong giếng chạm được cần gạt mà không cần thang. Đã sửa và có test lưới tổ hợp.
+
+**Known issues / quyết định cần bạn duyệt**
+- **Cân dùng tảng đá cố định** thay cho "Hổ + hộp" như spec, vì engine chỉ có một hộp mỗi màn và hộp đã dùng ở khu A. Muốn đúng spec thì phải cho engine hỗ trợ nhiều hộp: thay đổi lớn, ảnh hưởng mọi màn có hộp. Mình chưa làm.
+- **Thời lượng có thể ngắn hơn mục tiêu 5–10 phút.** Lời giải biết đáp án chỉ mất chưa tới 1 phút. Người chơi lần đầu sẽ lâu hơn nhiều (đọc gợi ý, thử sai mật mã/ghi nhớ, canh đá), nhưng chưa đo. Nếu playtest ngắn, có thể thêm một đoạn ở khu D hoặc kéo dài mật mã.
+- **Nút ghi nhớ nằm trên đường đi:** đi ngang qua là nhập (sai thì tự xóa, không phạt). Lời giải là đi đúng thứ tự hoặc nhảy qua nút, hoặc chia nhau mỗi người một nửa chuỗi. Có thể gây khó chịu, cần playtest.
+- **Mật mã:** Hổ vẫn nhập được nếu đã biết mã mà Gấu không đứng đọc. Spec cho phép, không giả định bí mật tuyệt đối.
+- **Đá rơi:** làn giữa luôn rơi lên mái, nên luôn có chỗ trú; thực chất chỉ 2 làn nguy hiểm, độ khó nhẹ.
+- **Coin Rush chỉ vào được trước cờ 3.** Sau cờ, vùng vào nằm ngoài khung nhìn; mép biển vẫn thấy một phần ở rìa trái khu D.
+- **Người lưu tiến trình trước M1** (chưa có cờ "đã qua World 1") phải thắng lại W1-05 mới mở World 2. Đây là luật M1 đã có, không đổi ở M5.
+
+**Regression risk**
+- Engine chỉ đổi `pzLoad` (thêm `q.base || 0`). Bệ cân không có `base` vẫn tính như cũ: test V03 Pass.
+- Chỉ số các màn Lab dịch lên 1 vì W2-01 chen vào trước. Mọi test và server đều tìm màn theo `id` hoặc theo màn đầu nhóm, không theo số cứng.
+- Chuỗi `next()` của engine đổi sau W1-05 (xem trên). Giao diện không đi qua đường này ở màn cuối nhóm.
+
+**Số liệu regression M5:** `npm test` **Pass**: 388/388 test Node (thêm 32: `world2` 29 + `online-world2` 3) + 34/34 integration, exit 0. Gồm cả T01–T08, W1-01…05, Obstacle/Terrain/Gameplay Lab, engine parity, Online.

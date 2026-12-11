@@ -285,7 +285,81 @@
   lab.forEach((l) => { l.group = 'lab'; l.skills = ['slam', 'dj', 'dash']; });
   adventure.forEach((l) => { l.world = 1; });
   // ---- Adventure · World 2 "Hang động bí ẩn" (group 'w2'): W2-01 là vertical slice của Gameplay v2 (docs/GAMEPLAY-V2.md). ----
-  const world2 = [];
+  // ---- Coin Rush (mini game): đấu trường nằm ngoài đường chính (x ≥ RUSH_X), chỉ tới được khi cả hai vào ván.
+  // Công bằng bằng địa hình và phân bổ xu: mỗi đợt 5 giây có 2 xu 🐻 trên đất (Hổ không nhặt được), 2 xu 🐯 trên bục cao (Gấu không với tới), 1 xu chung ở giữa.
+  const RUSH_X = 1300, RUSH_PLAT = [[150, 280], [410, 230], [670, 280]];
+  function rushPlat(ax = RUSH_X) { return RUSH_PLAT.map(([x, y]) => ({ x: ax + x, y, w: 140, h: 16 })); }
+  function rushCoins() {
+    const ground = [[160, 860], [300, 640], [200, 760], [420, 900], [170, 560], [340, 820]], a = [];
+    for (let k = 0; k < 6; k++) {
+      const t = k * 5, p1 = RUSH_PLAT[k % 3], p2 = RUSH_PLAT[(k + 1) % 3];
+      a.push([ground[k][0], 372, t, 'bear'], [ground[k][1], 372, t, 'bear'], [p1[0] + 70, p1[1] - 22, t, 'tiger'], [p2[0] + 70, p2[1] - 22, t, 'tiger'], [k % 2 ? 520 : 440, 372, t]);
+    }
+    return a;
+  }
+  //  W2-01 "Bí mật dưới lòng đất" (vertical slice: vật phẩm + 3 puzzle + mini game tùy chọn). Nền liền một dải y = 400; vực không có.
+  //  A  x 0–960      Dốc vào hang. Gấu đẩy hộp sát gờ đá rồi đứng lên hộp để trèo gờ; Hổ nhảy lên bục gạt cần mở cổng → CP1 (895)
+  //  B  x 850–1810   Mật mã hai khu: Gấu đọc bảng mã ở phòng trái; Hổ chui khe thấp sang phòng phải bước nút ký hiệu. Đúng mã: vách mở (giữ luôn).
+  //                  Đường phụ: Hổ nhặt mảnh ghép trên cao → hiện bậc đá cho Gấu lên gờ có rương chung (cả hai cùng mở) → CP2 (1745)
+  //  C  x 1700–2660  Đá rơi (trú dưới mái đá) → cân: Gấu 3 một bên, Hổ 1 + đá 2 bên kia → mở khóa thang đối trọng: Gấu đứng bệ trái, Hổ trong giếng
+  //                  được nâng lên gạt cần → giếng mở cho Gấu. Coin Rush tùy chọn ở khu an toàn trước cờ → CP3 (2620)
+  //  D  x 2550–3510  Ghi nhớ 4 ký hiệu mở cửa đá → Hổ nhảy kép lên tầng trên gạt cần hiện bậc đá cho Gấu → Gấu dậm vỡ sàn nứt,
+  //                  cả hai xuống hầm, đi dưới vách treo về lửa trại (3430; từ tầng trên không tới được)
+  const W2_ARENA = 3700;   // đấu trường Coin Rush của W2-01: sau đích, ngoài mọi khung nhìn của đường chính
+  const world2 = [
+    { id: 'W2-01', name: 'Bí mật dưới lòng đất', skills: ['slam', 'dj', 'dash'],
+      hint: 'Gấu đẩy hộp sát gờ đá rồi đứng lên hộp để trèo lên. Hổ nhảy lên bục cao gạt cần mở cổng.',
+      hints: [
+        'Gấu đẩy hộp sát gờ đá rồi đứng lên hộp để trèo lên. Hổ nhảy lên bục cao gạt cần mở cổng.',
+        'Gấu đứng đá ĐỌC MÃ để bảng sáng. Hổ chui khe thấp sang phòng bên, bước lên nút ký hiệu đúng thứ tự trên bảng. Sai thì nhập lại.',
+        'Trú dưới mái đá khi bóng đá hiện. Cân: Gấu một bên, Hổ đứng cạnh tảng đá bên kia. Rồi Gấu đứng bệ trái, Hổ chui vào giếng để được nâng lên gạt cần. Coin Rush ở biển trước cờ: không bắt buộc.',
+        'Bước lên đá XEM để nhớ 4 ký hiệu, rồi bước lên nút đúng thứ tự. Hổ nhảy kép lên tầng trên gạt cần hiện bậc đá; Gấu lên dậm (S/⬇) vỡ sàn nứt.',
+      ],
+      start: [100, 40], cp: [895, 1745, 2620], spawns: [[865, 900], [1715, 1750], [2575, 2600]], cams: [0, 850, 1700, 2550], goal: 3430,
+      floors: [{ x: 0, w: 3510 }],
+      terrain: [{ pts: [[0, 250], [240, 250], [500, 400]] }],                                             // A: dốc vào hang
+      box: { x: 560, y: 350, w: 50, h: 50 },
+      walls: [
+        { x: 650, y: 280, w: 140, h: 120 },                                                              // A: gờ đá (Gấu cần hộp làm bậc)
+        GATE(830, '!l0'),                                                                                // A: cổng, cần gạt trên bục
+        { x: 1230, y: -300, w: 30, h: 640, on: '!z0' },                                                  // B: vách hai phòng, khe thấp 60 (chỉ Hổ chui), mở khi đúng mã
+        { x: 2345, y: -300, w: 16, h: 640, on: '!l1' }, { x: 2413, y: -300, w: 24, h: 700, on: '!l1' },  // C: vách giếng thang đối trọng
+        { x: 3060, y: -300, w: 26, h: 700, on: '!z2' },                                                  // D: cửa đá ghi nhớ
+        { x: 3200, y: 276, w: 20, h: 124 },                                                              // D: vách trái hầm, dưới tầng trên
+        { x: 3420, y: -300, w: 20, h: 576 },                                                             // D: vách treo cuối tầng trên (lối hầm đi dưới, cao 124)
+      ],
+      plat: [
+        { x: 700, y: 170, w: 70, h: 16 },                                                                // A: bục cần gạt
+        { x: 1560, y: 250, w: 110, h: 16 },                                                              // B: gờ rương (đường phụ)
+        { x: 1870, y: 262, w: 60, h: 16, kind: 'roof' },                                                 // C: mái trú đá
+        { x: 3200, y: 260, w: 100, h: 16 },                                                              // D: tầng trên (bên phải là sàn nứt)
+      ],
+      cracks: [{ x: 3300, y: 260, w: 120, h: 16 }],
+      levers: [{ x: 719, y: 131, w: 32, h: 39 }, { x: 2371, y: 34, w: 32, h: 39 }, { x: 3250, y: 221, w: 32, h: 39 }],
+      bridges: [{ x: 1480, y: 330, w: 70, h: 14, show: 'g4' }, { x: 3110, y: 330, w: 70, h: 14, show: 'l2' }],
+      items: [
+        { id: 'a-crys-t', kind: 'crystal', x: 360, y: 130, who: 'tiger' }, { id: 'a-crys-b', kind: 'crystal', x: 740, y: 255, who: 'bear' },   // 0, 1
+        { id: 'b-crys-b', kind: 'crystal', x: 1120, y: 375, who: 'bear' }, { id: 'b-crys-t', kind: 'crystal', x: 1640, y: 200, who: 'tiger' }, // 2, 3
+        { id: 'b-piece', kind: 'piece', x: 1290, y: 160 },                                                                                    // 4 → cầu g4
+        { id: 'b-chest', kind: 'chest', x: 1625, y: 228, who: 'both' },                                                                       // 5
+        { id: 'c-crys-b', kind: 'crystal', x: 2280, y: 300, who: 'bear' }, { id: 'c-crys-t', kind: 'crystal', x: 2387, y: 165, who: 'tiger' }, // 6, 7
+        { id: 'd-crys-t', kind: 'crystal', x: 3250, y: 150, who: 'tiger' }, { id: 'd-crys-b', kind: 'crystal', x: 3300, y: 375, who: 'bear' }, // 8, 9
+      ],
+      puzzles: [
+        { id: 'w2a-code', type: 'code', clue: { x: 1010, w: 120, who: 'bear' }, input: 'tiger', seq: ['cir', 'sq', 'tri'], done: 'Mật mã đúng! Vách đá đã mở',
+          pads: [{ x: 1300, w: 60, sym: 'tri' }, { x: 1390, w: 60, sym: 'sq' }, { x: 1480, w: 60, sym: 'cir' }] },
+        { id: 'w2a-scale', type: 'scale', a: { x: 2010, w: 90 }, b: { x: 2120, w: 90, base: 2 }, need: 3, done: 'Cân bằng! Thang đối trọng đã mở khóa' },
+        { id: 'w2a-mem', type: 'memory', show: { x: 2680, w: 70 }, time: 4, input: 'any', seq: ['gem', 'moon', 'sun', 'flower'], done: 'Nhớ giỏi quá! Cửa đá đã mở',
+          pads: [{ x: 2780, w: 50, sym: 'sun' }, { x: 2850, w: 50, sym: 'flower' }, { x: 2920, w: 50, sym: 'gem' }, { x: 2990, w: 50, sym: 'moon' }] },
+      ],
+      mini: { id: 'w2a-rush', x: 2468, w: 86, arena: W2_ARENA, time: 30, coin: 10, spawn: [300, 640], exit: { x: 20, w: 110 }, coins: rushCoins() },
+      obstacles: [
+        { type: 'rocks', lanes: [1830, 1900, 1970], pattern: [[0, 2], [1]], size: 34, top: 18, warn: 1, rest: 1.2 },                       // o0: lane 1 rơi lên mái
+        // o1: cần gạt giếng ở y 34–73: nhảy kép từ đáy giếng chỉ chạm tới y ≈ 96, phải được bệ nâng (đỉnh bệ y 110) mới với tới
+        { type: 'counter', a: { x: 2230, w: 100, y: 330, d: 70 }, b: { x: 2361, w: 52, y: 400, d: 290 }, min: 0, speed: 90, pulley: 60, lock: '!z1' }, // o1
+      ] },
+  ];
+  world2.forEach((l) => { l.plat = (l.plat || []).concat(rushPlat(W2_ARENA)); });   // bục đấu trường Coin Rush
   world2.forEach((l) => { l.group = 'w2'; l.world = 2; l.skills = l.skills || ['slam', 'dj', 'dash']; });
   // ---- 8 World của Adventure (roadmap 8 × 5 màn). `group`: nhóm màn trong `levels` (W1 giữ group 'adventure' để không đổi tiến trình cũ).
   // World chưa có màn nào trong `levels` là "Sắp ra mắt": hiện trên bản đồ nhưng không chơi được, không tự mở khóa.
@@ -308,18 +382,6 @@
     { n: 8, group: 'w8', name: 'Khu rừng ánh trăng', item: 'Mảnh trăng', puzzle: 'Puzzle tổng hợp', mini: 'Thử thách tổng hợp',
       theme: { sky: '#4a5571', far: '#5f6e8b', near: '#71819b', ground: '#7d8a89', grass: '#95a59c', blade: '#a9b8ae', sun: '#f6e8b2', pit: '#333b4e', night: true } },
   ];
-  // ---- Coin Rush (mini game): đấu trường nằm ngoài đường chính (x ≥ RUSH_X), chỉ tới được khi cả hai vào ván.
-  // Công bằng bằng địa hình và phân bổ xu: mỗi đợt 5 giây có 2 xu 🐻 trên đất (Hổ không nhặt được), 2 xu 🐯 trên bục cao (Gấu không với tới), 1 xu chung ở giữa.
-  const RUSH_X = 1300, RUSH_PLAT = [[150, 280], [410, 230], [670, 280]];
-  function rushPlat() { return RUSH_PLAT.map(([x, y]) => ({ x: RUSH_X + x, y, w: 140, h: 16 })); }
-  function rushCoins() {
-    const ground = [[160, 860], [300, 640], [200, 760], [420, 900], [170, 560], [340, 820]], a = [];
-    for (let k = 0; k < 6; k++) {
-      const t = k * 5, p1 = RUSH_PLAT[k % 3], p2 = RUSH_PLAT[(k + 1) % 3];
-      a.push([ground[k][0], 372, t, 'bear'], [ground[k][1], 372, t, 'bear'], [p1[0] + 70, p1[1] - 22, t, 'tiger'], [p2[0] + 70, p2[1] - 22, t, 'tiger'], [k % 2 ? 520 : 440, 372, t]);
-    }
-    return a;
-  }
   // ---- Gameplay Lab v2 (nội bộ, group 'vlab', chỉ hiện với ?lab): thử riêng từng hệ thống mới (vật phẩm, puzzle, mini game) trước khi đưa vào W2-01.
   // Không nằm trong chuỗi Tutorial/Adventure, không lưu tiến trình.
   const vlab = [

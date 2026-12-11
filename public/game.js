@@ -307,7 +307,7 @@ function drawItems(){const t=performance.now()/1000;(L.items||[]).forEach(it=>{i
 let itemFx=[],seenGot={},seenIdx=-1;
 function updateItemFx(){
  if(seenIdx!==index||Object.keys(seenGot).some(k=>!ledger.got[k])){seenIdx=index;seenGot={...ledger.got};itemFx=[];return;}
- for(const it of L.items||[]){const who=ledger.got[it.id];if(who&&!seenGot[it.id]){seenGot[it.id]=who;itemFx.push({x:it.x,y:it.y-10,s:'+'+itemScore(it)+(who==='team'?' đội':''),col:who==='bear'?'#986b49':who==='tiger'?'#c98a2c':'#4c7255',t:performance.now()});}}
+ for(const it of L.items||[]){const who=ledger.got[it.id];if(who&&!seenGot[it.id]){seenGot[it.id]=who;itemFx.push({x:it.x,y:it.y-10,s:itemScore(it)?'+'+itemScore(it)+(who==='team'?' đội':''):'Đường bí mật!',col:who==='bear'?'#986b49':who==='tiger'?'#c98a2c':'#4c7255',t:performance.now()});}}
  itemFx=itemFx.filter(f=>performance.now()-f.t<900);
 }
 function drawItemFx(){for(const f of itemFx){const e=(performance.now()-f.t)/900;c.save();c.globalAlpha=1-e;text(f.s,f.x,f.y-e*36,16,f.col,'center');c.restore();}}
@@ -337,8 +337,9 @@ function drawPuzzle(q,s){
   for(const [q2,v,yy] of [[q.a,s.la,ya],[q.b,s.lb,yb]]){const cx=q2.x+q2.w/2,y=q2.y??ground,good=v===need;
    line(cx-18,yy,cx-26,yy+28,'#8a6f4f',2);line(cx+18,yy,cx+26,yy+28,'#8a6f4f',2);rr(cx-34,yy+26,68,10,5,'#b9a37c');
    badge(v+' / '+need,cx,yy+58,good||s.ok?'#d9ecd2':STONE,good||s.ok?'#3f7a48':'#6a5a40');
-   rr(q2.x,y-8,q2.w,10,4,s.ok?'#8fbf8a':good?'#cfe0a8':'#c9b58c');for(let x=q2.x+14;x<q2.x+q2.w-6;x+=22)line(x,y-6,x,y,'#a48f68',1.5);}
-  text(s.ok?'✓ CÂN BẰNG':'🐻 3 · 🐯 1 · HỘP 2',m,by-22,13,s.ok?'#3f7a48':'#5f5440','center');
+   rr(q2.x,y-8,q2.w,10,4,s.ok?'#8fbf8a':good?'#cfe0a8':'#c9b58c');for(let x=q2.x+14;x<q2.x+q2.w-6;x+=22)line(x,y-6,x,y,'#a48f68',1.5);
+   if(q2.base){const sx=q2.x+q2.w-34;rr(sx,y-36,30,28,9,'#8f97a0');rr(sx+4,y-33,12,7,4,'#a9b1b9');text(String(q2.base),sx+15,y-15,13,'#f4f1ea','center');}}
+  const base=q.a.base||q.b.base;text(s.ok?'✓ CÂN BẰNG':base?'🐻 3 · 🐯 1 · ĐÁ '+base:'🐻 3 · 🐯 1 · HỘP 2',m,by-22,13,s.ok?'#3f7a48':'#5f5440','center');
   if(!s.ok&&s.t>0){c.save();c.strokeStyle='#79ad79';c.lineWidth=4;c.beginPath();c.arc(m,by,13,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,s.t/(q.hold??.5)));c.stroke();c.restore();}
   return;}
  const roleIcon=r=>r==='bear'?'🐻':r==='tiger'?'🐯':'🐻🐯';

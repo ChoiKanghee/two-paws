@@ -254,6 +254,7 @@ function cloneLedger(g) { return JSON.parse(JSON.stringify(g)); }
 //                                pads, seq, input như 'code'.
 //   type 'scale'  (P02 Cân):     a, b {x, w, y?}: hai bệ cân. Tải THẬT trên bệ: Gấu 3, Hổ 1, hộp 2 (đứng trên hộp đặt trên bệ cũng tính; Gấu cõng Hổ = 4).
 //                                Hai bên cùng bằng `need` (mặc định 3) liên tục `hold` giây (mặc định 0,5) → giải. Không đổi khối lượng vật lý toàn cục.
+//                                a.base / b.base: tải cố định của đá đặt sẵn trên bệ (không phải vật thể, không đẩy được).
 // Nhập ký hiệu: BƯỚC VÀO nút (đứng trên mặt nút, tâm trong nút); đứng yên không nhập lặp. Đủ độ dài mới so: đúng → giải; sai → xóa input, báo sai, thử lại (không chết, không trừ điểm).
 // Thưởng đội `reward` (mặc định 100) và "Bộ não của team" (ledger.brain: số lần nhập đúng / người đứng cân lúc giải) chỉ ghi ở lần giải ĐẦU của lượt (ledger.solved).
 // Trạng thái puzzle nằm trong checkpoint snapshot như cần gạt: Retry trả puzzle về lúc mở checkpoint; giải lại sau đó mở cửa nhưng không thưởng lần hai.
@@ -267,7 +268,7 @@ function pzWeight(p) { return p === bear ? PZ_W.bear + (riding && !tiger.dead ? 
 function pzPad(c, p) { const a = c.pads || []; for (let k = 0; k < a.length; k++) if (feetAt(p, a[k], a[k].y ?? ground)) return k; return -1; }
 // Tải trên một bệ cân; who: tập vai đang góp tải (để ghi "Bộ não").
 function pzLoad(q, who) {
-  const y = q.y ?? ground; let w = 0;
+  const y = q.y ?? ground; let w = q.base || 0;   // base: đá nặng cố định đặt sẵn trên bệ (W2-01: màn chỉ có một hộp)
   for (const p of [bear, tiger]) if (feetAt(p, q, y)) { w += pzWeight(p); who.add(pzRole(p)); if (p === bear && riding) who.add('tiger'); }
   const b = boxObj;
   if (b && b.x + b.w / 2 >= q.x && b.x + b.w / 2 <= q.x + q.w && Math.abs(b.y + b.h - y) < 3) {
