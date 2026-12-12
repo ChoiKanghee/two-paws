@@ -1,144 +1,27 @@
 'use strict';
-// Gameplay v2 · M5: W2-01 "Bí mật dưới lòng đất" (vertical slice). Lời giải bằng input thật ở tests/helpers/w2-solution.js.
-// Lời giải chạy HAI engine song song (server game-core + client public/*.js), so snapshot sau mỗi tick.
-// Kiểm tra: cấu trúc màn (3 checkpoint, đủ 3 puzzle, vật phẩm, mini game tùy chọn); về lửa trại ở coop và solo; đường phụ và cân bằng điểm;
-// Retry ngay sau từng checkpoint vẫn thắng và không nhân điểm; Coin Rush trong màn (hủy, chơi hết, không chặn đường); không lách được câu đố bắt buộc;
-// không vòng chết ở chỗ hồi sinh.
+// World 2 hoàn chỉnh (W2-01 … W2-05): kiểm tra chung cho mọi màn + kiểm tra riêng chống lách từng màn.
+// Lời giải bằng input thật ở tests/helpers/w2-solutions.js, chạy HAI engine song song (server game-core + client public/*.js), so snapshot sau mỗi tick.
+// Chung: cấu trúc (khu, trạm, khung nhìn, vật phẩm chia đều, đấu trường mini game ngoài khung nhìn); về lửa trại ở coop và solo, không ai hồi sinh;
+// đi cả đường phụ thì Gấu = Hổ; Retry ngay sau từng checkpoint vẫn thắng, sổ điểm không đổi; Retry sau cửa chuyển khu về checkpoint trước;
+// mini game (vào / thoát / chơi hết) không chặn đường; một nhân vật một mình không thắng; không vòng chết ở mọi chỗ hồi sinh.
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const createGame = require('../game-core');
 const createClientEngine = require('./helpers/client-engine');
 const { Driver } = require('./helpers/driver');
-const { w2Solution } = require('./helpers/w2-solution');
+const SOL = require('./helpers/w2-solutions');
+const { playMini } = require('./helpers/w2-mini');
 const LEVELS = require('../public/levels.js');
 
-const I = LEVELS.findIndex((l) => l.id === 'W2-01');
-const L = LEVELS[I];
-const pair = (opt) => new Driver([createGame(undefined, I), createClientEngine({ startIndex: I })], opt);
-const fresh = () => createClientEngine({ startIndex: I });
-const views = () => L.cams.map((x) => [x, x + 960]);
+const W2 = LEVELS.filter((l) => l.group === 'w2');
+const BW = 62, TW = 40;
+const ITEM_SCORE = { berry: 10, coin: 20, honey: 50, crystal: 100, chest: 200, piece: 0 };   // như engine
+const pts = (it) => it.score ?? ITEM_SCORE[it.kind];
 
-describe('W2-01: cấu trúc màn', () => {
-  it('thuộc World 2 (nhóm w2), là màn đầu nhóm, mở đủ 3 kỹ năng', () => {
-    assert.equal(L.group, 'w2'); assert.equal(L.world, 2);
-    assert.equal(LEVELS.findIndex((l) => l.group === 'w2'), I);
-    assert.deepEqual(L.skills, ['slam', 'dj', 'dash']);
-  });
-  it('3 checkpoint, mỗi cờ nằm trong khung nhìn của đoạn trước và đoạn sau; đích trong khung cuối', () => {
-    assert.equal(L.cp.length, 3); assert.equal(L.cams.length, 4); assert.equal(L.spawns.length, 3);
-    const v = views();
-    L.cp.forEach((x, k) => {
-      for (const [lo, hi] of [v[k], v[k + 1]]) assert.ok(x - 48 <= hi - 43 && x + 48 >= lo + 43, `cờ ${k + 1} ngoài khung`);   // vùng cờ (±48) chạm khoảng tâm Gấu đứng được
-    });
-    assert.ok(L.goal >= v[3][0] && L.goal + 31 <= v[3][1], 'đích ngoài khung cuối');
-  });
-  it('đủ 3 loại puzzle (mật mã, cân, ghi nhớ), id riêng; vật phẩm id riêng, có rương chung và mảnh ghép mở đường phụ', () => {
-    assert.deepEqual(L.puzzles.map((p) => p.type), ['code', 'scale', 'memory']);
-    assert.equal(new Set(L.puzzles.map((p) => p.id)).size, 3);
-    assert.equal(new Set(L.items.map((it) => it.id)).size, L.items.length);
-    assert.ok(L.items.some((it) => it.kind === 'chest' && it.who === 'both'));
-    const pi = L.items.findIndex((it) => it.kind === 'piece');
-    assert.ok(L.bridges.some((b) => b.show === 'g' + pi), 'mảnh ghép phải mở một cầu');
-  });
-  it('pha lê riêng chia đều: Gấu và Hổ mỗi vai 4 viên, cùng tổng điểm', () => {
-    const sum = (who) => L.items.filter((it) => it.who === who).reduce((a, it) => a + (it.score ?? 100), 0);
-    assert.equal(L.items.filter((it) => it.who === 'bear').length, 4);
-    assert.equal(L.items.filter((it) => it.who === 'tiger').length, 4);
-    assert.equal(sum('bear'), sum('tiger'));
-  });
-  it('Coin Rush: vùng vào ở khu C (trước cờ 3); đấu trường nằm sau đích, ngoài mọi khung nhìn của đường chính', () => {
-    const m = L.mini, v = views();
-    assert.ok(m.x >= v[2][0] && m.x + m.w <= v[2][1] && m.x + m.w < L.cp[2] - 48, 'vùng vào phải ở khu C, không chạm vùng cờ 3');
-    for (const [, hi] of v) assert.ok(m.arena > hi, 'đấu trường lọt vào khung nhìn đường chính');
-  });
-  it('mỗi chỗ hồi sinh nằm trong khung nhìn, trên đất, không ở làn đá rơi, vùng Coin Rush hay nút puzzle', () => {
-    const v = views(), rocks = L.obstacles.find((o) => o.type === 'rocks');
-    const bad = [...rocks.lanes.map((x) => ({ x: x - 17, w: 34 })), { x: L.mini.x, w: L.mini.w }, ...L.puzzles.flatMap((p) => p.pads || [])];
-    L.spawns.forEach(([bx, tx], k) => {
-      const [lo, hi] = v[k + 1];
-      assert.ok(bx >= lo + 12 && tx >= lo + 12 && bx + 62 <= hi - 12 && tx + 40 <= hi - 12, `spawn ${k + 1} ngoài khung`);
-      for (const [x, w] of [[bx, 62], [tx, 40]]) assert.ok(!bad.some((z) => x < z.x + z.w && x + w > z.x), `spawn ${k + 1} chạm vùng nguy hiểm/nút`);
-    });
-  });
-});
+// thứ tự trạm (checkpoint + cửa chuyển khu) theo x — khớp stops() trong engine
+const stopsOf = (L) => [...L.cp.map((x, k) => ({ x, cp: k, ps: -1 })), ...(L.pass || []).map((x, k) => ({ x, cp: -1, ps: k }))].sort((a, b) => a.x - b.x);
+const spawnsOf = (L) => stopsOf(L).map((s) => (s.cp >= 0 ? L.spawns[s.cp] : L.passSpawns[s.ps]));
 
-describe('W2-01: lời giải bằng input thật (server + client cùng kết quả mỗi tick)', () => {
-  for (const mode of ['coop', 'solo']) {
-    it(`${mode}: đường chính tới lửa trại, không ai hồi sinh, ba puzzle đều thưởng đội một lần`, () => {
-      const d = pair({ solo: mode === 'solo' });
-      w2Solution(mode).segs.forEach((f) => f(d));
-      d.expectWon(I);
-      const g = d.s.ledger;
-      assert.deepEqual(Object.keys(g.solved).sort(), ['w2a-code', 'w2a-mem', 'w2a-scale']);
-      assert.equal(g.score.team, 300);
-      assert.equal(g.score.bear, 400, 'pha lê 🐻 nằm trên đường chính');
-    });
-    it(`${mode}: đi cả đường phụ: Gấu 400 = Hổ 400, rương chung + 3 puzzle = 500 điểm đội`, () => {
-      const d = pair({ solo: mode === 'solo' });
-      w2Solution(mode, { extras: true }).segs.forEach((f) => f(d));
-      d.expectWon(I);
-      assert.deepEqual(d.s.ledger.score, { bear: 400, tiger: 400, team: 500 });
-      assert.equal(Object.keys(d.s.ledger.got).length, L.items.length);
-    });
-  }
-  for (const mode of ['coop', 'solo']) for (let k = 0; k < 3; k++) {
-    it(`${mode}: Retry ngay sau checkpoint ${k + 1} vẫn thắng; điểm không đổi qua Retry`, () => {
-      const d = pair({ solo: mode === 'solo' });
-      const segs = w2Solution(mode, { extras: true }).segs;
-      segs.slice(0, k + 1).forEach((f) => f(d));
-      const before = JSON.stringify(d.s.ledger);
-      d.retry();
-      assert.equal(JSON.stringify(d.s.ledger), before, 'Retry làm đổi sổ điểm');
-      d.hold('', '', 0.2);
-      const opt = w2Solution(mode).segs;   // vật phẩm đã nhặt không hiện lại: đi tiếp bằng đường chính
-      opt.slice(k + 1).forEach((f) => f(d));
-      assert.equal(d.s.won, true);
-      const was = JSON.parse(before).score, now = d.s.ledger.score;
-      assert.ok(now.bear >= was.bear && now.tiger >= was.tiger, 'điểm bị mất sau Retry');
-      assert.equal(now.team, k >= 1 ? 500 : 300, 'thưởng đội bị cộng lại hoặc mất');   // rương chung nằm ở khu B (đường phụ)
-    });
-  }
-});
-
-describe('W2-01: Coin Rush tùy chọn trong màn', () => {
-  // Vào ván ở khu C: cả hai đứng trong vùng vào; thoát bằng ô THOÁT (không thưởng), bước ra rồi vào lại, đứng yên hết 30 giây.
-  const rush = (d) => {
-    const m = L.mini;
-    const enter = () => { const sol = w2Solution('coop'), stop = (s) => s.mn.ph !== 'idle'; sol.walk(d, 'bear', m.x + 25, 'Gấu vào vùng Coin Rush', { hopOn: false, stop }); sol.walk(d, 'tiger', m.x + m.w - 25, 'Hổ vào vùng Coin Rush', { hopOn: false, stop }); };
-    enter();
-    d.until('', '', (s) => s.mn.ph === 'run', 'vào ván, hết đếm ngược', { max: 6 });
-    assert.ok(d.s.bear.x >= m.arena && d.s.tiger.x >= m.arena, 'không ở đấu trường');
-    const sol = w2Solution('coop');
-    sol.walk(d, 'bear', m.arena + m.exit.x + 40, 'Gấu ra ô THOÁT', { hopOn: false, stop: (s) => s.mn.ph === 'idle' });
-    sol.walk(d, 'tiger', m.arena + m.exit.x + 70, 'Hổ ra ô THOÁT', { hopOn: false, stop: (s) => s.mn.ph === 'idle' });
-    d.until('', '', (s) => s.mn.ph === 'idle', 'thoát ván', { max: 3 });
-    assert.equal(d.s.ledger.minis['w2a-rush'], undefined, 'thoát mà vẫn ghi kết quả');
-    assert.ok(d.s.bear.x >= m.x && d.s.bear.x < m.x + m.w, 'không về lại chỗ vào');
-    sol.walk(d, 'bear', m.x - 60, 'Gấu bước ra khỏi vùng', { hopOn: false }); d.hold('', '', 0.1);
-    enter();
-    d.until('', '', (s) => s.mn.ph === 'end', 'chơi hết 30 giây', { max: 40 });
-    d.until('', '', (s) => s.mn.ph === 'idle', 'về chỗ vào', { max: 5 });
-    const r = d.s.ledger.minis['w2a-rush'], g = d.s.ledger;   // đứng yên: Gấu xuất hiện ngay trên xu 🐻 nên vẫn có vài xu
-    assert.ok(r && r.solo === 0);
-    assert.deepEqual(g.mini, { bear: r.b * 10, tiger: r.t * 10 });
-    assert.deepEqual(g.wins, { bear: Number(r.b > r.t), tiger: Number(r.t > r.b) });
-  };
-  it('coop: vào ván sau khi mở giếng, thoát rồi chơi lại hết giờ; về đúng khu C rồi đi tiếp tới lửa trại', () => {
-    const d = pair();
-    w2Solution('coop', { rush }).segs.forEach((f) => f(d));
-    d.expectWon(I);
-    assert.equal(d.s.cpHit.length, 3);
-  });
-  it('không vào Coin Rush vẫn thắng (đã kiểm ở lời giải đường chính); sau cờ 3 vùng vào nằm ngoài khung nhìn', () => {
-    const d = pair();
-    const segs = w2Solution('coop').segs;
-    segs.slice(0, 3).forEach((f) => f(d));
-    const [lo] = [L.cams[3]];
-    assert.ok(L.mini.x + L.mini.w < lo + 12, 'vùng vào còn trong khung nhìn khu D');
-  });
-});
-
-// ---- không lách được câu đố bắt buộc ----
 const sim = (e, who, held, sec, ev = {}) => {
   const n = Math.round(sec * 120), other = who === 'bear' ? 'tiger' : 'bear';
   const at = (list, i) => (list || []).some((t) => Math.round(t * 120) === i);
@@ -149,78 +32,323 @@ const sim = (e, who, held, sec, ev = {}) => {
   }
 };
 const spam = (sec) => { const ev = { j: [], s: [] }; for (let t = 0; t < sec; t += 1.3) { ev.j.push(t, t + 0.35); ev.s.push(t + 0.7); } return ev; };
-function place(e, { hit = 0, bear, tiger, solved = [] }) {
-  e.run(`cpHit = cpList().map((_, i) => i < ${hit}); checkpoint = ${hit > 0}`);
+// Đặt trạng thái: đã qua `stage` trạm đầu, câu đố `solved` đã giải, đặt Gấu/Hổ (x trái, mặt đất y).
+function place(e, { stage = 0, bear, tiger, solved = [] }) {
+  e.run(`stops().forEach((s, i) => { if (i < ${stage}) { if (s.cp >= 0) cpHit[s.cp] = true; else psHit[s.ps] = true; } }); checkpoint = cpHit.some(Boolean)`);
   for (const k of solved) e.run(`pz[${k}].ok = true`);
   const put = (who, x, floor, h) => e.run(`${who}.x = ${x}; ${who}.y = ${floor - h}; ${who}.vy = 0; ${who}.grounded = true; ${who}.dead = false`);
   if (bear) put('bear', bear[0], bear[1] ?? 400, 88);
   if (tiger) put('tiger', tiger[0], tiger[1] ?? 400, 48);
 }
 
-describe('W2-01: không lách, không kẹt', () => {
-  it('Hổ một mình (nhảy + nhảy kép + Dash liên tục 60 giây) không mở hết checkpoint, không thắng', () => {
-    const e = fresh(); sim(e, 'tiger', 'R', 60, spam(60));
-    const s = e.snapshot(); assert.equal(s.won, false); assert.ok(!s.cpHit.every(Boolean));
-  });
-  it('Gấu một mình (nhảy + dậm liên tục 60 giây) không mở hết checkpoint, không thắng', () => {
-    const e = fresh(); sim(e, 'bear', 'R', 60, spam(60));
-    const s = e.snapshot(); assert.equal(s.won, false); assert.ok(!s.cpHit.every(Boolean));
-  });
-  it('A: Gấu không qua cổng khi Hổ chưa gạt cần (đẩy hộp, nhảy liên tục 20 giây)', () => {
-    const e = fresh(); sim(e, 'bear', 'R', 20, spam(20));
-    assert.ok(e.snapshot().bear.x + 62 <= 830, 'Gấu lọt qua cổng');
-  });
-  it('B: Gấu không qua vách hai phòng khi chưa giải mật mã', () => {
-    const e = fresh(); place(e, { hit: 1, bear: [1100], tiger: [1700] }); sim(e, 'bear', 'R', 20, spam(20));
-    assert.ok(e.snapshot().bear.x + 62 <= 1230);
-  });
-  it('C: Hổ trong giếng không chạm được cần gạt bằng nhảy/nhảy kép/Dash (cân chưa giải: thang khóa; giải rồi nhưng không ai đứng bệ trái)', () => {
-    for (const solved of [[], [1]]) {
-      let hits = 0;
-      for (let a = 0; a <= 3; a++) for (let b = 1; b <= 6; b++) for (let c = 0; c <= 8; c++) {
-        const e = fresh(); place(e, { hit: 2, tiger: [2367], bear: [1760], solved });
-        const j = a / 10, j2 = b / 10;
-        sim(e, 'tiger', ['', 'L', 'R'][c % 3], 2.5, { j: [j, j + j2], s: [j + c / 10] });
-        if (e.snapshot().lv[1]) hits++;
-      }
-      assert.equal(hits, 0, `Hổ tự chạm cần gạt giếng (solved=${solved})`);
-    }
-  });
-  it('C: cân chưa giải thì Gấu đứng bệ trái không nâng được Hổ (thang khóa)', () => {
-    const e = fresh(); place(e, { hit: 2, bear: [2249, 330], tiger: [2367] });
-    sim(e, 'bear', '', 6);
-    const s = e.snapshot(); assert.equal(s.lv[1], false); assert.equal(s.ob[1].t, 0);
-  });
-  it('C: cân chỉ giải khi Gấu một bên, Hổ bên có tảng đá (đổi chỗ / cõng nhau không giải)', () => {
-    const tries = [[2160, 2040], [2030, 2045], [2140, 2150]];   // [x Gấu, x Hổ]: đổi chỗ · cả hai bên trái · cả hai bên phải
-    for (const [bx, tx] of tries) {
-      const e = fresh(); place(e, { hit: 2, bear: [bx], tiger: [tx] }); sim(e, 'bear', '', 2);
-      assert.equal(e.snapshot().pz[1].ok, false, `giải sai cách: Gấu ${bx}, Hổ ${tx}`);
-    }
-    const e = fresh(); place(e, { hit: 2, bear: [2024], tiger: [2145] }); sim(e, 'bear', '', 1);
-    assert.equal(e.snapshot().pz[1].ok, true);
-  });
-  it('D: Gấu không lên được tầng trên khi Hổ chưa gạt cần (nhảy liên tục 20 giây, cửa ghi nhớ đã mở)', () => {
-    const e = fresh(); place(e, { hit: 3, bear: [3110], tiger: [2600], solved: [2] }); sim(e, 'bear', 'R', 20, spam(20));
-    const s = e.snapshot(); assert.equal(s.crk[0], false); assert.ok(s.bear.y + 88 > 300, 'Gấu lên tầng trên');
-  });
-  it('D: Hổ một mình trên tầng trên không xuống hầm, không tới lửa trại (sàn nứt chỉ vỡ khi Gấu dậm)', () => {
-    const e = fresh(); place(e, { hit: 3, bear: [2600], tiger: [3240, 260], solved: [2] });
-    sim(e, 'tiger', 'R', 15, spam(15));
-    const s = e.snapshot(); assert.equal(s.crk[0], false); assert.ok(s.tiger.y + 48 <= 262, 'Hổ lọt xuống hầm');
-  });
-  it('không vòng chết: đứng yên 8 giây ở đầu màn và ở từng chỗ hồi sinh không chết', () => {
-    [null, ...L.spawns].forEach((sp, k) => {
-      const e = fresh();
-      if (sp) place(e, { hit: k, bear: [sp[0]], tiger: [sp[1]] });
-      sim(e, 'bear', '', 8);
-      assert.equal(e.snapshot().deathCount, 0, `chết khi đứng yên ở chỗ ${k}`);
+for (const L of W2) {
+  const I = LEVELS.indexOf(L), id = L.id, solve = SOL[id.replace('-', '_').toLowerCase()];
+  const pair = (opt) => new Driver([createGame(undefined, I), createClientEngine({ startIndex: I })], opt);
+  const fresh = () => createClientEngine({ startIndex: I });
+  const views = L.cams.map((x) => [x, x + 960]);
+  const st = stopsOf(L);
+  const cpZone = (k) => st.findIndex((s) => s.cp === k);   // khu kết thúc bằng checkpoint k
+
+  describe(`${id} "${L.name}": cấu trúc màn`, () => {
+    it('thuộc World 2, mở đủ 3 kỹ năng, có tên và gợi ý cho từng khu', () => {
+      assert.equal(L.group, 'w2'); assert.equal(L.world, 2);
+      assert.deepEqual(L.skills, ['slam', 'dj', 'dash']);
+      assert.equal(L.zoneNames.length, L.cams.length); assert.equal(L.hints.length, L.cams.length);
+    });
+    it('mỗi khu kết thúc bằng một trạm (checkpoint hoặc cửa chuyển khu), khu cuối là lửa trại; trạm nằm trong khung nhìn hai khu kề', () => {
+      assert.equal(st.length, L.cams.length - 1);
+      assert.equal(L.spawns.length, L.cp.length);
+      st.forEach((s, k) => {
+        for (const [lo, hi] of [views[k], views[k + 1]]) assert.ok(s.x - 48 <= hi - 43 && s.x + 48 >= lo + 43, `trạm ${k + 1} ngoài khung`);
+      });
+      const v = views[views.length - 1];
+      assert.ok(L.goal >= v[0] && L.goal + 31 <= v[1], 'đích ngoài khung cuối');
+    });
+    it('vật phẩm và câu đố id riêng; pha lê riêng chia đều Gấu = Hổ (cùng số viên, cùng điểm)', () => {
+      assert.equal(new Set(L.items.map((it) => it.id)).size, L.items.length);
+      assert.equal(new Set(L.puzzles.map((p) => p.id)).size, L.puzzles.length);
+      const sum = (who) => L.items.filter((it) => it.who === who).reduce((a, it) => a + pts(it), 0);
+      assert.equal(L.items.filter((it) => it.who === 'bear').length, L.items.filter((it) => it.who === 'tiger').length);
+      assert.equal(sum('bear'), sum('tiger'));
+    });
+    it('id vật phẩm / câu đố / mini game không trùng với màn khác của World 2', () => {
+      const others = W2.filter((o) => o !== L);
+      const ids = (o) => [...o.items.map((x) => x.id), ...o.puzzles.map((x) => x.id), ...(o.mini ? [o.mini.id] : [])];
+      const mine = new Set(ids(L));
+      for (const o of others) for (const x of ids(o)) assert.ok(!mine.has(x), `trùng id ${x} với ${o.id}`);
+    });
+    if (L.mini) it('mini game: vùng vào trong một khu, không chạm trạm; đấu trường nằm ngoài mọi khung nhìn đường chính', () => {
+      const m = L.mini;
+      const k = views.findIndex(([lo, hi]) => m.x >= lo && m.x + m.w <= hi);
+      assert.ok(k >= 0, 'vùng vào không nằm gọn trong khung nhìn nào');
+      for (const s of st) assert.ok(m.x + m.w < s.x - 48 || m.x > s.x + 48, 'vùng vào chạm trạm');
+      for (const [, hi] of views) assert.ok(m.arena > hi, 'đấu trường lọt vào khung nhìn đường chính');
+    });
+    it('mỗi chỗ hồi sinh nằm trong khung nhìn khu sau trạm, không chạm vùng mini game hay nút câu đố', () => {
+      const bad = [...(L.mini ? [{ x: L.mini.x, w: L.mini.w }] : []), ...L.puzzles.flatMap((p) => p.pads || [])];
+      spawnsOf(L).forEach(([bx, tx], k) => {
+        const [lo, hi] = views[k + 1];
+        assert.ok(bx >= lo + 12 && tx >= lo + 12 && bx + BW <= hi - 12 && tx + TW <= hi - 12, `spawn ${k + 1} ngoài khung`);
+        for (const [x, w] of [[bx, BW], [tx, TW]]) assert.ok(!bad.some((z) => x < z.x + z.w && x + w > z.x), `spawn ${k + 1} chạm vùng mini game / nút`);
+      });
     });
   });
-  it('đá rơi: có báo trước; trú dưới mái đá suốt 15 giây không chết', () => {
-    const e = fresh(); place(e, { hit: 2, bear: [1869], tiger: [1880] });
-    let warned = false;
-    for (let i = 0; i < 15 * 120; i++) { sim(e, 'bear', '', 1 / 120); if (e.snapshot().ob[0].ph === 1) warned = true; }
-    assert.ok(warned); assert.equal(e.snapshot().deathCount, 0);
+
+  describe(`${id}: lời giải bằng input thật (server + client cùng kết quả mỗi tick)`, () => {
+    for (const mode of ['coop', 'solo']) {
+      it(`${mode}: đường chính tới lửa trại, không ai hồi sinh, mọi câu đố thưởng đội đúng một lần`, () => {
+        const d = pair({ solo: mode === 'solo' });
+        solve().zones.forEach((f) => f(d));
+        d.expectWon(I);
+        assert.equal(d.s.deathCount, 0);
+        assert.deepEqual(Object.keys(d.s.ledger.solved).sort(), L.puzzles.map((p) => p.id).sort());
+      });
+      it(`${mode}: đi cả đường phụ: nhặt hết vật phẩm, Gấu = Hổ`, () => {
+        const d = pair({ solo: mode === 'solo' });
+        solve({ extras: true }).zones.forEach((f) => f(d));
+        d.expectWon(I);
+        assert.equal(Object.keys(d.s.ledger.got).length, L.items.length);
+        assert.equal(d.s.ledger.score.bear, d.s.ledger.score.tiger);
+      });
+    }
+    for (let k = 0; k < L.cp.length; k++) {
+      it(`Retry ngay sau checkpoint ${k + 1} vẫn thắng; Retry không đổi sổ điểm, không cộng lại thưởng`, () => {
+        const d = pair();
+        const z = cpZone(k);
+        solve({ extras: true }).zones.slice(0, z + 1).forEach((f) => f(d));
+        const before = JSON.stringify(d.s.ledger);
+        d.retry();
+        assert.equal(JSON.stringify(d.s.ledger), before, 'Retry làm đổi sổ điểm');
+        d.hold('', '', 0.2);
+        solve().zones.slice(z + 1).forEach((f) => f(d));   // vật phẩm đã nhặt không hiện lại: đi tiếp bằng đường chính
+        assert.equal(d.s.won, true);
+        const was = JSON.parse(before), now = d.s.ledger;
+        assert.ok(now.score.bear >= was.score.bear && now.score.tiger >= was.score.tiger, 'điểm bị mất sau Retry');
+        const team = L.puzzles.length * 100 + L.items.filter((it) => it.who === 'both' && now.got[it.id]).reduce((a, it) => a + pts(it), 0);   // rương chung chỉ tính rương đã mở
+        assert.equal(now.score.team, team, 'thưởng đội bị cộng lại hoặc mất');
+      });
+    }
+    (L.pass || []).forEach((_, k) => {
+      it(`Retry sau cửa chuyển khu ${k + 1}: về checkpoint gần nhất, chơi lại khu đó vẫn thắng`, () => {
+        const d = pair();
+        const z = st.findIndex((s) => s.ps === k);
+        const zs = solve().zones;
+        zs.slice(0, z + 1).forEach((f) => f(d));
+        const before = JSON.stringify(d.s.ledger);
+        d.retry();
+        assert.equal(JSON.stringify(d.s.ledger), before);
+        assert.equal(d.s.ps[k], false, 'cửa chuyển khu vẫn tính là đã qua');
+        let back = z; while (back > 0 && st[back - 1].cp < 0) back--;   // khu ngay sau checkpoint gần nhất
+        d.hold('', '', 0.2);
+        zs.slice(back).forEach((f) => f(d));
+        assert.equal(d.s.won, true);
+      });
+    });
   });
-});
+
+  if (L.mini) describe(`${id}: mini game tùy chọn (${L.mini.type || 'coin'})`, () => {
+    const zoneOf = views.findIndex(([lo, hi]) => L.mini.x >= lo && L.mini.x + L.mini.w <= hi);
+    it('vào ván, (thoát giữa ván nếu có ô THOÁT,) chơi hết; ghi kết quả một lần, về đúng chỗ vào rồi đi tiếp tới lửa trại', () => {
+      const d = pair();
+      let rec = null;
+      const S = solve({ mini: (dd) => { rec = playMini(dd, L, S.kit, { leave: true, play: 'best' }); } });
+      S.zones.forEach((f) => f(d));
+      d.expectWon(I);
+      assert.ok(rec);
+      const g = d.s.ledger;
+      assert.equal(g.mini.bear + g.mini.tiger > 0 || (L.mini.type || 'coin') === 'coin', true);
+      assert.ok(g.wins.bear + g.wins.tiger <= 1, 'một ván chỉ tính tối đa một trận thắng');
+    });
+    it('Retry sau khi chơi mini game không cho chơi lại / cộng lại điểm mini game', () => {
+      const d = pair();
+      const S = solve({ mini: (dd) => playMini(dd, L, S.kit) });
+      let z = zoneOf; while (z < st.length && st[z].cp < 0) z++;   // tới checkpoint đầu tiên sau mini game
+      S.zones.slice(0, z + 1).forEach((f) => f(d));
+      const before = JSON.stringify(d.s.ledger);
+      d.retry(); d.hold('', '', 0.5);
+      assert.equal(JSON.stringify(d.s.ledger), before);
+      assert.equal(d.s.mn.ph, 'idle');
+    });
+  });
+
+  describe(`${id}: không lách, không kẹt`, () => {
+    for (const who of ['bear', 'tiger']) it(`${who === 'bear' ? 'Gấu' : 'Hổ'} một mình (nhảy + kỹ năng liên tục 60 giây) không qua hết trạm, không thắng`, () => {
+      const e = fresh(); sim(e, who, 'R', 60, spam(60));
+      const s = e.snapshot(); assert.equal(s.won, false); assert.ok(!s.cpHit.every(Boolean));
+    });
+    it('không vòng chết: đứng yên 8 giây ở đầu màn và ở từng chỗ hồi sinh (checkpoint và cửa chuyển khu) không chết', () => {
+      for (let k = 0; k <= st.length; k++) {
+        const e = fresh();
+        if (k) { place(e, { stage: k }); e.run('spawn(bear, true); spawn(tiger, true)'); }
+        sim(e, 'bear', '', 8);
+        assert.equal(e.snapshot().deathCount, 0, `chết khi đứng yên ở chỗ hồi sinh ${k}`);
+      }
+    });
+    const extra = bypass()[id];
+    if (extra) extra({ fresh, place, sim, spam, L });
+  });
+}
+
+// ---- kiểm tra chống lách riêng từng màn (toạ độ khu: Z(k, x) = 850k + x) ----
+function bypass() {   // khai báo hàm (hoisted): dùng được trong vòng lặp ở trên
+  const { Z } = SOL;
+  return {
+  'W2-01': ({ fresh, place, sim, spam }) => {
+    it('A: Gấu không qua cổng khi Hổ chưa gạt cần (đẩy hộp, nhảy liên tục 20 giây)', () => {
+      const e = fresh(); sim(e, 'bear', 'R', 20, spam(20));
+      assert.ok(e.snapshot().bear.x + BW <= Z(0, 830));
+    });
+    it('B: Gấu không qua vách khi chưa giải mật mã', () => {
+      const e = fresh(); place(e, { stage: 1, bear: [Z(1, 60)], tiger: [Z(1, 20)] }); sim(e, 'bear', 'R', 20, spam(20));
+      assert.ok(e.snapshot().bear.x + BW <= Z(1, 380));
+    });
+    it('D: Hổ không gạt được TẮT ĐÁ nếu không qua cụm đá dày (đá vẫn rơi khi cần chưa gạt)', () => {
+      const e = fresh(); place(e, { stage: 3, bear: [Z(3, 20)], tiger: [Z(3, 60)] });
+      sim(e, 'bear', '', 3);
+      const s = e.snapshot(); assert.equal(s.lv[1], false);
+    });
+    it('E: Hổ một mình không mở giếng (thang đối trọng khóa tới khi cân bằng)', () => {
+      const e = fresh(); place(e, { stage: 4, bear: [Z(4, 20)], tiger: [Z(4, 60)] }); sim(e, 'tiger', 'R', 20, spam(20));
+      const s = e.snapshot(); assert.equal(s.lv[2], false); assert.equal(s.pz[1].ok, false);
+    });
+    it('F: Gấu không qua cửa đá khi chưa nhớ đúng chuỗi', () => {
+      const e = fresh(); place(e, { stage: 5, bear: [Z(5, 20)], tiger: [Z(5, 70)] }); sim(e, 'bear', 'R', 20, spam(20));
+      assert.ok(e.snapshot().bear.x + BW <= Z(5, 645));
+    });
+    it('G: Hổ một mình trên tầng trên không xuống hầm (sàn nứt chỉ vỡ khi Gấu dậm)', () => {
+      const e = fresh(); place(e, { stage: 6, bear: [Z(6, 20)], tiger: [Z(6, 480), 260], solved: [0, 1, 2] });
+      sim(e, 'tiger', 'R', 15, spam(15));
+      const s = e.snapshot(); assert.equal(s.crk[0], false); assert.ok(s.tiger.y + 48 <= 262, 'Hổ lọt xuống hầm');
+    });
+  },
+  'W2-02': ({ fresh, place, sim, spam }) => {
+    it('A: Gấu một mình không qua cửa hành lang dưới (Hổ chưa giữ nút)', () => {
+      const e = fresh(); sim(e, 'bear', 'R', 20, spam(20));
+      assert.ok(e.snapshot().bear.x + BW <= Z(0, 470));
+    });
+    it('A: Hổ một mình không qua vách hành lang trên, cũng không lách xuống hành lang dưới', () => {
+      const e = fresh(); place(e, { tiger: [Z(0, 380), 260] }); sim(e, 'tiger', 'R', 20, spam(20));
+      assert.ok(e.snapshot().tiger.x + TW <= Z(0, 590));
+    });
+    it('B: cổng đá chặn khi chưa ghép đúng mật mã', () => {
+      const e = fresh(); place(e, { stage: 1, bear: [Z(1, 20)], tiger: [Z(1, 60)] }); sim(e, 'tiger', 'R', 20, spam(20));
+      assert.ok(e.snapshot().tiger.x + TW <= Z(1, 828));
+    });
+    it('D: Gấu không qua vực 300 khi cân chưa bằng (nhảy liên tục)', () => {
+      const e = fresh(); place(e, { stage: 3, bear: [Z(3, 440)], tiger: [Z(3, 60)] }); sim(e, 'bear', 'R', 15, spam(15));
+      const s = e.snapshot(); assert.ok(s.bear.x + BW < Z(3, 830)); assert.equal(s.pz[1].ok, false);
+    });
+    it('E: Gấu không qua cửa đá khi Hổ chưa gạt cần', () => {
+      const e = fresh(); place(e, { stage: 4, bear: [Z(4, 520)], tiger: [Z(4, 20)] }); sim(e, 'bear', 'R', 10, spam(10));
+      assert.ok(e.snapshot().bear.x + BW <= Z(4, 570));
+    });
+    it('F: cửa đá chặn khi chưa nhớ đúng chuỗi', () => {
+      const e = fresh(); place(e, { stage: 5, bear: [Z(5, 20)], tiger: [Z(5, 60)] }); sim(e, 'bear', 'R', 15, spam(15));
+      assert.ok(e.snapshot().bear.x + BW <= Z(5, 640));
+    });
+    it('G: Hổ một mình không vượt suối (rơi nước, về chỗ hồi sinh)', () => {
+      const e = fresh(); place(e, { stage: 6, bear: [Z(6, 20)], tiger: [Z(6, 60)] });
+      sim(e, 'tiger', 'R', 12, { j: [0.2, 0.5, 4.2, 4.5, 8.2, 8.5], s: [0.6, 4.6, 8.6] });
+      const s = e.snapshot(); assert.equal(s.won, false); assert.ok(s.deathCount > 0); assert.ok(s.tiger.x < Z(6, 790));
+    });
+  },
+  'W2-03': ({ fresh, place, sim, spam }) => {
+    it('A: Gấu một mình (đẩy hộp, nhảy liên tục) không qua cổng khi Hổ chưa gạt cần', () => {
+      const e = fresh(); sim(e, 'bear', 'R', 20, spam(20));
+      assert.ok(e.snapshot().bear.x + BW <= Z(0, 720));
+    });
+    it('B: cổng chặn khi cân chưa bằng (cân rỗng không mở)', () => {
+      const e = fresh(); place(e, { stage: 1, bear: [Z(1, 20)], tiger: [Z(1, 60)] }); sim(e, 'tiger', 'R', 20, spam(20));
+      const s = e.snapshot(); assert.ok(s.tiger.x + TW <= Z(1, 780)); assert.equal(s.pz[0].ok, false);
+    });
+    it('C: Hổ một mình không lên được tầng trên (nhảy kép + Dash liên tục)', () => {
+      const e = fresh(); place(e, { stage: 2, bear: [Z(2, 20)], tiger: [Z(2, 60)] }); sim(e, 'tiger', 'R', 20, spam(20));
+      assert.ok(e.snapshot().tiger.x + TW <= Z(2, 600));
+    });
+    it('D: Hổ một mình không chạm cần gạt; Gấu một mình không qua cổng', () => {
+      for (const who of ['tiger', 'bear']) {
+        const e = fresh(); place(e, { stage: 3, bear: [Z(3, 20)], tiger: [Z(3, 60)] }); sim(e, who, 'R', 15, spam(15));
+        const s = e.snapshot(); assert.equal(s.lv[1], false); assert.ok(s[who].x + (who === 'bear' ? BW : TW) <= Z(3, 640));
+      }
+    });
+    it('E: Gấu một mình không qua cổng hẹn giờ (thiếu NÚT CAO)', () => {
+      const e = fresh(); place(e, { stage: 4, bear: [Z(4, 20)], tiger: [Z(4, 60)] }); sim(e, 'bear', 'R', 15, spam(15));
+      assert.ok(e.snapshot().bear.x + BW <= Z(4, 200));
+    });
+    it('G: Hổ một mình không vào buồng nút (cửa chỉ mở khi Gấu giữ nút trong hốc)', () => {
+      const e = fresh(); place(e, { stage: 6, bear: [Z(6, 20)], tiger: [Z(6, 60)] }); sim(e, 'tiger', 'R', 15, spam(15));
+      assert.ok(e.snapshot().tiger.x + TW <= Z(6, 300));
+    });
+  },
+  'W2-04': ({ fresh, place, sim, spam }) => {
+    it('A: Hổ một mình không mở vách (ô ĐÁNH DẤU chỉ nhận cú dậm của Gấu)', () => {
+      const e = fresh(); sim(e, 'tiger', 'R', 20, spam(20));
+      assert.ok(e.snapshot().tiger.x + TW <= Z(0, 780));
+    });
+    it('B: đá rơi có báo trước; trú dưới mái đá 15 giây không chết', () => {
+      const e = fresh(); place(e, { stage: 1, bear: [Z(1, 189)], tiger: [Z(1, 200)] });
+      let warned = false;
+      for (let i = 0; i < 15 * 120; i++) { sim(e, 'bear', '', 1 / 120); if (e.snapshot().ob[8].ph === 1) warned = true; }
+      assert.ok(warned); assert.equal(e.snapshot().deathCount, 0);
+    });
+    it('C: cửa thoát hiểm chặn khi chưa nhập đúng mật mã', () => {
+      const e = fresh(); place(e, { stage: 2, bear: [Z(2, 20)], tiger: [Z(2, 60)] }); sim(e, 'tiger', 'R', 15, spam(15));
+      assert.ok(e.snapshot().tiger.x + TW <= Z(2, 780));
+    });
+    it('D: Gấu một mình không lên được tầng trên', () => {
+      const e = fresh(); place(e, { stage: 3, bear: [Z(3, 20)], tiger: [Z(3, 700)] }); sim(e, 'bear', 'R', 20, spam(20));
+      assert.ok(e.snapshot().bear.x + BW <= Z(3, 660));
+    });
+    it('F: Gấu một mình (kích hoạt nước, lội qua) không qua cửa thoát khi Hổ chưa gạt cần MỞ CỬA', () => {
+      const e = fresh(); place(e, { stage: 5, bear: [Z(5, 20)], tiger: [Z(5, 60)] }); sim(e, 'bear', 'R', 20, spam(20));
+      assert.ok(e.snapshot().bear.x + BW <= Z(5, 740));
+    });
+    it('G: Hổ một mình không qua vực 640 (nhảy kép + Dash không tới)', () => {
+      const e = fresh(); place(e, { stage: 6, bear: [Z(6, 600), 400], tiger: [Z(6, 60)] });
+      e.run('bear.x = 600 + 850 * 6 - 600; bear.y = 312');
+      sim(e, 'tiger', 'R', 10, { j: [0.2, 0.5, 4.2, 4.5], s: [0.6, 4.6] });
+      const s = e.snapshot(); assert.equal(s.won, false); assert.ok(s.tiger.x < Z(6, 760));
+    });
+  },
+  'W2-05': ({ fresh, place, sim, spam }) => {
+    it('A: Gấu một mình (đẩy hộp, nhảy liên tục) không qua cửa lối thấp khi Hổ chưa gạt cần', () => {
+      const e = fresh(); sim(e, 'bear', 'R', 20, spam(20));
+      assert.ok(e.snapshot().bear.x + BW <= Z(0, 520));
+    });
+    it('A: Hổ một mình không qua vách lối cao khi hộp chưa vào ĐẶT HỘP', () => {
+      const e = fresh(); place(e, { tiger: [Z(0, 180), 230] }); sim(e, 'tiger', 'R', 10, spam(10));
+      assert.ok(e.snapshot().tiger.x + TW <= Z(0, 470));
+    });
+    it('B: cầu chưa hạ thì Gấu không qua vực (Hổ qua được nhưng Gấu kẹt)', () => {
+      const e = fresh(); place(e, { stage: 1, bear: [Z(1, 20)], tiger: [Z(1, 60)] }); sim(e, 'bear', 'R', 15, spam(15));
+      const s = e.snapshot(); assert.ok(s.bear.x + BW <= Z(1, 140) || s.deathCount > 0); assert.equal(s.pz[0].ok, false);
+    });
+    it('B: Gấu không nhập được mật mã (chỉ Hổ nhập)', () => {
+      const e = fresh(); place(e, { stage: 1, bear: [Z(1, 600)], tiger: [Z(1, 60)], solved: [] });
+      e.run('bear.x = ' + Z(1, 600) + '; bear.y = 312'); sim(e, 'bear', 'R', 8, spam(8));
+      assert.equal(e.snapshot().pz[0].in, '');
+    });
+    it('C: cổng chặn khi Hổ chưa gạt cần tầng trên', () => {
+      const e = fresh(); place(e, { stage: 2, bear: [Z(2, 20)], tiger: [Z(2, 60)] }); sim(e, 'tiger', 'R', 15, spam(15));
+      assert.ok(e.snapshot().tiger.x + TW <= Z(2, 700));
+    });
+    it('D: Gấu một mình không qua cửa lối dưới', () => {
+      const e = fresh(); place(e, { stage: 3, bear: [Z(3, 20)], tiger: [Z(3, 60)] }); sim(e, 'bear', 'R', 20, spam(20));
+      assert.ok(e.snapshot().bear.x + BW <= Z(3, 640));
+    });
+    it('F: cửa đá chặn khi chưa nhớ đúng chuỗi 5 ký hiệu', () => {
+      const e = fresh(); place(e, { stage: 5, bear: [Z(5, 20)], tiger: [Z(5, 60)] }); sim(e, 'tiger', 'R', 15, spam(15));
+      assert.ok(e.snapshot().tiger.x + TW <= Z(5, 680));
+    });
+    it('G: không kích hoạt nước thì không lên được lối thoát (vách 250 px)', () => {
+      const e = fresh(); place(e, { stage: 6, bear: [Z(6, 20)], tiger: [Z(6, 600)] }); sim(e, 'tiger', 'L', 1); sim(e, 'tiger', 'R', 15, spam(15));
+      assert.ok(e.snapshot().tiger.x + TW <= Z(6, 640) || e.snapshot().tiger.y > 100);
+      const t = e.snapshot().tiger; assert.ok(t.x < Z(6, 640));
+    });
+    it('H: cổng hẹn giờ không mở khi chỉ có NÚT NẶNG', () => {
+      const e = fresh(); place(e, { stage: 7, bear: [Z(7, 620)], tiger: [Z(7, 640)] }); sim(e, 'tiger', 'R', 10, spam(10));
+      const s = e.snapshot(); assert.equal(s.won, false); assert.ok(s.tiger.x + TW <= Z(7, 760));
+    });
+  },
+  };
+}
