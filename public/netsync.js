@@ -25,6 +25,7 @@
       out[role] = hold ? { ...base[role] } : { ...base[role], x: lerp(pa.x, pb.x, k), y: lerp(pa.y, pb.y, k), vy: lerp(pa.vy, pb.vy, k) };
     }
     if (a.boxObj && b.boxObj && Math.abs(b.boxObj.x - a.boxObj.x) < TELE && Math.abs(b.boxObj.y - a.boxObj.y) < TELE) out.boxObj = { ...base.boxObj, x: lerp(a.boxObj.x, b.boxObj.x, k), y: lerp(a.boxObj.y, b.boxObj.y, k) };
+    if (a.xb && b.xb && a.xb.length === b.xb.length && a.xb.length) out.xb = a.xb.map((p, i) => { const q = b.xb[i]; return Math.abs(q.x - p.x) < TELE && Math.abs(q.y - p.y) < TELE ? { ...(k >= 1 ? q : p), x: lerp(p.x, q.x, k), y: lerp(p.y, q.y, k) } : { ...(k >= 1 ? q : p) }; });   // hộp thêm (World 2)
     if (a.ob && b.ob && a.ob.length === b.ob.length) {
       out.ob = a.ob.map((oa, i) => {
         const ob = b.ob[i], keys = LERP[typeOf ? typeOf(a.index, i) : undefined], o = { ...(k >= 1 ? ob : oa) };
