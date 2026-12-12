@@ -303,7 +303,7 @@ function syncHud(force) {
     paintPlayer('bnBearDot', 'bnBear', 'bear'); paintPlayer('bnTigerDot', 'bnTiger', 'tiger');
   }
 }
-// Gợi ý của màn hiện 8 giây rồi ẩn để không che màn chơi; xem lại bất cứ lúc nào trong Tạm dừng. Thông báo (checkpoint...) hiện bình thường.
+// Gợi ý của màn (và cách chơi mini game) hiện 8 giây rồi ẩn để không che màn chơi; xem lại bất cứ lúc nào trong Tạm dừng. Thông báo (checkpoint...) hiện bình thường.
 let lastMsg = '', hintTimer = 0;
 setStatus = (msg) => {
   if (msg === lastMsg) return;
@@ -312,7 +312,7 @@ setStatus = (msg) => {
   el.textContent = msg;
   el.hidden = !msg;
   clearTimeout(hintTimer);
-  if (msg && (msg === L.hint || (L.hints && L.hints.includes(msg)))) hintTimer = setTimeout(() => { el.hidden = true; }, 8000);
+  if (msg && (msg === L.hint || (L.hints && L.hints.includes(msg)) || Object.values(MINI_HELP).includes(msg))) hintTimer = setTimeout(() => { el.hidden = true; }, 8000);
 };
 
 // ---- Pause / Menu / xác nhận chơi lại ----
@@ -394,10 +394,49 @@ function showResults(on) {
   $('rsTeam').textContent = '♥ Điểm đội: ' + g.score.team + (solved ? ' · puzzle đã giải: ' + solved : '') + (chests ? ' · kho báu chung: ' + chests : '') + ' (không cộng vào xếp hạng cá nhân)';
   const tl = $('rsTitles'); tl.textContent = '';
   for (const s2 of resultTitles(g)) { const sp = document.createElement('span'); sp.textContent = s2; tl.append(sp); }
+  saveJourney(g);
+  showWorldSummary();
   $('rsNext').textContent = lastInGroup() ? 'Về Menu' : 'Đi tiếp →';
   $('rsMenu').hidden = lastInGroup();   // màn cuối nhóm: nút chính đã là Về Menu
   box.hidden = false;
   if (!resultsShown) { resultsShown = true; $('rsNext').focus({ preventScroll: true }); }
+}
+// ---- Tổng kết World: lưu kết quả lượt thắng GẦN NHẤT của từng màn (chỉ trên thiết bị này, chỉ đọc từ sổ điểm engine). Thắng màn cuối World thì
+// hiện tổng các màn của World đó. Màn chưa có kết quả ghi trên thiết bị này (vd. chơi ở máy khác) được nêu rõ, không tự bịa số.
+const JOURNEY_KEY = 'twoPawsJourney';
+function loadJourney() { try { const j = JSON.parse(localStorage.getItem(JOURNEY_KEY)); return j && typeof j === 'object' ? j : {}; } catch { return {}; } }
+function saveJourney(g) {
+  if (!L.world) return;
+  const j = loadJourney(), pick = (o) => ({ bear: o.bear | 0, tiger: o.tiger | 0 });
+  j[L.id] = { score: { ...pick(g.score), team: g.score.team | 0 }, items: { ...pick(g.items), team: g.items.team | 0 }, mini: pick(g.mini), wins: pick(g.wins),
+    deaths: pick(g.deaths), brain: pick(g.brain), solved: Object.keys(g.solved || {}).length, solo: mode === 'solo' };
+  try { localStorage.setItem(JOURNEY_KEY, JSON.stringify(j)); } catch {}
+}
+function showWorldSummary() {
+  const box = $('rsWorld');
+  if (!L.world || !lastInGroup()) { box.hidden = true; return; }
+  const ids = levels.filter((l) => l.group === L.group).map((l) => l.id), j = loadJourney(), have = ids.filter((id) => j[id]);
+  const sum = (f) => have.reduce((a, id) => a + f(j[id]), 0);
+  const S = { bear: sum((r) => r.score.bear), tiger: sum((r) => r.score.tiger) };
+  $('rwTitle').textContent = 'Tổng kết World ' + L.world;
+  $('rwSub').textContent = 'Lượt thắng gần nhất của ' + have.length + '/' + ids.length + ' màn trên thiết bị này' + (have.length < ids.length ? ' (màn chưa có số liệu: ' + ids.filter((id) => !j[id]).join(', ') + ')' : '');
+  const rows = [['Tổng điểm cá nhân', S.bear, S.tiger, 'total'], ['Vật phẩm', sum((r) => r.items.bear), sum((r) => r.items.tiger)], ['Điểm mini game', sum((r) => r.mini.bear), sum((r) => r.mini.tiger)],
+    ['Thắng mini game', sum((r) => r.wins.bear), sum((r) => r.wins.tiger)], ['Góp giải puzzle', sum((r) => r.brain.bear), sum((r) => r.brain.tiger)], ['Hồi sinh', sum((r) => r.deaths.bear), sum((r) => r.deaths.tiger)]];
+  const body = $('rwBody'); body.textContent = '';
+  for (const [name, b, t, cls] of rows) {
+    const tr = document.createElement('tr'); if (cls) tr.className = cls;
+    const lead = name !== 'Hồi sinh' && b !== t ? (b > t ? 1 : 2) : 0;
+    [name, b, t].forEach((v, i) => { const td = document.createElement('td'); td.textContent = v; if (i && i === lead) td.className = 'lead'; tr.append(td); });
+    body.append(tr);
+  }
+  $('rwTeam').textContent = '♥ Điểm đội cả World: ' + sum((r) => r.score.team) + ' · puzzle đã giải: ' + sum((r) => r.solved) + ' · kho báu chung: ' + sum((r) => r.items.team);
+  const tl = $('rwTitles'); tl.textContent = '';
+  const tags = [];
+  if (have.length === ids.length) tags.push('🏆 Hoàn thành World ' + L.world);
+  if (have.length && !sum((r) => r.deaths.bear + r.deaths.tiger)) tags.push('🐻🐯 Cả World không hồi sinh lần nào');
+  if (S.bear !== S.tiger) tags.push((S.bear > S.tiger ? '🐻 Gấu' : '🐯 Hổ') + ' dẫn điểm cả World'); else if (have.length) tags.push('🤝 Đồng hạng cả World');
+  for (const t of tags) { const sp = document.createElement('span'); sp.textContent = t; tl.append(sp); }
+  box.hidden = false;
 }
 $('rsNext').onclick = () => nextLevel();
 $('rsAgain').onclick = () => { lastMsg = ''; if (mode === 'online') command('reset'); else { reset(); releaseAll(); } };
@@ -454,6 +493,8 @@ function loadProgress() {
     for (const g of GROUPS) { const n = src[g]; if (Number.isInteger(n) && n >= 0 && n < groupInfo(g).count) out[g] = n; }
     const cl = raw.cleared && typeof raw.cleared === 'object' ? raw.cleared : {};
     for (const g of GROUPS) if (cl[g] === true) out.cleared[g] = true;
+    // World được mở rộng thêm màn (vd. World 2: 1 → 5 màn): người đã qua màn cuối CŨ giữ tiến trình và được mở màn kế; dấu 'đã qua' chờ màn cuối mới.
+    for (const g of GROUPS) { const n = groupInfo(g).count; if (out.cleared[g] && out[g] < n - 1) { out[g] += 1; delete out.cleared[g]; } }
   } catch {}
   return out;
 }

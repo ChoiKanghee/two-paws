@@ -281,6 +281,8 @@ body.touch .keyhint{display:none}
 .rs-team{font-size:13px;color:#4c7255;font-weight:700}
 .rs-titles{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 .rs-titles span{font-size:12px;font-weight:800;background:#fff1cf;color:#8a6420;border-radius:10px;padding:4px 8px}
+.rs-world{display:grid;gap:6px;border-top:2px dashed #e3d7b5;padding-top:8px;margin-top:2px}
+.rs-world h4{margin:0;font-size:16px;color:#8a6420}
 .rs-btns{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
 .rs-btns .btn{padding:8px 6px;font-size:14px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}

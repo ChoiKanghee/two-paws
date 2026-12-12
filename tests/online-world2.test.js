@@ -1,5 +1,5 @@
 'use strict';
-// Gameplay v2 · M5 qua mạng thật: server.js + hai client HTTP/SSE ở W2-01 (màn đầu World 2).
+// Gameplay v2 qua mạng thật: server.js + hai client HTTP/SSE ở W2-01 (màn đầu World 2, bản 7 khu).
 // Kiểm tra: tạo phòng thẳng ở W2-01 (màn đầu nhóm); snapshot có đủ puzzle, mini game, sổ điểm; khu A chơi bằng input gửi qua mạng
 // (Gấu đẩy hộp, leo hộp lên gờ; Hổ lên bục gạt cần; cùng tới cờ 1), hai client thấy cùng trạng thái; Retry sau cờ 1 không đổi sổ điểm.
 const { describe, it, before, after } = require('node:test');
@@ -74,20 +74,20 @@ describe('Online: W2-01 qua server thật', () => {
   });
   after(() => { cb?.req.destroy(); ct?.req.destroy(); child?.kill(); });
 
-  it('phòng bắt đầu ở W2-01: đủ 3 puzzle, Coin Rush đang chờ, sổ điểm trống; server đang chạy đá rơi', async () => {
+  it('phòng bắt đầu ở W2-01: đủ puzzle, Coin Rush đang chờ, sổ điểm trống; server đang chạy đá rơi', async () => {
     assert.equal(g().index, I);
-    assert.equal(g().pz.length, 3); assert.equal(g().mn.ph, 'idle');
+    assert.equal(g().pz.length, LEVELS[I].puzzles.length); assert.equal(g().mn.ph, 'idle');
     assert.deepEqual(g().ledger.score, { bear: 0, tiger: 0, team: 0 });
     const t0 = cb.last().tick; await wait(400);
     assert.ok(cb.last().tick > t0, 'server không tick');
   });
 
   it('khu A qua mạng: Gấu đẩy hộp + leo lên gờ, Hổ gạt cần, cùng tới cờ 1; hai client cùng trạng thái', async () => {
-    await holdUntil('bear', R, () => g().boxObj.x >= 599, 9000, 'Gấu không đẩy hộp tới gờ');
+    await holdUntil('bear', R, () => g().xb[0].x >= 599.5, 9000, 'Gấu không đẩy hộp tới gờ');
     await walk('bear', 560);
     await holdUntil('bear', R, () => g().bear.grounded && Math.abs(feet('bear') - 350) < 2, 3000, 'Gấu không lên hộp', true);
     await holdUntil('bear', R, () => g().bear.grounded && Math.abs(feet('bear') - 280) < 2, 3000, 'Gấu không lên gờ', true);
-    await walk('bear', 700);
+    await walk('bear', 720);
     // Hổ: đi tới, gặp hộp/gờ thì nhảy; đứng dưới bục rồi nhảy lên chạm cần gạt
     await climb('tiger', 735, () => g().tiger.grounded && Math.abs(feet('tiger') - 280) < 2 && x('tiger') >= 725, 'Hổ không lên gờ');
     await holdUntil('tiger', N, () => g().lv[0], 3000, 'Hổ không chạm cần gạt', true);
