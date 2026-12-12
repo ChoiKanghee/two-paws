@@ -101,9 +101,9 @@
       <table>
         <thead><tr><th>Chế độ</th><th>Bàn phím</th><th>Điện thoại</th></tr></thead>
         <tbody>
-          <tr><td>Online</td><td>A W D hoặc ← ↑ →; S hoặc ↓ dùng kỹ năng (chỉ nhân vật của bạn)</td><td>Một cụm 3 nút ← ↑ → và một nút kỹ năng</td></tr>
+          <tr><td>Online</td><td>A W D hoặc ← ↑ →; <b>phím cách</b> cũng là nhảy; S hoặc ↓ dùng kỹ năng (chỉ nhân vật của bạn)</td><td>Một cụm 3 nút ← ↑ → và một nút kỹ năng</td></tr>
           <tr><td>Chơi cùng thiết bị</td><td>Gấu: A W D + S · Hổ: ← ↑ → + ↓</td><td>Hai cụm nút (mỗi cụm có nút kỹ năng): Gấu bên trái, Hổ bên phải</td></tr>
-          <tr><td>Chơi một mình</td><td>A W D hoặc ← ↑ →; S hoặc ↓ kỹ năng; <b>Tab</b> đổi nhân vật</td><td>Một cụm nút, nút kỹ năng và nút "Đổi nhân vật"</td></tr>
+          <tr><td>Chơi một mình</td><td>A W D hoặc ← ↑ →; <b>phím cách</b> cũng là nhảy; S hoặc ↓ kỹ năng; <b>Tab</b> đổi nhân vật</td><td>Một cụm nút, nút kỹ năng và nút "Đổi nhân vật"</td></tr>
         </tbody>
       </table>
       <p class="muted">Trên điện thoại nên xoay ngang. Có thể giữ nút di chuyển và nhấn nhảy cùng lúc.</p>
@@ -121,7 +121,6 @@
       <span class="badge" id="hudBadge"></span>
       <span class="net" id="hudNet" hidden><span class="dot" id="hudBearDot" title="Gấu"></span>🐻 <span class="dot" id="hudTigerDot" title="Hổ"></span>🐯</span>
     </div>
-    <button class="btn small next" id="btnNext" hidden>Tiếp theo →</button>
     <button class="btn small" id="btnRetry" aria-label="Về checkpoint gần nhất" hidden>⚑<span class="lbl"> Về cờ</span></button>
     <button class="btn small" id="btnRestart" aria-label="Chơi lại màn">↻<span class="lbl"> Chơi lại</span></button>
   </header>
@@ -131,6 +130,11 @@
       <div class="stage" id="stage">
         <canvas id="game" width="960" height="470" aria-label="Màn chơi Gấu và Hổ"></canvas>
         <div class="statusmsg" id="statusMsg" aria-live="polite" hidden></div>
+        <!-- Nút của thẻ "Cùng nghỉ một chút nào!" (thẻ vẽ trên canvas, nút đặt chồng đúng chỗ). Enter / phím cách cũng bấm "Đi tiếp". -->
+        <div class="winbtns" id="winBtns" hidden>
+          <button class="btn primary" id="winNext">Đi tiếp thôi! →</button>
+          <button class="btn" id="winAgain">↻ Chơi lại</button>
+        </div>
         <div class="banner" id="netBanner" hidden>
           <b id="bannerTitle"></b>
           <ul class="plist">

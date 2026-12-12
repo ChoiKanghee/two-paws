@@ -105,17 +105,28 @@ function releaseAll() {
   sendInput();
 }
 
+// Qua màn: Enter / phím cách bấm "Đi tiếp" (hoặc "Về Menu" ở màn cuối nhóm). Bỏ qua 0,8 s đầu và phím đang giữ từ trước,
+// để người đang bấm nhảy lúc về đích không lỡ tay bỏ qua màn hoàn thành.
+let wonAt = 0;
+const WIN_KEY_DELAY = 800;
 addEventListener('keydown', (e) => {
   if (view !== 'game') return;
   if (!$('notice').hidden) { if (e.code === 'Escape' || e.code === 'Enter') { e.preventDefault(); $('nOk').click(); } return; }
   if (e.code === 'Escape') { e.preventDefault(); if (!e.repeat) (paused ? closePause : openPause)(); return; }
   if (paused) return;
+  if (won && (e.code === 'Enter' || e.code === 'Space' || e.code === 'NumpadEnter')) {
+    e.preventDefault();   // chặn cả "bấm" mặc định của nút đang focus, để không đi tiếp hai lần
+    if (!e.repeat && wonAt && performance.now() - wonAt >= WIN_KEY_DELAY && $('confirm').hidden) nextLevel();
+    return;
+  }
   if (e.code === 'Tab' && mode === 'solo') { e.preventDefault(); if (!e.repeat) swapRole(); return; }
-  if (!GAME_KEYS.has(e.code)) return;
+  // Phím cách = nhảy, chỉ khi mỗi bàn phím một người (Chơi một mình, Online). Chơi cùng thiết bị: phím cách nằm giữa hai người nên không gán.
+  const spaceJump = e.code === 'Space' && activeRole();
+  if (!GAME_KEYS.has(e.code) && !spaceJump) return;
   e.preventDefault();
   setTouchMode(false);
   if (e.repeat || kbHeld.has(e.code)) return;
-  const k = mapKey(e.code);
+  const k = spaceJump ? ROLES[activeRole()].keys[2] : mapKey(e.code);
   kbHeld.set(e.code, k);
   if (isSkillKey(k)) fireSkill(k); else down(k, e.code);
 });
@@ -229,9 +240,9 @@ function applyLayout() {
   $('controls').dataset.layout = mode === 'local' ? 'split' : 'center';
   $('swap').hidden = mode !== 'solo';
   const hint = {
-    online: 'A W D hoặc ← ↑ →   ·   S hoặc ↓: kỹ năng   ·   Bạn chỉ điều khiển nhân vật của mình.',
+    online: 'A W D hoặc ← ↑ →   ·   Phím cách: nhảy   ·   S hoặc ↓: kỹ năng   ·   Bạn chỉ điều khiển nhân vật của mình.',
     local: '🐻 Gấu: A W D, S dậm   ·   🐯 Hổ: ← ↑ →, ↓ Dash',
-    solo: 'A W D hoặc ← ↑ →   ·   S hoặc ↓: kỹ năng   ·   Tab: đổi nhân vật',
+    solo: 'A W D hoặc ← ↑ →   ·   Phím cách: nhảy   ·   S hoặc ↓: kỹ năng   ·   Tab: đổi nhân vật',
   }[mode] || '';
   $('keyhint').textContent = hint;
 }
@@ -280,10 +291,11 @@ function syncHud(force) {
   else { badge.textContent = '🐻 + 🐯 · 2 người'; badge.className = 'badge'; }
   $('hudNet').hidden = mode !== 'online';
   if (mode === 'online') { paintPlayer('hudBearDot', null, 'bear'); paintPlayer('hudTigerDot', null, 'tiger'); }
-  $('btnNext').hidden = !won;
+  $('winBtns').hidden = !(won && view === 'game' && !scoredLevel());
+  if (won && !wonAt) wonAt = performance.now(); else if (!won) wonAt = 0;
   showResults(won && view === 'game' && scoredLevel());
   $('hud').classList.toggle('won', won);
-  $('btnNext').textContent = lastInGroup() ? 'Về Menu' : 'Đi tiếp thôi! →';
+  $('winNext').textContent = lastInGroup() ? 'Về Menu' : 'Đi tiếp thôi! →';
   const banner = $('netBanner');
   banner.hidden = !(mode === 'online' && !roomReady);
   if (!banner.hidden) {
@@ -469,6 +481,26 @@ function saveWin(i) {   // thắng màn i: mở màn kế trong CÙNG nhóm; th�
   progress[lv.group] = rel;
   savePersist();
 }
+// Mã bí mật (nội bộ, không ghi trong Hướng dẫn): gõ liền "banhocute" ở Menu → mở mọi màn và mọi World đã có màn, CHỈ trên thiết bị này.
+// Chỉ đổi tiến trình lưu ở trình duyệt; không đụng luật chơi, không ảnh hưởng Online (server vẫn quyết định mọi thứ trong màn).
+const UNLOCK_CODE = 'banhocute';
+let codeBuf = '';
+function unlockAll() {
+  for (const g of GROUPS) { progress[g] = groupInfo(g).count - 1; progress.cleared[g] = true; }
+  savePersist();
+  paintMenuProgress();
+  if (!$('picker').hidden) openPicker(pickMode);
+  const t = document.createElement('div');
+  t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = '🔓 Đã mở mọi màn trên thiết bị này';
+  document.body.append(t);
+  setTimeout(() => t.remove(), 2600);
+}
+addEventListener('keydown', (e) => {
+  if (view !== 'menu' || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA)$/.test(e.target.tagName || '')) return;
+  if (e.key.length !== 1) return;
+  codeBuf = (codeBuf + e.key.toLowerCase()).slice(-UNLOCK_CODE.length);
+  if (codeBuf === UNLOCK_CODE) { codeBuf = ''; unlockAll(); }
+});
 function clearProgress() {
   progress = blankProgress();
   try { localStorage.removeItem(PROGRESS_KEY); } catch {}
@@ -517,7 +549,9 @@ function groupBox(list, key, title, count, open) {
 // Trạng thái hiển thị của một World: 'open' (chơi được) · 'locked' (có màn, chưa mở) · 'soon' (chưa có màn: Sắp ra mắt).
 const worldState = (w) => (!hasLevels(w.group) ? 'soon' : worldOpen(w) ? 'open' : 'locked');
 function worldCount(w) { const g = w.group; return hasLevels(g) ? (progress.cleared[g] ? groupInfo(g).count : progress[g] + 1) + '/' + groupInfo(g).count : '—'; }
+let pickMode = 'solo';
 function openPicker(m) {
+  pickMode = m;
   $('pkTitle').textContent = (m === 'solo' ? 'Chơi một mình' : 'Chơi cùng thiết bị') + ' · Chọn màn';
   $('pkSub').textContent = 'Đã mở: ' + progressText() + ' (trên thiết bị này).';
   const list = $('pkList');
@@ -819,7 +853,8 @@ $('pRetry').onclick = () => openConfirm('retry');
 $('cRestart').onclick = doRestart;
 $('cCancel').onclick = closePause;
 $('howtoOk').onclick = () => showView('menu');
-$('btnNext').onclick = nextLevel;
+$('winNext').onclick = nextLevel;
+$('winAgain').onclick = () => $('rsAgain').onclick();   // màn đã xong: chơi lại ngay, không hỏi xác nhận (giống bảng kết quả)
 $('swap').addEventListener('pointerdown', (e) => { e.preventDefault(); swapRole(); });
 $('pResume').onclick = closePause;
 $('pLeave').onclick = () => { if (mode === 'online') exitRoom(true, 'menu'); else { closePause(); mode = null; markerRole = null; index = 0; reset(); showView('menu'); } };
