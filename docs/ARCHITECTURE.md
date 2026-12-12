@@ -12,6 +12,7 @@
 | `public/index.html` | Các màn hình (Menu, Sảnh online, Hướng dẫn, Gameplay, Tạm dừng) và nút cảm ứng. Không có script/style inline. |
 | `public/style.css` | Giao diện Mochi, bố cục ngang/dọc, nút cảm ứng, safe-area. |
 | `public/game.js` | Chỉ còn phần vẽ và animation Mochi: `animal()`, `updateMotion()`, `drawScene()` (có camera `camX` trượt theo `viewWin()`, vẽ vật thể mới, hiệu ứng kỹ năng), `drawHud()`, lửa trại ở đích `drawCampfire()`/`sitPose()` (chỉ vẽ, tính từ state), `drawHero()`/`drawAvatar()` vẽ Menu và sảnh bằng chính hình của game. Nạp sau `engine.js`, trước `app.js`. |
+| `public/campsite.js` | Campsite v2 (xem `docs/CAMPSITE.md`): theme registry 8 World × 2 biến thể và một renderer dùng chung `drawCampScene()` cho khu nghỉ sau khi thắng màn World. Chỉ vẽ, không đổi state. Nạp sau `game.js`, trước `app.js`. |
 | `public/app.js` | Điều hướng giữa các màn hình, nhập liệu bàn phím/cảm ứng theo chế độ, vòng lặp, mạng online (SSE + POST). |
 | `tests/*.test.js`, `tests/helpers/` | `obstacles` (12 màn Lab, co-op và solo), `terrain` (R01–R06), `netsync` và `net` (nội suy, server thật), `levels` (9 màn × 3 chế độ), `engine-parity` (server so với client từng tick, kể cả kỹ năng và Retry), `checkpoints`, `skills` (Slam / Nhảy kép / Dash / cầu giữ nút / camera / Retry), `world1` (không lách được câu đố, không kẹt, hồi sinh). `helpers/client-engine.js` nạp `levels.js` + `engine.js` + `game.js` trong `vm` với DOM giả. |
 | `tools/` | Công cụ phát triển (không chạy trong game): `measure.js`, `measure-ceiling.js` đo tầm nhảy/Dash/khe; `try-level.js` thử một màn; `net-bench.js` đo độ mượt mạng; `lab-smoke.js` chạy thử các màn Lab. |
@@ -24,7 +25,7 @@
 3. Mỗi client mở `GET /api/events?code&token` (SSE). Khi cả hai luồng mở, `ready = true` và game chạy.
 4. Client gửi `POST /api/input {held[3], jump, skill, seq}` (`skill`: bấm kỹ năng một lần, tùy chọn) khi phím đổi, và mỗi 500 ms như heartbeat. Server bỏ qua `seq` cũ; nếu 1,8 s không có input thì thả phím của người đó.
 5. Server step 120 Hz, gửi snapshot toàn bộ trạng thái 60 Hz (kèm `tick`, `st`, `rev`, `ack`; xem `docs/NETWORK.md`) (và ngay sau reset/next/leave/đổi kết nối).
-6. `reset`, `next`, `retry`: cả hai người đều có quyền; `next` chỉ có hiệu lực khi đã thắng màn; `retry` đưa cả hai về checkpoint gần nhất và trả cần gạt/hộp/công tắc/sàn nứt về lúc mở cờ đó (chưa có cờ thì như `reset`).
+6. `reset`, `next`, `retry`: cả hai người đều có quyền; `next` chỉ có hiệu lực khi đã thắng màn (màn World: cần cả hai `POST /api/ready {on, epoch}` và `epoch` hiện tại; `next` trùng epoch cũ bị bỏ qua, xem `docs/CAMPSITE.md`); `retry` đưa cả hai về checkpoint gần nhất và trả cần gạt/hộp/công tắc/sàn nứt về lúc mở cờ đó (chưa có cờ thì như `reset`).
 7. Snapshot SSE có thêm `ready` và `players: {bear, tiger, tigerJoined}` (luồng SSE của từng người đang mở, và Hổ đã vào phòng chưa) để sảnh và HUD hiện trạng thái từng người.
 8. Mất một luồng SSE → `ready = false`, game tạm dừng, input được thả. Client tự nối lại (`EventSource`) và gọi `resume`.
 

@@ -2,6 +2,13 @@
 
 ## Chưa phát hành
 
+### Campsite System v2 (trước World 3)
+
+- **Khu nghỉ theo World** (`public/campsite.js`): theme registry 8 World × 2 biến thể (cuối màn 1–4 / cuối World), một renderer dùng chung, lớp tĩnh được cache. Đèn sáng/dịu từ từ, lệch pha; tùy chọn tắt hiệu ứng đèn và tắt chuyển động. Xem trước 16 cảnh: `?camp`. W1/W2 dùng trong game; W3–W8 chỉ có theme.
+- **Bảng kết quả mới** dưới/cạnh khung chơi (không đè cảnh): điểm Gấu/Hổ, thời gian, điểm đội, hồi sinh, danh hiệu, tổng kết World; ẩn/hiện bảng điểm.
+- **Ready System**: Solo 1 lần, Local 2 người (S / ↓), Online mỗi máy chỉ đổi ready của mình; server giữ ready theo epoch màn, `next` chuyển đúng một lần (`POST /api/ready`). Mất kết nối hủy ready của người đó.
+- Không đổi `engine.js`, `levels.js`, transport, prediction. Test mới: `tests/campsite.test.js`, `tests/online-camp.test.js`.
+
 ### World 1: W1-02 … W1-05
 
 - **Bốn màn Adventure mới** (dữ liệu trong `public/levels.js`, không đổi luật engine). Mỗi màn 4–5 đoạn, mỗi đoạn rộng một khung 960, checkpoint ở mép đoạn, camera chia đoạn như W1-01.
