@@ -114,6 +114,7 @@ addEventListener('keydown', (e) => {
   if (!$('notice').hidden) { if (e.code === 'Escape' || e.code === 'Enter') { e.preventDefault(); $('nOk').click(); } return; }
   if (e.code === 'Escape') { e.preventDefault(); if (!e.repeat) (paused ? closePause : openPause)(); return; }
   if (paused) return;
+  if (won && campOn && CAMP_KEYS.has(e.code)) { e.preventDefault(); if (!e.repeat && wonAt && performance.now() - wonAt >= WIN_KEY_DELAY && $('confirm').hidden) campKey(e.code); return; }
   if (won && (e.code === 'Enter' || e.code === 'Space' || e.code === 'NumpadEnter')) {
     e.preventDefault();   // chặn cả "bấm" mặc định của nút đang focus, để không đi tiếp hai lần
     if (!e.repeat && wonAt && performance.now() - wonAt >= WIN_KEY_DELAY && $('confirm').hidden) nextLevel();
@@ -277,7 +278,7 @@ function paintPlayer(dotId, textId, role) {
 }
 function syncHud(force) {
   if (hudIndex !== index) { hudIndex = index; lastMsg = ''; }
-  const key = [view, mode, index, won, checkpoint, online?.role, soloRole, roomReady, netSeen, players.bear, players.tiger, players.tigerJoined].join('|');
+  const key = [view, mode, index, won, checkpoint, online?.role, soloRole, roomReady, netSeen, players.bear, players.tiger, players.tigerJoined, campKeyState()].join('|');
   if (!force && key === hudKey) return;
   hudKey = key;
   if (won && view === 'game') saveWin(index);   // qua màn thì mở màn kế trong nhóm (mọi chế độ, trên thiết bị này)
@@ -291,9 +292,11 @@ function syncHud(force) {
   else { badge.textContent = '🐻 + 🐯 · 2 người'; badge.className = 'badge'; }
   $('hudNet').hidden = mode !== 'online';
   if (mode === 'online') { paintPlayer('hudBearDot', null, 'bear'); paintPlayer('hudTigerDot', null, 'tiger'); }
-  $('winBtns').hidden = !(won && view === 'game' && !scoredLevel());
+  const camp = won && view === 'game' && !!L.world;   // Campsite v2: màn của World dùng khu nghỉ + bảng kết quả mới; Tutorial / Lab giữ như cũ
+  $('winBtns').hidden = !(won && view === 'game' && !scoredLevel()) || camp;
   if (won && !wonAt) wonAt = performance.now(); else if (!won) wonAt = 0;
-  showResults(won && view === 'game' && scoredLevel());
+  showResults(won && view === 'game' && scoredLevel() && !camp);
+  showCamp(camp);
   $('hud').classList.toggle('won', won);
   $('winNext').textContent = lastInGroup() ? 'Về Menu' : 'Đi tiếp thôi! →';
   const banner = $('netBanner');
@@ -350,12 +353,12 @@ function doRestart() {
   closePause();
   lastMsg = '';
   if (mode === 'online') command(retryIt ? 'retry' : 'reset');
-  else { retryIt ? retry() : reset(); releaseAll(); }
+  else { if (retryIt) retry(); else { reset(); freshRun(); } releaseAll(); }
 }
 function nextLevel() {
   if (lastInGroup()) { $('pLeave').onclick(); return; }   // màn cuối của Tutorial / Adventure: về Menu (Online: rời phòng)
   if (mode === 'online') { command('next'); return; }
-  next(); releaseAll();
+  next(); freshRun(); releaseAll();
 }
 
 // ---- Kết quả bên lửa trại (Gameplay v2 · M4) ----
@@ -395,7 +398,6 @@ function showResults(on) {
   const tl = $('rsTitles'); tl.textContent = '';
   for (const s2 of resultTitles(g)) { const sp = document.createElement('span'); sp.textContent = s2; tl.append(sp); }
   saveJourney(g);
-  showWorldSummary();
   $('rsNext').textContent = lastInGroup() ? 'Về Menu' : 'Đi tiếp →';
   $('rsMenu').hidden = lastInGroup();   // màn cuối nhóm: nút chính đã là Về Menu
   box.hidden = false;
@@ -405,16 +407,16 @@ function showResults(on) {
 // hiện tổng các màn của World đó. Màn chưa có kết quả ghi trên thiết bị này (vd. chơi ở máy khác) được nêu rõ, không tự bịa số.
 const JOURNEY_KEY = 'twoPawsJourney';
 function loadJourney() { try { const j = JSON.parse(localStorage.getItem(JOURNEY_KEY)); return j && typeof j === 'object' ? j : {}; } catch { return {}; } }
-function saveJourney(g) {
+function saveJourney(g, extra) {
   if (!L.world) return;
   const j = loadJourney(), pick = (o) => ({ bear: o.bear | 0, tiger: o.tiger | 0 });
   j[L.id] = { score: { ...pick(g.score), team: g.score.team | 0 }, items: { ...pick(g.items), team: g.items.team | 0 }, mini: pick(g.mini), wins: pick(g.wins),
-    deaths: pick(g.deaths), brain: pick(g.brain), solved: Object.keys(g.solved || {}).length, solo: mode === 'solo' };
+    deaths: pick(g.deaths), brain: pick(g.brain), solved: Object.keys(g.solved || {}).length, solo: mode === 'solo', ...(extra || {}) };
   try { localStorage.setItem(JOURNEY_KEY, JSON.stringify(j)); } catch {}
 }
 function showWorldSummary() {
   const box = $('rsWorld');
-  if (!L.world || !lastInGroup()) { box.hidden = true; return; }
+  if (!campFinal()) { box.hidden = true; return; }
   const ids = levels.filter((l) => l.group === L.group).map((l) => l.id), j = loadJourney(), have = ids.filter((id) => j[id]);
   const sum = (f) => have.reduce((a, id) => a + f(j[id]), 0);
   const S = { bear: sum((r) => r.score.bear), tiger: sum((r) => r.score.tiger) };
@@ -429,7 +431,9 @@ function showWorldSummary() {
     [name, b, t].forEach((v, i) => { const td = document.createElement('td'); td.textContent = v; if (i && i === lead) td.className = 'lead'; tr.append(td); });
     body.append(tr);
   }
-  $('rwTeam').textContent = '♥ Điểm đội cả World: ' + sum((r) => r.score.team) + ' · puzzle đã giải: ' + sum((r) => r.solved) + ' · kho báu chung: ' + sum((r) => r.items.team);
+  const timed = have.filter((id) => typeof j[id].ms === 'number');
+  $('rwTeam').textContent = '♥ Điểm đội cả World: ' + sum((r) => r.score.team) + ' · puzzle đã giải: ' + sum((r) => r.solved) + ' · kho báu chung: ' + sum((r) => r.items.team)
+    + ' · thời gian: ' + (timed.length ? fmtTime(timed.reduce((a, id) => a + j[id].ms, 0)) + (timed.length < ids.length ? ' (chỉ ' + timed.length + '/' + ids.length + ' màn có số liệu)' : '') : 'chưa có số liệu');
   const tl = $('rwTitles'); tl.textContent = '';
   const tags = [];
   if (have.length === ids.length) tags.push('🏆 Hoàn thành World ' + L.world);
@@ -439,8 +443,166 @@ function showWorldSummary() {
   box.hidden = false;
 }
 $('rsNext').onclick = () => nextLevel();
-$('rsAgain').onclick = () => { lastMsg = ''; if (mode === 'online') command('reset'); else { reset(); releaseAll(); } };
+$('rsAgain').onclick = () => { lastMsg = ''; if (mode === 'online') command('reset'); else { reset(); freshRun(); releaseAll(); } };
 $('rsMenu').onclick = () => $('pLeave').onclick();
+
+// =====================================================================
+// Campsite v2 · kết quả bên khu nghỉ + Ready System (màn của World). Tutorial / Lab giữ thẻ cũ.
+// Số liệu chỉ ĐỌC: sổ điểm `ledger` của engine (Online: bản server gửi), `deathCount`, thời gian màn (Local/Solo: đếm tick mô phỏng ở vòng lặp;
+// Online: server đếm tick). Không tự tính điểm, không bịa số khi thiếu dữ liệu.
+// Ready: Solo = một lần bấm "Đi tiếp". Local = Gấu và Hổ mỗi người xác nhận (nút hoặc S / ↓), rồi "Đi tiếp". Online = mỗi máy chỉ đổi ready của VAI mình
+// (server kiểm tra token), server giữ ready theo epoch màn và kiểm tra lại cả hai khi nhận "Đi tiếp"; chuyển màn đúng một lần.
+// =====================================================================
+let campOn = false, campHide = false, runMs = 0, campNet = null, campLocal = { bear: false, tiger: false }, campBusy = false;
+const CAMP_KEYS = new Set(['Enter', 'NumpadEnter', 'Space', 'KeyS', 'ArrowDown']);
+const CAMP_PREF = 'twoPawsCamp';
+try { const o = JSON.parse(localStorage.getItem(CAMP_PREF)) || {}; campOpts.lights = o.lights !== false; campOpts.motion = typeof o.motion === 'boolean' ? o.motion : !matchMedia('(prefers-reduced-motion: reduce)').matches; }
+catch { campOpts.motion = !matchMedia('(prefers-reduced-motion: reduce)').matches; }
+function saveCampPref() { try { localStorage.setItem(CAMP_PREF, JSON.stringify({ lights: campOpts.lights, motion: campOpts.motion })); } catch {} }
+function freshRun() { runMs = 0; campLocal = { bear: false, tiger: false }; }
+function fmtTime(ms) {
+  const t = Math.round(ms / 1000), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, s2 = t % 60, p2 = (n) => String(n).padStart(2, '0');
+  return (h ? h + ':' + p2(m) : p2(m)) + ':' + p2(s2);
+}
+function campReady() { return mode === 'online' ? (campNet ? { bear: !!campNet.bear, tiger: !!campNet.tiger } : { bear: false, tiger: false }) : campLocal; }
+function campAll() { const r = campReady(); return mode === 'solo' || (r.bear && r.tiger && (mode !== 'online' || roomReady)); }
+function campKeyState() { if (!won || !L.world) return ''; const r = campReady(); return [r.bear, r.tiger, campNet ? campNet.e + ':' + campNet.ms : '', campHide, campBusy].join(','); }
+// Màn cuối World → World kế (nếu đã có màn) / kết thúc hành trình (World 8) / World kế chưa phát hành: về chọn màn (Online: về Menu).
+function campNextWorld() { return campFinal() ? WORLDS.find((w) => w.n === L.world + 1) : null; }
+function campExit() { if (!campFinal()) return ''; const nw = campNextWorld(); return !nw ? 'end' : hasLevels(nw.group) ? '' : 'soon'; }
+function campNextLabel() {
+  const ex = campExit(), nw = campNextWorld();
+  if (ex === 'end') return 'Kết thúc hành trình';
+  if (ex === 'soon') return mode === 'online' ? 'Về Menu' : 'Về chọn màn';
+  return nw ? 'Tiếp tục World ' + nw.n + ' →' : 'Đi tiếp thôi! →';
+}
+function campTitlesFor(g, ok) {   // danh hiệu: chỉ khi có số liệu thật (Online màn không tính điểm: server không gửi sổ điểm)
+  if (ok) return resultTitles(g);
+  return deathCount === 0 ? ['🐻🐯 Cặp đôi hoàn hảo'] : [];
+}
+let campShown = false, campFor = '';
+function showCamp(on) {
+  campOn = on;
+  $('play').classList.toggle('camp-on', on);
+  $('play').classList.toggle('camp-mini', on && campHide);
+  if (!on) { if (campShown) { campShown = false; $('camp').hidden = true; } return; }
+  const forKey = index + ':' + (campNet ? campNet.e : '');   // màn mới / lượt mới (kể cả khi không thấy khung hình nào chưa thắng giữa hai màn): điền lại bảng
+  if (!campShown || campFor !== forKey) { const first = !campShown; campShown = true; campFor = forKey; fillCamp(); $('camp').hidden = false; if (first) setTimeout(() => $('cpNext').focus({ preventScroll: true }), 0); }
+  paintCamp();
+}
+function fillCamp() {
+  const g = ledger, scoredHere = scoredLevel(), ok = scoredHere || mode !== 'online', T = campTheme(L.world), fin = campFinal();
+  $('cpTitle').textContent = T.msg;
+  $('cpSub').textContent = L.id + ' · ' + (fin ? 'Hoàn thành World ' + L.world : 'Hoàn thành màn chơi') + (mode === 'solo' ? ' · chơi một mình' : '');
+  $('cpBear').textContent = scoredHere ? g.score.bear : '—';
+  $('cpTiger').textContent = scoredHere ? g.score.tiger : '—';
+  $('cpTeam').textContent = scoredHere ? g.score.team : '—';
+  $('cpDeaths').textContent = deathCount;
+  const titles = campTitlesFor(g, ok);
+  $('cpBearTag').textContent = (titles.find((t) => t.startsWith('🐻') && !t.startsWith('🐻🐯')) || '').replace(/^\S+\s/, '');
+  $('cpTigerTag').textContent = (titles.find((t) => /^🐯|^🐻🐯/.test(t) && !t.startsWith('🐻🐯')) || '').replace(/^\S+\s/, '');
+  const notes = [];
+  if (!scoredHere) notes.push('Màn này không có vật phẩm / puzzle tính điểm, nên không có điểm cá nhân.');
+  else if (mode === 'solo') notes.push('Chơi một mình: không xếp hạng đối kháng.');
+  $('cpNote').hidden = !notes.length; $('cpNote').textContent = notes.join(' ');
+  const tl = $('cpTitles'); tl.textContent = '';
+  for (const t of titles) { const sp = document.createElement('span'); sp.textContent = t; tl.append(sp); }
+  // bảng chi tiết (cùng các dòng như bảng kết quả cũ)
+  const body = $('cpRows'); body.textContent = '';
+  const rows = scoredHere ? [['Vật phẩm đã nhặt', g.items.bear, g.items.tiger], ['Điểm vật phẩm', g.score.bear - g.mini.bear, g.score.tiger - g.mini.tiger], ['Điểm mini game', g.mini.bear, g.mini.tiger],
+    ['Thắng mini game', g.wins.bear, g.wins.tiger], ['Góp giải puzzle', g.brain.bear, g.brain.tiger], ['Hồi sinh', g.deaths.bear, g.deaths.tiger]] : ok ? [['Hồi sinh', g.deaths.bear, g.deaths.tiger]] : [];
+  for (const [name, b, t] of rows) {
+    const tr = document.createElement('tr'), lead = name !== 'Hồi sinh' && b !== t ? (b > t ? 1 : 2) : 0;
+    [name, b, t].forEach((v, i) => { const td = document.createElement('td'); td.textContent = v; if (i && i === lead) td.className = 'lead'; tr.append(td); });
+    body.append(tr);
+  }
+  $('cpMore').hidden = !rows.length;
+  const solved = Object.keys(g.solved || {}).length;
+  $('cpTeamNote').textContent = scoredHere ? '♥ Điểm đội: ' + g.score.team + (solved ? ' · puzzle đã giải: ' + solved : '') + (g.items.team ? ' · kho báu chung: ' + g.items.team : '') + ' (không cộng vào điểm cá nhân)' : '';
+  const ms = campTime();
+  if (ok) saveJourney(g, typeof ms === 'number' ? { ms } : {});   // ghi đè đúng màn này (không cộng dồn khi nối lại / mở lại bảng)
+  showWorldSummary();
+  // giỏ vật phẩm trong cảnh: số vật phẩm THẬT (màn 1–4: màn này; cuối World: cả World trên thiết bị này)
+  let loot = scoredHere ? g.items.bear + g.items.tiger + g.items.team : 0;
+  if (fin) { const j = loadJourney(); loot = levels.filter((l) => l.group === L.group).reduce((a, l) => a + (j[l.id] ? j[l.id].items.bear + j[l.id].items.tiger + j[l.id].items.team : 0), 0); }
+  campOpts.loot = loot;
+  if (typeof onCampAmbience === 'function') try { onCampAmbience(T.ambience, fin); } catch {}
+}
+function campTime() { return mode === 'online' ? (campNet && typeof campNet.ms === 'number' ? campNet.ms : null) : runMs; }
+function paintCamp() {
+  const solo = mode === 'solo', r = campReady(), me = mode === 'online' ? online.role : null;
+  const ms = campTime(); $('cpTime').textContent = typeof ms === 'number' ? fmtTime(ms) : '—';
+  if (mode === 'online' && typeof ms === 'number' && L.world && scoredLevel()) { const j = loadJourney(); if (j[L.id] && j[L.id].ms !== ms) saveJourney(ledger, { ms }); }
+  $('camp').classList.toggle('mini', campHide);
+  $('cpToggle').textContent = campHide ? 'Hiện bảng điểm' : 'Ẩn bảng điểm';
+  $('cpToggle').setAttribute('aria-expanded', String(!campHide));
+  $('cpLights').textContent = campOpts.lights ? '💡 Hiệu ứng đèn: bật' : '💡 Hiệu ứng đèn: tắt';
+  $('cpLights').setAttribute('aria-pressed', String(campOpts.lights));
+  $('cpMotion').textContent = campOpts.motion ? '🍃 Chuyển động: bật' : '🍃 Chuyển động: tắt';
+  $('cpMotion').setAttribute('aria-pressed', String(campOpts.motion));
+  // nút ready
+  const box = $('cpReady'), bb = $('cpBearReady'), tb = $('cpTigerReady');
+  box.hidden = solo;
+  for (const [btn, role, emo, name, key] of [[bb, 'bear', '🐻', 'Gấu', 'S'], [tb, 'tiger', '🐯', 'Hổ', '↓']]) {
+    const on = r[role], mine = mode === 'local' || role === me;
+    btn.classList.toggle('on', on); btn.classList.toggle('peer', !mine);
+    btn.setAttribute('aria-pressed', String(on)); btn.disabled = !mine || campBusy;
+    const kb = document.body.classList.contains('touch') ? '' : ' (' + (mode === 'local' ? key : 'S/↓') + ')';   // gợi ý phím chỉ khi dùng bàn phím
+    btn.textContent = mine ? (on ? emo + ' ' + name + ' · Đã sẵn sàng ✓' : emo + ' ' + name + ' · Sẵn sàng' + kb)
+      : emo + ' ' + name + (!players[role] ? ' · đang mất kết nối' : on ? ' · đã sẵn sàng ✓' : ' · đang nghỉ…');
+  }
+  const exit = campExit(), all = campAll(), n = Number(r.bear) + Number(r.tiger);
+  const nb = $('cpNext');
+  nb.textContent = campNextLabel();
+  nb.disabled = campBusy || (!exit && !all) || (mode === 'online' && !exit && !roomReady);
+  $('cpMenu').hidden = !!exit;   // nút chính đã là "Về Menu / chọn màn"
+  $('cpAgain').hidden = false;
+  const nw = campNextWorld();
+  $('cpStatus').textContent = exit === 'soon' ? 'World ' + nw.n + ' sắp ra mắt · nghỉ bao lâu tùy thích'
+    : exit === 'end' ? 'Hai bạn đã đi hết hành trình!'
+    : solo ? 'Bạn có thể nghỉ bao lâu tùy thích. Enter / phím cách: đi tiếp.'
+    : mode === 'online' && !roomReady ? 'Chờ bạn kia nối lại… (ready của người mất kết nối được hủy)'
+    : all ? 'Cả hai đã sẵn sàng · bấm "' + campNextLabel().replace(' →', '') + '" (Enter)' : 'Đang nghỉ ngơi · ' + n + '/2 sẵn sàng · có thể hủy trước khi đi tiếp';
+}
+function campToggleReady(role) {
+  if (!campOn || mode === 'solo' || campBusy) return;
+  if (mode === 'local') { campLocal = { ...campLocal, [role]: !campLocal[role] }; syncHud(); return; }
+  if (role !== online.role || !campNet) return;   // Online: chỉ vai của mình
+  campBusy = true; syncHud();
+  api('ready', { ...credential(), on: !campNet[role], epoch: campNet.e })
+    .then((res) => { if (res && res.camp && campNet && res.camp.e === campNet.e) campNet = { ...campNet, ...res.camp }; })
+    .catch((e) => setStatus(e.message))
+    .finally(() => { campBusy = false; syncHud(true); });
+}
+function campGo() {
+  if (!campOn) return;
+  const ex = campExit();
+  if (ex === 'soon' || ex === 'end') {   // không có màn tiếp: về chọn màn (Local/Solo) hoặc Menu
+    if (mode === 'online') { $('pLeave').onclick(); return; }
+    const m = mode; $('pLeave').onclick(); if (ex === 'soon') openPicker(m); return;
+  }
+  if (!campAll()) return;
+  if (mode === 'online') {
+    if (!campNet || campBusy) return;
+    campBusy = true; syncHud();
+    api('next', { ...credential(), epoch: campNet.e }).catch((e) => setStatus(e.message)).finally(() => { campBusy = false; syncHud(true); });
+    return;
+  }
+  next(); freshRun(); releaseAll();
+}
+function campKey(code) {
+  if (code === 'KeyS' || code === 'ArrowDown') { campToggleReady(mode === 'local' ? (code === 'KeyS' ? 'bear' : 'tiger') : mode === 'online' ? online.role : null); return; }
+  if (code === 'Space' && mode !== 'solo') return;   // co-op: phím cách nằm giữa hai người, không dùng để đi tiếp
+  if (!$('cpNext').disabled) campGo();
+}
+$('cpBearReady').onclick = () => campToggleReady('bear');
+$('cpTigerReady').onclick = () => campToggleReady('tiger');
+$('cpNext').onclick = campGo;
+$('cpAgain').onclick = () => $('rsAgain').onclick();
+$('cpMenu').onclick = () => $('pLeave').onclick();
+$('cpToggle').onclick = () => { campHide = !campHide; syncHud(true); fit(); };
+$('cpLights').onclick = () => { campOpts.lights = !campOpts.lights; saveCampPref(); syncHud(true); };
+$('cpMotion').onclick = () => { campOpts.motion = !campOpts.motion; saveCampPref(); syncHud(true); };
 
 // ---- Toàn màn hình ----
 const root = document.documentElement;
@@ -460,7 +622,7 @@ $('mFs').hidden = !fsSupported;
 function startLocal(m, level = 0) {
   mode = m; online = null; soloRole = 'bear'; setSolo(m === 'solo');   // Solo: mini game là thử thách cá nhân, không tính thắng/thua
   markerRole = m === 'solo' ? 'bear' : null;
-  index = isOpen(level) ? level : groupInfo(levels[level].group).start; reset(); releaseAll();
+  index = isOpen(level) ? level : groupInfo(levels[level].group).start; reset(); freshRun(); releaseAll();
   showView('game');
 }
 
@@ -782,6 +944,7 @@ function openRoom(info) {
       if (typeof s.rev === 'number' && s.rev !== netRev) { netRev = s.rev; unacked = unacked.filter((f) => f.rev >= netRev); sentLog = sentLog.filter((f) => f.rev >= netRev); pendingJump = pendingSkill = false; }   // đời mới: bỏ input chưa xác nhận của đời cũ (nhảy/kỹ năng cũ không được áp vào màn vừa reset)
       players = s.players || players;
       roomReady = !!s.ready;
+      campNet = s.camp || null;   // Ready + thời gian màn của server (chỉ có khi đã thắng màn)
       connected(s.ready);   // đổi trạng thái sẵn sàng: xóa bộ đệm trước khi nhận snapshot mới
       net.push(s, now); diag.snap(now);
       const ack = (s.ack && s.ack[online.role]) || 0;
@@ -912,10 +1075,11 @@ function loop(t) {
     if (mode === 'online' && online) applyNetView(t);
     acc += dt;
     const simulate = !paused && (mode === 'local' || mode === 'solo');   // online: server là nguồn sự thật
-    while (acc >= 1 / 120) { if (simulate) step(1 / 120); updateMotion(1 / 120); acc -= 1 / 120; }
+    while (acc >= 1 / 120) { if (simulate) { if (!won) runMs += 1000 / 120; step(1 / 120); } updateMotion(1 / 120); acc -= 1 / 120; }
     draw();
     updateSkillUi();
     syncHud();
+  } else if (campLab) { drawCampScene(campLab.ctx, { n: campLab.n, final: campLab.final, t: campOpts.motion ? t / 1000 : CAMP_STILL_T, lights: campOpts.lights, loot: campOpts.loot });
   } else if (view === 'menu' && !reduceMotion.matches) {   // nhân vật ở Menu thở/nảy nhẹ; tắt khi người dùng chọn giảm chuyển động
     acc += dt;
     while (acc >= 1 / 120) { updateMotion(1 / 120); acc -= 1 / 120; }
@@ -956,6 +1120,30 @@ if (NETDBG) {
   }, 250);
 }
 
+
+// ---- Xem trước Campsite (?camp, nội bộ như ?lab): 8 World × 2 biến thể bằng CHÍNH drawCampScene(); W3–W8 chỉ là theme, không tạo màn, không mở khóa gì.
+const CAMP_LAB = new URLSearchParams(location.search).has('camp');
+let campLab = null;
+if (CAMP_LAB) {
+  const box = document.createElement('div'), cv2 = document.createElement('canvas'), bar = document.createElement('div'), cap = document.createElement('p');
+  box.className = 'camplab'; bar.className = 'camplab-bar'; cap.className = 'camplab-cap'; cv2.width = 960; cv2.height = 470; cv2.setAttribute('aria-label', 'Xem trước khu nghỉ');
+  box.append(cap, cv2, bar); document.body.append(box);
+  campLab = { n: 1, final: false, ctx: cv2.getContext('2d'), cap };
+  const q = new URLSearchParams(location.search).get('camp') || '';
+  const m = /^([1-8])(f?)$/.exec(q); if (m) { campLab.n = +m[1]; campLab.final = !!m[2]; }
+  const btn = (label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn small'; b.textContent = label; b.onclick = () => { fn(); paint(); }; bar.append(b); return b; };
+  for (let n = 1; n <= 8; n++) btn('W' + n, () => { campLab.n = n; });
+  btn('Cuối màn 1–4', () => { campLab.final = false; });
+  btn('Cuối World', () => { campLab.final = true; });
+  const lt = btn('', () => { campOpts.lights = !campOpts.lights; }), mt = btn('', () => { campOpts.motion = !campOpts.motion; });
+  btn('Giỏ 0/4', () => { campOpts.loot = campOpts.loot ? 0 : 4; });
+  function paint() {
+    const T = campTheme(campLab.n);
+    cap.textContent = 'Campsite v2 · World ' + campLab.n + ' · ' + T.name + ' · ' + (campLab.final ? 'cuối World (màn 5)' : 'cuối màn 1–4') + ' · "' + T.msg + '"' + (campOpts.loot ? ' · giỏ minh họa ' + campOpts.loot + ' vật phẩm' : '');
+    lt.textContent = 'Đèn: ' + (campOpts.lights ? 'bật' : 'tắt'); mt.textContent = 'Chuyển động: ' + (campOpts.motion ? 'bật' : 'tắt');
+  }
+  paint();
+}
 // ---- Menu: cảnh nền và nhân vật của game ----
 const heroCtx = $('heroCanvas').getContext('2d');
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');

@@ -145,6 +145,58 @@
       </div>
     </div>
 
+    <!-- Campsite v2: kết quả + Ready khi thắng màn World. Nằm DƯỚI (dọc) hoặc CẠNH (ngang) khung chơi, không đè lên khu nghỉ. Số liệu chỉ đọc từ sổ điểm engine / server. -->
+    <section class="camp" id="camp" hidden aria-labelledby="cpTitle">
+      <div class="cp-head">
+        <div class="cp-hd"><h3 id="cpTitle"></h3><p class="cp-sub" id="cpSub"></p></div>
+        <button class="btn small" id="cpToggle" aria-controls="cpBody" aria-expanded="true">Ẩn bảng điểm</button>
+      </div>
+      <div class="cp-body" id="cpBody">
+        <div class="cp-scores">
+          <div class="cp-score bear"><span>🐻 Gấu</span><b id="cpBear"></b><small id="cpBearTag"></small></div>
+          <div class="cp-score tiger"><span>🐯 Hổ</span><b id="cpTiger"></b><small id="cpTigerTag"></small></div>
+        </div>
+        <div class="cp-stats">
+          <div><small>Thời gian</small><b id="cpTime"></b></div>
+          <div><small>Điểm đội</small><b id="cpTeam"></b></div>
+          <div><small>Hồi sinh</small><b id="cpDeaths"></b></div>
+        </div>
+        <p class="cp-note" id="cpNote" hidden></p>
+        <div class="rs-titles" id="cpTitles"></div>
+        <details class="cp-more" id="cpMore">
+          <summary>Chi tiết thành tích</summary>
+          <table class="rs-table">
+            <thead><tr><th scope="col"><span class="sr">Thành tích</span></th><th scope="col">🐻 Gấu</th><th scope="col">🐯 Hổ</th></tr></thead>
+            <tbody id="cpRows"></tbody>
+          </table>
+          <p class="rs-team" id="cpTeamNote"></p>
+        </details>
+        <div class="rs-world" id="rsWorld" hidden>
+          <h4 id="rwTitle">Tổng kết World</h4>
+          <p class="rs-sub" id="rwSub"></p>
+          <table class="rs-table"><thead><tr><th></th><th>🐻 Gấu</th><th>🐯 Hổ</th></tr></thead><tbody id="rwBody"></tbody></table>
+          <p class="rs-team" id="rwTeam"></p>
+          <div class="rs-titles" id="rwTitles"></div>
+        </div>
+        <div class="cp-fx">
+          <button class="btn small" id="cpLights" aria-pressed="true"></button>
+          <button class="btn small" id="cpMotion" aria-pressed="true"></button>
+        </div>
+      </div>
+      <div class="cp-foot">
+        <div class="cp-ready" id="cpReady">
+          <button class="btn" id="cpBearReady" aria-pressed="false"></button>
+          <button class="btn" id="cpTigerReady" aria-pressed="false"></button>
+        </div>
+        <p class="cp-status" id="cpStatus" aria-live="polite"></p>
+        <div class="cp-actions">
+          <button class="btn primary" id="cpNext"></button>
+          <button class="btn" id="cpAgain">↻ Chơi lại</button>
+          <button class="btn" id="cpMenu">Về Menu</button>
+        </div>
+      </div>
+    </section>
+
     <p class="rotate" id="rotate">📱 Xoay ngang điện thoại để có góc nhìn rộng hơn</p>
 
     <div class="controls" id="controls" data-layout="center">
@@ -202,13 +254,6 @@
       </table>
       <p class="rs-team" id="rsTeam"></p>
       <div class="rs-titles" id="rsTitles"></div>
-      <div class="rs-world" id="rsWorld" hidden>
-        <h4 id="rwTitle">Tổng kết World</h4>
-        <p class="rs-sub" id="rwSub"></p>
-        <table class="rs-table"><thead><tr><th></th><th>🐻 Gấu</th><th>🐯 Hổ</th></tr></thead><tbody id="rwBody"></tbody></table>
-        <p class="rs-team" id="rwTeam"></p>
-        <div class="rs-titles" id="rwTitles"></div>
-      </div>
       <div class="rs-btns">
         <button class="btn primary" id="rsNext">Đi tiếp →</button>
         <button class="btn" id="rsAgain">↻ Chơi lại màn</button>
@@ -252,6 +297,7 @@
 <script src="engine.js"></script>
 <script src="netsync.js"></script>
 <script src="game.js"></script>
+<script src="campsite.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

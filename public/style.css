@@ -287,3 +287,72 @@ body.touch .keyhint{display:none}
 .rs-btns .btn{padding:8px 6px;font-size:14px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media (max-width:700px){.overlay.results{padding:8px}.rs-btns{grid-auto-flow:row}.rs-table{font-size:13px}}
+
+/* ---- Campsite v2: bảng kết quả + Ready nằm DƯỚI khung chơi (dọc) hoặc CẠNH khung chơi (ngang); không đè lên khu nghỉ ---- */
+.play.camp-on .controls,.play.camp-on .keyhint,.play.camp-on .rotate{display:none}
+.camp{flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px;background:var(--card);border-top:1px solid var(--line);
+  padding:10px calc(12px + var(--sr)) calc(10px + var(--sb)) calc(12px + var(--sl))}
+.play.camp-on .stagewrap{flex:0 0 auto}
+.cp-head{display:flex;align-items:flex-start;gap:8px}
+.cp-hd{flex:1;min-width:0}
+.cp-head h3{font-size:18px;color:#4c7255;line-height:1.25}
+.cp-sub{font-size:13px;color:var(--soft)}
+.cp-body{display:grid;gap:8px}
+.cp-scores{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cp-score{border-radius:14px;padding:8px 11px;background:#efe2d0;color:#7d5a3e;display:grid;min-width:0}
+.cp-score.tiger{background:#faedcf;color:#94692b}
+.cp-score span{font-size:13px;font-weight:700}
+.cp-score b{font-size:24px;line-height:1.15}
+.cp-score small{font-size:12px;font-weight:700;min-height:1.2em;overflow-wrap:anywhere}
+.cp-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;padding:4px 0 8px;border-bottom:1px solid #e3e7da}
+.cp-stats small{display:block;font-size:12px;color:var(--soft)}
+.cp-stats b{font-size:15px}
+.cp-note{font-size:12px;color:var(--soft);background:#f1f0e5;border-radius:10px;padding:6px 9px}
+.cp-more summary{cursor:pointer;font-size:13px;font-weight:750;color:#4c7255;min-height:32px;display:flex;align-items:center}
+.cp-fx{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.cp-fx .btn,.cp-head .btn{min-height:44px;font-size:13px;padding:6px 10px}
+.cp-foot{display:grid;gap:6px;position:sticky;bottom:calc(-10px - var(--sb));background:var(--card);padding:6px 0 calc(2px + var(--sb));margin-top:auto}
+.cp-ready{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.cp-ready.one{grid-template-columns:1fr}
+.cp-ready .btn{font-size:14px;padding:8px 8px;min-height:44px}
+.cp-ready .btn.on{background:#e0ead8;border-color:#71956b;border-bottom-color:#5f8259;color:#355a3b}
+.cp-ready .btn.peer{pointer-events:none;background:#f1f0e5;box-shadow:none;border-bottom-width:1px}
+.cp-status{font-size:12px;color:#647a60;text-align:center;min-height:1.3em}
+.cp-actions{display:grid;grid-template-columns:2fr 1fr 1fr;gap:6px}
+.cp-actions .btn{font-size:14px;padding:8px 6px;min-height:44px}
+/* ẩn bảng điểm: chỉ còn một thanh mảnh (ready + nút), khung chơi lấy lại chỗ */
+.camp.mini .cp-body{display:none}
+.camp.mini{flex:0 0 auto}
+.camp.mini .cp-head h3{font-size:15px}
+.play.camp-on.camp-mini .stagewrap{flex:1 1 auto}
+@media (orientation:landscape) and (min-width:600px){
+  .play.camp-on{flex-direction:row}
+  .play.camp-on .stagewrap{flex:1 1 auto;min-width:0}
+  .play.camp-on .camp{flex:0 0 clamp(270px,34vw,390px);border-top:0;border-left:1px solid var(--line);padding-left:12px}
+  .play.camp-on .camp.mini{flex-basis:clamp(190px,24vw,260px)}   /* ẩn bảng điểm: cột hẹp lại, khung chơi to hơn */
+  .camp.mini .cp-head{flex-direction:column;align-items:stretch}
+  .camp.mini .cp-ready{grid-template-columns:1fr}
+  .camp.mini .cp-actions{grid-template-columns:1fr 1fr}.camp.mini #cpNext{grid-column:1/-1}
+}
+}
+@media (orientation:landscape) and (max-height:600px){
+  .camp{gap:6px;padding-top:6px}
+  .cp-head h3{font-size:15px}.cp-score b{font-size:19px}.cp-score{padding:5px 9px}
+  .cp-stats{padding-bottom:5px}.cp-stats b{font-size:13px}
+  .cp-actions{grid-template-columns:1fr 1fr}.cp-actions #cpNext{grid-column:1/-1}
+  .cp-ready .btn,.cp-actions .btn{font-size:13px;padding:5px 6px}
+}
+@media (orientation:portrait){
+  .play.camp-on:not(.camp-mini) .stagewrap{aspect-ratio:960/478;max-height:52%}
+}
+@media (max-width:360px){
+  .cp-actions{grid-template-columns:1fr 1fr}
+  .cp-actions #cpNext{grid-column:1/-1}
+  .cp-score b{font-size:20px}
+  .cp-stats b{font-size:13px}
+}
+/* ?camp: xem trước 16 biến thể khu nghỉ (nội bộ) */
+.camplab{position:fixed;inset:0;z-index:70;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:10px}
+.camplab canvas{width:min(100%,calc((100vh - 140px) * 960 / 470));aspect-ratio:960/470;border-radius:14px}
+.camplab-bar{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.camplab-cap{font-weight:750;color:#4c7255;text-align:center;font-size:14px}

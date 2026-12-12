@@ -3,7 +3,8 @@
 // và dữ liệu màn trong public/levels.js, nên server và client không thể lệch luật chơi. File này chỉ nạp chúng thành một ván riêng cho mỗi phòng.
 const fs = require('node:fs'), path = require('node:path');
 const SRC = fs.readFileSync(path.join(__dirname, 'public', 'engine.js'), 'utf8');
-const LEVELS = require('./public/levels.js');
+// TWO_PAWS_TEST_LEVELS: CHỈ cho test (tests/online-camp.test.js): đường dẫn file màn dựng riêng. Không đặt biến này thì luôn dùng public/levels.js.
+const LEVELS = process.env.TWO_PAWS_TEST_LEVELS ? require(path.resolve(process.env.TWO_PAWS_TEST_LEVELS)) : require('./public/levels.js');
 const API = '{step,reset,next,retry,input,release,snapshot,setLevel,cancelMini,setSolo}';
 const make = new Function('levels', SRC + '\nreset();\nreturn ' + API + ';');
 

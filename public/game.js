@@ -87,7 +87,7 @@ function drawCampfire(label){
  for(let i=0;i<N;i++){const ph=(t*(.32+(i%3)*.08)+i*.137)%1;c.globalAlpha=Math.max(0,1-ph);ell(fx+Math.sin(i*5.1+t*2+ph*6)*(8+ph*(won?34:20)),fy-24*k-ph*(60+34*k),(1.3+(i%3)*.6)*(1-ph*.5)+.3,(1.3+(i%3)*.6)*(1-ph*.5)+.3,cols[i%cols.length]);}
  if(won){
   for(let i=0;i<5;i++){const ph=(t*.28+i*.2)%1;c.globalAlpha=Math.min(1,(1-ph)*2.5);text('♥',fx-52+i*26+Math.sin(t*2+i*1.7)*6,fy-70-ph*92,13+(i%2)*4,'#e58f86','center');}
-  const e=(now-winAt)/1000;if(e<.9){c.globalAlpha=1-e/.9;c.strokeStyle='#ffd76a';c.lineWidth=4;c.beginPath();c.ellipse(fx,fy-24,22+e*190,12+e*100,0,0,Math.PI*2);c.stroke();}
+  const e=(now-winAt)/1000;if(e<.9&&!L.world){c.globalAlpha=1-e/.9;c.strokeStyle='#ffd76a';c.lineWidth=4;c.beginPath();c.ellipse(fx,fy-24,22+e*190,12+e*100,0,0,Math.PI*2);c.stroke();}
  }
  c.restore();
  if(label&&!won)text(!ready?'🚩 '+cpHit.filter(Boolean).length+'/'+cpHit.length:n===1?'Đang chờ… 1/2':'Lửa trại '+n+'/2',fx,fy-130,12,'#526950','center');
@@ -478,7 +478,17 @@ function drawHud(){
  if(worldOf(L).theme.cave){const tw=(t,z)=>{c.font='700 '+z+'px system-ui';return c.measureText(t).width;},lw=Math.max(tw((L.id||'')+' / '+L.name.toUpperCase(),17),scoredLevel()?tw('🐻 0000   🐯 0000   ♥ Đội 0000',14):0)+24,zl=zoneLabel(),rw=Math.max(tw('Hồi sinh: 00',15),zl&&!miniOn()?tw(zl,13):0)+24;   // nền nhạt vừa khít chữ: đọc được trên trần đá, che màn chơi ít nhất
   c.save();c.globalAlpha=.78;rr(12,16,lw,scoredLevel()?50:30,12,'#fffaf0');rr(W-12-rw,16,rw,zl&&!miniOn()?50:30,12,'#fffaf0');c.restore();}
  text((L.id||String(index+1).padStart(2,'0'))+' / '+L.name.toUpperCase(),24,35,17);text('Hồi sinh: '+deathCount,936,35,15,'#526950','right');if(scoredLevel()){const g=ledger.score;text('🐻 '+g.bear+'   🐯 '+g.tiger+'   ♥ Đội '+g.team,24,58,14,'#526950');}{const zl=zoneLabel();if(zl&&!won&&!miniOn())text(zl,936,58,13,'#526950','right');}if(won&&!scoredLevel()){rr(210,120,540,216,24,'#fffaf0');text('Cùng nghỉ một chút nào!',480,170,32,'#4c7255','center');text(lastInGroup()?(L.world?'🐻 ♥ 🐯  Hoàn thành màn '+L.id+'!':'🐻 ♥ 🐯  Hoàn thành phần Tutorial!'):'🐻  ♥  🐯',480,lastInGroup()?218:222,lastInGroup()?18:30,'#986b49','center');}/* hàng nút HTML #winBtns nằm ở phần dưới thẻ (app.js) */let msg=won?'Hoàn thành! Không ai bị bỏ lại phía sau.':noticeTime>0?notice:miniOn()&&L.mini?MINI_HELP[L.mini.type||'coin']:L.id==='T05'&&checkpoint&&leverOn&&!plateOn?'Gấu cõng Hổ, giữ D + nhấn W để nhảy qua gai. Sau đó cùng đứng trên nút vàng.':levelHint();setStatus(msg);}
-function draw(){drawScene();drawHud();drawMiniHud();}
+function draw(){if(won&&campView()){drawCampView();return;}campAt=0;drawScene();drawHud();drawMiniHud();}
+/* ---- Campsite v2: thắng màn của World thì chuyển mềm (0,8 s, nội suy độ trong suốt, không chớp) sang khu nghỉ vẽ bằng drawCampScene() (campsite.js).
+   Chỉ là phần vẽ: vị trí thật, hitbox, đích và điều kiện thắng không đổi. Tutorial / Lab giữ lửa trại cũ. Sau khi chuyển xong chỉ vẽ khu nghỉ (nhẹ hơn vẽ cả màn). ---- */
+let campAt=0;const CAMP_STILL_T=1.7;
+function campView(){return !!(L&&L.world&&typeof drawCampScene==='function');}
+let campFinalL=null,campFinalV=false;function campFinal(){if(campFinalL!==L){campFinalL=L;campFinalV=!!L.world&&lastInGroup()&&levels.filter(l=>l.group===L.group).length>=5;}return campFinalV;}   /* World chưa đủ 5 màn: không coi màn cuối hiện có là cuối World */
+function drawCampView(){const now=performance.now();if(!campAt)campAt=now;const e=campOpts.motion?Math.min(1,(now-campAt)/800):1,k=e*e*(3-2*e);
+ if(k<1){drawScene();drawHud();c.save();c.globalAlpha=k;}
+ drawCampScene(c,{n:L.world,final:campFinal(),t:campOpts.motion?now/1000:CAMP_STILL_T,lights:campOpts.lights,loot:campOpts.loot});
+ if(k<1)c.restore();
+ const lb=(L.id||'')+' · '+L.name;c.font='700 15px system-ui';c.save();c.globalAlpha=.8;rr(12,14,c.measureText(lb).width+24,28,12,'#fffaf0');c.restore();text(lb,24,33,15,'#4c7255');setStatus('');}
 
 // ---- Menu và sảnh: vẽ lại đúng cảnh nền và nhân vật của game (animal() và drawScene() không đổi), chỉ đổi nơi vẽ ----
 const HERO_L={name:'',hint:'',cp:99999};   // màn "trống": chỉ có đồi, mặt đất và lửa trại
