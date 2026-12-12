@@ -145,55 +145,85 @@
       </div>
     </div>
 
-    <!-- Campsite v2: kết quả + Ready khi thắng màn World. Nằm DƯỚI (dọc) hoặc CẠNH (ngang) khung chơi, không đè lên khu nghỉ. Số liệu chỉ đọc từ sổ điểm engine / server. -->
+    <!-- End Screen v3 (màn của World): cảnh nghỉ là trọng tâm ở trên, kết quả NGẮN bên dưới, CTA giữa. Không có bảng chi tiết ở đây.
+         Ngắm cảnh: ẩn phần kết quả (giữ Ready + CTA). Số liệu chỉ đọc từ sổ điểm engine / server. -->
     <section class="camp" id="camp" hidden aria-labelledby="cpTitle">
-      <div class="cp-head">
-        <div class="cp-hd"><h3 id="cpTitle"></h3><p class="cp-sub" id="cpSub"></p></div>
-        <button class="btn small" id="cpToggle" aria-controls="cpBody" aria-expanded="true">Ẩn bảng điểm</button>
-      </div>
-      <div class="cp-body" id="cpBody">
-        <div class="cp-scores">
-          <div class="cp-score bear"><span>🐻 Gấu</span><b id="cpBear"></b><small id="cpBearTag"></small></div>
-          <div class="cp-score tiger"><span>🐯 Hổ</span><b id="cpTiger"></b><small id="cpTigerTag"></small></div>
+      <div class="cp-sum" id="cpSum">
+        <div class="cp-hero">
+          <p class="cp-eyebrow" id="cpEyebrow"></p>
+          <h2 id="cpTitle"></h2>
+          <p class="cp-sub" id="cpSub"></p>
         </div>
-        <div class="cp-stats">
-          <div><small>Thời gian</small><b id="cpTime"></b></div>
-          <div><small>Điểm đội</small><b id="cpTeam"></b></div>
-          <div><small>Hồi sinh</small><b id="cpDeaths"></b></div>
+        <div class="cp-row">
+          <div class="cp-score bear"><canvas class="cp-av" id="cpAvBear" width="96" height="96" aria-hidden="true"></canvas><span class="cp-sc"><span class="cp-who">Gấu</span><b id="cpBear"></b><small id="cpBearTag"></small></span></div>
+          <div class="cp-score tiger"><canvas class="cp-av" id="cpAvTiger" width="96" height="96" aria-hidden="true"></canvas><span class="cp-sc"><span class="cp-who">Hổ</span><b id="cpTiger"></b><small id="cpTigerTag"></small></span></div>
+          <div class="cp-statbox">
+            <div class="cp-stats">
+              <div><small>Thời gian</small><b id="cpTime"></b></div>
+              <div><small>Điểm đội</small><b id="cpTeam"></b></div>
+              <div><small id="cpThirdL"></small><b id="cpThird"></b></div>
+            </div>
+            <p class="cp-note" id="cpNote" hidden></p>
+          </div>
         </div>
-        <p class="cp-note" id="cpNote" hidden></p>
-        <div class="rs-titles" id="cpTitles"></div>
-        <details class="cp-more" id="cpMore">
-          <summary>Chi tiết thành tích</summary>
-          <table class="rs-table">
-            <thead><tr><th scope="col"><span class="sr">Thành tích</span></th><th scope="col">🐻 Gấu</th><th scope="col">🐯 Hổ</th></tr></thead>
-            <tbody id="cpRows"></tbody>
-          </table>
-          <p class="rs-team" id="cpTeamNote"></p>
-        </details>
-        <div class="rs-world" id="rsWorld" hidden>
-          <h4 id="rwTitle">Tổng kết World</h4>
-          <p class="rs-sub" id="rwSub"></p>
-          <table class="rs-table"><thead><tr><th></th><th>🐻 Gấu</th><th>🐯 Hổ</th></tr></thead><tbody id="rwBody"></tbody></table>
-          <p class="rs-team" id="rwTeam"></p>
-          <div class="rs-titles" id="rwTitles"></div>
-        </div>
-        <div class="cp-fx">
-          <button class="btn small" id="cpLights" aria-pressed="true"></button>
-          <button class="btn small" id="cpMotion" aria-pressed="true"></button>
-        </div>
+        <p class="cp-msg" id="cpTitles"></p>
       </div>
       <div class="cp-foot">
         <div class="cp-ready" id="cpReady">
-          <button class="btn" id="cpBearReady" aria-pressed="false"></button>
-          <button class="btn" id="cpTigerReady" aria-pressed="false"></button>
+          <button class="btn" id="cpBearReady" aria-pressed="false"><canvas class="cp-rav" id="cpRavBear" width="64" height="64" aria-hidden="true"></canvas><span></span><small class="kb"></small></button>
+          <button class="btn" id="cpTigerReady" aria-pressed="false"><canvas class="cp-rav" id="cpRavTiger" width="64" height="64" aria-hidden="true"></canvas><span></span><small class="kb"></small></button>
         </div>
         <p class="cp-status" id="cpStatus" aria-live="polite"></p>
-        <div class="cp-actions">
+        <div class="cp-cta">
           <button class="btn primary" id="cpNext"></button>
-          <button class="btn" id="cpAgain">↻ Chơi lại</button>
-          <button class="btn" id="cpMenu">Về Menu</button>
+          <button class="btn" id="cpAgain"></button>
         </div>
+        <div class="cp-links">
+          <button class="cp-sec" id="cpDetailBtn" aria-controls="cpDetail"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 5h12M4 10h12M4 15h8"/></svg><span></span></button>
+          <button class="cp-sec" id="cpToggle" aria-controls="cpSum" aria-expanded="true"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 10s3-5.5 8-5.5S18 10 18 10s-3 5.5-8 5.5S2 10 2 10Z"/><circle cx="10" cy="10" r="2.4"/></svg><span></span></button>
+          <button class="cp-sec" id="cpMenu"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 9.5 10 4l7 5.5M5.5 8v8h9V8"/></svg><span></span></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tổng kết / chi tiết: giao diện riêng, chỉ mở khi người chơi bấm. Quay lại giữ nguyên Ready, điểm, cảnh. -->
+    <section class="cpd" id="cpDetail" hidden aria-labelledby="cdTitle">
+      <div class="cpd-head">
+        <div class="cpd-hd"><p class="cp-eyebrow" id="cdEyebrow"></p><h2 id="cdTitle"></h2><p class="cp-sub" id="cdSub"></p></div>
+        <button class="btn" id="cdBack">← Quay lại</button>
+      </div>
+      <div class="cpd-top">
+        <canvas class="cpd-thumb" id="cdThumb" width="480" height="235" role="img" aria-label="Khu nghỉ"></canvas>
+        <div class="cpd-sum">
+          <div class="cp-scores2">
+            <div class="cp-score bear"><canvas class="cp-av" id="cdAvBear" width="96" height="96" aria-hidden="true"></canvas><span class="cp-sc"><span class="cp-who">Gấu</span><b id="cdBear"></b><small id="cdBearTag"></small></span></div>
+            <div class="cp-score tiger"><canvas class="cp-av" id="cdAvTiger" width="96" height="96" aria-hidden="true"></canvas><span class="cp-sc"><span class="cp-who">Hổ</span><b id="cdTiger"></b><small id="cdTigerTag"></small></span></div>
+          </div>
+          <div class="cp-stats">
+            <div><small>Thời gian</small><b id="cdTime"></b></div>
+            <div><small>Điểm đội</small><b id="cdTeam"></b></div>
+            <div><small id="cdThirdL"></small><b id="cdThird"></b></div>
+          </div>
+        </div>
+      </div>
+      <div class="cpd-cards">
+        <div class="cpd-card">
+          <h3>Thành tích Gấu &amp; Hổ</h3>
+          <table class="cpd-table">
+            <thead><tr><th scope="col">Chỉ số</th><th scope="col">Gấu</th><th scope="col">Hổ</th></tr></thead>
+            <tbody id="cdRows"></tbody>
+          </table>
+          <p class="cpd-note" id="cdTableNote"></p>
+        </div>
+        <div class="cpd-card">
+          <h3 id="cdListTitle"></h3>
+          <ol class="cpd-list" id="cdList"></ol>
+          <p class="cpd-note" id="cdListNote"></p>
+        </div>
+      </div>
+      <div class="cp-cta">
+        <button class="btn primary" id="cdHome">Về khu nghỉ</button>
+        <button class="btn" id="cdMenu"></button>
       </div>
     </section>
 

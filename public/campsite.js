@@ -13,27 +13,27 @@ const CAMP_THEMES = {
   2: { name: 'Hang pha lê phát sáng', msg: 'Trong bóng tối, vẫn có nhau.', land: 'cave', pose: 'gaze', warm: 'logs', loot: ['#91c6d6', 'gem'], ambience: 'cave',
     pal: { sky: '#424e60', far: '#626e7c', near: '#536173', ground: '#81878c', edge: '#969c9f', ceil: '#6c7785' },
     rest: { props: [['crystal', 72, 1.3], ['crystal', 864, 1.45], ['lantern', 250, 80]], fx: [['drip', 5]] },
-    final: { props: [['crystal', 72, 1.3], ['crystal', 864, 1.45], ['crystal', 160, .8], ['crystal', 790, .95], ['lantern', 250, 80], ['lantern', 690, 65], ['crystal', 290, .45], ['chest', 760]], fx: [['drip', 5]] } },
+    final: { props: [['bunting', 205, 755, 62, 34], ['crystal', 72, 1.3], ['crystal', 864, 1.45], ['crystal', 160, .8], ['crystal', 790, .95], ['lantern', 250, 80], ['lantern', 690, 65], ['crystal', 290, .45], ['chest', 760]], fx: [['drip', 5]] } },
   3: { name: 'Trạm nghỉ giữa trời tuyết', msg: 'Lạnh thế nào cũng không sao.', land: 'snow', pose: 'blanket', warm: 'logs', loot: ['#d5eaf4', 'round'], ambience: 'snow',
     pal: { sky: '#dcebf1', far: '#b6cedc', near: '#a2c2d0', ground: '#9abacb', edge: '#f7fbfd', sun: '#f4dfa0', edgeW: 12 },
     rest: { props: [['cups']], fx: [['snow', 16]] },
-    final: { seat: 'wide', props: [['tent', 210, true], ['cups']], fx: [['snow', 16]] } },
+    final: { seat: 'wide', props: [['bunting', 300, 712, 18, 36], ['tent', 210, true], ['cups']], fx: [['snow', 16]] } },
   4: { name: 'Bến nghỉ giữa đầm lầy', msg: 'Cuối cùng cũng được khô ráo!', land: 'water', pose: 'dry', warm: 'stones', loot: ['#b7d9ce', 'round'], ambience: 'swamp',
     pal: { sky: '#d1e1d4', far: '#aac4af', near: '#8bab91', ground: '#af9170', edge: '#c9ae88', sun: '#f4dfa0', water: '#79aca9', ripple: '#b7d9ce', deck: 344 },
     rest: { props: [['trees', '#86a691', true]], fx: [['firefly', 8]] },
-    final: { props: [['trees', '#86a691', true], ['leafRoof'], ['lily']], fx: [['firefly', 10]] } },
+    final: { props: [['bunting', 150, 712, 18, 36], ['trees', '#86a691', true], ['leafRoof'], ['lily']], fx: [['firefly', 10]] } },
   5: { name: 'Lều du mục giữa sa mạc', msg: 'Hành trình dài, nghỉ chân thôi.', land: 'dunes', pose: 'drink', warm: 'logs', loot: ['#be9b72', 'round'], ambience: 'desert',
     pal: { sky: '#f0d6ad', far: '#dfb98c', near: '#cda77b', ground: '#c6a179', edge: '#e2bb88', sun: '#efb87e' },
     rest: { props: [['jug', 748]], fx: [] },
-    final: { props: [['awning'], ['jug', 748], ['chest', 790]], fx: [] } },
+    final: { props: [['bunting', 120, 712, 18, 36], ['awning'], ['jug', 748], ['chest', 790]], fx: [] } },
   6: { name: 'Lửa trại trên mây', msg: 'Hôm nay chúng mình đã bay thật xa.', land: 'sky', pose: 'cloud', warm: 'logs', loot: ['#ead08b', 'star'], ambience: 'sky',
     pal: { sky: '#dbeaf4', far: '#b4cbdc', near: '#a6c3ce', ground: '#9daeb3', edge: '#91b29a', sun: '#f4dfa0' },
     rest: { props: [], fx: [['cloud', 5]] },
-    final: { wideIsland: true, props: [['cushions'], ['stars', 6, true]], fx: [['cloud', 5]] } },
+    final: { wideIsland: true, props: [['bunting', 120, 712, 18, 36], ['cushions'], ['stars', 6, true]], fx: [['cloud', 5]] } },
   7: { name: 'Bếp đá núi lửa', msg: 'Nóng quá, nhưng cũng vui!', land: 'volcano', pose: 'roast', warm: 'stones', loot: ['#d79571', 'gem'], ambience: 'volcano',
     pal: { sky: '#c5a99b', far: '#9f817e', near: '#8e7374', ground: '#777175', edge: '#9a8a84', sun: '#f4dfa0', water: '#df905b', ripple: '#f4b67a', deck: 390 },
     rest: { props: [], fx: [['ember', 8]] },
-    final: { props: [['grill'], ['coals']], fx: [['ember', 12]] } },
+    final: { props: [['bunting', 120, 712, 18, 36], ['grill'], ['coals']], fx: [['ember', 12]] } },
   8: { name: 'Lửa trại dưới ánh trăng', msg: 'Cảm ơn vì đã luôn ở bên nhau.', land: 'night', pose: 'lean', warm: 'logs', loot: ['#d2c9e4', 'round'], ambience: 'moon',
     pal: { sky: '#34425a', far: '#52677d', near: '#637d80', ground: '#83766b', edge: '#89a38b', sun: '#f5e5b1' },
     rest: { props: [['trees', '#4f6f70'], ['stars', 14]], fx: [['firefly', 8]] },
@@ -41,6 +41,8 @@ const CAMP_THEMES = {
 };
 const CAMP_OY = 75, CAMP_G = 322;   // tọa độ đạo cụ theo mockup (nền đất y 325) → canvas 960×470 (nền đất y 400)
 const CAMP_PARTICLE_MAX = 16;   // giới hạn hạt mỗi loại (mobile)
+// Camera riêng của khu nghỉ (chỉ phần vẽ): Gấu, Hổ và lửa trại vẽ to hơn quanh chỗ ngồi; cuối màn gần hơn (ấm cúng), cuối World lùi ra một chút để thấy đồ trang trí.
+const CAMP_ZOOM = { rest: 1.45, final: 1.3 };
 // World không có theme (Tutorial, Lab, World ngoài 1–8) dùng cảnh W1.
 function campTheme(n) { return CAMP_THEMES[n] || CAMP_THEMES[1]; }
 // Âm thanh: hiện game chưa có hệ thống audio. Hook để sau này gắn nhạc nền theo theme (gán hàm vào biến này); mặc định không làm gì.
@@ -95,6 +97,12 @@ const CAMP_PROPS = {
       if (S.lights) halo(x, yy + 13, 20, .08 + .08 * v);
       ell(x, yy + 13, 5, 7, S.lights ? mixHex('#f0cf86', '#ffeab2', v) : '#a8aa91');
     }
+  },
+  bunting(S, x0, x1, y, sag) {   // dây cờ đuôi nheo mừng hoàn thành World (chỉ cảnh cuối World), tĩnh
+    if (S.live) return;
+    const cols = ['#e8b86b', '#d9917f', '#9cc5a1', '#8fb8d6', '#efd59a'], n = Math.round((x1 - x0) / 44), yy = (k) => y + Math.sin(Math.PI * k / n) * sag;
+    c.beginPath(); c.moveTo(x0, y); for (let k = 1; k <= n * 4; k++) c.lineTo(x0 + (x1 - x0) * k / (n * 4), yy(k / 4)); c.strokeStyle = '#8a7a64'; c.lineWidth = 2; c.stroke();
+    for (let k = 1; k < n; k++) { const x = x0 + (x1 - x0) * k / n, y0 = yy(k); fillD(`M${x - 10} ${y0}L${x + 10} ${y0} ${x} ${y0 + 24}Z`, cols[k % cols.length]); }
   },
   lantern(S, x, y) {
     if (!S.live) { line(x, -CAMP_OY, x, y, '#8a857a', 2); rr(x - 11, y, 22, 32, 5, '#9e8b6b'); return; }
@@ -192,11 +200,11 @@ function campLand(T, S) {
   else if (T.land === 'volcano') {
     fillD('M0 270L195 110 360 260 660 35 960 260V400H0Z', p.far); fillD('M621 78L660 35 703 83 679 79 660 98 643 77Z', '#dc9865');
     fillD('M0 282Q190 220 430 278T960 245V400H0Z', p.near);
-  } else if (T.land !== 'sky') {
+  } else if (T.land === 'cave') campCave(p);
+  else if (T.land !== 'sky') {
     fillD('M0 270L180 77 380 255 640 66 960 267V400H0Z', p.far); fillD('M0 293Q220 165 460 284T960 247V400H0Z', p.near);
   }
   if (T.land === 'snow') fillD('M115 147L180 77 245 140 202 126 180 153 157 128Z M575 137L640 66 713 150 666 128 640 151 617 126Z', '#f8fcff');
-  if (T.land === 'cave') { c.fillStyle = p.ceil; c.fillRect(0, -CAMP_OY, 960, CAMP_OY + 1); fillD('M0 0H960V40L860 100 795 25 685 94 590 20 495 84 400 30 295 105 208 27 105 88 0 40Z', p.ceil); }
   // mặt đất
   if (T.land === 'water' || T.land === 'volcano') {
     c.fillStyle = p.water; c.fillRect(0, 310, 960, 90);
@@ -207,6 +215,48 @@ function campLand(T, S) {
     fillD(wide ? 'M105 325H855L790 362 680 395H280L170 362Z' : 'M145 325H815L755 360 660 390H300L205 360Z', p.ground);
     strokeD(wide ? 'M105 325H855' : 'M145 325H815', p.edge, 10);
   } else { c.fillStyle = p.ground; c.fillRect(0, 325, 960, 75); line(0, 325, 960, 325, p.edge, p.edgeW || 7); }
+}
+
+// ---- Hang (World 2): cùng ngôn ngữ với nền hang khi chơi — vách đá nhiều lớp, cột đá, khe sáng, pha lê trên vách, trần có nhũ đá —
+// thêm một vòm đá ôm lấy khu nghỉ. Chỉ vẽ một lần vào lớp tĩnh. Vị trí chi tiết suy ra từ chỉ số (không random).
+const campH = (k, m) => ((k * 2654435761) >>> 0) % m;
+function campCave(p) {
+  const top = -CAMP_OY, g = c.createLinearGradient(0, top, 0, 325);
+  g.addColorStop(0, '#323c4b'); g.addColorStop(.55, p.sky); g.addColorStop(1, mixHex(p.sky, p.far, .5)); c.fillStyle = g; c.fillRect(0, top, 960, 400 - top);
+  c.save(); c.globalAlpha = .06; c.fillStyle = '#d9eef3';   // khe sáng mờ từ trần
+  for (const x of [300, 610]) { c.beginPath(); c.moveTo(x, top); c.lineTo(x + 40, top); c.lineTo(x + 130, 325); c.lineTo(x + 36, 325); c.fill(); }
+  c.restore();
+  // vách xa lởm chởm (sáng hơn, như sương) rồi vách giữa
+  c.fillStyle = mixHex(p.far, p.sky, .25); c.beginPath(); c.moveTo(0, 325);
+  for (let x = 0; x <= 960; x += 40) c.lineTo(x, 150 + campH(x / 40 + 3, 7) * 12 + Math.sin(x * .011) * 26);
+  c.lineTo(960, 325); c.fill();
+  for (let k = 0; k < 7; k++) {   // pha lê nhỏ trên vách
+    const x = 70 + k * 140 + campH(k, 50), y = 175 + campH(k + 4, 5) * 16;
+    c.save(); c.globalAlpha = .3; ell(x, y, 13, 13, '#c9eef0'); c.restore();
+    fillD(`M${x} ${y - 10}L${x + 6} ${y} ${x} ${y + 10} ${x - 6} ${y}Z`, '#9ed5d6');
+  }
+  c.fillStyle = p.near;   // cột / măng đá xa
+  for (const [x, w, h] of [[205, 30, 190], [540, 24, 150], [745, 34, 210]]) {
+    c.beginPath(); c.moveTo(x - w, 325); c.quadraticCurveTo(x - w * .4, 325 - h * .5, x - 5, 325 - h); c.lineTo(x + 5, 325 - h); c.quadraticCurveTo(x + w * .4, 325 - h * .5, x + w, 325); c.fill();
+  }
+  c.beginPath(); c.moveTo(0, 325);   // đá vụn gần mặt đất
+  for (let x = 0; x <= 960; x += 30) c.lineTo(x, 292 + campH(x / 30, 5) * 5 + Math.sin(x * .02) * 6);
+  c.lineTo(960, 325); c.fillStyle = mixHex(p.near, p.ground, .35); c.fill();
+  // vòm đá ôm khu nghỉ: khung tối quanh một khoảng mở hình vòm
+  const rim = mixHex(p.ceil, '#2f3946', .45), arch = 'M64 330C52 150 190 14 480 -2C770 14 908 150 896 330Z';
+  c.fillStyle = rim; c.beginPath(); c.rect(-10, top - 10, 980, 420 - top); c.fill(new Path2D('M-10 ' + (top - 10) + 'H970V410H-10Z' + arch), 'evenodd');
+  strokeD(arch, mixHex(p.ceil, '#ffffff', .12), 7);
+  // nhũ đá treo dọc mép vòm
+  const bez = (a, b, cc, d, t) => { const u = 1 - t; return u * u * u * a + 3 * u * u * t * b + 3 * u * t * t * cc + t * t * t * d; };
+  c.fillStyle = rim;
+  for (let k = 0; k <= 22; k++) {
+    const t = k / 22, left = t < .5, q = left ? t * 2 : (t - .5) * 2;
+    const x = left ? bez(64, 52, 190, 480, q) : bez(480, 770, 908, 896, q), y = left ? bez(330, 150, 14, -2, q) : bez(-2, 14, 150, 330, q);
+    if (y > 150 || campH(k + 9, 4) === 0) continue;
+    const len = 16 + campH(k, 5) * 7, w = 7 + campH(k + 2, 3) * 3;
+    c.beginPath(); c.moveTo(x - w, y - 2); c.quadraticCurveTo(x - 1, y + len * .6, x, y + len); c.quadraticCurveTo(x + 1, y + len * .6, x + w, y - 2); c.fill();
+  }
+  for (const [x, h] of [[118, 34], [150, 20], [818, 26], [846, 40]]) fillD(`M${x - 11} 325Q${x - 4} ${325 - h * .5} ${x} ${325 - h}Q${x + 4} ${325 - h * .5} ${x + 11} 325Z`, rim);   // măng đá ở chân vòm
 }
 
 // ---- Hạt (sống): số lượng giới hạn, vị trí tính thẳng từ thời gian (không cấp phát mảng mỗi khung hình) ----
@@ -244,8 +294,8 @@ function campFx(kind, n, S) {
 // ---- Lửa trại: lay nhẹ (chu kỳ ~2,4 s), tàn lửa chậm. 'stones' = bếp đá. ----
 function campFire(S, kind) {
   const t = S.t, x = S.fx, y = 320;
-  c.save(); c.translate(x, y);
-  if (S.lights) { halo(0, -30, 86, .07); halo(0, -30, 54, .1); }
+  c.save(); c.translate(x, y); c.scale(S.Z, S.Z);
+  if (S.lights) { if (S.final) halo(0, -30, 128, .05); halo(0, -30, 86, .07); halo(0, -30, 54, .1); }   // cuối World: quầng ấm rộng hơn (tĩnh, không nhấp nháy)
   ell(0, 0, 33, 8, '#776858' + '59');
   if (kind === 'stones') { ell(0, -2, 31, 12, '#65686b'); ell(0, -5, 23, 7, '#a88a69'); }
   else { line(-25, 0, 24, -12, '#88694d', 10); line(-25, -12, 24, 0, '#88694d', 10); }
@@ -266,6 +316,7 @@ function campAnimal(isBear, cx, face, S, o) {
   const src = isBear ? bear : tiger, br = Math.sin(S.t * 2.2 + (isBear ? 0 : 1.5)) * .018, sy = .92 + br + (o.sy || 0);
   const p = { x: cx - src.w / 2, y: CAMP_G - src.h, w: src.w, h: src.h, face, motion: { sx: 1 / Math.sqrt(sy), sy, lift: o.lift || 0 } };
   c.save();
+  c.translate(cx, CAMP_G); c.scale(S.Z, S.Z); c.translate(-cx, -CAMP_G);   // camera khu nghỉ: phóng quanh chân nhân vật (không đổi hitbox / state)
   ell(cx, CAMP_G + 1, src.w * .5, 5, '#00000018');
   c.translate(cx + (o.dx || 0), CAMP_G - (o.dy || 0)); c.rotate(o.rot || 0); c.translate(-cx, -CAMP_G);
   animal(p, isBear);
@@ -286,7 +337,7 @@ function campPose(T, S) {
     case 'dry': {   // Hổ lắc nước mỗi 4,5 s (0,6 s), giọt nước văng ra; Gấu sưởi
       const k = (t % 4.5) / .6; B = { rot: .03 };
       G = { rot: k < 1 ? Math.sin(k * Math.PI * 6) * .08 * (1 - k) : 0 };
-      if (k < 1.4 && S.live) for (let i = 0; i < 6; i++) { const a = i * 1.05, r = 18 + k * 26; c.save(); c.globalAlpha = Math.max(0, .8 - k * .55); ell(S.tx + Math.cos(a) * r, CAMP_G - 30 + Math.sin(a) * r * .6, 2.4, 3, '#b7d9ce'); c.restore(); }
+      if (k < 1.4 && S.live) for (let i = 0; i < 6; i++) { const a = i * 1.05, r = (18 + k * 26) * S.Z; c.save(); c.globalAlpha = Math.max(0, .8 - k * .55); ell(S.tx + Math.cos(a) * r, CAMP_G - 30 * S.Z + Math.sin(a) * r * .6, 2.4 * S.Z, 3 * S.Z, '#b7d9ce'); c.restore(); }
       break;
     }
     case 'drink': { const k = Math.max(0, Math.sin(t * Math.PI * 2 / 6)); B = { rot: -.05 * k }; G = { rot: -.03 }; break; }   // Gấu ngửa uống nước theo nhịp chậm
@@ -304,7 +355,8 @@ function campLayout(T, V) {
   if (V.seat === 'wide') { bx = 455; tx = 705; }
   let fx = (bx + tx) / 2;
   if (T.pose === 'lean') { tx = bx + 52; fx = bx + 255; }   // W8: hai bạn ngồi sát nhau, lửa bên phải
-  return { bx, tx, fx };
+  const Z = V === T.final ? CAMP_ZOOM.final : CAMP_ZOOM.rest, cx = T.pose === 'lean' ? (bx + fx) / 2 : fx;   // giãn chỗ ngồi theo cùng tỉ lệ phóng
+  return { bx: cx + (bx - cx) * Z, tx: cx + (tx - cx) * Z, fx: cx + (fx - cx) * Z, Z };
 }
 
 // ---- Lớp tĩnh (nền + phần tĩnh của đạo cụ) vẽ một lần vào canvas phụ rồi chỉ chép lại mỗi khung hình ----
@@ -328,7 +380,7 @@ function campStatic(T, V, S) {
 }
 // Giỏ vật phẩm: chỉ hiện khi đã nhặt thật (S.loot = số vật phẩm thực tế), tối đa 6 biểu tượng; không tạo inventory, không cộng điểm.
 function campLoot(T, V, S) {
-  const x = V.loot || Math.min(880, S.tx + 95), y = 322, [col, kind] = T.loot, n = Math.min(6, S.loot);
+  const x = V.loot || Math.min(890, S.tx + 72), y = 322, [col, kind] = T.loot, n = Math.min(6, S.loot);
   for (let j = 0; j < n; j++) {
     const jx = x - 15 + (j % 3) * 15, jy = y - 17 - Math.floor(j / 3) * 9 - (j % 2) * 3;
     if (kind === 'gem') fillD(`M${jx} ${jy - 10}L${jx + 6} ${jy} ${jx} ${jy + 7} ${jx - 6} ${jy}Z`, col);
@@ -360,15 +412,15 @@ function drawCampScene(ctx, opts) {
     campFire(S, T.warm);
     if (T.pose === 'roast') {   // Gấu giơ que nướng về phía lửa, que lay chậm
       const a = Math.sin(S.t * Math.PI * 2 / 4) * .04;
-      c.save(); c.translate(S.bx + 22, CAMP_G - 44); c.rotate(-.32 + a); line(0, 0, S.fx - S.bx - 30, 0, '#bda384', 3); rr(S.fx - S.bx - 40, -6, 14, 12, 5, '#f2dfc5'); c.restore();
+      const L1 = (S.fx - S.bx) / S.Z - 30; c.save(); c.translate(S.bx, CAMP_G); c.scale(S.Z, S.Z); c.translate(22, -44); c.rotate(-.32 + a); line(0, 0, L1, 0, '#bda384', 3); rr(L1 - 10, -6, 14, 12, 5, '#f2dfc5'); c.restore();
     }
     if (T.pose === 'drink') {   // bình nước nhỏ trong tay Gấu, giơ lên theo nhịp
       const k = Math.max(0, Math.sin(S.t * Math.PI * 2 / 6));
-      c.save(); c.translate(S.bx + 26, CAMP_G - 34 - 14 * k); c.rotate(-.5 * k); rr(-6, -12, 12, 16, 4, '#a4886a'); c.restore();
+      c.save(); c.translate(S.bx, CAMP_G); c.scale(S.Z, S.Z); c.translate(26, -34 - 14 * k); c.rotate(-.5 * k); rr(-6, -12, 12, 16, 4, '#a4886a'); c.restore();
     }
     if (S.final || T.pose === 'lean') {   // tim nhỏ bay bồng bềnh phía trên hai bạn
-      const fy = Math.sin(S.t * Math.PI * 2 / 6) * 6, hx = T.pose === 'lean' ? S.bx + 26 : (S.bx + S.fx) / 2;
-      c.save(); c.globalAlpha = .85; c.translate(hx, 205 + fy); fillD('M0 0C-20 -20 -37 2 0 23C37 2 20 -20 0 0Z', '#d89586'); c.restore();
+      const fy = Math.sin(S.t * Math.PI * 2 / 6) * 6, hx = T.pose === 'lean' ? S.bx + 26 * S.Z : (S.bx + S.fx) / 2;
+      c.save(); c.globalAlpha = .85; c.translate(hx, CAMP_G - 117 * S.Z + fy); c.scale(S.Z * .9, S.Z * .9); fillD('M0 0C-20 -20 -37 2 0 23C37 2 20 -20 0 0Z', '#d89586'); c.restore();
     }
     for (const [kind, n] of V.fx) campFx(kind, n, S);
     ctx.restore();
