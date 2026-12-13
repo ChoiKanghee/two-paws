@@ -17,7 +17,7 @@ const CAMP_THEMES = {
   3: { name: 'Trạm nghỉ giữa trời tuyết', msg: 'Lạnh thế nào cũng không sao.', land: 'snow', pose: 'blanket', warm: 'logs', loot: ['#d5eaf4', 'round'], ambience: 'snow',
     pal: { sky: '#dcebf1', far: '#b6cedc', near: '#a2c2d0', ground: '#9abacb', edge: '#f7fbfd', sun: '#f4dfa0', edgeW: 12 },
     rest: { props: [['cups']], fx: [['snow', 16]] },
-    final: { seat: 'wide', props: [['bunting', 300, 712, 18, 36], ['tent', 210, true], ['cups']], fx: [['snow', 16]] } },
+    final: { seat: 'wide', props: [['lights', 65, 892, 93], ['tent', 210, true], ['cups']], fx: [['snow', 12]] } },   // lều tuyết cuối World 3: dây đèn vàng, chăn, cacao, tuyết nhẹ
   4: { name: 'Bến nghỉ giữa đầm lầy', msg: 'Cuối cùng cũng được khô ráo!', land: 'water', pose: 'dry', warm: 'stones', loot: ['#b7d9ce', 'round'], ambience: 'swamp',
     pal: { sky: '#d1e1d4', far: '#aac4af', near: '#8bab91', ground: '#af9170', edge: '#c9ae88', sun: '#f4dfa0', water: '#79aca9', ripple: '#b7d9ce', deck: 344 },
     rest: { props: [['trees', '#86a691', true]], fx: [['firefly', 8]] },

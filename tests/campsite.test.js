@@ -27,11 +27,11 @@ describe('Campsite v2: theme registry', () => {
   it('mọi đạo cụ trong cấu hình đều dùng helper chung (không có renderer riêng cho từng cảnh)', () => {
     for (const T of Object.values(themes)) for (const V of [T.rest, T.final]) for (const [name] of V.props) assert.ok(propNames.includes(name), 'thiếu helper ' + name);
   });
-  it('lều chỉ ở cuối World 1 và 3; dây đèn chỉ ở cuối World 1 và 8; W2/W4/W6/W7/W8 không có lều', () => {
+  it('lều chỉ ở cuối World 1 và 3; dây đèn chỉ ở cuối World 1, 3 (lều tuyết đèn vàng) và 8; W2/W4/W6/W7/W8 không có lều', () => {
     const has = (n, v, p) => themes[n][v].props.some(([x]) => x === p);
     for (let n = 1; n <= 8; n++) for (const v of ['rest', 'final']) {
       assert.equal(has(n, v, 'tent'), v === 'final' && (n === 1 || n === 3), `W${n} ${v} tent`);
-      assert.equal(has(n, v, 'lights'), v === 'final' && (n === 1 || n === 8), `W${n} ${v} lights`);
+      assert.equal(has(n, v, 'lights'), v === 'final' && (n === 1 || n === 3 || n === 8), `W${n} ${v} lights`);
     }
   });
   it('World ngoài 1–8 (Tutorial, Lab) dùng cảnh W1', () => { assert.equal(e.run('campTheme(undefined).msg'), themes[1].msg); assert.equal(e.run('campTheme(99).msg'), themes[1].msg); });

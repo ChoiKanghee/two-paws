@@ -30,7 +30,7 @@ function hitCount() { let n = 0; while (n < cpHit.length && cpHit[n]) n++; retur
 function respawnIdx() { let k = -1; cpHit.forEach((h, i) => { if (h) k = i; }); return k; }   // checkpoint đã mở xa nhất
 function respawnX() { const k = respawnIdx(); return k < 0 ? -Infinity : cpList()[k]; }
 // Camera theo đoạn: L.cams[k] là mép trái của khung nhìn sau khi mở k checkpoint. Nhân vật không ra khỏi khung (không bị bỏ lại, không lọt ra ngoài).
-function viewWin() { if (miniOn()) { const x = L.mini.arena; return [x, x + W]; } if (!L.cams) return [0, W]; const x = L.cams[Math.min(stage(), L.cams.length - 1)]; return [x, x + W]; }
+function viewWin() { if (miniOn()) { const x = miniCfg().arena; return [x, x + W]; } if (!L.cams) return [0, W]; const x = L.cams[Math.min(stage(), L.cams.length - 1)]; return [x, x + W]; }
 // ---- Khu (World 2 v2): màn dài có thể có cửa chuyển khu `L.pass = [x, …]` KHÔNG lưu (khác checkpoint). Checkpoint và cửa chuyển khu xếp theo x thành
 // một dãy "trạm"; stage() = số trạm liên tiếp đã qua → chọn khung nhìn L.cams[stage] và gợi ý L.hints[stage]. Màn không có `pass`: stage() = hitCount() như cũ.
 // Qua cửa chuyển khu: cả hai cùng đứng trong vùng ±48, trên đất (như checkpoint nhưng không lưu, không đổi Retry). Hồi sinh sau khi chết: ở trạm xa nhất đã qua
@@ -118,12 +118,12 @@ function solids() {
   if (L.gate && !unlocked()) a.push({ x: L.gate, y: 0, w: 23, h: ground });
   if (L.tunnel && !leverOn) a.push(L.tunnel);
   for (const q of L.walls || []) if (!q.on || cond(q.on)) a.push(q);   // tường/cửa: đặc khi biểu thức `on` đúng (không có `on` = luôn đặc)
-  obCfg().forEach((c, i) => { const t = OB[c.type]; if (t.solids && obs[i]) t.solids(c, obs[i], a); });   // cửa hẹn giờ đang đóng
+  obCfg().forEach((c, i) => { const t = OB[c.type]; if (t.solids && obs[i]) t.solids(c, obs[i], a, i); });   // cửa hẹn giờ đang đóng
   return a;
 }
 function floors() {
   const a = baseFloors();
-  if (L.mini) a.push({ x: L.mini.arena, y: ground, w: W, h: 70 });   // nền đấu trường mini game (nằm ngoài đường chính, chỉ tới được khi vào ván)
+  if (L.mini) for (const m of miniAll()) a.push(...miniFloors(m));   // nền đấu trường mini game (nằm ngoài đường chính, chỉ tới được khi vào ván)
   return a;
 }
 function baseFloors() {
@@ -169,7 +169,7 @@ function physics(p, dt, l, r, j, s) {
   }
   if (!isT && skill('slam') && pressed.has(s) && !p.grounded && !p.slam) { p.slam = true; d = 0; }   // Ground Slam: chỉ khi đang ở trên không
   const dashing = p.dash > 0;
-  if (dashing || !L.terrain) moveX(p, d * (dashing ? DASH_V : p.speed) * dt); else trMove(p, d, dt);   // địa hình: dốc, trơn, trượt (Terrain System bên dưới)
+  if (dashing || !L.terrain) moveX(p, d * (dashing ? DASH_V : spd(p)) * dt); else trMove(p, d, dt);   // địa hình: dốc, trơn, trượt (Terrain System bên dưới)
   if (!dashing) {   // vùng gió (Dash giữ nguyên tầm cố định: không chịu gió khi đang lao)
     const [wx, wy] = windAt(p);
     if (wx) moveX(p, wx * dt);
@@ -225,7 +225,7 @@ function puzzleState() { return { xb: xb.map((b) => ({ ...b })), ps: [...psHit],
 // Sổ `ledger` tách khỏi checkpoint: Retry Checkpoint, hồi sinh, reconnect không trả lại vật phẩm đã nhặt, không trừ/không nhân đôi điểm.
 // Chơi lại cả màn (reset) / sang màn mới = lượt mới: sổ về 0.
 // =====================================================================
-const ITEM_SCORE = { berry: 10, coin: 20, honey: 50, crystal: 100, chest: 200, piece: 0 };   // giá trị đề xuất (spec §4); từng vật phẩm có thể ghi `score` riêng
+const ITEM_SCORE = { berry: 10, coin: 20, honey: 50, crystal: 100, flake: 100, chest: 200, piece: 0 };   // giá trị đề xuất (spec §4); từng vật phẩm có thể ghi `score` riêng
 const ITEM_SIZE = { chest: [56, 40], piece: [30, 30] };
 function newLedger() {
   return { got: {}, score: { bear: 0, tiger: 0, team: 0 }, items: { bear: 0, tiger: 0, team: 0 }, deaths: { bear: 0, tiger: 0 },
@@ -323,16 +323,45 @@ function pzSolve(c, s, credit) {
 //   'survival' (Trụ vững): đá rơi theo đợt cố định `waves` (chỉ số làn), mỗi đợt nghỉ `rest` → báo trước `warn` (bóng) → rơi `fall` giây; hai nửa có làn riêng
 //            (lanesB / lanesT, cùng mẫu đợt nên công bằng). Trúng đá: KHÔNG phải chết ở Adventure (không hồi sinh, không đếm), chỉ bị đưa ra ghế ngoài (bench) và chốt giờ trụ.
 //            Hết giờ hoặc cả hai đã ra ghế → tổng kết. Điểm: mỗi giây trọn trụ được × pts. Trụ lâu hơn thắng; bằng nhau (cùng tick, hoặc cả hai trụ hết giờ) là hòa.
+// World 3 thêm (cùng luồng, cùng luật chốt/hủy):
+//   'race'  (Ice Race): mỗi người một làn băng (hai nửa đấu trường, cùng bố cục), chạy tới cờ cuối làn rồi quay về vạch đầu = một lượt; `laps` vòng.
+//            Trong ván cả hai cùng tốc độ `speed` (thông số riêng của ván, kỹ năng Adventure không đổi). Về đích trước thắng; hết giờ: hơn số chặng thắng, bằng là hòa.
+//   'floor' (Ice Floor): mỗi nửa 5 ô băng, ô vỡ theo lịch cố định `sched` (báo trước `warn` giây, giống nhau hai nửa). Rơi xuống thì ra ghế chờ; trụ lâu hơn thắng,
+//            cùng tick hoặc cùng trụ hết giờ là hòa. Không dùng tải trọng (công bằng giữa Gấu nặng và Hổ nhẹ).
+//   'survival' có `title` / `skin` (Avalanche Survival: tuyết lở theo làn) · 'coin' có `skin: 'flake'` (Snowflake Rush) và giá trị riêng từng xu (cn[4], bông hiếm).
+//   L.mini.alts = [ván A, ván B]: một khu có HAI biển vào (mỗi ván một đấu trường riêng); vào biển nào chơi ván đó. Kết quả chốt chung một id → cả khu chỉ thưởng một lần.
 const READY_T = 1, COUNT_T = 3, END_T = 3, EXIT_T = 1;
-function miniKind() { return (L.mini && L.mini.type) || 'coin'; }
+function miniAll() { return L.mini ? (L.mini.alts || [L.mini]) : []; }
+function miniCfg() { return L.mini.alts ? L.mini.alts[mn && mn.v > 0 ? mn.v : 0] : L.mini; }
+function miniKind() { return (L.mini && miniCfg().type) || 'coin'; }
 function miniInit() {   // wait: vừa về chỗ vào → phải bước ra rồi cùng vào lại mới bắt đầu
   if (!L.mini) return null;
-  const s = { ph: 'idle', t: 0, round: 0, got: '', sb: 0, st: 0, hold: 0, wait: 0 }, k = miniKind();
-  if (k === 'memory') Object.assign(s, { ib: '', it: '', fb: -1, ft: -1, cb: -1, ct: -1, qb: -1, qt: -1 });
-  if (k === 'survival') Object.assign(s, { ob: -1, ot: -1, wv: 0, wp: 0, wt: 0 });
+  const s = { ph: 'idle', t: 0, round: 0, got: '', sb: 0, st: 0, hold: 0, wait: 0 };
+  if (L.mini.alts) s.v = 0;
+  miniFields(s, miniKind());
   return s;
 }
-function miniName() { return { coin: 'Coin Rush', memory: 'Đấu trí ghi nhớ', survival: 'Trụ vững' }[miniKind()]; }
+function miniFields(s, k) {
+  if (k === 'memory') Object.assign(s, { ib: '', it: '', fb: -1, ft: -1, cb: -1, ct: -1, qb: -1, qt: -1 });
+  if (k === 'survival' || k === 'floor') Object.assign(s, { ob: -1, ot: -1, wv: 0, wp: 0, wt: 0 });
+  if (k === 'race') Object.assign(s, { fb: -1, ft: -1 });
+}
+function miniName() { const m = miniCfg(); return m.title || { coin: 'Coin Rush', memory: 'Đấu trí ghi nhớ', survival: 'Trụ vững', race: 'Ice Race', floor: 'Ice Floor' }[miniKind()]; }
+// Ice Race: tốc độ chung trong ván (chỉ khi đang chạy); ngoài ván là tốc độ riêng của từng vai như cũ.
+function spd(p) { return mn && mn.ph === 'run' && L.mini && miniKind() === 'race' ? (miniCfg().speed || 210) : p.speed; }
+// Nền đấu trường: cả khung; Ice Floor thay nền giữa bằng các ô băng còn nguyên ở thời điểm hiện tại của ván (ngoài ván: đủ ô).
+function floorGone(m, k) {
+  if (!mn || mn.ph !== 'run' || miniCfg() !== m) return false;
+  const el = (m.time ?? 30) - mn.t;
+  return m.sched.some(([j, a, b]) => j === k && el + 1e-9 >= a && el < b - 1e-9);
+}
+function miniFloors(m) {
+  const A = m.arena;
+  if (m.type !== 'floor') return [{ x: A, y: ground, w: W, h: 70 }];
+  const a = [{ x: A, y: ground, w: 120, h: 70 }, { x: A + 840, y: ground, w: 120, h: 70 }];
+  for (let k = 0; k < 5; k++) if (!floorGone(m, k)) a.push({ x: A + 120 + 70 * k, y: ground, w: 70, h: 70 }, { x: A + 490 + 70 * k, y: ground, w: 70, h: 70 });
+  return a;
+}
 function miniOn() { return !!(mn && (mn.ph === 'count' || mn.ph === 'run' || mn.ph === 'end')); }
 function setSolo(b) { soloRun = !!b; }
 // Lối tắt nội bộ (mã gõ phía client, không ghi trong Hướng dẫn): CHỈ khi Hổ đang ngồi trên đầu Gấu → đưa cả hai tới lửa trại và qua màn ngay.
@@ -349,7 +378,7 @@ function warpGoal() {
 }
 function miniPlace(p, x) { Object.assign(p, { x, y: ground - p.h, vx: 0, vy: 0, grounded: true, coyote: COYOTE, jumpBuffer: 0, aj: 0, ad: 0, dash: 0, dvy: 0, slam: false, on: -1 }); }
 function miniBack() {   // về vùng vào, cả hai đứng trên đất (Gấu bên trái, Hổ bên phải vùng)
-  const m = L.mini; riding = false; detach = 0;
+  const m = miniCfg(); riding = false; detach = 0;
   miniPlace(bear, m.x + 8); miniPlace(tiger, m.x + m.w - tiger.w - 8); if (mn) mn.wait = 1;
 }
 function miniAbort(why) {   // hủy ván chưa chốt: không thưởng, đưa về chỗ vào; ván đã chốt (end) thì chỉ kết thúc
@@ -364,19 +393,22 @@ function cancelMini() { return miniAbort('net'); }   // server gọi khi một n
 function inRect(p, x, w) { return !p.dead && p.grounded && p.x + p.w / 2 >= x && p.x + p.w / 2 <= x + w; }
 function miniStep(dt) {
   if (!mn) return;
-  const m = L.mini, k = miniKind(), both = (x, w) => inRect(bear, x, w) && inRect(tiger, x, w);
+  const both = (x, w) => inRect(bear, x, w) && inRect(tiger, x, w);
   if (mn.ph === 'idle') {
-    if (ledger.minis[m.id]) return;
-    if (mn.wait) { if (!both(m.x, m.w)) mn.wait = 0; return; }
-    if (both(m.x, m.w)) { mn.ph = 'ready'; mn.t = READY_T; notice = miniName() + ': đứng yên một chút để bắt đầu…'; noticeTime = 1.2; }
+    if (ledger.minis[L.mini.id]) return;
+    const all = miniAll();
+    if (mn.wait) { if (!all.some((q) => both(q.x, q.w))) mn.wait = 0; return; }
+    const j = all.findIndex((q) => both(q.x, q.w));
+    if (j >= 0) { if (L.mini.alts) mn.v = j; mn.ph = 'ready'; mn.t = READY_T; notice = miniName() + ': đứng yên một chút để bắt đầu…'; noticeTime = 1.2; }
     return;
   }
+  const m = miniCfg(), k = miniKind();
   if (mn.ph === 'ready') {
     if (!both(m.x, m.w)) { mn.ph = 'idle'; return; }
     if ((mn.t -= dt) > 1e-9) return;
     mn.ph = 'count'; mn.t = k === 'memory' ? (m.show ?? 5) : COUNT_T; mn.round++; mn.got = k === 'coin' ? '.'.repeat(m.coins.length) : ''; mn.sb = 0; mn.st = 0; mn.hold = 0;
-    if (k === 'memory') Object.assign(mn, { ib: '', it: '', fb: -1, ft: -1, cb: -1, ct: -1, qb: -1, qt: -1 });
-    if (k === 'survival') Object.assign(mn, { ob: -1, ot: -1, wv: 0, wp: 0, wt: m.rest ?? .6 });
+    miniFields(mn, k);
+    if (k === 'survival') mn.wt = m.rest ?? .6;
     riding = false; detach = 0; miniPlace(bear, m.arena + m.spawn[0]); miniPlace(tiger, m.arena + m.spawn[1]);
     return;
   }
@@ -391,7 +423,7 @@ function miniStep(dt) {
       let p = c[0];
       if (c.length === 2) { const d = (q) => Math.hypot(q.x + q.w / 2 - it.x, q.y + q.h / 2 - it.y), db = d(bear), dt2 = d(tiger); p = Math.abs(db - dt2) > 1e-6 ? (db < dt2 ? bear : tiger) : (i % 2 === 0 ? bear : tiger); }
       mn.got = mn.got.slice(0, i) + (p === bear ? 'b' : 't') + mn.got.slice(i + 1);
-      if (p === bear) mn.sb++; else mn.st++;
+      if (p === bear) mn.sb += cn[4] || 1; else mn.st += cn[4] || 1;   // cn[4]: giá trị riêng (bông tuyết hiếm), mặc định 1
     });
     let over = false;
     if (k === 'memory') {
@@ -403,6 +435,22 @@ function miniStep(dt) {
         if (mn['i' + r].length >= m.seq.length) { mn['f' + r] = el; mn['c' + r] = [...mn['i' + r]].every((d, n) => pads[+d].sym === m.seq[n]) ? 1 : 0; }
       }
       over = mn.fb >= 0 && mn.ft >= 0;
+    }
+    if (k === 'race') {   // chặng chẵn: chạy tới cờ cuối làn (phải); chặng lẻ: quay về vạch đầu làn (trái)
+      for (const [p, r, x0] of [[bear, 'b', 20], [tiger, 't', 510]]) {
+        if (mn['f' + r] >= 0 || p.dead) continue;
+        const cx = p.x + p.w / 2 - m.arena, n = mn['s' + r];
+        if (n % 2 === 0 ? cx >= x0 + 395 : cx <= x0 + 35) { mn['s' + r]++; if (mn['s' + r] >= 2 * (m.laps || 2)) { mn['f' + r] = el; notice = (r === 'b' ? '🐻 Gấu' : '🐯 Hổ') + ' về đích!'; noticeTime = 1.2; } }
+      }
+      over = mn.fb >= 0 && mn.ft >= 0;
+    }
+    if (k === 'floor') {   // rơi khỏi ô băng → ra ghế chờ, chốt giờ trụ
+      for (const [p, r, bench] of [[bear, 'b', 30], [tiger, 't', 880]]) {
+        if (mn['o' + r] >= 0 || p.dead || p.y + p.h < ground + 30) continue;
+        mn['o' + r] = el; miniPlace(p, m.arena + bench); notice = (r === 'b' ? '🐻 Gấu' : '🐯 Hổ') + ' rơi khỏi sàn băng, ra ghế chờ!'; noticeTime = 1.2;
+      }
+      mn.sb = Math.floor((mn.ob >= 0 ? mn.ob : el) + 1e-9); mn.st = Math.floor((mn.ot >= 0 ? mn.ot : el) + 1e-9);
+      over = mn.ob >= 0 && mn.ot >= 0;
     }
     if (k === 'survival') {
       if ((mn.wt -= dt) <= 1e-9) {
@@ -429,12 +477,20 @@ function miniStep(dt) {
       const pts = m.pts ?? 50, cb = mn.cb === 1, ct = mn.ct === 1;
       pb = cb ? pts : 0; pt = ct ? pts : 0; rec = { b: cb ? 1 : 0, t: ct ? 1 : 0, fb: mn.fb, ft: mn.ft, solo: soloRun ? 1 : 0 };
       if (cb !== ct) { wb = cb ? 1 : 0; wt = ct ? 1 : 0; } else if (cb && Math.abs(mn.fb - mn.ft) > (m.tie ?? 1.5)) { wb = mn.fb < mn.ft ? 1 : 0; wt = 1 - wb; }
+    } else if (k === 'race') {
+      const pts = m.pts ?? 10, done = (x) => x >= 0;
+      pb = mn.sb * pts + (done(mn.fb) ? (m.fin ?? 20) : 0); pt = mn.st * pts + (done(mn.ft) ? (m.fin ?? 20) : 0);
+      rec = { b: mn.sb, t: mn.st, fb: mn.fb, ft: mn.ft, solo: soloRun ? 1 : 0 };
+      if (done(mn.fb) && done(mn.ft)) { if (Math.abs(mn.fb - mn.ft) > 1e-9) { wb = mn.fb < mn.ft ? 1 : 0; wt = 1 - wb; } }
+      else if (done(mn.fb) !== done(mn.ft)) { wb = done(mn.fb) ? 1 : 0; wt = 1 - wb; }
+      else if (mn.sb !== mn.st) { wb = mn.sb > mn.st ? 1 : 0; wt = 1 - wb; }
     } else {
       const pts = m.pts ?? 5, sb = mn.ob >= 0 ? mn.ob : total, st = mn.ot >= 0 ? mn.ot : total;
       pb = Math.floor(sb + 1e-9) * pts; pt = Math.floor(st + 1e-9) * pts; rec = { b: Math.floor(sb + 1e-9), t: Math.floor(st + 1e-9), sb, st, solo: soloRun ? 1 : 0 };
       if (sb !== st) { wb = sb > st ? 1 : 0; wt = 1 - wb; }
     }
-    ledger.minis[m.id] = rec;   // chốt đúng một lần
+    if (L.mini.alts) rec.v = mn.v;
+    ledger.minis[m.id] = rec;   // chốt đúng một lần (khu có hai ván: id chung → chỉ một ván được tính)
     ledger.mini.bear += pb; ledger.mini.tiger += pt; ledger.score.bear += pb; ledger.score.tiger += pt;
     if (!soloRun && wb !== wt) ledger.wins[wb > wt ? 'bear' : 'tiger']++;
     return;
@@ -529,7 +585,7 @@ function obSlam(p) {
   obCfg().forEach((c, i) => {
     const s = obs[i];
     if (c.type === 'seesaw' && (p.on === obKey(i, 0) || p.on === obKey(i, 1))) s.snap = p.on & 7;
-    if (c.type === 'fragile' && c.slam !== false && s.ph === 0 && Math.abs(c.y - fy) < 1.5 && p.x + p.w > c.x && p.x < c.x + c.w) { fragileBreak(s); notice = 'Gấu dậm vỡ sàn gỗ!'; noticeTime = 1.5; }
+    if (c.type === 'fragile' && c.slam !== false && !c.safe && s.ph === 0 && Math.abs(c.y - fy) < 1.5 && p.x + p.w > c.x && p.x < c.x + c.w) { fragileBreak(s); notice = 'Gấu dậm vỡ sàn gỗ!'; noticeTime = 1.5; }
   });
 }
 // Gió: vận tốc đẩy ngang (px/s) và gia tốc dọc (px/s²) lên một nhân vật. Gấu chịu bearK (mặc định 0,25). Hổ đứng sau lưng Gấu (phía cuối gió) thì được che.
@@ -557,11 +613,15 @@ function moverPos(c, s) { s.x = c.a[0] + (c.b[0] - c.a[0]) * s.t; s.y = c.a[1] +
 OB.mover = {
   init(c) {
     const t = c.start || 0, s = { t, goal: c.mode === 'auto' ? 1 - t : t, wait: c.mode === 'auto' ? (c.delay ?? c.dwell ?? 1) : 0, warn: 0, want: t, occ: false, board: 0, ea: false, eb: false, blk: false, out: t >= 1, x: 0, y: 0, px: 0, py: 0 };
-    moverPos(c, s); s.px = s.x; s.py = s.y; return s;
+    moverPos(c, s); s.px = s.x; s.py = s.y;
+    if (c.max !== undefined) Object.assign(s, { sk: 0, gone: 0 });   // bệ nổi (World 3): chịu tối đa `max` tải, quá tải thì chìm
+    return s;
   },
   update(c, s, i, dt) {
     s.px = s.x; s.py = s.y;
+    if (c.max !== undefined && moverSink(c, s, i, dt)) return;
     const occ = obRiders(i, 0).length > 0;
+    if (c.lock && cond(c.lock)) { s.board = 0; s.blk = false; s.out = s.t >= 1; return; }   // `lock` (World 3): đúng → bệ đứng yên tại chỗ
     if (c.mode === 'auto') {
       if (s.wait > 0) s.wait = Math.max(0, s.wait - dt);
       else if (s.t === s.goal) s.goal = 1 - s.goal;
@@ -590,10 +650,23 @@ OB.mover = {
     }
     moverPos(c, s); s.occ = occ; s.out = s.t >= 1;
   },
-  surfaces(c, s, i, a) { a.push({ x: s.x, y: s.y, w: c.w, h: c.h || 14, py: s.py, oi: i, part: 0 }); },
-  delta(c, s) { return [s.x - s.px, s.y - s.py]; },
-  retry(c, s) { s.warn = 0; s.board = 0; s.blk = false; s.ea = s.eb = false; s.px = s.x; s.py = s.y; return s; },
+  surfaces(c, s, i, a) { if (!s.gone) a.push({ x: s.x, y: s.y, w: c.w, h: c.h || 14, py: s.py, oi: i, part: 0 }); },
+  delta(c, s) { return s.gone ? null : [s.x - s.px, s.y - s.py]; },
+  retry(c, s) { s.warn = 0; s.board = 0; s.blk = false; s.ea = s.eb = false; s.px = s.x; s.py = s.y; if (c.max !== undefined) { s.sk = 0; s.gone = 0; } return s; },
 };
+// Bệ nổi quá tải (World 3, mover có `max`): tải > max liên tục `sinkT` giây (mặc định 0,8; có báo trước) → bệ chìm, người trên bệ rơi xuống hồ.
+// Sau `back` giây (mặc định 2,5) bệ nổi lại ở đầu `home` (mặc định a) — không chìm vĩnh viễn. Trả true khi bệ đang chìm (không chạy tiếp).
+function moverSink(c, s, i, dt) {
+  if (s.gone > 0) {
+    if ((s.gone = Math.max(0, s.gone - dt)) <= 0) { s.t = s.goal = s.want = c.home ?? 0; s.board = 0; s.warn = 0; moverPos(c, s); s.px = s.x; s.py = s.y; }
+    s.out = s.t >= 1; return true;
+  }
+  if (obLoad(i, 0) > c.max) {
+    if (!s.sk) { notice = 'Bệ băng quá tải, sắp chìm!'; noticeTime = 1.2; }
+    if ((s.sk += dt) >= (c.sinkT ?? .8) - 1e-9) { s.sk = 0; s.gone = c.back ?? 2.5; s.out = s.t >= 1; notice = 'Bệ băng chìm rồi!'; noticeTime = 1.4; return true; }
+  } else s.sk = 0;
+  return false;
+}
 
 // ---- 09 · counter: hai bệ nối dây, tải bên nào nặng thì bên đó xuống, bên kia lên ----
 // a/b: {x, w, y, d}: y = độ cao khi t = 0, d = quãng đi cho mỗi đơn vị t (A xuống, B lên khi t tăng). t ∈ [min, 1]; tải bằng nhau → về t = 0 (cân bằng).
@@ -656,14 +729,19 @@ OB.seesaw = {
 // ---- 07 · fragile: sàn nguyên (ph 0) → nứt dần khi có người đứng (k 0→1; Gấu `bear` giây, Hổ `tiger` giây, cõng nhau cộng lại) → sập (ph 1, 0,35 s)
 // → mất (ph 2) → mọc lại sau `regrow` giây khi không ai chắn chỗ (0 = không mọc lại, chỉ Retry). `slam` (mặc định true): Ground Slam phá ngay.
 function fragileBreak(s) { s.ph = 1; s.t = .35; s.k = 1; }
+// `probe` (World 3): ô băng "dò được": Hổ đứng lên một lần thì lộ ô chắc / mỏng (pr giữ tới hết lượt, chỉ để vẽ; luật vỡ không đổi).
 OB.fragile = {
-  init() { return { k: 0, ph: 0, t: 0, out: false }; },
+  init(c) { const s = { k: 0, ph: 0, t: 0, out: false }; if (c && c.probe) s.pr = false; return s; },
   update(c, s, i, dt) {
+    if (c.probe && !s.pr && s.ph === 0 && onTop(tiger, c)) s.pr = true;
     if (s.ph === 0) {
       const tb = c.bear ?? .8, tt = c.tiger ?? 2.5;
       let r = 0;
-      if (onTop(bear, c)) r += 1 / tb + (riding && !tiger.dead ? 1 / tt : 0);
-      if (onTop(tiger, c)) r += 1 / tt;
+      const lt = c.light ? 0 : 1 / tt;   // light (World 3): băng chịu được Hổ, chỉ Gấu (và hộp, nếu có `box`) làm nứt
+      if (onTop(bear, c)) r += 1 / tb + (riding && !tiger.dead ? lt : 0);
+      if (onTop(tiger, c)) r += lt;
+      if (c.box) for (const b of boxAll()) if (Math.abs(b.y + b.h - c.y) < 1.5 && b.x + b.w > c.x && b.x < c.x + c.w) r += 1 / c.box;
+      if (c.safe) r = 0;
       if (r) s.k = Math.min(1, s.k + r * dt);
       if (s.k >= 1) fragileBreak(s);
     } else if (s.ph === 1) { if ((s.t -= dt) <= 0) { s.ph = 2; s.t = c.regrow ?? 4; } }
@@ -675,7 +753,7 @@ OB.fragile = {
   },
   surfaces(c, s, i, a) { if (s.ph === 0) a.push({ x: c.x, y: c.y, w: c.w, h: c.h || 16, oi: i, part: 0 }); },
   delta(c, s) { return s.ph === 0 ? [0, 0] : null; },
-  retry(c) { return OB.fragile.init(c); },
+  retry(c, s) { const o = OB.fragile.init(c); if (c.probe) o.pr = !!s.pr; return o; },
 };
 
 // ---- 05 · spikes: chông trên đoạn {x, w, y?}. `down`: biểu thức (đúng → thu chông) hoặc `cycle: [giây bật, giây thu]`, `delay` lệch pha.
@@ -793,6 +871,230 @@ OB.flood = {
 };
 
 // =====================================================================
+// World 3 · Thung lũng băng giá — cơ chế mới. Mỗi loại chỉ chạy khi màn có dữ liệu tương ứng: Tutorial, World 1, World 2, Lab giữ nguyên hành vi.
+// Trạng thái vẫn là số / boolean phẳng trong obs[i] → snapshot, Retry Checkpoint và Online dùng chung như các obstacle cũ. Không random, không setTimeout.
+// =====================================================================
+// ---- dial: nút xoay nhiều nấc {x, w, y?, n (mặc định 2), who ('any' | 'bear' | 'tiger'), start, ok (nấc cho tín hiệu ra, mặc định 1), names?}.
+// BƯỚC LÊN nút (sườn lên của "đứng trên nút") → nấc kế tiếp, vòng tròn. Đứng yên không xoay lặp; xoay bao nhiêu lần cũng được (không phạt). out = (nấc === ok).
+OB.dial = {
+  init(c) { const v = c.start || 0; return { v, qb: false, qt: false, out: v === (c.ok ?? 1) }; },
+  update(c, s) {
+    const y = c.y ?? ground;
+    for (const [p, k] of [[bear, 'qb'], [tiger, 'qt']]) {
+      const on = feetAt(p, c, y) && ((c.who || 'any') === 'any' || c.who === pzRole(p));
+      if (on && !s[k]) s.v = (s.v + 1) % (c.n || 2);
+      s[k] = on;
+    }
+    s.out = s.v === (c.ok ?? 1);
+  },
+  retry(c, s) { s.qb = s.qt = false; return s; },
+};
+// ---- latch: chốt {on}: biểu thức đúng một lần → out giữ mãi tới hết lượt (Retry về đúng lúc lưu checkpoint). Dùng cho "cửa mở khi đủ hai dấu".
+OB.latch = { init() { return { out: false }; }, update(c, s) { if (!s.out && cond(c.on)) s.out = true; } };
+
+// ---- beam: tia sáng phản chiếu {src: [x, y, hướng], on?, mirrors: [{x, y, dial: 'o<k>' | ori}], recv: [{x, y}], range?}. Hướng: 0 phải · 1 xuống · 2 trái · 3 lên.
+// Gương có hai hướng rời rạc đọc từ nút xoay `dial` (nấc 0 = '/', 1 = '\'), hoặc cố định `ori`. Tia đi thẳng tới vật gần nhất: gương (đổi hướng),
+// đầu nhận (sáng), vật rắn (bị chặn). Tối đa 12 đoạn (không vòng lặp vô hạn). `on`: nguồn chỉ phát khi biểu thức đúng (mạng nối tiếp).
+// Mọi đầu nhận cùng sáng trong một tick → chốt mở (out giữ tới hết lượt; xoay gương sau đó không đóng cửa lại).
+// Puzzle dạng obstacle (gương, tinh thể, cầu tuyết, tuyết lở phá vách) có `id`: lần giải đầu của lượt thưởng đội `reward` (mặc định 100) đúng một lần, như Puzzle System.
+function obSolved(c, msg) {
+  if (!c.id || ledger.solved[c.id]) { notice = msg; noticeTime = 2; return; }
+  const pts = c.reward ?? 100; ledger.solved[c.id] = 1; ledger.score.team += pts;
+  notice = msg + (pts ? ' +' + pts + ' điểm đội' : ''); noticeTime = 2;
+}
+const BEAM_D = [[1, 0], [0, 1], [-1, 0], [0, -1]], BEAM_SLASH = [3, 2, 1, 0], BEAM_BACK = [1, 0, 3, 2];
+function mirrorOri(m) { return m.dial ? (obs[+m.dial.slice(1)] ? obs[+m.dial.slice(1)].v : 0) : m.ori || 0; }
+function beamTrace(c) {
+  const segs = [];
+  let lit = 0;
+  if (c.on && !cond(c.on)) return { segs, lit };
+  let [x, y, d] = c.src, used = -1;
+  const so = solids();
+  for (let n = 0; n < 12; n++) {
+    const [dx, dy] = BEAM_D[d];
+    let best = c.range ?? 1400, kind = 0, idx = -1;
+    const look = (list, tol, k) => (list || []).forEach((m, j) => {
+      if (k === 1 && j === used) return;
+      const along = (m.x - x) * dx + (m.y - y) * dy, off = Math.abs((m.x - x) * dy - (m.y - y) * dx);
+      if (along > .5 && off < tol && along < best) { best = along; kind = k; idx = j; }
+    });
+    look(c.mirrors, 8, 1); look(c.recv, 14, 2);
+    for (const a of so) {
+      let dist = -1;
+      if (dx && y > a.y && y < a.y + a.h) dist = dx > 0 ? (a.x >= x ? a.x - x : -1) : (a.x + a.w <= x ? x - a.x - a.w : -1);
+      if (dy && x > a.x && x < a.x + a.w) dist = dy > 0 ? (a.y >= y ? a.y - y : -1) : (a.y + a.h <= y ? y - a.y - a.h : -1);
+      if (dist >= 0 && dist < best) { best = dist; kind = 3; idx = -1; }
+    }
+    const ex = x + dx * best, ey = y + dy * best;
+    segs.push([x, y, ex, ey]);
+    if (kind === 2) lit |= 1 << idx;
+    if (kind !== 1) break;
+    d = (mirrorOri(c.mirrors[idx]) ? BEAM_BACK : BEAM_SLASH)[d]; x = ex; y = ey; used = idx;
+  }
+  return { segs, lit };
+}
+OB.beam = {
+  init() { return { ok: false, lit: 0, out: false }; },
+  update(c, s) {
+    s.lit = beamTrace(c).lit;
+    const all = (1 << (c.recv || []).length) - 1;
+    if (!s.ok && all && s.lit === all) { s.ok = true; obSolved(c, c.done || 'Ánh sáng tới đầu nhận! Cổng băng đã mở'); }
+    s.out = s.ok;
+  },
+};
+
+// ---- shards: mảnh tinh thể khóa {items: [{x, y, shape, who?}], sockets: [{x, w, y?, shape}], reset?, done?}. KHÔNG phải vật phẩm điểm, không vào sổ điểm.
+// Chạm mảnh khi tay không → cầm theo người (mỗi người tối đa một mảnh). Đứng vào ổ trống (trên đất, đúng độ cao ổ) → đặt mảnh vào ổ.
+// Đúng hình: nằm yên. Sai hình: báo sai, `SHARD_BACK` giây sau mảnh tự về chỗ cũ (không khóa vĩnh viễn). Người cầm gặp nạn, vào mini game,
+// hoặc sườn lên của `reset` → mảnh chưa nằm đúng ổ về chỗ cũ. Mọi ổ có mảnh đúng hình → chốt (out).
+// h<k>: −1 ở chỗ cũ · 1 Gấu cầm · 2 Hổ cầm · 10 + j nằm trong ổ j · w<j>: đếm ngược đẩy mảnh sai khỏi ổ j.
+const SHARD_BACK = 1.2;
+function shardRect(it) { return { x: it.x - 15, y: it.y - 15, w: 30, h: 30 }; }
+OB.shards = {
+  init(c) { const s = { ok: false, er: false, out: false }; c.items.forEach((_, k) => { s['h' + k] = -1; }); c.sockets.forEach((_, j) => { s['w' + j] = 0; }); return s; },
+  update(c, s, i, dt) {
+    const n = c.items.length, inSock = (j) => { for (let k = 0; k < n; k++) if (s['h' + k] === 10 + j) return k; return -1; };
+    const held = (r) => { for (let k = 0; k < n; k++) if (s['h' + k] === r) return k; return -1; };
+    const rs = !!(c.reset && cond(c.reset));
+    for (let k = 0; k < n; k++) {
+      const h = s['h' + k];
+      if ((h === 1 && (bear.dead || miniOn())) || (h === 2 && (tiger.dead || miniOn()))) s['h' + k] = -1;   // người cầm gặp nạn / vào mini game: mảnh về chỗ cũ
+      if (rs && !s.er && !s.ok && (h === 1 || h === 2 || (h >= 10 && c.sockets[h - 10].shape !== c.items[k].shape))) s['h' + k] = -1;
+    }
+    s.er = rs;
+    c.sockets.forEach((q, j) => {   // mảnh sai hình: đếm ngược rồi tự ra khỏi ổ
+      if (s['w' + j] > 0 && (s['w' + j] = Math.max(0, s['w' + j] - dt)) <= 0) { const k = inSock(j); if (k >= 0) s['h' + k] = -1; }
+    });
+    if (s.ok) { s.out = true; return; }
+    for (const [p, r] of [[bear, 1], [tiger, 2]]) {
+      if (p.dead) continue;
+      let k = held(r);
+      if (k < 0) {   // nhặt: mảnh ở chỗ cũ, đúng vai
+        for (let q = 0; q < n; q++) { const it = c.items[q]; if (s['h' + q] === -1 && (!it.who || it.who === 'any' || it.who === pzRole(p)) && overlap(p, shardRect(it))) { s['h' + q] = r; notice = 'Đã cầm mảnh tinh thể ' + SHAPE_NAME[it.shape] + '!'; noticeTime = 1.2; break; } }
+        continue;
+      }
+      c.sockets.forEach((q, j) => {
+        if (s['h' + k] !== r || inSock(j) >= 0 || !feetAt(p, q, q.y ?? ground)) return;
+        s['h' + k] = 10 + j;
+        if (c.items[k].shape === q.shape) { notice = 'Khớp rồi!'; noticeTime = 1; } else { s['w' + j] = SHARD_BACK; notice = 'Sai hình! Mảnh sẽ về chỗ cũ'; noticeTime = 1.4; }
+      });
+    }
+    if (c.sockets.every((q, j) => { const k = inSock(j); return k >= 0 && c.items[k].shape === q.shape; })) { s.ok = true; obSolved(c, c.done || 'Ghép đủ tinh thể! Cửa băng đã mở'); }
+    s.out = s.ok;
+  },
+  retry(c, s) { for (let k = 0; k < c.items.length; k++) if (s['h' + k] === 1 || s['h' + k] === 2) s['h' + k] = -1; s.er = false; return s; },
+};
+const SHAPE_NAME = { cir: 'tròn', tri: 'tam giác', sq: 'vuông' };
+
+// ---- snowball: quả cầu tuyết Gấu đẩy {x, y (đáy lúc đặt), r, v (tốc độ lăn), target?: {x, y, w, h} (vách băng phá được), reset?}.
+// Gấu đứng trên đất áp sát và bước vào quả cầu → cầu lăn đều theo hướng đó (băng: không ma sát) tới khi chạm vật rắn / hộp / người thì dừng (không nghiền ai).
+// Trọng lực theo mặt đỡ (nền, bục, đồi, mặt vật rắn); rơi khỏi màn thì tự về chỗ cũ. Lăn vào `target` → phá vách (out giữ mãi), cầu vỡ tan.
+// Quả cầu là vật rắn: không đi xuyên, đứng lên được. Sườn lên của `reset`: về chỗ cũ (nếu chỗ cũ trống). Hổ quá nhẹ, không đẩy được.
+function sbRect(c, s) { const d = 2 * c.r; return { x: s.x, y: s.y, w: d, h: d }; }
+function surfBelow(x, w, bottom, skip) {   // mặt đỡ cao nhất dưới vật [x, x + w] có đáy ở `bottom` (không leo lên mặt cao hơn đáy quá 2 px; dốc đồi cho leo 6 px)
+  let y = Infinity;
+  const take = (q) => { if (x + w > q.x && x < q.x + q.w && q.y >= bottom - 2 && q.y < y) y = q.y; };
+  floors().forEach(take); (L.plat || []).forEach(take); liveCracks().forEach(take); liveBridges().forEach(take);
+  for (const q of solids()) if (q.sb !== skip) take(q);
+  if (L.terrain) { const g = trSup(x, w); if (g && g.y >= bottom - 6 && g.y < y) y = g.y; }
+  return y;
+}
+OB.snowball = {
+  init(c) { return { x: c.x, y: c.y - 2 * c.r, vx: 0, vy: 0, ph: 0, rp: false, out: false }; },
+  update(c, s, i, dt) {
+    const d = 2 * c.r, rs = !!(c.reset && cond(c.reset));
+    if (rs && !s.rp && !s.out) {
+      const h = { x: c.x, y: c.y - d, w: d, h: d };
+      if (![bear, tiger].some((p) => !p.dead && overlap(p, h))) { Object.assign(s, { x: c.x, y: c.y - d, vx: 0, vy: 0, ph: 0 }); notice = 'Đã gọi lại quả cầu tuyết'; noticeTime = 1.2; }
+    }
+    s.rp = rs;
+    if (s.ph === 2) return;
+    if (!s.vx && !bear.dead && bear.grounded && bear.y < s.y + d && bear.y + bear.h > s.y + 4) {   // Gấu đẩy
+      const dd = dir('KeyA', 'KeyD');
+      if (dd > 0 && Math.abs(bear.x + bear.w - s.x) < 2) s.vx = c.v || 240;
+      if (dd < 0 && Math.abs(s.x + d - bear.x) < 2) s.vx = -(c.v || 240);
+    }
+    const blocked = (r) => {
+      for (const a of solids()) if (a.sb !== i && overlap(r, a)) return a;
+      if (boxAll().some((b) => overlap(r, b)) || [bear, tiger].some((p) => !p.dead && overlap(r, p))) return true;
+      return null;
+    };
+    if (s.vx) {
+      const x0 = s.x; s.x += s.vx * dt;
+      const t = c.target, r = sbRect(c, s);
+      if (t && !s.out && overlap(r, t)) { s.out = true; s.ph = 2; s.vx = 0; obSolved(c, c.done || 'Quả cầu tuyết phá vỡ vách băng!'); return; }
+      if (blocked(r)) { s.x = x0; s.vx = 0; }
+    }
+    const sup = surfBelow(s.x + 4, d - 8, s.y + d, i);
+    if (s.y + d >= sup - .01 && s.vy >= 0) { s.y = sup - d; s.vy = 0; }
+    else { s.vy += 1050 * dt; s.y = Math.min(s.y + s.vy * dt, (sup === Infinity ? H + 200 : sup) - d); if (s.y + d >= sup - .01) s.vy = 0; }
+    if (s.y > H + 40) { Object.assign(s, { x: c.x, y: c.y - d, vx: 0, vy: 0 }); notice = 'Quả cầu tuyết rơi mất, đã về chỗ cũ'; noticeTime = 1.4; }
+  },
+  solids(c, s, a, i) { if (s.ph !== 2) a.push({ ...sbRect(c, s), sb: i }); },   // sb: để quả cầu bỏ qua chính nó (không dùng `oi`: khóa đó dành cho bệ chở người)
+  retry(c, s) { s.rp = false; s.vx = 0; s.vy = 0; return s; },
+};
+
+// ---- avalanche: tuyết lở (quả cầu lớn lăn một chiều) {x0, x1, y (đáy đường lăn), r, v, trig? (sườn lên → lăn) | rest (tự lăn theo chu kỳ), warn, delay, stop?, target?}.
+// Pha: nghỉ / chờ → báo trước `warn` giây (chuông + bóng) → lăn từ x0 tới x1 → tan. Chạm người khi đang lăn → gặp nạn; trú trên bậc cao hơn đỉnh quả cầu là an toàn.
+// Lăn vào `target` (vách băng chưa vỡ) → phá vách (out giữ mãi). Gặp vật rắn khác (thanh chắn) → tan tại đó, không phá. `stop` đúng: đứng ở pha nghỉ.
+OB.avalanche = {
+  init(c) { return { ph: 0, t: c.trig ? 0 : (c.delay ?? c.rest ?? 2), x: c.x0, et: false, out: false }; },
+  update(c, s, i, dt) {
+    const d = 2 * c.r, dirn = Math.sign(c.x1 - c.x0) || 1;
+    if (s.ph === 0) {
+      const e = !!(c.trig && cond(c.trig));
+      if (c.stop && cond(c.stop)) { s.et = e; return; }
+      if (c.trig ? e && !s.et : (s.t -= dt) <= 0) { s.ph = 1; s.t = c.warn ?? 1.5; notice = 'Tuyết lở! Trú lên bậc cao!'; noticeTime = 1.4; }
+      s.et = e; return;
+    }
+    if (s.ph === 1) { if ((s.t -= dt) <= 0) { s.ph = 2; s.x = c.x0 - (dirn > 0 ? d : 0); } return; }
+    if (s.ph === 2) {
+      s.x += dirn * (c.v || 300) * dt;
+      const r = { x: s.x, y: c.y - d, w: d, h: d }, t = c.target;
+      if (t && !s.out && overlap(r, t)) { s.out = true; s.ph = 3; s.t = .4; obSolved(c, c.done || 'Tuyết lở phá vỡ vách băng!'); return; }
+      if (solids().some((a) => overlap(r, a)) || (dirn > 0 ? s.x >= c.x1 : s.x + d <= c.x1)) { s.ph = 3; s.t = .4; }
+      return;
+    }
+    if ((s.t -= dt) <= 0) { s.ph = 0; s.t = c.rest ?? 2; }
+  },
+  hazard(c, s, p) {
+    if (s.ph !== 2) return null;
+    const cx = s.x + c.r, cy = c.y - c.r, nx = Math.max(p.x, Math.min(cx, p.x + p.w)), ny = Math.max(p.y, Math.min(cy, p.y + p.h));
+    return Math.hypot(nx - cx, ny - cy) < c.r - 4 ? 'Tuyết lở cuốn trúng!' : null;
+  },
+  retry(c, s) { const o = OB.avalanche.init(c); o.out = s.out; return o; },
+};
+
+// ---- icicle: nhũ băng treo {x (tâm), top, len, w, trig (sườn lên → rơi) | cycle (giây treo giữa hai lần rơi, nhịp đều; `delay` lệch pha), stop? (đúng → ngừng rơi),
+//      warn?, step?: true (rơi xuống thành bậc đứng yên), regrow?}.
+// Pha: treo → rung báo trước `warn` giây (bóng ở chỗ rơi) → rơi (nguy hiểm) → nhũ bậc: cắm xuống thành cột băng (vật rắn, đứng lên được, giữ tới hết lượt)
+// · nhũ thường: vỡ tan rồi mọc lại sau `regrow` giây (kích hoạt lại được). Nhũ bậc và nhũ nguy hiểm vẽ khác hình.
+function iceLand(c) { return rockStop({ size: c.w, top: c.top }, c.x); }
+OB.icicle = {
+  init(c) { return { ph: 0, t: c.cycle ? (c.delay ?? c.cycle) : 0, y: c.top, vy: 0, et: false, out: false }; },
+  update(c, s, i, dt) {
+    const e = !!(c.trig && cond(c.trig));
+    if (s.ph === 0) {
+      if (c.cycle) { if (!(c.stop && cond(c.stop)) && (s.t -= dt) <= 0) { s.ph = 1; s.t = c.warn ?? .8; } }
+      else if (e && !s.et) { s.ph = 1; s.t = c.warn ?? .8; }
+    }
+    else if (s.ph === 1) { if ((s.t -= dt) <= 0) { s.ph = 2; s.vy = 0; } }
+    else if (s.ph === 2) {
+      s.vy += 1400 * dt; s.y += s.vy * dt;
+      const land = iceLand(c) - c.len;
+      if (s.y >= land) { s.y = land; if (c.step) { s.ph = 3; s.out = true; notice = 'Nhũ băng cắm xuống thành bậc!'; noticeTime = 1.4; } else { s.ph = 4; s.t = .35; } }
+    } else if (s.ph === 4) { if ((s.t -= dt) <= 0) { s.ph = 5; s.t = c.regrow ?? 2.5; } }
+    else if (s.ph === 5) { if ((s.t -= dt) <= 0) { s.ph = 0; s.y = c.top; s.t = c.cycle || 0; } }
+    s.et = e;
+  },
+  hazard(c, s, p) { return s.ph === 2 && overlap(p, { x: c.x - c.w / 2 + 3, y: s.y + 6, w: c.w - 6, h: c.len - 6 }) ? 'Nhũ băng rơi trúng!' : null; },
+  solids(c, s, a) { if (s.ph === 3) a.push({ x: c.x - c.w / 2, y: s.y, w: c.w, h: c.len }); },
+  retry(c, s) { return s.ph === 3 ? { ...s, et: false } : OB.icicle.init(c); },
+};
+// Hồ băng (World 3): L.lakes = [{x, w}] chỉ để vẽ mặt hồ trong vực và báo đúng lý do gặp nạn; luật rơi vực giữ nguyên.
+function lakeAt(p) { const cx = p.x + p.w / 2; return (L.lakes || []).some((q) => cx >= q.x && cx <= q.x + q.w); }
+
+// =====================================================================
 // Terrain System (v0.5.2) — L.terrain = [{ pts: [[x, y], …], … }]: mỗi phần tử là một MẶT ĐẤT gấp khúc (x tăng dần), đặc từ mặt xuống đáy màn.
 // Có thể chồng lên nền phẳng (L.floors): vật đứng trên mặt CAO nhất. Chỉ chạy khi màn có `terrain`: màn cũ (T01–T08, W1-01, Lab 01–12) giữ nguyên vật lý.
 // Tham số (đều tùy chọn, ghi lại trong docs/TERRAIN.md): steep (|dốc| tối đa đi bộ được, mặc định 1 ≈ 45°; lớn hơn = dốc đứng, không đứng được, trượt xuống),
@@ -835,19 +1137,20 @@ function trMove(p, d, dt) {
     p.coyote = 0; moveX(p, p.vx * dt, true); return;
   }
   if (touch && p.grounded) {
-    const t = g.t, s = g.s, a = Math.min(1, Math.abs(s)), k = d ? (d * s > 0 ? (t.down ?? 1 + .3 * a) : (t.up ?? 1 - .4 * a)) : 1, target = d * p.speed * k;
-    if (t.grip === undefined && !t.pull) p.vx = target;
+    const t = g.t, s = g.s, a = Math.min(1, Math.abs(s)), k = d ? (d * s > 0 ? (t.down ?? 1 + .3 * a) : (t.up ?? 1 - .4 * a)) : 1, target = d * spd(p) * k;
+    const gr = (p === bear ? t.gripB : t.gripT) ?? t.grip;   // World 3: băng có thể trơn khác nhau cho từng vai (gripB / gripT)
+    if (gr === undefined && !t.pull) p.vx = target;
     else {   // vx tiến về `target` với tốc độ phản hồi grip/speed (1/s; gia tốc đầu = grip px/s²), cộng lực kéo xuống dốc: cân bằng ở target + pull·dốc·speed/grip
-      p.vx += (target - p.vx) * Math.min(1, (t.grip ?? 1500) / p.speed * dt) + (t.pull || 0) * s * dt;
+      p.vx += (target - p.vx) * Math.min(1, (gr ?? 1500) / spd(p) * dt) + (t.pull || 0) * s * dt;
       if (!d && Math.abs(p.vx) < 5 && Math.abs(s) < .05) p.vx = 0;
-      const vm = t.vmax ?? p.speed * 1.6; p.vx = Math.max(-vm, Math.min(vm, p.vx));
+      const vm = t.vmax ?? spd(p) * 1.6; p.vx = Math.max(-vm, Math.min(vm, p.vx));
     }
     const x0 = p.x; moveX(p, p.vx * dt, true);
     if (p.x === x0) p.vx = 0;   // bị chặn (tường, hộp, dốc đứng): mất đà
     return;
   }
   if (p.grounded) p.vx = 0;   // nền phẳng thường: dừng ngay như luật cũ
-  moveX(p, d * p.speed * dt + p.vx * dt);   // trên không: điều khiển trực tiếp + đà còn lại (nhảy khỏi dốc trơn) tắt dần
+  moveX(p, d * spd(p) * dt + p.vx * dt);   // trên không: điều khiển trực tiếp + đà còn lại (nhảy khỏi dốc trơn) tắt dần
   p.vx = Math.abs(p.vx) < 1 ? 0 : p.vx * Math.max(0, 1 - TR.AIR_DECAY * dt);
 }
 // Hộp trên địa hình: đứng trên mặt cao nhất (đồi, nền, bục), trượt xuống dốc có `box: 'slide'`, rơi khi hết mặt đỡ; rơi khỏi màn thì về chỗ cũ. Gấu vẫn đẩy hộp như cũ (moveX).
@@ -859,6 +1162,7 @@ function boxStep(dt) {
   if (boxObj) boxObj = boxTick(boxObj, L.box, L.boxReset, dt);
   xb.forEach((b, k) => { xb[k] = boxTick(b, L.boxes[k], L.boxes[k].reset, dt); });
 }
+// Sàn nứt có `hold` (World 3, lớp băng chịu hộp): hộp nằm được trên sàn; sàn vỡ thì hộp rơi. Sàn nứt cũ không có `hold`: giữ nguyên luật cũ.
 function boxTick(b, home, rs, dt) {   // trả về hộp (có thể là hộp mới đặt lại ở chỗ cũ)
   b.vx = b.vx || 0; b.vy = b.vy || 0;
   if (rs) {
@@ -869,7 +1173,7 @@ function boxTick(b, home, rs, dt) {   // trả về hộp (có thể là hộp m
   const others = xb.length ? boxAll().filter((o) => o !== b) : [];   // màn một hộp: không có hộp khác (giữ nguyên luật cũ)
   const support = () => {
     const g = trSup(b.x, b.w); let y = g ? g.y : Infinity, gg = g;
-    for (const q of [...floors(), ...(L.plat || []), ...others]) if (b.x + b.w > q.x && b.x < q.x + q.w && q.y >= b.y + b.h - 2 && q.y < y) { y = q.y; gg = null; }
+    for (const q of [...floors(), ...(L.plat || []), ...others, ...liveCracks().filter((c) => c.hold)]) if (b.x + b.w > q.x && b.x < q.x + q.w && q.y >= b.y + b.h - 2 && q.y < y) { y = q.y; gg = null; }
     return { y, g: gg };
   };
   let sp = support();
@@ -925,7 +1229,7 @@ function step(dt) {
   // nguy hiểm
   for (const p of [bear, tiger]) {
     if (p.dead) continue;
-    if (p.y > H + 20) kill(p, 'Rơi xuống vực!');
+    if (p.y > H + 20) kill(p, lakeAt(p) ? 'Rơi xuống hồ băng!' : 'Rơi xuống vực!');
     else if (spikesList().some((sp) => p.y + p.h > ground - 12 && p.x + p.w > sp.x + 10 && p.x < sp.x + sp.w - 10)) kill(p, 'Chạm gai!');
     else if (p === tiger && !riding && watersList().some((q) => p.y + p.h > ground - 18 && p.x + p.w > q.x + 5 && p.x < q.x + q.w - 5)) kill(p, 'Hổ rơi xuống nước!');
     else { const why = obHazard(p); if (why) kill(p, why); }   // chông, đá rơi, nước dâng
