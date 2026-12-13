@@ -335,6 +335,18 @@ function miniInit() {   // wait: vừa về chỗ vào → phải bước ra r�
 function miniName() { return { coin: 'Coin Rush', memory: 'Đấu trí ghi nhớ', survival: 'Trụ vững' }[miniKind()]; }
 function miniOn() { return !!(mn && (mn.ph === 'count' || mn.ph === 'run' || mn.ph === 'end')); }
 function setSolo(b) { soloRun = !!b; }
+// Lối tắt nội bộ (mã gõ phía client, không ghi trong Hướng dẫn): CHỈ khi Hổ đang ngồi trên đầu Gấu → đưa cả hai tới lửa trại và qua màn ngay.
+// Mỗi lần dùng chỉ cho đúng màn đang chơi (màn sau phải làm lại). Không cộng điểm gì thêm: không thưởng checkpoint / về đích; sổ điểm giữ những gì đã nhặt thật.
+function warpGoal() {
+  if (won || !riding || bear.dead || tiger.dead || miniOn()) return false;
+  const x = goalX() + 60 - bear.w / 2;
+  Object.assign(bear, { x, y: ground - bear.h, vx: 0, vy: 0, grounded: true, coyote: COYOTE, jumpBuffer: 0, aj: 0, ad: 0, dash: 0, dvy: 0, slam: false, on: -1 });
+  Object.assign(tiger, { x: x + (bear.w - tiger.w) / 2, y: bear.y - tiger.h, vx: 0, vy: 0, grounded: true, coyote: 0, jumpBuffer: 0, aj: 0, ad: 0, dash: 0, dvy: 0, slam: false, on: -1, face: bear.face });
+  cpHit = cpHit.map(() => true); psHit = psHit.map(() => true); checkpoint = cpHit.length > 0; slamAt = null;
+  keys.clear(); pressed.clear();
+  won = true; notice = ''; noticeTime = 0;
+  return true;
+}
 function miniPlace(p, x) { Object.assign(p, { x, y: ground - p.h, vx: 0, vy: 0, grounded: true, coyote: COYOTE, jumpBuffer: 0, aj: 0, ad: 0, dash: 0, dvy: 0, slam: false, on: -1 }); }
 function miniBack() {   // về vùng vào, cả hai đứng trên đất (Gấu bên trái, Hổ bên phải vùng)
   const m = L.mini; riding = false; detach = 0;

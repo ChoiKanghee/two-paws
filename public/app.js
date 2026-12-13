@@ -790,6 +790,25 @@ addEventListener('keydown', (e) => {
   codeBuf = (codeBuf + e.key.toLowerCase()).slice(-UNLOCK_CODE.length);
   if (codeBuf === UNLOCK_CODE) { codeBuf = ''; unlockAll(); }
 });
+// Mã bí mật thứ hai (nội bộ, không ghi trong Hướng dẫn): đang chơi, Hổ ngồi trên đầu Gấu, gõ liền "bangauvodich" → cả hai tới lửa trại, qua màn.
+// Luật (điều kiện + dịch chuyển) nằm ở engine.warpGoal(); Online gửi lệnh 'warp' để server tự kiểm và áp dụng. Mỗi lần chỉ cho màn đang chơi.
+const WARP_CODE = 'bangauvodich';
+let warpBuf = '';
+function warpToast(text) {
+  const t = document.createElement('div');
+  t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = text;
+  document.body.append(t);
+  setTimeout(() => t.remove(), 2200);
+}
+addEventListener('keydown', (e) => {
+  if (view !== 'game' || paused || campOn || won || e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1) return;
+  warpBuf = (warpBuf + e.key.toLowerCase()).slice(-WARP_CODE.length);
+  if (warpBuf !== WARP_CODE) return;
+  warpBuf = '';
+  if (!riding) { warpToast('Hổ cần ngồi trên đầu Gấu'); return; }
+  if (mode === 'online') { if (online && networkReady) api('warp', credential()).then((r) => { if (r && r.ok) warpToast('✨ Về lửa trại!'); }).catch(() => {}); return; }
+  if (warpGoal()) warpToast('✨ Về lửa trại!');
+});
 function clearProgress() {
   progress = blankProgress();
   try { localStorage.removeItem(PROGRESS_KEY); } catch {}
