@@ -488,7 +488,7 @@ function drawCampView(){const now=performance.now();if(!campAt)campAt=now;const 
  if(k<1){drawScene();drawHud();c.save();c.globalAlpha=k;}
  drawCampScene(c,{n:L.world,final:campFinal(),t:campOpts.motion?now/1000:CAMP_STILL_T,lights:campOpts.lights,loot:campOpts.loot});
  if(k<1)c.restore();
- const lb=(L.id||'')+' · '+L.name;c.font='700 15px system-ui';c.save();c.globalAlpha=.8;rr(12,14,c.measureText(lb).width+24,28,12,'#fffaf0');c.restore();text(lb,24,33,15,'#4c7255');setStatus('');}
+ const lb=(L.id||'')+' · '+L.name;c.font='700 15px system-ui';c.save();c.globalAlpha=.8;rr(12,14,c.measureText(lb).width+24,28,12,'#fffaf0');c.restore();text(lb,24,33,15,'#4c7255');{const tn=campTheme(L.world).name;c.font='700 13px system-ui';const tw=c.measureText(tn).width+22;c.save();c.globalAlpha=.7;rr(948-tw,430,tw,26,13,'#33413b');c.restore();text(tn,937,448,13,'#fffaf0','right');}setStatus('');}   /* tên khu nghỉ góc dưới phải (như mockup v3) */
 
 // ---- Menu và sảnh: vẽ lại đúng cảnh nền và nhân vật của game (animal() và drawScene() không đổi), chỉ đổi nơi vẽ ----
 const HERO_L={name:'',hint:'',cp:99999};   // màn "trống": chỉ có đồi, mặt đất và lửa trại
