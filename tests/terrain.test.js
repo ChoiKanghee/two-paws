@@ -65,8 +65,8 @@ describe('Terrain: vật lý', () => {
 });
 
 describe('Terrain: không ảnh hưởng màn cũ', () => {
-  it('chỉ R01–R06 và màn World 2 có terrain (W2-01 dốc vào hang bắt buộc có)', () => {
-    for (const l of LEVELS) if (!/^R0\d$/.test(l.id) && l.group !== 'w2') assert.ok(!l.terrain, l.id);
+  it('chỉ R01–R06, màn World 2 và World 3 có terrain (W2-01 dốc vào hang bắt buộc có)', () => {
+    for (const l of LEVELS) if (!/^R0\d$/.test(l.id) && l.group !== 'w2' && l.group !== 'w3') assert.ok(!l.terrain, l.id);
     for (const l of LEVELS) if (/^R0\d$/.test(l.id) || l.id === 'W2-01') assert.ok(l.terrain, l.id);
   });
 });
