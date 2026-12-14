@@ -12,7 +12,7 @@ Vẫn là server-authoritative qua SSE + POST (không đổi transport).
 Báo cáo đầy đủ (baseline, nguyên nhân, trước/sau): `docs/SMOOTHNESS-V2.md`.
 
 - **Snapshot delta** (`createSnapEncoder` / `createSnapDecoder`): client mở SSE với `d=1` thì sau tin đầy đủ đầu tiên chỉ nhận phần game đã đổi (`gd`). Ghép lại đúng từng byte (không làm tròn số). Kết nối mới hoặc vừa lỡ một tin vì nghẽn (`writableNeedDrain`) → tin kế là bản đầy đủ. Client không có `d=1` (bản cũ, test cũ) vẫn nhận bản đầy đủ như trước. `?delta=0` để so sánh. Vẫn là SSE + POST.
-- **Dự đoán v2** (`createPredictView`, bật bằng `?predict=1` hoặc nút trong `?debug`; **mặc định vẫn tắt**):
+- **Dự đoán v2** (`createPredictView`): **bật mặc định từ 15/12/2026** (PC và điện thoại, Online). `?predict=0` tắt (QA, về nội suy); `?predict=1` và nút trong `?debug` vẫn dùng được. Lỗi nghiêm trọng khi dự đoán (exception, vị trí NaN) → tự tắt, vẽ bằng nội suy tới khi tải lại trang; overlay `?debug` ghi lý do. Retry / Restart / qua màn: frame input đời cũ bị bỏ khỏi hàng dự đoán (`predictor.drop(rev)`), không replay vào màn mới:
   - nhân vật của mình: mỗi snapshot mới reconcile một lần (replay từ snapshot với input chưa xác nhận), giữa hai lần thì engine tự chạy tiếp 120 Hz với input mới; sai lệch được trả dần (τ 50 ms), lệch > 72 px (hồi sinh, dịch chuyển) thì nhảy thẳng; máy chậm (replay > 4 ms) tự giãn nhịp reconcile;
   - người kia: nội suy (không đoán phím người khác); đứng trên bệ → cộng độ lệch bệ dự đoán − nội suy; đang cõng nhau → cả hai lấy từ dự đoán; hộp mình không chạm → nội suy;
   - kết quả chơi (thắng, checkpoint, chết, điểm) vẫn chỉ lấy từ server.

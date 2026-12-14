@@ -131,4 +131,13 @@ describe('Predictor + engine.replay (dự đoán, thử nghiệm)', () => {
     assert.equal(all.length, 1); assert.equal(all[0][2], true);   // chỉ frame seq 2 (nhảy), không có seq 1
     assert.ok(plan.sched(plan.n - 1) && plan.sched(plan.n - 1).length === 1);   // tạo cách đây 10 ms ≈ 1 tick trước tick cuối
   });
+  it('drop(rev): sau Retry / Restart, input đời cũ (server bỏ mà không tăng ack) không được replay vào màn mới', () => {
+    const p = NS.createPredictor('bear');
+    p.note({ seq: 1, t: 1000, held: [false, true, false], jump: true, skill: false, rev: 3 });
+    p.note({ seq: 2, t: 1050, held: [false, false, false], jump: false, skill: false, rev: 4 });
+    p.drop(4);
+    assert.deepEqual(p.after(0).map((f) => f.seq), [2]);
+    const all = (() => { const plan = p.plan(env(900, snap(0, 0), { ack: { bear: 0, tiger: 0 } }), 1100, 900, 100); return Array.from({ length: plan.n }, (_, i) => plan.sched(i) || []).flat(); })();
+    assert.ok(all.every((x) => x[2] === false), 'cú nhảy đời cũ vẫn bị replay');
+  });
 });

@@ -122,6 +122,9 @@
       <span class="badge" id="hudBadge"></span>
       <span class="net" id="hudNet" hidden><span class="dot" id="hudBearDot" title="Gấu"></span>🐻 <span class="dot" id="hudTigerDot" title="Hổ"></span>🐯</span>
     </div>
+    <!-- Gợi ý v2: chỉ hiện khi người chơi bấm 💡, nằm trong thanh HUD (không đè lên màn chơi) -->
+    <p class="hintpanel" id="hintPanel" role="status" hidden><span id="hintText"></span></p>
+    <button class="btn small hintbtn" id="btnHint" aria-label="Gợi ý màn này" aria-expanded="false" aria-controls="hintPanel">💡<span class="lbl"> Gợi ý</span></button>
     <button class="btn small" id="btnRetry" aria-label="Về checkpoint gần nhất" hidden>⚑<span class="lbl"> Về cờ</span></button>
     <button class="btn small" id="btnRestart" aria-label="Chơi lại màn">↻<span class="lbl"> Chơi lại</span></button>
   </header>

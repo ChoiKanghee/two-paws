@@ -17,7 +17,7 @@ let touchMode = false;
 let online = null, stream = null, sequence = 0, networkReady = false;
 let pendingJump = false, pendingSkill = false, heartbeat = 0, previousInput = '', requestGeneration = 0;
 // ---- Mạng Online: nội suy (netsync.js), chẩn đoán, giả lập đường truyền — xem docs/NETWORK.md ----
-// URL: ?debug (overlay + bảng Network Lab) · ?interp=0 (tắt nội suy, như trước v0.5) · ?predict=1 (dự đoán + hòa giải, thử nghiệm) · ?netsim=RTT,jitter,mất%
+// URL: ?debug (overlay + bảng Network Lab) · ?interp=0 (tắt nội suy, như trước v0.5) · dự đoán v2 BẬT mặc định; ?predict=0 tắt (QA, về nội suy) · ?netsim=RTT,jitter,mất%
 const QS = new URLSearchParams(location.search);
 const NETDBG = QS.has('debug') || QS.has('netlab');
 // Randomized Puzzle Engine (Chơi cùng thiết bị / một mình): seed mỗi lượt lấy từ Math.random của chính máy này (một engine duy nhất).
@@ -27,7 +27,7 @@ if (QS.has('seed')) setSeed(Number(QS.get('seed')) >>> 0);
 if (QS.get('pv')) forceVariant(Object.fromEntries(QS.get('pv').split(',').map((t) => t.split(':')).filter((a) => a.length === 2).map(([k, v]) => [k, Number(v)])));
 const net = TwoPawsNet.createNetView({ interp: QS.get('interp') !== '0', typeOf: (li, i) => levels[li]?.obstacles?.[i]?.type });
 const diag = TwoPawsNet.createDiag();
-let predictOn = QS.get('predict') === '1', predictor = null, pview = null;
+let predictOn = QS.get('predict') !== '0', predictor = null, pview = null, predictFail = '';
 // Multiplayer Smoothness v2: snapshot dạng delta (server chỉ gửi phần đổi; ?delta=0 để so sánh với bản đầy đủ) và dự đoán v2 (netsync.createPredictView).
 const deltaOn = QS.get('delta') !== '0', snapDec = TwoPawsNet.createSnapDecoder();
 const predEng = { replay: (g, n, sched) => replay(g, n, sched, 1 / 120), step: () => step(1 / 120), input: (r, h, j, k) => input(r, h, j, k), get: (r) => (r === 'bear' ? bear : tiger), riding: () => riding, obs: () => obs, boxes: () => [boxObj, ...(typeof xb !== 'undefined' ? xb : [])] };
@@ -122,6 +122,7 @@ addEventListener('keydown', (e) => {
   if (!$('settings').hidden) return;
   if (!$('notice').hidden) { if (e.code === 'Escape' || e.code === 'Enter') { e.preventDefault(); $('nOk').click(); } return; }
   if (e.code === 'Escape' && campOn && campDetail && !paused) { e.preventDefault(); campShowDetail(false); return; }   // chi tiết → về khu nghỉ
+  if (e.code === 'Escape' && hintOpen && !paused) { e.preventDefault(); setHintOpen(false); return; }
   if (e.code === 'Escape') { e.preventDefault(); if (!e.repeat) (paused ? closePause : openPause)(); return; }
   if (paused) return;
   if (won && campOn && CAMP_KEYS.has(e.code)) {
@@ -243,7 +244,8 @@ function showView(v) {
   if (v !== 'game') { paused = false; $('pause').hidden = true; }
   if (v === 'menu') { paintMenuProgress(); heroPose(); if (reduceMotion.matches) settleHero(); }
   if (v === 'lobby') renderLobby();
-  if (v === 'game') { lastMsg = ''; applyLayout(); syncHud(true); fit(); requestAnimationFrame(fit); }
+  if (v !== 'game') setHintOpen(false);
+  if (v === 'game') { lastMsg = ''; hintNow = ''; applyLayout(); syncHud(true); fit(); requestAnimationFrame(fit); }
 }
 
 function applyLayout() {
@@ -334,7 +336,7 @@ function paintPlayer(dotId, textId, role) {
   if (textId) $(textId).textContent = txt;
 }
 function syncHud(force) {
-  if (hudIndex !== index) { hudIndex = index; lastMsg = ''; }
+  if (hudIndex !== index) { hudIndex = index; lastMsg = ''; hintNow = ''; }
   const key = [view, mode, index, won, checkpoint, online?.role, soloRole, roomReady, netSeen, players.bear, players.tiger, players.tigerJoined, campKeyState()].join('|');
   if (!force && key === hudKey) return;
   hudKey = key;
@@ -348,6 +350,7 @@ function syncHud(force) {
   else if (mode === 'solo') { badge.textContent = 'Đang chơi: ' + ROLES[soloRole].emoji + ' ' + ROLES[soloRole].name; badge.className = 'badge ' + soloRole; }
   else { badge.textContent = '🐻 + 🐯 · 2 người'; badge.className = 'badge'; }
   $('hudNet').hidden = mode !== 'online';
+  if (hintOpen) paintHint();   // đổi nhân vật (Chơi một mình): đổi biểu tượng vai
   if (mode === 'online') { paintPlayer('hudBearDot', null, 'bear'); paintPlayer('hudTigerDot', null, 'tiger'); }
   const camp = won && view === 'game' && !!L.world;   // Campsite v2: màn của World dùng khu nghỉ + bảng kết quả mới; Tutorial / Lab giữ như cũ
   $('winBtns').hidden = !(won && view === 'game' && !scoredLevel()) || camp;
@@ -364,18 +367,49 @@ function syncHud(force) {
     paintPlayer('bnBearDot', 'bnBear', 'bear'); paintPlayer('bnTigerDot', 'bnTiger', 'tiger');
   }
 }
-// Gợi ý của màn (và cách chơi mini game) hiện 8 giây rồi ẩn để không che màn chơi; xem lại bất cứ lúc nào trong Tạm dừng. Thông báo (checkpoint...) hiện bình thường.
-let lastMsg = '', hintTimer = 0;
+// Gợi ý v2: gợi ý của màn / khu (và cách chơi mini game) KHÔNG tự hiện đè lên màn chơi. Sang khu mới thì nút 💡 trên HUD sáng nhẹ;
+// bấm 💡 mới hiện nội dung (trong thanh HUD), bấm lại hoặc Esc để đóng. Không tạm dừng game (mọi chế độ). Thông báo ngắn (checkpoint…) vẫn hiện như cũ.
+let lastMsg = '', hintNow = '', hintOpen = false;
+// Điện thoại: đổi tên phím trong câu gợi ý sang nút cảm ứng (⬇ = dậm của Gấu, ⚡ = Dash của Hổ, ← ↑ → = di chuyển / nhảy)
+function hintFor(h) {
+  if (!touchMode || !h) return h;
+  return h.replace('nhấn S (nút ⬇)', 'nhấn nút ⬇').replace(/Dash \(S hoặc ⬇\)/, 'Dash (nút ⚡)').replace(/\((S\/⬇|S)\)/g, '(nút ⬇)').replace('giữ D + nhấn W', 'giữ nút → và nhấn ↑');
+}
+function paintHint() {
+  const role = activeRole();
+  $('hintText').textContent = (role ? ROLES[role].emoji + ' ' : '') + hintFor(hintNow);
+}
+// Dọc: ô gợi ý nằm trong khoảng trống giữa HUD và khung chơi; màn hình thấp (320×568) thì co ô lại và cuộn bên trong, không đè lên canvas
+function fitHint() {
+  const p = $('hintPanel');
+  p.style.maxHeight = '';
+  if (!hintOpen || getComputedStyle(p).position !== 'absolute') return;
+  const room = $('game').getBoundingClientRect().top - $('hud').getBoundingClientRect().bottom - 6;
+  p.style.maxHeight = Math.max(40, Math.floor(room)) + 'px';
+}
+addEventListener('resize', () => requestAnimationFrame(fitHint));
+function setHintOpen(v) {
+  hintOpen = v && view === 'game';
+  $('hintPanel').hidden = !hintOpen;
+  $('hud').classList.toggle('hint-open', hintOpen);
+  $('btnHint').setAttribute('aria-expanded', String(hintOpen));
+  if (hintOpen) { $('btnHint').classList.remove('glow'); paintHint(); }
+  fitHint();
+}
+function setHint(h) {
+  if (h === hintNow) return;
+  hintNow = h;
+  if (hintOpen) paintHint();
+  else if (h) { const b = $('btnHint'); b.classList.remove('glow'); void b.offsetWidth; b.classList.add('glow'); }   // khu mới: sáng lại từ đầu
+}
 setStatus = (msg) => {
   if (msg === lastMsg) return;
   lastMsg = msg;
   const el = $('statusMsg');
-  el.textContent = msg;
-  el.hidden = !msg;
-  clearTimeout(hintTimer);
-  const isHint = !!msg && (msg === L.hint || (L.hints && L.hints.includes(msg)) || Object.values(MINI_HELP).includes(msg));
-  el.classList.toggle('hint', isHint);   // gợi ý (ngang / desktop): đặt trên dải đất dưới chân nhân vật, không che bia, bảng, cần gạt
-  if (isHint) hintTimer = setTimeout(() => { el.hidden = true; }, 8000);
+  const isHint = !!msg && (msg === L.hint || (L.hints && L.hints.includes(msg)) || Object.values(MINI_HELP).includes(msg) || msg.includes('giữ D + nhấn W'));
+  if (isHint) setHint(msg);
+  el.textContent = isHint ? '' : msg;
+  el.hidden = isHint || !msg;
 };
 
 // ---- Pause / Menu / xác nhận chơi lại ----
@@ -385,7 +419,7 @@ function openPause() {
   paused = true;
   $('pause').hidden = false;
   $('pauseNote').textContent = mode === 'online' ? 'Game online vẫn chạy khi bạn mở menu.' : '';
-  $('pHint').textContent = levelHint();
+  $('pHint').textContent = hintFor(levelHint());
   $('pLeave').textContent = mode === 'online' ? 'Rời phòng · về Menu' : 'Về Menu';
   $('pFs').hidden = !fsSupported;
   $('pResume').focus();
@@ -1036,7 +1070,15 @@ function applyNetView(now) {
   let snap, changed;
   if (predictOn && pview && env.ready) {
     changed = index !== env.game.index;
-    pview.frame(now, diag.d.rtt || 0);
+    try {
+      pview.frame(now, diag.d.rtt || 0);
+      const me = online.role === 'bear' ? bear : tiger;
+      if (!Number.isFinite(me.x) || !Number.isFinite(me.y)) throw Error('vị trí dự đoán không hợp lệ');
+    } catch (err) {   // lỗi nghiêm trọng: tắt dự đoán cho tới khi tải lại trang, vẽ bằng nội suy (state server ghi đè state đoán hỏng)
+      predictOn = false; predictFail = String(err && err.message || err); console.warn('Dự đoán v2 lỗi, chuyển về nội suy:', err);
+      pview.reset();
+      return applyNetView(now);
+    }
     ({ won, checkpoint, deathCount, notice, noticeTime } = env.game);   // kết quả (thắng, checkpoint, chết) chỉ lấy từ server
   } else {
     if (pview) pview.reset();
@@ -1095,7 +1137,7 @@ function openRoom(info) {
       if (gen !== requestGeneration || !online) return;
       const now = performance.now();
       netSeen = true;
-      if (typeof s.rev === 'number' && s.rev !== netRev) { netRev = s.rev; unacked = unacked.filter((f) => f.rev >= netRev); sentLog = sentLog.filter((f) => f.rev >= netRev); pendingJump = pendingSkill = false; }   // đời mới: bỏ input chưa xác nhận của đời cũ (nhảy/kỹ năng cũ không được áp vào màn vừa reset)
+      if (typeof s.rev === 'number' && s.rev !== netRev) { netRev = s.rev; unacked = unacked.filter((f) => f.rev >= netRev); if (predictor) predictor.drop(netRev); sentLog = sentLog.filter((f) => f.rev >= netRev); pendingJump = pendingSkill = false; }   // đời mới: bỏ input chưa xác nhận của đời cũ (nhảy/kỹ năng cũ không được áp vào màn vừa reset)
       players = s.players || players;
       roomReady = !!s.ready;
       campNet = s.camp || null;   // Ready + thời gian màn của server (chỉ có khi đã thắng màn)
@@ -1219,6 +1261,7 @@ $('shareRoom').onclick = async () => {
 };
 
 $('btnMenu').onclick = openPause;
+$('btnHint').onclick = () => setHintOpen(!hintOpen);
 $('btnRestart').onclick = () => openConfirm('restart');
 $('pRestart').onclick = () => openConfirm('restart');
 $('btnRetry').onclick = () => openConfirm('retry');
@@ -1288,7 +1331,7 @@ if (NETDBG) {
       `FPS ${d.fps} (min ${d.fpsMin}) · RTT ${d.rtt.toFixed(0)} ms (min ${d.rttMin === Infinity ? '-' : d.rttMin.toFixed(0)} max ${d.rttMax.toFixed(0)} jit ${d.rttJit.toFixed(0)}) · POST lỗi ${d.postFail}/${d.posts}`,
       `snapshot ${d.snapRate.toFixed(1)}/s · khoảng cách max ${d.snapGapMax.toFixed(0)} ms · tick ${env ? env.tick : '-'} · st ${env ? env.st.toFixed(0) : '-'} · rev ${env ? env.rev : '-'}`,
       `bộ đệm ${n.depth} · delay nội suy ${n.delay.toFixed(0)} ms · trễ hàng đợi p95 ${n.lateP95.toFixed(0)} ms · starve ${n.starve} · reset ${n.resets}`,
-      `input→ack ${d.inputAck.toFixed(0)} ms · chờ xác nhận ${unacked.length} · ${predictOn ? 'DỰ ĐOÁN v2' : net.interp ? 'NỘI SUY' : 'THÔ (không nội suy)'} · SSE ${(d.bps * 8 / 1000).toFixed(0)} kbit/s ${deltaOn ? 'delta' : 'đầy đủ'}`,
+      `input→ack ${d.inputAck.toFixed(0)} ms · chờ xác nhận ${unacked.length} · ${predictOn ? 'DỰ ĐOÁN v2' : net.interp ? 'NỘI SUY' : 'THÔ (không nội suy)'}${predictFail ? ' (dự đoán lỗi, đã tắt: ' + predictFail + ')' : ''} · SSE ${(d.bps * 8 / 1000).toFixed(0)} kbit/s ${deltaOn ? 'delta' : 'đầy đủ'}`,
       `input→hình (ms, tb/p95/n): đi ${lat(d.lat.move)} · dừng ${lat(d.lat.stop)} · nhảy ${lat(d.lat.jump)} · kỹ năng ${lat(d.lat.skill)}`,
       predictOn && pview ? (() => { const p = pview.stats(); return `dự đoán: replay ${p.replayMs.toFixed(2)} ms (max ${p.replayMax.toFixed(1)}, ${p.lastN} tick) · reconcile mỗi ${p.reconMs.toFixed(0)} ms · sửa lệch ${p.corrLast.toFixed(1)} px (max ${p.corrMax.toFixed(1)}) · offset ${p.off.toFixed(1)} · nhảy thẳng ${p.hardSnaps}`; })() : '',
       srv,
