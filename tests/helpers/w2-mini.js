@@ -6,7 +6,8 @@ const assert = require('node:assert/strict');
 const HT = { bear: 88, tiger: 48 };
 
 function playMini(d, L, K, { leave = false, play = 'idle', v = 0 } = {}) {
-  const m = L.mini.alts ? L.mini.alts[v] : L.mini, { walk } = K;
+  const m0 = L.mini.alts ? L.mini.alts[v] : L.mini, { walk } = K;
+  const pvk = (d.s.pv || {})[m0.vkey || m0.id] || 0, m = pvk && m0.vary ? { ...m0, ...m0.vary[pvk - 1] } : m0;   // biến thể của lượt
   const enter = () => {
     const stop = (s) => s.mn.ph !== 'idle';
     walk(d, 'bear', m.x + 25, 'Gấu vào vùng mini game', { hopOn: false, stop });
@@ -25,8 +26,10 @@ function playMini(d, L, K, { leave = false, play = 'idle', v = 0 } = {}) {
     enter();
   }
   if (play === 'best' && m.type === 'memory') {
-    for (const [who, pads] of [['bear', m.padsB], ['tiger', m.padsT]]) {
-      for (const sym of m.seq) {
+    // Replayability: Memory Battle có biến thể (chuỗi + ký hiệu nút) do engine chọn theo lượt → đọc theo snapshot.pv
+    const v = (d.s.pv || {})[m.vkey || m.id] || 0, mv = v ? { ...m, ...m.vary[v - 1] } : m;
+    for (const [who, pads] of [['bear', mv.padsB], ['tiger', mv.padsT]]) {
+      for (const sym of mv.seq) {
         const q = pads.find((p) => p.sym === sym), c = m.arena + q.x + q.w / 2;
         const feet = (s) => s[who].y + HT[who], onGround = (s) => s[who].grounded && feet(s) > 399;
         if (!onGround(d.s)) walk(d, who, c, `${who} xuống đất giữa hai bục`, { hopOn: false, stop: onGround });   // xuống khe, không bước sang bục khác
@@ -38,8 +41,8 @@ function playMini(d, L, K, { leave = false, play = 'idle', v = 0 } = {}) {
   }
   if (play === 'best' && m.type === 'race') {   // chặng chẵn: tới cờ (phải); chặng lẻ: về vạch đầu (trái); vướng rào thấp thì nhảy qua
     for (const [who, r, x0] of [['bear', 'sb', 20], ['tiger', 'st', 510]]) {
-      for (let n = 0; n < 2 * (m.laps || 2); n++) {
-        walk(d, who, m.arena + x0 + (n % 2 === 0 ? 430 : 10), `${who} chặng ${n + 1}`, { hopOn: true, stop: (s) => s.mn.ph !== 'run' || s.mn[r] > n });
+      for (let n = 0; n < (m.oneway ? 1 : 2) * (m.laps || 2); n++) {   // oneway (Ice Race v2 đổ dốc): lượt nào cũng chạy tới cờ, thang kéo đưa về đỉnh
+        walk(d, who, m.arena + x0 + (m.oneway || n % 2 === 0 ? 430 : 10), `${who} chặng ${n + 1}`, { hopOn: true, stop: (s) => s.mn.ph !== 'run' || s.mn[r] > n });
       }
     }
   }

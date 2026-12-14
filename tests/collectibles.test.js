@@ -155,9 +155,16 @@ describe('snapshot, tín hiệu, màn cũ', () => {
     d.until('', 'R', (s) => s.tiger.x > 640, 'qua cửa sau khi có mảnh ghép (kể cả sau Retry)', { max: 4 });
   });
 
-  it('màn cũ (Tutorial, World 1) không có hệ thống điểm: snapshot không mang sổ (không tốn thêm băng thông)', () => {
+  // Replayability: W1-02, W1-03, W1-05 có puzzle nhẹ (thưởng đội 50) nên có sổ điểm; màn không có vật phẩm/puzzle/mini (Tutorial, W1-01, W1-04) vẫn không mang sổ.
+  it('màn không tính điểm (Tutorial, W1-01, W1-04) không mang sổ trong snapshot; màn World 1 có puzzle thì có sổ', () => {
     const { levels } = require('./helpers/solutions');
+    const LV = require('../public/levels.js');
     const d = new Driver([createGame()]);
-    levels('coop').forEach((l, i) => { if (i > 0) d.next(); l.run(d); d.expectWon(i); assert.ok(!('ledger' in d.s), 'màn cũ không được gửi sổ điểm trong snapshot'); });
+    levels('coop').forEach((l, i) => {
+      if (i > 0) d.next(); l.run(d); d.expectWon(i);
+      const scoredLv = !!(LV[i].items || LV[i].puzzles || LV[i].mini || LV[i].bonus);
+      assert.equal('ledger' in d.s, scoredLv, `${LV[i].id}: sổ điểm trong snapshot không khớp việc màn có tính điểm`);
+    });
+    assert.deepEqual(LV.slice(0, levels('coop').length).filter((L) => L.puzzles).map((L) => L.id), ['W1-02', 'W1-03', 'W1-05']);
   });
 });

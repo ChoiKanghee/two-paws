@@ -5,7 +5,7 @@ const fs = require('node:fs'), path = require('node:path');
 const SRC = fs.readFileSync(path.join(__dirname, 'public', 'engine.js'), 'utf8');
 // TWO_PAWS_TEST_LEVELS: CHỈ cho test (tests/online-camp.test.js): đường dẫn file màn dựng riêng. Không đặt biến này thì luôn dùng public/levels.js.
 const LEVELS = process.env.TWO_PAWS_TEST_LEVELS ? require(path.resolve(process.env.TWO_PAWS_TEST_LEVELS)) : require('./public/levels.js');
-const API = '{step,reset,next,retry,input,release,snapshot,setLevel,cancelMini,setSolo,warpGoal}';
+const API = '{step,reset,next,retry,input,release,snapshot,setLevel,cancelMini,setSolo,warpGoal,setSeed,seedEntropy,forceVariant}';
 const make = new Function('levels', SRC + '\nreset();\nreturn ' + API + ';');
 
 // levelsOverride chỉ dùng cho test (màn dựng riêng); startIndex: màn bắt đầu (Tutorial hoặc Adventure khi tạo phòng).

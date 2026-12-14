@@ -193,6 +193,17 @@ body.touch .keyhint{display:none}
 @media (orientation:landscape) and (max-height:600px){.grp-list{grid-template-columns:1fr 1fr}.world-card .wname{font-size:12px}.btn.level{font-size:13px;padding:6px 10px;min-height:40px}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:18px;width:min(100%,320px);display:grid;gap:9px;text-align:center;box-shadow:0 8px 22px #213b3a25}
 .card h3{font-size:22px}
+.st-card{max-width:360px}
+.vol{display:grid;grid-template-columns:7.5em 1fr 2.5em;align-items:center;gap:8px;margin:10px 0;font-weight:600;text-align:left}
+.vol input{width:100%;accent-color:#7a9a5a;min-height:32px}
+.vol output{text-align:right;font-variant-numeric:tabular-nums;color:var(--soft)}
+.st-note{font-size:12px}
+.chk{display:flex;gap:8px;align-items:center;text-align:left;font-size:14px;margin:4px 0 8px}
+.chk input{width:20px;height:20px;accent-color:#7a9a5a}
+/* Mobile Portrait: khung chơi phóng to, cắt hai bên, lia theo nhân vật (app.js panZoom) */
+.stagewrap.zoom{justify-content:flex-start;overflow:hidden}
+.stagewrap.zoom>.stage{flex:none;will-change:transform}
+.stagewrap.zoom .statusmsg{left:var(--vc,50%)}
 .hintbox{background:#edf1e6;border-radius:12px;padding:8px 10px;font-size:13px;text-align:left}
 .hintbox b{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
 
@@ -230,8 +241,11 @@ body.touch .keyhint{display:none}
   .card{padding:12px;gap:6px}
   .card .btn{min-height:40px;padding:6px 14px}
 }
+/* Phase 6: gợi ý của khu nằm trên dải đất cuối khung (nhân vật không bao giờ xuống dưới mặt đất); thông báo ngắn vẫn ở trên */
+.statusmsg.hint{top:auto;bottom:1.5%;border-radius:12px;max-width:94%;padding:3px 12px;font-size:clamp(10px,1.5cqw,15px);line-height:1.3}
 @media (orientation:portrait){
   body.touch .rotate{display:block}
+  .statusmsg.hint{bottom:calc(100% + 8px);max-width:min(100%,calc(100vw - 24px));font-size:13px;padding:4px 14px}
   /* dọc: còn dư chỗ phía trên khung chơi nên đặt gợi ý ra ngoài, không che màn chơi */
   .statusmsg{top:auto;bottom:calc(100% + 8px);width:max-content;max-width:min(100%,calc(100vw - 24px));font-size:13px;border-radius:14px;background:rgba(255,253,246,.95);border:1px solid var(--line)}
 }
