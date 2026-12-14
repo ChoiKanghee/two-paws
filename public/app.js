@@ -27,7 +27,10 @@ if (QS.has('seed')) setSeed(Number(QS.get('seed')) >>> 0);
 if (QS.get('pv')) forceVariant(Object.fromEntries(QS.get('pv').split(',').map((t) => t.split(':')).filter((a) => a.length === 2).map(([k, v]) => [k, Number(v)])));
 const net = TwoPawsNet.createNetView({ interp: QS.get('interp') !== '0', typeOf: (li, i) => levels[li]?.obstacles?.[i]?.type });
 const diag = TwoPawsNet.createDiag();
-let predictOn = QS.get('predict') === '1', predictor = null;
+let predictOn = QS.get('predict') === '1', predictor = null, pview = null;
+// Multiplayer Smoothness v2: snapshot dạng delta (server chỉ gửi phần đổi; ?delta=0 để so sánh với bản đầy đủ) và dự đoán v2 (netsync.createPredictView).
+const deltaOn = QS.get('delta') !== '0', snapDec = TwoPawsNet.createSnapDecoder();
+const predEng = { replay: (g, n, sched) => replay(g, n, sched, 1 / 120), step: () => step(1 / 120), input: (r, h, j, k) => input(r, h, j, k), get: (r) => (r === 'bear' ? bear : tiger), riding: () => riding, obs: () => obs, boxes: () => [boxObj, ...(typeof xb !== 'undefined' ? xb : [])] };
 const sim = { on: false, rtt: 100, jitter: 30, loss: 0 };
 { const q = (QS.get('netsim') || '').split(',').map(Number); if (q.length > 0 && q[0] > 0) Object.assign(sim, { on: true, rtt: q[0], jitter: q[1] || 0, loss: (q[2] || 0) / 100 }); }
 const link = TwoPawsNet.createLinkSim(sim, 7);
@@ -188,9 +191,9 @@ function updateSkillUi() {
     let ready, cd = 0;
     if (role === 'tiger') { const DC = typeof DASH_CD === 'number' ? DASH_CD : 1; cd = Math.min(1, tiger.dcd / DC); ready = tiger.dcd <= 0 && (tiger.grounded || !tiger.ad) && !tiger.dead && !won; }
     else ready = !bear.grounded && !bear.slam && !bear.dead && !won;   // Slam chỉ dùng được khi đang ở trên không
-    b.classList.toggle('ready', ready);
-    b.classList.toggle('dim', !ready);
-    b.style.setProperty('--cd', cd.toFixed(2));
+    const cds = cd.toFixed(2);
+    if (b._ready !== ready) { b._ready = ready; b.classList.toggle('ready', ready); b.classList.toggle('dim', !ready); }
+    if (b._cd !== cds) { b._cd = cds; b.style.setProperty('--cd', cds); }   // ghi DOM chỉ khi đổi (vòng vẽ chạy 60 lần/giây)
   }
 }
 // Lưới an toàn: trình duyệt di động đôi khi không gửi pointerup (cử chỉ hệ thống, ngón trượt ra mép).
@@ -266,7 +269,7 @@ function applyLayout() {
 const VIEW_KEY = 'twopaws.view.v1', ZOOM_K = 1.6;
 const viewOpts = { zoom: true };
 try { const v = JSON.parse(localStorage.getItem(VIEW_KEY)); if (v && typeof v.zoom === 'boolean') viewOpts.zoom = v.zoom; } catch {}
-let zoomS = 0, zoomW0 = 0, panX = 0;
+let zoomS = 0, zoomW0 = 0, panX = 0, panLast = ['', ''];
 function portraitZoom(W0, H0) { return viewOpts.zoom && view === 'game' && !campOn && innerHeight > innerWidth && W0 < 700 && H0 > (W0 / 960) * 470 * 1.15; }
 function panZoom(snap) {   // lia khung: giữ nhân vật đang điều khiển (Chơi cùng thiết bị: điểm giữa hai bạn) ở giữa
   if (!zoomS) return;
@@ -274,7 +277,11 @@ function panZoom(snap) {   // lia khung: giữ nhân vật đang điều khiển
   const x = (fx ? fx.x + fx.w / 2 : (bear.x + bear.w / 2 + tiger.x + tiger.w / 2) / 2) - camX;
   const max = Math.max(0, 960 * zoomS - zoomW0), want = Math.max(0, Math.min(max, x * zoomS - zoomW0 / 2));
   panX = snap ? want : panX + (want - panX) * .12;
-  const st = $('stage'); st.style.transform = 'translateX(' + (-panX).toFixed(1) + 'px)'; st.style.setProperty('--vc', (zoomW0 / 2 + panX).toFixed(1) + 'px');
+  // chỉ ghi DOM khi giá trị đổi: biến CSS --vc đổi là trình duyệt phải tính lại style (mỗi khung trên điện thoại dọc)
+  const tf = 'translateX(' + (-panX).toFixed(1) + 'px)', vc = (zoomW0 / 2 + panX).toFixed(1) + 'px';
+  if (tf === panLast[0] && vc === panLast[1]) return;
+  panLast = [tf, vc];
+  const st = $('stage'); st.style.transform = tf; st.style.setProperty('--vc', vc);
 }
 function fit() {
   const w = $('stagewrap'), cs = getComputedStyle(w), play = $('play');
@@ -303,7 +310,7 @@ function fit() {
     panZoom(true);
     return;
   }
-  zoomS = 0; $('stage').style.transform = '';
+  zoomS = 0; $('stage').style.transform = ''; panLast = ['', ''];
   const s = Math.min(W0 / 960, H0 / 470), st = $('stage');
   st.style.width = Math.floor(960 * s) + 'px';
   st.style.height = Math.floor(470 * s) + 'px';
@@ -1003,6 +1010,7 @@ function sendInput(force = false) {
   if (!force && !jump && !skill && sig === previousInput) return;
   pendingJump = false; pendingSkill = false; previousInput = sig;
   const f = { seq: ++sequence, held, jump, skill, rev: netRev, t: performance.now() };
+  if (!force) { const me = online.role === 'bear' ? bear : tiger; diag.input(f, me); }
   unacked.push(f); if (unacked.length > 256) unacked.shift();
   if (jump || skill || force) sentLog.push(f);
   if (sentLog.length > 64) sentLog.shift();
@@ -1026,18 +1034,19 @@ function applyNetView(now) {
   const env = net.latest();
   if (!env) return;
   let snap, changed;
-  if (predictOn && predictor && env.ready) {
+  if (predictOn && pview && env.ready) {
     changed = index !== env.game.index;
-    const plan = predictor.plan(env, now, net.serverNow(now), diag.d.rtt || 0);
-    replay(env.game, plan.n, plan.sched, 1 / 120);
+    pview.frame(now, diag.d.rtt || 0);
     ({ won, checkpoint, deathCount, notice, noticeTime } = env.game);   // kết quả (thắng, checkpoint, chết) chỉ lấy từ server
   } else {
+    if (pview) pview.reset();
     const v = net.view(now);
     if (!v) return;
     changed = index !== v.snap.index; snap = v.snap;
     loadState(snap);
   }
   if (changed) resetMotion();
+  if (online) diag.visual(now, online.role === 'bear' ? bear : tiger);
 }
 function connected(flag) {
   if (networkReady !== flag) {
@@ -1070,15 +1079,18 @@ function renderLobby() {
 
 function openRoom(info) {
   online = info; mode = 'online'; markerRole = null; setSolo(false);
-  requestGeneration++; sequence = Date.now() * 1000; netRev = 0; inflight = 0; postQueued = false; unacked = []; sentLog = []; net.reset(); predictor = TwoPawsNet.createPredictor(info.role);
+  requestGeneration++; sequence = Date.now() * 1000; netRev = 0; inflight = 0; postQueued = false; unacked = []; sentLog = []; net.reset(); snapDec.reset(); predictor = TwoPawsNet.createPredictor(info.role); pview = TwoPawsNet.createPredictView(info.role, net, predictor, predEng);
   roomReady = false; netSeen = false; players = { bear: false, tiger: false, tigerJoined: false };
   connected(false); releaseAll();
   try { sessionStorage.setItem('twoPawsRoom', JSON.stringify(info)); } catch {}
   setLobbyMsg('');
   showView('lobby');
-  stream = new EventSource('/api/events?' + new URLSearchParams(credential()));
+  stream = new EventSource('/api/events?' + new URLSearchParams({ ...credential(), ...(deltaOn ? { d: '1' } : {}) }));
   stream.onmessage = (e) => {
     const s = JSON.parse(e.data), gen = requestGeneration;
+    diag.bytes(e.data.length);
+    s.game = snapDec.apply(s);   // delta → snapshot đầy đủ (ghép theo đúng thứ tự nhận, trước khi qua đường truyền giả lập)
+    if (!s.game) return;
     viaLink('down', () => {
       if (gen !== requestGeneration || !online) return;
       const now = performance.now();
@@ -1092,13 +1104,14 @@ function openRoom(info) {
       const ack = (s.ack && s.ack[online.role]) || 0;
       if (predictor) predictor.ack(ack);
       while (sentLog.length && sentLog[0].seq <= ack) diag.ack(now - sentLog.shift().t);
-      applyNetView(now);
+      if (view !== 'game') applyNetView(now);   // trong màn chơi: vòng vẽ (rAF) tự lấy trạng thái mỗi khung, không làm hai lần
       if (view === 'lobby') renderLobby();
       if (s.ready && view === 'lobby') showView('game');
       syncHud();
     });
   };
   stream.onerror = () => {
+    snapDec.reset();   // kết nối lại: chờ bản đầy đủ
     connected(false); roomReady = false; netSeen = false;
     if (view === 'lobby') renderLobby();
     syncHud(true);
@@ -1260,6 +1273,7 @@ if (NETDBG) {
   };
   cyc('interp', () => (net.interp ? 'ON' : 'OFF'), ['ON', 'OFF'], (v) => net.setInterp(v === 'ON'));
   cyc('predict', () => (predictOn ? 'ON' : 'OFF'), ['OFF', 'ON'], (v) => { predictOn = v === 'ON'; });
+  const lat = (a) => { if (!a.length) return '-'; const s = a.slice().sort((x, y) => x - y); return (a.reduce((x, y) => x + y, 0) / a.length).toFixed(0) + '/' + s[Math.min(s.length - 1, Math.floor(s.length * .95))].toFixed(0) + '/' + a.length; };
   cyc('RTT', () => (sim.on ? sim.rtt : 0), [0, 50, 100, 200, 300], (v) => { sim.on = v > 0; sim.rtt = v; });
   cyc('jitter', () => sim.jitter, [0, 30, 60, 100], (v) => { sim.jitter = v; });
   cyc('loss%', () => sim.loss * 100, [0, 1, 3, 5], (v) => { sim.loss = v / 100; });
@@ -1274,7 +1288,9 @@ if (NETDBG) {
       `FPS ${d.fps} (min ${d.fpsMin}) · RTT ${d.rtt.toFixed(0)} ms (min ${d.rttMin === Infinity ? '-' : d.rttMin.toFixed(0)} max ${d.rttMax.toFixed(0)} jit ${d.rttJit.toFixed(0)}) · POST lỗi ${d.postFail}/${d.posts}`,
       `snapshot ${d.snapRate.toFixed(1)}/s · khoảng cách max ${d.snapGapMax.toFixed(0)} ms · tick ${env ? env.tick : '-'} · st ${env ? env.st.toFixed(0) : '-'} · rev ${env ? env.rev : '-'}`,
       `bộ đệm ${n.depth} · delay nội suy ${n.delay.toFixed(0)} ms · trễ hàng đợi p95 ${n.lateP95.toFixed(0)} ms · starve ${n.starve} · reset ${n.resets}`,
-      `input→ack ${d.inputAck.toFixed(0)} ms · chờ xác nhận ${unacked.length} · ${predictOn ? 'DỰ ĐOÁN (replay)' : net.interp ? 'NỘI SUY' : 'THÔ (không nội suy)'}`,
+      `input→ack ${d.inputAck.toFixed(0)} ms · chờ xác nhận ${unacked.length} · ${predictOn ? 'DỰ ĐOÁN v2' : net.interp ? 'NỘI SUY' : 'THÔ (không nội suy)'} · SSE ${(d.bps * 8 / 1000).toFixed(0)} kbit/s ${deltaOn ? 'delta' : 'đầy đủ'}`,
+      `input→hình (ms, tb/p95/n): đi ${lat(d.lat.move)} · dừng ${lat(d.lat.stop)} · nhảy ${lat(d.lat.jump)} · kỹ năng ${lat(d.lat.skill)}`,
+      predictOn && pview ? (() => { const p = pview.stats(); return `dự đoán: replay ${p.replayMs.toFixed(2)} ms (max ${p.replayMax.toFixed(1)}, ${p.lastN} tick) · reconcile mỗi ${p.reconMs.toFixed(0)} ms · sửa lệch ${p.corrLast.toFixed(1)} px (max ${p.corrMax.toFixed(1)}) · offset ${p.off.toFixed(1)} · nhảy thẳng ${p.hardSnaps}`; })() : '',
       srv,
     ].join(String.fromCharCode(10));
   }, 250);

@@ -35,13 +35,17 @@ SCRIPTS.slam = { level: 'T06', sec: 6, ev: [[600, 'bear', [0, 1, 0]], [1400, 'be
 SCRIPTS.dash = { level: 'T08', sec: 6, ev: [[600, 'tiger', [0, 1, 0]], [1500, 'tiger', [0, 1, 0], true], [1900, 'tiger', [0, 1, 0], false, true], [3500, 'tiger', [0, 0, 0]], [800, 'bear', [0, 1, 0]], [2600, 'bear', [0, 0, 0]]] };   // người kia (Hổ) nhảy rồi Dash: Gấu của mình không biết trước
 const HELD = (a) => a.map(Boolean);
 
-function run({ script, mode, rtt, jitter, loss, seed = 1 }) {
+function run({ script, mode, rtt, jitter, loss, seed = 1, keepLog = false }) {
   const sc = { name: script, ...SCRIPTS[script] }, srv = createClientEngine({ startIndex: lvIndex(sc.level) }), cli = createClientEngine({ startIndex: lvIndex(sc.level) });
   if (sc.setup) sc.setup(srv);
   const par = { rtt, jitter, loss: loss / 100 };
   const L = { bearUp: NS.createLinkSim(par, seed), tigerUp: NS.createLinkSim(par, seed + 1), down: NS.createLinkSim(par, seed + 2) };
   const net = NS.createNetView({ interp: mode !== 'raw', typeOf: (li, i) => LEVELS[li]?.obstacles?.[i]?.type });
   const pred = NS.createPredictor('bear');
+  // predict2 = dự đoán v2 (netsync.createPredictView, đúng code app.js dùng): engine phía client chạy liên tục, reconcile mỗi snapshot, người kia nội suy
+  const eng = cli.run('({replay:(g,n,s)=>replay(g,n,s,1/120),step:()=>step(1/120),input,get:(r)=>r==="bear"?bear:tiger,riding:()=>riding,obs:()=>obs,boxes:()=>[boxObj,...(typeof xb!=="undefined"?xb:[])]})');
+  const pv = mode === 'predict2' ? NS.createPredictView('bear', net, pred, eng, { clock: () => 0 }) : null;
+  const look = cli.run('(()=>({bear:{x:bear.x,y:bear.y,dead:bear.dead},tiger:{x:tiger.x,y:tiger.y,dead:tiger.dead},ob:obs.map(o=>({x:o.x,y:o.y}))}))');
   // lịch input của từng người (thời điểm tạo ở client) → thời điểm server nhận
   const frames = { bear: [], tiger: [] }, seq = { bear: 0, tiger: 0 };
   const inQ = { bear: [], tiger: [] };
@@ -72,7 +76,9 @@ function run({ script, mode, rtt, jitter, loss, seed = 1 }) {
       // client tạo frame input (bear) ở thời điểm f.t để predictor biết
       for (const f of frames.bear) if (f.t <= now && !f.noted) { f.noted = true; pred.note(f); }
       let snapR;
-      if (mode === 'predict' && net.latest()) {
+      if (mode === 'predict2' && net.latest()) {
+        if (pv.frame(now, rtt)) snapR = look();
+      } else if (mode === 'predict' && net.latest()) {
         const env = net.latest(), plan = pred.plan(env, now, net.serverNow(now), rtt);
         const sched = Array.from({ length: plan.n }, (_, i) => plan.sched(i) || []);
         snapR = cli.run('((s,n,sch)=>{replay(s,n,(i)=>sch[i],1/120);return JSON.parse(JSON.stringify(snapshot()));})')(env.game, plan.n, sched);
@@ -80,7 +86,9 @@ function run({ script, mode, rtt, jitter, loss, seed = 1 }) {
       if (snapR) frameLog.push({ now, snap: snapR });
     }
   }
-  return metrics(sc, frameLog, truth, rtt);
+  const m = metrics(sc, frameLog, truth, rtt);
+  if (keepLog) Object.assign(m, { log: frameLog, truth });
+  return m;
 }
 
 function metrics(sc, log, truth, rtt) {
@@ -112,6 +120,11 @@ function metrics(sc, log, truth, rtt) {
     const x0 = log.find((f) => f.now >= 450).snap.bear.x;
     const mv = log.find((f) => f.now > 500 && Math.abs(f.snap.bear.x - x0) > 0.5);
     out.startLatency = mv ? mv.now - 500 : NaN;
+    // thả phím lúc 2500 ms: khung đầu tiên Gấu đứng yên; bấm trái lúc 3500 ms: khung đầu tiên Gấu đi sang trái
+    const st = log.findIndex((f, i) => f.now > 2500 && i && Math.abs(f.snap.bear.x - log[i - 1].snap.bear.x) < .5);   // < 0,5 px/khung (≈8% tốc độ đi): phần sai lệch nhỏ đang được trả dần không tính là còn chạy
+    out.stopLatency = st > 0 ? log[st].now - 2500 : NaN;
+    const xr = log.find((f) => f.now >= 3490).snap.bear.x, rv = log.find((f) => f.now > 3500 && f.snap.bear.x < xr - .5);
+    out.reverseLatency = rv ? rv.now - 3500 : NaN;
     // nhảy lúc 6500
     const y0 = log.find((f) => f.now >= 6450).snap.bear.y, jv = log.find((f) => f.now > 6500 && f.snap.bear.y < y0 - 1);
     out.jumpLatency = jv ? jv.now - 6500 : NaN;
@@ -152,10 +165,10 @@ function table(rows, cols) {
   return head + rows.map((r) => '| ' + cols.map((c) => c[1](r)).join(' | ') + ' |').join('\n') + '\n';
 }
 function main() {
-  const modes = ['raw', 'interp', 'predict'], res = [];
+  const modes = ['raw', 'interp', 'predict', 'predict2'], res = [];
   const grid = [];
-  for (const rtt of [50, 100, 200, 300]) for (const jitter of [0, 30, 60, 100]) grid.push({ rtt, jitter, loss: 0 });
-  for (const loss of [1, 3, 5]) grid.push({ rtt: 100, jitter: 30, loss });
+  for (const rtt of [30, 50, 100, 200, 300]) for (const jitter of [0, 20, 50, 100]) grid.push({ rtt, jitter, loss: 0 });
+  for (const rtt of [30, 100, 200]) for (const loss of [1, 3]) grid.push({ rtt, jitter: rtt === 30 ? 0 : rtt === 100 ? 20 : 50, loss });
   for (const g of grid) {
     const row = { ...g };
     for (const m of modes) {
@@ -165,9 +178,11 @@ function main() {
     res.push(row);
   }
   const cell = (m, k, d = 1) => (r) => (r[m][k] === undefined || Number.isNaN(r[m][k]) ? '–' : r[m][k].toFixed(d));
-  const mk = (title, k, d) => `#### ${title}\n\n` + table(res, [['RTT', (r) => r.rtt], ['jitter', (r) => r.jitter], ['loss %', (r) => r.loss], ['trước (raw)', cell('raw', k, d)], ['nội suy', cell('interp', k, d)], ['nội suy + dự đoán', cell('predict', k, d)]]);
+  const mk = (title, k, d) => `#### ${title}\n\n` + table(res, [['RTT', (r) => r.rtt], ['jitter', (r) => r.jitter], ['loss %', (r) => r.loss], ['trước (raw)', cell('raw', k, d)], ['nội suy', cell('interp', k, d)], ['dự đoán v1', cell('predict', k, d)], ['dự đoán v2', cell('predict2', k, d)]]);
   let md = '# Network benchmark (MÔ PHỎNG, thời gian ảo)\n\nSinh bởi `node tools/net-bench.js --md docs/NETWORK-BENCH.md`. Server = engine thật chạy 120 Hz, snapshot 60 Hz, input xếp hàng một frame/tick; đường truyền = `createLinkSim` (RTT/jitter/mất gói kiểu TCP: gói mất bị gửi lại sau ≈1,5 RTT và chặn cả hàng); client vẽ 60 FPS. **Không phải đo trên mạng thật hay thiết bị thật.**\n\n';
   md += mk('Độ trễ từ lúc bấm phải đến khi thấy Gấu (của mình) bắt đầu chạy, ms (thấp = tốt)', 'startLatency') + '\n';
+  md += mk('Độ trễ từ lúc thả phím đến khi thấy Gấu dừng (bước < 0,5 px/khung), ms', 'stopLatency') + '\n';
+  md += mk('Độ trễ từ lúc đổi hướng (bấm trái) đến khi thấy Gấu đi sang trái, ms', 'reverseLatency') + '\n';
   md += mk('Độ trễ từ lúc bấm nhảy đến khi thấy Gấu rời đất, ms', 'jumpLatency') + '\n';
   md += mk('Tuổi hình ảnh của Hổ (người kia) so với server, ms (âm = vẽ vượt trước server)', 'remoteAge') + '\n';
   md += mk('Độ giật của Hổ đang chạy đều: độ lệch chuẩn/trung bình của bước x giữa các khung (0 = đều tuyệt đối)', 'jerk', 2) + '\n';
@@ -181,9 +196,9 @@ function main() {
 function mainPred() {
   const conds = [{ rtt: 50, jitter: 10, loss: 0 }, { rtt: 100, jitter: 30, loss: 0 }, { rtt: 200, jitter: 60, loss: 3 }, { rtt: 300, jitter: 100, loss: 5 }];
   const scripts = ['ride', 'movingRide', 'hazard', 'slam', 'dash'], rows = [];
-  for (const sname of scripts) for (const c of conds) for (const m of ['interp', 'predict']) rows.push({ sname, ...c, m, ...run({ script: sname, mode: m, ...c }) });
+  for (const sname of scripts) for (const c of conds) for (const m of ['interp', 'predict', 'predict2']) rows.push({ sname, ...c, m, ...run({ script: sname, mode: m, ...c }) });
   const f = (v, d = 1) => (v === undefined || Number.isNaN(v) ? '–' : v.toFixed(d));
-  let md = '# Prediction benchmark (MÔ PHỎNG, thời gian ảo)\n\nSinh bởi `node tools/net-bench.js --pred --md docs/PREDICTION-BENCH.md`. So nội suy (mặc định) với nội suy + dự đoán (`?predict=1`) trên kịch bản cõng nhau, cõng trên bệ chuyển động, hazard (chết/hồi sinh), Ground Slam và Dash của người kia. Sai số = khoảng cách giữa hình vẽ và server tại now + RTT/2 (px); giật = số khung mà nhân vật nhảy vị trí hơn 8 px so với khung trước (không tính 0,4 s + RTT quanh lúc hồi sinh); PopMax = bước nhảy lớn nhất. Gấu = nhân vật của mình, Hổ = người kia. Đây là MÔ PHỎNG, không phải số đo thiết bị thật.\n\n';
+  let md = '# Prediction benchmark (MÔ PHỎNG, thời gian ảo)\n\nSinh bởi `node tools/net-bench.js --pred --md docs/PREDICTION-BENCH.md`. So nội suy (mặc định) với dự đoán v1 (replay mỗi khung, bản cũ) và dự đoán v2 (`?predict=1`, Smoothness v2) trên kịch bản cõng nhau, cõng trên bệ chuyển động, hazard (chết/hồi sinh), Ground Slam và Dash của người kia. Sai số = khoảng cách giữa hình vẽ và server tại now + RTT/2 (px); giật = số khung mà nhân vật nhảy vị trí hơn 8 px so với khung trước (không tính 0,4 s + RTT quanh lúc hồi sinh); PopMax = bước nhảy lớn nhất. Gấu = nhân vật của mình, Hổ = người kia. Đây là MÔ PHỎNG, không phải số đo thiết bị thật.\n\n';
   md += table(rows, [['kịch bản', (r) => r.sname], ['RTT', (r) => r.rtt], ['jitter', (r) => r.jitter], ['loss %', (r) => r.loss], ['chế độ', (r) => r.m], ['Gấu sai số tb', (r) => f(r.bearErrMean)], ['p95', (r) => f(r.bearErrP95)], ['max', (r) => f(r.bearErrMax)], ['giật', (r) => r.bearPops], ['PopMax', (r) => f(r.bearPopMax)], ['Hổ sai số tb', (r) => f(r.tigerErrMean)], ['p95', (r) => f(r.tigerErrP95)], ['max', (r) => f(r.tigerErrMax)], ['giật', (r) => r.tigerPops], ['PopMax', (r) => f(r.tigerPopMax)]]);
   if (process.argv.includes('--md')) { const out = process.argv[process.argv.indexOf('--md') + 1]; fs.mkdirSync(require('node:path').dirname(out), { recursive: true }); fs.writeFileSync(out, md); console.log('đã ghi', out); } else console.log(md);
   return rows;

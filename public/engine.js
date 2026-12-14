@@ -837,13 +837,23 @@ OB.spikes = {
 // ---- 06 · rocks: đá rơi theo chu kỳ cố định: nghỉ `rest` → báo trước `warn` (bóng + bụi) → rơi (gia tốc g) → vỡ 0,35 s → nghỉ.
 // lanes: x tâm từng làn; pattern: các làn rơi ở mỗi chu kỳ (lặp lại), không random. Đá dừng ở mặt tĩnh cao nhất dưới làn (nền, bục, tường) → mái che là chỗ trú.
 // Chỉ có hitbox khi đang rơi và chưa chạm đất; hitbox trùng hình viên đá.
+// Phần tĩnh (nền gốc, bục, đồi, tường không điều kiện) chỉ phụ thuộc màn (+ cần gạt khi có vực `pit`) nên nhớ lại theo màn; nền đấu trường mini game
+// có thể biến mất (Floor is lava) nên luôn tính lại. Kết quả = min như cũ (thứ tự không đổi kết quả). Multiplayer Smoothness v2: đây từng là ~40% CPU một tick ở World 2.
+let rsL = null, rsC = new Map();
 function rockStop(c, x) {
   const S = c.size || 34, x0 = x - S / 2, x1 = x + S / 2, top = c.top ?? 0;
-  let y = H + 60;
+  if (rsL !== L) { rsL = L; rsC = new Map(); }
+  const key = S + '|' + top + '|' + x + '|' + (L.pit && !L.floors && leverOn ? 1 : 0);
+  let y = rsC.get(key);
   const take = (q) => { if (q.x < x1 && q.x + q.w > x0 && q.y > top && q.y < y) y = q.y; };
-  floors().forEach(take); (L.plat || []).forEach(take);
-  if (L.terrain) { const g = trSup(x0, S); if (g && g.y > top && g.y < y) y = g.y; }   // đá dừng trên mặt đồi
-  (L.walls || []).forEach((q) => { if (!q.on) take(q); });
+  if (y === undefined) {
+    y = H + 60;
+    baseFloors().forEach(take); (L.plat || []).forEach(take);
+    if (L.terrain) { const g = trSup(x0, S); if (g && g.y > top && g.y < y) y = g.y; }   // đá dừng trên mặt đồi
+    (L.walls || []).forEach((q) => { if (!q.on) take(q); });
+    rsC.set(key, y);
+  }
+  if (L.mini) for (const m of miniAll()) miniFloors(m).forEach(take);
   return y;
 }
 function rockLanes(c, s) { return c.pattern ? c.pattern[s.cyc % c.pattern.length] : c.lanes.map((_, j) => j); }
@@ -1317,7 +1327,7 @@ function step(dt) {
   });
   // checkpoint: cả hai cùng trong vùng cờ, Gấu đứng trên đất
   cpList().forEach((cx, i) => {
-    if (!cpHit[i] && (!L.pass || stops()[stage()]?.cp === i) && inZone(bear, cx - 48, 96) && inZone(tiger, cx - 48, 96) && bear.grounded && tiger.grounded && Math.abs(bear.y + bear.h - ground) < 2) {
+    if (!cpHit[i] && inZone(bear, cx - 48, 96) && inZone(tiger, cx - 48, 96) && bear.grounded && tiger.grounded && Math.abs(bear.y + bear.h - ground) < 2 && (!L.pass || stops()[stage()]?.cp === i)) {   /* điều kiện rẻ trước, stage() sau (cùng kết quả) */
       cpHit[i] = true; checkpoint = true; cpSnap = puzzleState(); if (L.bonus) teamBonus('cp' + i, L.bonus.cp);
       const n = cpHit.length, k = cpHit.filter(Boolean).length;
       notice = n > 1 ? 'Checkpoint ' + k + '/' + n + ' đã kích hoạt!' : 'Checkpoint chung đã kích hoạt!'; noticeTime = 2;
@@ -1325,7 +1335,7 @@ function step(dt) {
   });
   // cửa chuyển khu (không lưu): đúng thứ tự, cả hai cùng trong vùng, đứng trên đất → camera sang khu kế
   (L.pass || []).forEach((cx, i) => {
-    if (!psHit[i] && stops()[stage()]?.ps === i && inZone(bear, cx - 48, 96) && inZone(tiger, cx - 48, 96) && bear.grounded && tiger.grounded) {
+    if (!psHit[i] && inZone(bear, cx - 48, 96) && inZone(tiger, cx - 48, 96) && bear.grounded && tiger.grounded && stops()[stage()]?.ps === i) {
       psHit[i] = true; notice = 'Sang khu mới!'; noticeTime = 1.2;
     }
   });

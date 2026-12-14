@@ -2,6 +2,15 @@
 
 ## Chưa phát hành
 
+### Multiplayer Smoothness v2 (P0, đợt World 1–3 Polish)
+
+- **Snapshot delta** (`netsync.createSnapEncoder/Decoder`, `server.js`): client gửi `d=1` chỉ nhận phần game đổi; lossless (ghép đúng từng byte). W2/W3 từ 0,9–1,25 Mbit/s xuống 135–366 kbit/s mỗi người. Client cũ vẫn nhận bản đầy đủ. Vẫn SSE + POST.
+- **Dự đoán v2** (`netsync.createPredictView`, `?predict=1`, **mặc định vẫn tắt** vì chưa đo trên điện thoại thật): reconcile một lần mỗi snapshot rồi engine tự chạy tiếp; sai lệch trả dần; người kia dùng nội suy (bệ, cõng, hộp xử lý riêng). Mô phỏng: phản hồi đi/dừng/đổi hướng/nhảy 17 ms ở mọi RTT thử.
+- **Viewport Culling** (`game.js`): W2/W3 từ ~3.300–4.650 xuống ~1.000–1.950 lệnh canvas mỗi khung; hình giống hệt từng pixel. `?nocull` để so.
+- `applyNetView` chỉ chạy trong vòng vẽ; bỏ ghi DOM thừa mỗi khung (nút kỹ năng, lia khung dọc). Engine: `rockStop` nhớ địa hình tĩnh (cùng kết quả).
+- Overlay `?debug`: Input-to-Visual Latency (đi/dừng/nhảy/kỹ năng), kbit/s SSE, chi phí replay. Công cụ: `tools/perf-audit.js`; `tools/net-bench.js` thêm chế độ `predict2`, đo dừng/đổi hướng.
+- Báo cáo: `docs/SMOOTHNESS-V2.md`. Test mới: `tests/smoothness.test.js`. Thiết bị thật: Not Tested.
+
 ### Campsite System v2 (trước World 3)
 
 - **Khu nghỉ theo World** (`public/campsite.js`): theme registry 8 World × 2 biến thể (cuối màn 1–4 / cuối World), một renderer dùng chung, lớp tĩnh được cache. Đèn sáng/dịu từ từ, lệch pha; tùy chọn tắt hiệu ứng đèn và tắt chuyển động. Xem trước 16 cảnh: `?camp`. W1/W2 dùng trong game; W3–W8 chỉ có theme.
