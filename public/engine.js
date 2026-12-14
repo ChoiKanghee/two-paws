@@ -78,8 +78,8 @@ function spawn(p, atCheckpoint = false) {
   if (L.terrain) { const g = trSup(p.x, p.w); if (g && g.y < ground) p.y = g.y - p.h; }   // đồi chiếm chỗ xuất phát: đứng trên mặt đồi, không lọt vào trong
 }
 function clearMotion() { if (typeof resetMotion === 'function') resetMotion(); }   // game.js (client) định nghĩa; server không có
-function reset() {
-  L = levels[index]; boxObj = L.box ? { ...L.box } : null; xb = (L.boxes || []).map(boxHome);
+function reset(keepRun) {
+  L = levels[index]; if (!keepRun) newRun(); boxObj = L.box ? { ...L.box } : null; xb = (L.boxes || []).map(boxHome);
   leverOn = plateOn = riding = won = checkpoint = false; cpHit = cpList().map(() => false); psHit = (L.pass || []).map(() => false);
   lvOn = (L.levers || []).map(() => false); padOn = (L.pads || []).map(() => false); swOn = (L.slamPads || []).map(() => false);
   crkOn = (L.cracks || []).map(() => false); br = (L.bridges || []).map(() => ({ on: false, warn: 0 }));
@@ -95,7 +95,7 @@ function next() { if (!won) return; let n = (index + 1) % levels.length; if (/la
 // Chưa mở checkpoint nào thì về đầu màn như chơi lại, nhưng GIỮ sổ điểm (vật phẩm đã nhặt không hiện lại). Không đổi số lần hồi sinh.
 function retry() {
   if (won) return;
-  if (!checkpoint || !cpSnap) { const keep = ledger; reset(); ledger = keep; return; }   // về đầu màn nhưng vẫn là lượt cũ: giữ sổ điểm (chỉ Chơi lại màn mới xóa)
+  if (!checkpoint || !cpSnap) { const keep = ledger; reset(true); ledger = keep; return; }   // về đầu màn nhưng vẫn là lượt cũ: giữ sổ điểm (chỉ Chơi lại màn mới xóa)
   const s = cpSnap;
   boxObj = s.boxObj ? { ...s.boxObj } : null; leverOn = s.leverOn; plateOn = s.plateOn;
   if (L.boxes) xb = s.xb.map((b) => ({ ...b })); if (L.pass) psHit = [...s.ps];   // hộp thêm và cửa chuyển khu về đúng lúc lưu
@@ -158,11 +158,12 @@ function physics(p, dt, l, r, j, s) {
   if (p.grounded) { p.coyote = COYOTE; p.aj = 0; p.ad = 0; } else p.coyote = Math.max(0, p.coyote - dt);
   if (pressed.has(j)) p.jumpBuffer = JUMP_BUFFER; else p.jumpBuffer = Math.max(0, p.jumpBuffer - dt);
   p.dcd = Math.max(0, p.dcd - dt);
-  if (p.jumpBuffer > 0 && p.coyote > 0) { p.vy = -p.jump; p.grounded = false; p.coyote = 0; p.jumpBuffer = 0; }
-  else if (isT && skill('dj') && pressed.has(j) && !p.grounded && p.coyote <= 0 && p.aj < 1 && p.dash <= 0) {   // Double Jump: một lần mỗi lần ở trên không; nhấn giữ không tự nhảy lần hai
+  const eq = raceEq();   // Ice Race đổ dốc: hai vai cùng lực nhảy (bằng Gấu), không nhảy kép, không Dash — công bằng như cùng tốc độ
+  if (p.jumpBuffer > 0 && p.coyote > 0) { p.vy = -(eq ? bear.jump : p.jump); p.grounded = false; p.coyote = 0; p.jumpBuffer = 0; }
+  else if (isT && !eq && skill('dj') && pressed.has(j) && !p.grounded && p.coyote <= 0 && p.aj < 1 && p.dash <= 0) {   // Double Jump: một lần mỗi lần ở trên không; nhấn giữ không tự nhảy lần hai
     p.vy = -p.jump * DJ_K; p.aj = 1; p.jumpBuffer = 0;
   }
-  if (isT && skill('dash') && pressed.has(s) && p.dcd <= 0 && p.dash <= 0 && (p.grounded || !p.ad)) {   // Dash: trên đất hoặc trên không; một lần mỗi lần ở trên không
+  if (isT && !eq && skill('dash') && pressed.has(s) && p.dcd <= 0 && p.dash <= 0 && (p.grounded || !p.ad)) {   // Dash: trên đất hoặc trên không; một lần mỗi lần ở trên không
     p.vx = 0; p.dash = DASH_T; p.dcd = DASH_CD; p.dvy = p.grounded ? 0 : p.vy; if (!p.grounded) p.ad = 1;   // lơ lửng 0,18 giây rồi tiếp tục đúng vận tốc cũ: tầm Dash cố định, không phụ thuộc lúc bấm
     const dd = dir(l, r); if (dd) p.face = dd;
     d = p.face;
@@ -278,6 +279,51 @@ function cloneLedger(g) { return JSON.parse(JSON.stringify(g)); }
 // Thưởng đội `reward` (mặc định 100) và "Bộ não của team" (ledger.brain: số lần nhập đúng / người đứng cân lúc giải) chỉ ghi ở lần giải ĐẦU của lượt (ledger.solved).
 // Trạng thái puzzle nằm trong checkpoint snapshot như cần gạt: Retry trả puzzle về lúc mở checkpoint; giải lại sau đó mở cửa nhưng không thưởng lần hai.
 // =====================================================================
+// =====================================================================
+// Randomized Puzzle Engine (Replayability) — biến thể ĐÃ KIỂM CHỨNG chọn theo seed của LƯỢT CHƠI.
+//   Đối tượng dữ liệu (puzzle, obstacle, mini, biển) có `vary: [patch, …]` → các biến thể là [gốc, {...gốc, ...patch}, …]; khóa chọn = `vkey` || `id`
+//   (nhiều đối tượng cùng vkey đổi ĐỒNG BỘ: bia, bản đồ, nút, điều kiện cùng một nguồn). Template trong levels.js KHÔNG bao giờ bị sửa:
+//   bản ghép được dựng một lần, đóng băng, cache theo đối tượng gốc (WeakMap) → nhiều phòng dùng chung template an toàn.
+//   pv = { khóa: chỉ số biến thể } là trạng thái của lượt: có trong snapshot (Online: server chọn, client chỉ nhận), Retry / hồi sinh / reconnect giữ nguyên.
+//   Lượt mới (Chơi lại màn, sang màn) chọn lại; đáp án (`vans`: seq / ans / cả patch) khác lượt trước của cùng màn trong engine này nếu có hơn một đáp án.
+//   Nguồn seed: setSeed(n) (QA, cố định: lượt đầu luôn như nhau, lượt sau khác nhờ luật loại đáp án lượt trước) · seedEntropy(f) (server: crypto; client Chơi cùng thiết bị: Math.random trong app.js)
+//   · mặc định (test, không gọi gì): xác định theo id màn, không loại đáp án lượt trước → hai engine chạy song song luôn khớp (QA ép từng biến thể bằng forceVariant). forceVariant({khóa: i}) ép biến thể cho QA.
+// =====================================================================
+let runSeed = 0, runNo = 0, fixedSeed = null, entropy = null, pv = {}, pvForce = {};
+const pvPrev = {};
+const VV = new WeakMap();
+function h32(a) { a = (a ^ 0x9e3779b9) >>> 0; a = Math.imul(a ^ (a >>> 16), 0x85ebca6b) >>> 0; a = Math.imul(a ^ (a >>> 13), 0xc2b2ae35) >>> 0; return (a ^ (a >>> 16)) >>> 0; }
+function hStr(t) { let a = 2166136261; for (let i = 0; i < t.length; i++) a = Math.imul(a ^ t.charCodeAt(i), 16777619) >>> 0; return a; }
+function vOpts(o) { let a = VV.get(o); if (!a) { a = [o, ...o.vary.map((p) => Object.freeze({ ...o, ...p }))]; VV.set(o, a); } return a; }
+function vKeyOf(o) { return o.vkey || o.id; }
+function vv(o) { return o && o.vary ? vOpts(o)[(pv[vKeyOf(o)] || 0) % vOpts(o).length] : o; }
+function vAns(o) { return JSON.stringify(o.ans ?? o.seq ?? o, (k, v) => (k === 'vary' ? undefined : v)); }   // ans: đáp án thực tế (vd. thứ tự vị trí nút) nếu dữ liệu có
+function vSites() { return [...(L.puzzles || []), ...(L.obstacles || []), ...(L.signs || []), ...(L.mini ? [L.mini, ...(L.mini.alts || [])] : [])].filter((o) => o && o.vary); }
+function varied() { return vSites().length > 0; }
+function newRun() {
+  runNo++;
+  runSeed = entropy && fixedSeed === null ? (Math.floor(entropy() * 4294967296) >>> 0) : h32((fixedSeed ?? 0x5eed) ^ hStr(String(L.id ?? index)));   // cố định / mặc định: lượt sau vẫn khác nhờ loại đáp án lượt trước
+  pv = {};
+  for (const o of vSites()) {
+    const k = vKeyOf(o); if (k in pv) continue;
+    const opts = vOpts(o), n = opts.length, f = pvForce[k];
+    if (f !== undefined && f !== null) { pv[k] = ((f % n) + n) % n; continue; }
+    const lk = String(L.id ?? index) + '/' + k, h = h32(runSeed ^ hStr(lk)), prev = pvPrev[lk];
+    let i = h % n;
+    const fresh = entropy || fixedSeed !== null;   // mặc định (test): không phụ thuộc lịch sử → hai engine dựng khác đường vẫn cùng biến thể
+    for (let t = 0; fresh && t < n && n > 1 && prev !== undefined && vAns(opts[i]) === prev; t++) i = (i + 1 + ((h >>> 11) % (n - 1))) % n;
+    pv[k] = i;
+  }
+  const seen = new Set();   // nhiều vật cùng một khóa (vkey: ô băng + bản đồ, gương + nút xoay…): lịch sử ghi theo vật ĐẦU TIÊN, cùng vật dùng để chọn ở trên
+  for (const o of vSites()) { const k = vKeyOf(o); if (seen.has(k)) continue; seen.add(k); pvPrev[String(L.id ?? index) + '/' + k] = vAns(vv(o)); }
+}
+function setSeed(n) { fixedSeed = n === null || n === undefined ? null : n >>> 0; }
+function seedEntropy(f) { entropy = typeof f === 'function' ? f : null; }
+function forceVariant(m) { pvForce = m ? { ...m } : {}; }
+function pzList() { return (L.puzzles || []).map(vv); }
+// Obstacle và biển (World 3) cũng theo biến thể của lượt. Cache theo (màn, pv): pv đổi đối tượng ở newRun / loadState → dựng lại; tham chiếu giữ ổn định trong lượt (game.js so sánh bằng ===).
+let obMemo = { L: null, pv: null, a: [] };
+function signList() { return (L.signs || []).map(vv); }
 const PZ_W = { bear: 3, tiger: 1, box: 2 };
 function pzInit() { return (L.puzzles || []).map(() => ({ ok: false, in: '', by: '', pb: -1, pt: -1, t: 0, err: 0, lit: false, la: 0, lb: 0 })); }
 function pzClear(s) { return { ...s, in: s.ok ? s.in : '', by: '', pb: -1, pt: -1, t: 0, err: 0, lit: false, la: 0, lb: 0 }; }
@@ -331,8 +377,8 @@ function pzSolve(c, s, credit) {
 //   'survival' có `title` / `skin` (Avalanche Survival: tuyết lở theo làn) · 'coin' có `skin: 'flake'` (Snowflake Rush) và giá trị riêng từng xu (cn[4], bông hiếm).
 //   L.mini.alts = [ván A, ván B]: một khu có HAI biển vào (mỗi ván một đấu trường riêng); vào biển nào chơi ván đó. Kết quả chốt chung một id → cả khu chỉ thưởng một lần.
 const READY_T = 1, COUNT_T = 3, END_T = 3, EXIT_T = 1;
-function miniAll() { return L.mini ? (L.mini.alts || [L.mini]) : []; }
-function miniCfg() { return L.mini.alts ? L.mini.alts[mn && mn.v > 0 ? mn.v : 0] : L.mini; }
+function miniAll() { return L.mini ? (L.mini.alts || [L.mini]).map(vv) : []; }   // biến thể của lượt (Memory Battle: chuỗi + ký hiệu nút)
+function miniCfg() { return vv(L.mini.alts ? L.mini.alts[mn && mn.v > 0 ? mn.v : 0] : L.mini); }
 function miniKind() { return (L.mini && miniCfg().type) || 'coin'; }
 function miniInit() {   // wait: vừa về chỗ vào → phải bước ra rồi cùng vào lại mới bắt đầu
   if (!L.mini) return null;
@@ -348,7 +394,15 @@ function miniFields(s, k) {
 }
 function miniName() { const m = miniCfg(); return m.title || { coin: 'Coin Rush', memory: 'Đấu trí ghi nhớ', survival: 'Trụ vững', race: 'Ice Race', floor: 'Ice Floor' }[miniKind()]; }
 // Ice Race: tốc độ chung trong ván (chỉ khi đang chạy); ngoài ván là tốc độ riêng của từng vai như cũ.
-function spd(p) { return mn && mn.ph === 'run' && L.mini && miniKind() === 'race' ? (miniCfg().speed || 210) : p.speed; }
+function raceEq() { return !!(mn && mn.ph === 'run' && L.mini && miniKind() === 'race' && miniCfg().course === 'downhill'); }
+function spd(p) {
+  if (!(mn && mn.ph === 'run' && L.mini && miniKind() === 'race')) return p.speed;
+  const m = miniCfg(), cx = p.x + p.w / 2 - m.arena - (p === bear ? 0 : 490);   // toạ độ trong làn (hai làn cùng bố cục)
+  let k = 1;
+  const g = p.grounded && trSup(p.x, p.w), onTrack = g && Math.abs(p.y + p.h - g.y) < 3;   // chân trên mặt đường đua (không phải trên bục tắt, không trên không)
+  if (onTrack) for (const z of m.zones || []) if (cx >= z.x && cx <= z.x + z.w) k = z.k;   // vùng tăng tốc (k > 1) / tuyết dày (k < 1)
+  return (m.speed || 210) * k;
+}
 // Nền đấu trường: cả khung; Ice Floor thay nền giữa bằng các ô băng còn nguyên ở thời điểm hiện tại của ván (ngoài ván: đủ ô).
 function floorGone(m, k) {
   if (!mn || mn.ph !== 'run' || miniCfg() !== m) return false;
@@ -376,7 +430,7 @@ function warpGoal() {
   won = true; notice = ''; noticeTime = 0;
   return true;
 }
-function miniPlace(p, x) { Object.assign(p, { x, y: ground - p.h, vx: 0, vy: 0, grounded: true, coyote: COYOTE, jumpBuffer: 0, aj: 0, ad: 0, dash: 0, dvy: 0, slam: false, on: -1 }); }
+function miniPlace(p, x) { const g = L.terrain && trSup(x, p.w); Object.assign(p, { x, y: (g && g.y < ground ? g.y : ground) - p.h, vx: 0, vy: 0, grounded: true, coyote: COYOTE, jumpBuffer: 0, aj: 0, ad: 0, dash: 0, dvy: 0, slam: false, on: -1 }); }
 function miniBack() {   // về vùng vào, cả hai đứng trên đất (Gấu bên trái, Hổ bên phải vùng)
   const m = miniCfg(); riding = false; detach = 0;
   miniPlace(bear, m.x + 8); miniPlace(tiger, m.x + m.w - tiger.w - 8); if (mn) mn.wait = 1;
@@ -440,7 +494,11 @@ function miniStep(dt) {
       for (const [p, r, x0] of [[bear, 'b', 20], [tiger, 't', 510]]) {
         if (mn['f' + r] >= 0 || p.dead) continue;
         const cx = p.x + p.w / 2 - m.arena, n = mn['s' + r];
-        if (n % 2 === 0 ? cx >= x0 + 395 : cx <= x0 + 35) { mn['s' + r]++; if (mn['s' + r] >= 2 * (m.laps || 2)) { mn['f' + r] = el; notice = (r === 'b' ? '🐻 Gấu' : '🐯 Hổ') + ' về đích!'; noticeTime = 1.2; } }
+        if (m.oneway ? cx >= x0 + 395 : n % 2 === 0 ? cx >= x0 + 395 : cx <= x0 + 35) {
+          mn['s' + r]++;
+          if (m.oneway && mn['s' + r] < (m.laps || 2)) { miniPlace(p, m.arena + m.spawn[r === 'b' ? 0 : 1]); p.vx = 0; }   // đổ dốc một chiều: tới cờ thì thang kéo đưa về đỉnh chạy lượt sau
+        }
+        if (mn['s' + r] >= (m.oneway ? 1 : 2) * (m.laps || 2) && mn['f' + r] < 0) { mn['f' + r] = el; notice = (r === 'b' ? '🐻 Gấu' : '🐯 Hổ') + ' về đích!'; noticeTime = 1.2; }
       }
       over = mn.fb >= 0 && mn.ft >= 0;
     }
@@ -498,7 +556,7 @@ function miniStep(dt) {
   if (mn.ph === 'end' && (mn.t -= dt) <= 1e-9) { mn.ph = 'idle'; mn.t = 0; frozen = false; miniBack(); notice = 'Về lại hành trình thôi!'; noticeTime = 1.4; }
 }
 function pzStep(dt) {
-  (L.puzzles || []).forEach((c, i) => {
+  pzList().forEach((c, i) => {
     const s = pz[i];
     s.err = Math.max(0, s.err - dt);
     if (c.type === 'scale') {
@@ -541,7 +599,7 @@ const LAUNCH_MAX = 900;               // bập bênh: vận tốc phóng tối �
 const WIND_UP_MAX = 330;              // gió dọc: gió không đẩy lên nhanh hơn mức này
 let obs = [];
 const OB = {};
-function obCfg() { return L.obstacles || []; }
+function obCfg() { if (obMemo.L !== L || obMemo.pv !== pv) obMemo = { L, pv, a: (L.obstacles || []).map(vv) }; return obMemo.a; }
 function obType(c) { const t = OB[c.type]; if (!t) throw Error('Obstacle không hợp lệ: ' + c.type); return t; }
 function toward(v, to, d) { return v < to ? Math.min(to, v + d) : Math.max(to, v - d); }
 function obKey(i, k) { return i * 8 + k; }   // p.on: bệ đang đứng = obstacle i, phần k (−1: không đứng trên obstacle)
@@ -1297,7 +1355,7 @@ function snapshot() {
   return {
     index, detach, keys: [...keys], bear: playerState(bear), tiger: playerState(tiger), boxObj, leverOn, plateOn, riding, won, checkpoint, cpHit: [...cpHit], deathCount, notice, noticeTime,
     lv: [...lvOn], pad: [...padOn], sw: [...swOn], crk: [...crkOn], br: br.map((b) => ({ on: b.on, warn: b.warn })), slamAt: slamAt ? { ...slamAt } : null,
-    ob: obs.map((o) => ({ ...o })), ...(L.boxes ? { xb: xb.map((b) => ({ ...b })) } : {}), ...(L.pass ? { ps: [...psHit] } : {}), ...(pz.length ? { pz: pz.map((o) => ({ ...o })) } : {}), ...(mn ? { mn: { ...mn } } : {}), ...(scored() ? { ledger: cloneLedger(ledger) } : {}),   // màn cũ (không vật phẩm/puzzle/mini game/thưởng đội): không có khóa ledger, snapshot không nặng thêm byte nào
+    ob: obs.map((o) => ({ ...o })), ...(L.boxes ? { xb: xb.map((b) => ({ ...b })) } : {}), ...(L.pass ? { ps: [...psHit] } : {}), ...(pz.length ? { pz: pz.map((o) => ({ ...o })) } : {}), ...(mn ? { mn: { ...mn } } : {}), ...(varied() ? { pv: { ...pv }, seed: runSeed } : {}), ...(scored() ? { ledger: cloneLedger(ledger) } : {}),   // màn cũ (không vật phẩm/puzzle/mini game/thưởng đội): không có khóa ledger, snapshot không nặng thêm byte nào
   };
 }
 // Client Online: dựng lại trạng thái từ snapshot của server (không chạy mô phỏng).
@@ -1316,6 +1374,7 @@ function loadState(s) {
   cpHit = s.cpHit ? [...s.cpHit] : cpList().map(() => !!checkpoint);
   xb = s.xb ? s.xb.map((b) => ({ ...b })) : (L.boxes || []).map(boxHome); psHit = s.ps ? [...s.ps] : (L.pass || []).map(() => false);
   ledger = s.ledger ? cloneLedger(s.ledger) : newLedger();
+  pv = s.pv ? { ...s.pv } : {}; if (s.seed !== undefined) runSeed = s.seed;   // biến thể do server chọn (Online): client không tự chọn
   pz = s.pz ? s.pz.map((o) => ({ ...o })) : pzInit();
   mn = s.mn ? { ...s.mn } : miniInit(); frozen = !!(mn && (mn.ph === 'count' || mn.ph === 'end'));
   lvOn = [...(s.lv || [])]; padOn = [...(s.pad || [])]; swOn = [...(s.sw || [])]; crkOn = [...(s.crk || [])]; br = (s.br || []).map((b) => ({ ...b })); slamAt = s.slamAt ? { ...s.slamAt } : null;

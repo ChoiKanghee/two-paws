@@ -107,4 +107,20 @@ describe('Online: puzzle do server quyết định (V02 Mật mã)', () => {
     assert.equal(g().ledger.score.team, 100, 'giải lại sau Retry được thưởng lần hai');
     assert.deepEqual(g().ledger.brain, { bear: 0, tiger: 3 });
   });
+
+  it('Phase 7 · rớt mạng GIỮA lúc nhập mã (đã nhập 1/3): nối lại SSE thấy đúng chuỗi dở ở cả hai client, nhập tiếp mở được cửa, không thưởng trùng', async () => {
+    await post('retry', cred('tiger')); await wait(300);
+    assert.equal(g().pz[0].ok, false); assert.equal(g().pz[0].in, '');
+    await walk('tiger', 440); await hop(R, 606); assert.equal(g().pz[0].in, '1');
+    ct.req.destroy(); await wait(1200);   // Hổ mất kết nối 1,2 giây (dưới ngưỡng hủy)
+    assert.equal(cb.last().game.pz[0].in, '1', 'server làm mất chuỗi dở khi Hổ rớt mạng');
+    ct = stream({ code: b.code, token: t.token });
+    assert.ok(await until(() => ct.last()?.ready), 'nối lại không sẵn sàng');
+    assert.equal(g().pz[0].in, '1'); assert.equal(g().pz[0].ok, false);
+    assert.ok(await until(() => cb.last().tick >= ct.last().tick), 'client Gấu không theo kịp');
+    assert.deepEqual(cb.last().game.pz[0].in, g().pz[0].in);
+    await walk('tiger', 720); assert.equal(g().pz[0].in, '12');
+    await walk('tiger', 655); await hop(L, 512);
+    assert.equal(g().pz[0].ok, true); assert.equal(g().ledger.score.team, 100, 'rớt mạng rồi giải được thưởng lần hai');
+  });
 });

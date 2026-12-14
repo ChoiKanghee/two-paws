@@ -20,6 +20,11 @@ let pendingJump = false, pendingSkill = false, heartbeat = 0, previousInput = ''
 // URL: ?debug (overlay + bảng Network Lab) · ?interp=0 (tắt nội suy, như trước v0.5) · ?predict=1 (dự đoán + hòa giải, thử nghiệm) · ?netsim=RTT,jitter,mất%
 const QS = new URLSearchParams(location.search);
 const NETDBG = QS.has('debug') || QS.has('netlab');
+// Randomized Puzzle Engine (Chơi cùng thiết bị / một mình): seed mỗi lượt lấy từ Math.random của chính máy này (một engine duy nhất).
+// QA: ?seed=123 (seed cố định) · ?pv=w1c-code:2,w1e-code:0 (ép biến thể theo khóa). Online: server chọn, client không tự random.
+seedEntropy(Math.random);
+if (QS.has('seed')) setSeed(Number(QS.get('seed')) >>> 0);
+if (QS.get('pv')) forceVariant(Object.fromEntries(QS.get('pv').split(',').map((t) => t.split(':')).filter((a) => a.length === 2).map(([k, v]) => [k, Number(v)])));
 const net = TwoPawsNet.createNetView({ interp: QS.get('interp') !== '0', typeOf: (li, i) => levels[li]?.obstacles?.[i]?.type });
 const diag = TwoPawsNet.createDiag();
 let predictOn = QS.get('predict') === '1', predictor = null;
@@ -111,6 +116,7 @@ let wonAt = 0;
 const WIN_KEY_DELAY = 800;
 addEventListener('keydown', (e) => {
   if (view !== 'game') return;
+  if (!$('settings').hidden) return;
   if (!$('notice').hidden) { if (e.code === 'Escape' || e.code === 'Enter') { e.preventDefault(); $('nOk').click(); } return; }
   if (e.code === 'Escape' && campOn && campDetail && !paused) { e.preventDefault(); campShowDetail(false); return; }   // chi tiết → về khu nghỉ
   if (e.code === 'Escape') { e.preventDefault(); if (!e.repeat) (paused ? closePause : openPause)(); return; }
@@ -257,6 +263,19 @@ function applyLayout() {
 }
 
 // Canvas luôn vừa khít khung còn lại, giữ tỉ lệ 960:470.
+const VIEW_KEY = 'twopaws.view.v1', ZOOM_K = 1.6;
+const viewOpts = { zoom: true };
+try { const v = JSON.parse(localStorage.getItem(VIEW_KEY)); if (v && typeof v.zoom === 'boolean') viewOpts.zoom = v.zoom; } catch {}
+let zoomS = 0, zoomW0 = 0, panX = 0;
+function portraitZoom(W0, H0) { return viewOpts.zoom && view === 'game' && !campOn && innerHeight > innerWidth && W0 < 700 && H0 > (W0 / 960) * 470 * 1.15; }
+function panZoom(snap) {   // lia khung: giữ nhân vật đang điều khiển (Chơi cùng thiết bị: điểm giữa hai bạn) ở giữa
+  if (!zoomS) return;
+  const r = activeRole(), fx = r ? (r === 'bear' ? bear : tiger) : null;
+  const x = (fx ? fx.x + fx.w / 2 : (bear.x + bear.w / 2 + tiger.x + tiger.w / 2) / 2) - camX;
+  const max = Math.max(0, 960 * zoomS - zoomW0), want = Math.max(0, Math.min(max, x * zoomS - zoomW0 / 2));
+  panX = snap ? want : panX + (want - panX) * .12;
+  const st = $('stage'); st.style.transform = 'translateX(' + (-panX).toFixed(1) + 'px)'; st.style.setProperty('--vc', (zoomW0 / 2 + panX).toFixed(1) + 'px');
+}
 function fit() {
   const w = $('stagewrap'), cs = getComputedStyle(w), play = $('play');
   if (play.classList.contains('camp-on') && !play.classList.contains('camp-detail') && getComputedStyle(play).flexDirection === 'column') {
@@ -272,6 +291,19 @@ function fit() {
   const W0 = w.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
   const H0 = w.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
   if (!W0 || !H0) return;
+  // Mobile Portrait (Phase 6): khung chơi phóng to theo chiều cao còn trống, cắt hai bên và lia theo nhân vật đang điều khiển.
+  // Chỉ là cách HIỂN THỊ canvas (CSS): engine, camera theo khu và luật không đổi.
+  const zoom = portraitZoom(W0, H0);
+  w.classList.toggle('zoom', zoom);
+  if (zoom) {
+    const s = zoomS = Math.min(H0 / 470, (W0 / 960) * ZOOM_K), st = $('stage');
+    zoomW0 = W0;
+    st.style.width = Math.floor(960 * s) + 'px';
+    st.style.height = Math.floor(470 * s) + 'px';
+    panZoom(true);
+    return;
+  }
+  zoomS = 0; $('stage').style.transform = '';
   const s = Math.min(W0 / 960, H0 / 470), st = $('stage');
   st.style.width = Math.floor(960 * s) + 'px';
   st.style.height = Math.floor(470 * s) + 'px';
@@ -334,7 +366,9 @@ setStatus = (msg) => {
   el.textContent = msg;
   el.hidden = !msg;
   clearTimeout(hintTimer);
-  if (msg && (msg === L.hint || (L.hints && L.hints.includes(msg)) || Object.values(MINI_HELP).includes(msg))) hintTimer = setTimeout(() => { el.hidden = true; }, 8000);
+  const isHint = !!msg && (msg === L.hint || (L.hints && L.hints.includes(msg)) || Object.values(MINI_HELP).includes(msg));
+  el.classList.toggle('hint', isHint);   // gợi ý (ngang / desktop): đặt trên dải đất dưới chân nhân vật, không che bia, bảng, cần gạt
+  if (isHint) hintTimer = setTimeout(() => { el.hidden = true; }, 8000);
 };
 
 // ---- Pause / Menu / xác nhận chơi lại ----
@@ -520,8 +554,11 @@ function fillCamp() {
   const info = groupInfo(L.group), pos = index - info.start + 1, ms = campTime();
   if (ok) saveJourney(g, typeof ms === 'number' ? { ms } : {});   // ghi đè đúng màn này (không cộng dồn khi nối lại / mở lại bảng)
   const W = campW = fin ? worldData() : null;
-  $('cpEyebrow').textContent = fin ? 'Hành trình hoàn thành' : 'Màn chơi hoàn thành';
-  $('cpTitle').textContent = fin ? 'Hoàn thành World ' + L.world + '!' : 'Cùng nghỉ một chút nào!';
+  // "Hoàn thành World" CHỈ khi thiết bị này có kết quả thắng của mọi màn trong World; thiếu số liệu (vào thẳng màn cuối, đổi máy,
+  // xóa tiến trình…) thì chỉ là "về tới cuối World" + ghi chú số màn có số liệu.
+  const full = !!(W && W.complete);
+  $('cpEyebrow').textContent = fin ? (full ? 'Hành trình hoàn thành' : 'Màn cuối World hoàn thành') : 'Màn chơi hoàn thành';
+  $('cpTitle').textContent = fin ? (full ? 'Hoàn thành World ' + L.world + '!' : 'Về tới cuối World ' + L.world + '!') : 'Cùng nghỉ một chút nào!';
   $('cpSub').textContent = fin ? T.msg : L.id + ' · ' + L.name + ' · Hai bạn đã về đích.';
   const notes = [], titles = campTitlesFor(g, ok), tagOf = (emo) => (titles.find((t) => t.startsWith(emo) && !t.startsWith('🐻🐯')) || '').replace(/^\S+\s/, '');
   let msg;
@@ -563,7 +600,7 @@ function fillDetail() {
   const W = campW, g = ledger, scoredHere = scoredLevel(), ok = scoredHere || mode !== 'online', solo = mode === 'solo', wo = worldOfGroup(L.group);
   const info = groupInfo(L.group);
   $('cdEyebrow').textContent = 'World ' + L.world + (wo ? ' · ' + wo.name : '');
-  $('cdTitle').textContent = W ? 'Tổng kết World ' + L.world : 'Chi tiết màn ' + L.id;
+  $('cdTitle').textContent = W ? 'Tổng kết World ' + L.world + (W.complete ? '' : ' (' + W.have + '/' + W.count + ' màn có số liệu)') : 'Chi tiết màn ' + L.id;
   $('cdSub').textContent = W ? 'Lượt thắng gần nhất của ' + W.have + '/' + W.count + ' màn · lưu trên thiết bị này' : L.name + ' · lượt vừa chơi' + (solo ? ' · chơi một mình' : '');
   for (const k of ['Bear', 'Tiger', 'BearTag', 'TigerTag', 'Team', 'ThirdL', 'Third']) $('cd' + k).textContent = $('cp' + k).textContent;
   let rows;
@@ -1139,6 +1176,20 @@ $('mLocal').onclick = () => openPicker('local');
 $('mHowto').onclick = () => showView('howto');
 $('howtoBack').onclick = () => showView('menu');
 $('mFs').onclick = toggleFullscreen;
+// ---- Cài đặt âm lượng (Phase 6): mở từ Menu chính và menu Tạm dừng; lưu trên thiết bị (audio.js) ----
+let settingsFrom = null;
+function showVol() { const v = Sound.get(); for (const [k, id] of [['music', 'stMusic'], ['sfx', 'stSfx']]) { $(id).value = v[k]; $(id + 'V').textContent = v[k] ? v[k] + '%' : 'Tắt'; } }
+function openSettings() { Sound.unlock(); settingsFrom = document.activeElement; showVol(); $('stZoom').checked = viewOpts.zoom; $('settings').hidden = false; $('stMusic').focus(); }
+function closeSettings() { $('settings').hidden = true; if (settingsFrom && settingsFrom.focus) settingsFrom.focus({ preventScroll: true }); settingsFrom = null; }
+for (const [k, id] of [['music', 'stMusic'], ['sfx', 'stSfx']]) $(id).oninput = () => { Sound.set(k, +$(id).value); showVol(); };
+$('stSfx').onchange = () => Sound.sfx('item');
+$('stTest').onclick = () => { Sound.unlock(); Sound.sfx('solve'); };
+$('stDone').onclick = closeSettings;
+$('stZoom').onchange = () => { viewOpts.zoom = $('stZoom').checked; try { localStorage.setItem(VIEW_KEY, JSON.stringify(viewOpts)); } catch {} fit(); };
+$('mSettings').onclick = openSettings;
+$('pSettings').onclick = openSettings;
+addEventListener('keydown', (e) => { if (!$('settings').hidden && e.code === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); closeSettings(); } }, true);
+for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => Sound.unlock(), { capture: true, passive: true });
 $('pFs').onclick = toggleFullscreen;
 
 $('lobbyBack').onclick = () => { if (online) exitRoom(true, 'menu'); else showView('menu'); };
@@ -1182,6 +1233,8 @@ function loop(t) {
     const simulate = !paused && (mode === 'local' || mode === 'solo');   // online: server là nguồn sự thật
     while (acc >= 1 / 120) { if (simulate) { if (!won) runMs += 1000 / 120; step(1 / 120); } updateMotion(1 / 120); acc -= 1 / 120; }
     draw();
+    panZoom(false);
+    Sound.music(L.world || 1); Sound.duck(paused ? .45 : won ? .3 : 1); Sound.camp(won && campOn && !paused ? campTheme(L.world).ambience : null); Sound.tempo(mn && mn.ph === 'run' ? 1.15 : 1); Sound.watch();
     paintThumb();
     updateSkillUi();
     syncHud();
@@ -1191,6 +1244,7 @@ function loop(t) {
     while (acc >= 1 / 120) { updateMotion(1 / 120); acc -= 1 / 120; }
     drawHero(heroCtx, 640, 400);
   } else acc = 0;
+  if (view !== 'game') { Sound.music(null); Sound.camp(null); Sound.reset(); }
   requestAnimationFrame(loop);
 }
 

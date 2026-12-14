@@ -44,7 +44,9 @@ function place(e, { stage = 0, bear, tiger }) {
 for (const L of W3) {
   const I = LEVELS.indexOf(L), id = L.id, solve = SOL[id.replace('-', '_').toLowerCase()];
   const pair = (opt) => new Driver([createGame(undefined, I), createClientEngine({ startIndex: I })], opt);
-  const fresh = () => createClientEngine({ startIndex: I });
+  // orig: ép mọi nhóm random hóa của màn về biến thể 0 (mẫu gốc) — các test chống lách dưới đây kiểm luật trên đáp án gốc; mọi biến thể khác: tests/replay.test.js
+  const VKEYS = [...new Set([...(L.puzzles || []), ...(L.obstacles || []), ...(L.signs || []), ...(L.mini ? [L.mini, ...(L.mini.alts || [])] : [])].filter((o) => o && o.vary).map((o) => o.vkey || o.id))];
+  const fresh = (orig) => { const e = createClientEngine({ startIndex: I }); if (orig) e.run(`forceVariant(${JSON.stringify(Object.fromEntries(VKEYS.map((k) => [k, 0])))}); setLevel(${I})`); return e; };
   const views = L.cams.map((x) => [x, x + 960]);
   const st = stopsOf(L);
   const cpZone = (k) => st.findIndex((s) => s.cp === k);
@@ -164,7 +166,7 @@ for (const L of W3) {
         d.expectWon(I);
         assert.ok(rec);
         if (L.mini.alts) assert.equal(rec.v, v, 'ghi sai ván');
-        if (m.type === 'race') { assert.equal(rec.b, 2 * (m.laps || 2)); assert.equal(rec.t, 2 * (m.laps || 2)); assert.ok(rec.fb >= 0 && rec.ft >= 0); }
+        if (m.type === 'race') { const legs = (m.oneway ? 1 : 2) * (m.laps || 2); assert.equal(rec.b, legs); assert.equal(rec.t, legs); assert.ok(rec.fb >= 0 && rec.ft >= 0); }
         const g = d.s.ledger;
         assert.ok(g.wins.bear + g.wins.tiger <= 1, 'một ván chỉ tính tối đa một trận thắng');
       });
@@ -241,11 +243,11 @@ function bypass() {
       const s = e.snapshot(); assert.ok(s.bear.x + BW <= Z(4, 720)); assert.equal(s.ob[5].out, false);
     });
     it('F: ô sai trên hồ vỡ dưới Gấu (rơi hồ → hồi sinh), ô đúng theo bản đồ không vỡ', () => {
-      const e = fresh(); place(e, { stage: 5, bear: [Z(5, 280), 290], tiger: [Z(5, 60)] }); sim(e, 'bear', '', 1);   // ô 1 trên (sai) → vỡ
+      const e = fresh(true); place(e, { stage: 5, bear: [Z(5, 280), 290], tiger: [Z(5, 60)] }); sim(e, 'bear', '', 1);   // ô 1 trên (sai) → vỡ
       assert.equal(e.snapshot().ob[7].out, true, 'ô sai không vỡ');
-      const e3 = fresh(); place(e3, { stage: 5, bear: [Z(5, 470)], tiger: [Z(5, 60)] }); sim(e3, 'bear', '', 3);   // ô 2 dưới (sai) → rơi hồ
+      const e3 = fresh(true); place(e3, { stage: 5, bear: [Z(5, 470)], tiger: [Z(5, 60)] }); sim(e3, 'bear', '', 3);   // ô 2 dưới (sai) → rơi hồ
       assert.ok(e3.snapshot().deathCount > 0, 'ô sai không vỡ / không rơi hồ');
-      const e2 = fresh(); place(e2, { stage: 5, bear: [Z(5, 280), 400], tiger: [Z(5, 60)] }); sim(e2, 'bear', '', 2);   // ô 1 dưới (đúng)
+      const e2 = fresh(true); place(e2, { stage: 5, bear: [Z(5, 280), 400], tiger: [Z(5, 60)] }); sim(e2, 'bear', '', 2);   // ô 1 dưới (đúng)
       assert.equal(e2.snapshot().deathCount, 0, 'ô đúng lại vỡ');
     });
   },
@@ -289,9 +291,9 @@ function bypass() {
   },
   'W3-03': ({ fresh, place, sim, spam }) => {
     it('A: Hổ đứng lên ô băng thì lộ chắc / mỏng mà không làm vỡ; Gấu đứng ô mỏng thì rơi hồ', () => {
-      const e = fresh(); place(e, { bear: [20], tiger: [280] }); sim(e, 'tiger', '', 2);
+      const e = fresh(true); place(e, { bear: [20], tiger: [280] }); sim(e, 'tiger', '', 2);
       const s = e.snapshot(); assert.equal(s.ob[0].pr, true); assert.equal(s.ob[0].ph, 0);
-      const e2 = fresh(); place(e2, { bear: [280], tiger: [40] }); sim(e2, 'bear', '', 2);
+      const e2 = fresh(true); place(e2, { bear: [280], tiger: [40] }); sim(e2, 'bear', '', 2);
       assert.ok(e2.snapshot().deathCount > 0);
     });
     it('B: Gấu một mình không qua hồ cuối (cầu chung chỉ hiện khi Hổ gạt cần)', () => {
@@ -353,7 +355,7 @@ function bypass() {
       const s = e.snapshot(); assert.equal(s.pad[2], false); assert.ok(s.xb[1].x + 50 <= Z(1, 440)); assert.ok(s.bear.x + BW <= Z(1, 830));
     });
     it('C: đứng nút sai không mở cổng mê cung; cổng đúng đã mở thì chốt mãi', () => {
-      const e = fresh(); place(e, { stage: 2, bear: [Z(2, 165)], tiger: [Z(2, 60)] }); sim(e, 'bear', '', 1);
+      const e = fresh(true); place(e, { stage: 2, bear: [Z(2, 165)], tiger: [Z(2, 60)] }); sim(e, 'bear', '', 1);
       assert.equal(e.snapshot().ob[1].out, false);
       e.run(`bear.x = ${Z(2, 229)}`); sim(e, 'bear', '', 1); e.run(`bear.x = ${Z(2, 100)}`); sim(e, 'bear', '', 1);
       assert.equal(e.snapshot().ob[1].out, true);

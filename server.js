@@ -1,13 +1,17 @@
 'use strict';
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
-const createGame=require('./game-core');const LEVELS=createGame.LEVELS;const GROUP_STARTS=LEVELS.map((l,i)=>i===0||l.group!==LEVELS[i-1].group?i:-1).filter(i=>i>=0);   
+const createGame=require('./game-core');
+// Randomized Puzzle Engine: mỗi phòng một engine với nguồn seed riêng (server authoritative). TWO_PAWS_SEED: seed cố định cho QA (không đặt = ngẫu nhiên).
+const QA_SEED=process.env.TWO_PAWS_SEED===undefined||process.env.TWO_PAWS_SEED===''?null:Number(process.env.TWO_PAWS_SEED)>>>0;
+function roomGame(start){const g=createGame(undefined,start);if(QA_SEED!==null)g.setSeed(QA_SEED);else g.seedEntropy(()=>crypto.randomInt(0x100000000)/0x100000000);g.reset();return g;}
+const LEVELS=createGame.LEVELS;const GROUP_STARTS=LEVELS.map((l,i)=>i===0||l.group!==LEVELS[i-1].group?i:-1).filter(i=>i>=0);   
 const rooms=new Map();const MAX_ROOMS=100, TTL=30*60*1000;
 // Giới hạn chống lạm dụng. TRUST_PROXY = số proxy tin cậy phía trước server (0 = không có, dùng IP kết nối trực tiếp).
 const MAX_ROOMS_PER_IP=5,CREATE_LIMIT=10,JOIN_LIMIT=30,WINDOW=60*1000,TRUST_PROXY=Math.max(0,Math.floor(Number(process.env.TRUST_PROXY))||0);
 const SEC={'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
 const CSP="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
 // Chỉ phục vụ đúng các file này trong public/ (không có đường dẫn động nên không có path traversal).
-const FILES={'/':'index.html','/index.html':'index.html','/style.css':'style.css','/levels.js':'levels.js','/engine.js':'engine.js','/netsync.js':'netsync.js','/game.js':'game.js','/campsite.js':'campsite.js','/app.js':'app.js'};
+const FILES={'/':'index.html','/index.html':'index.html','/style.css':'style.css','/levels.js':'levels.js','/engine.js':'engine.js','/netsync.js':'netsync.js','/game.js':'game.js','/audio.js':'audio.js','/campsite.js':'campsite.js','/app.js':'app.js'};
 const TYPES={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8'};
 const hits=new Map();
 function clientIp(req){const addr=req.socket.remoteAddress||'?';if(!TRUST_PROXY)return addr;const f=String(req.headers['x-forwarded-for']||'').split(',').map(s=>s.trim()).filter(Boolean);return f[f.length-TRUST_PROXY]||addr;}
@@ -46,7 +50,7 @@ if(req.method==='GET'&&u.pathname==='/api/diag'){const up=(Date.now()-diag.t0)/1
 if(req.method==='GET'&&u.pathname==='/healthz'){res.writeHead(200,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store',...SEC});return res.end('ok');}
 if(req.method==='GET'&&u.pathname==='/api/events'){const {r,role,p}=auth(Object.fromEntries(u.searchParams));if(p.res)p.res.end();r.game.release(role);p.q.length=0;p.res=res;p.last=Date.now();r.touched=Date.now();res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-cache, no-transform','Connection':'keep-alive','X-Accel-Buffering':'no',...SEC});res.flushHeaders();res.on('error',()=>{});res.on('close',()=>{if(p.res!==res)return;p.res=null;r.game.release(role);r.camp[role]=false;r.touched=Date.now();broadcast(r);});broadcast(r);return;}
 if(req.method!=='POST'||!u.pathname.startsWith('/api/'))return reply(res,404,{error:'Không tìm thấy'});const b=await body(req);const action=u.pathname.slice(5);const ip=clientIp(req);
-if(action==='create'){if(limited(ip,'create',CREATE_LIMIT))return reply(res,429,{error:'Thao tác quá nhanh. Hãy thử lại sau ít phút.'});if(rooms.size>=MAX_ROOMS)return reply(res,503,{error:'Server đang đầy.'});if([...rooms.values()].filter(x=>x.ip===ip).length>=MAX_ROOMS_PER_IP)return reply(res,429,{error:'Bạn đang có quá nhiều phòng. Hãy rời phòng cũ hoặc đợi vài phút.'});const start=b.start===undefined?0:b.start;if(!GROUP_STARTS.includes(start))return reply(res,400,{error:'Màn bắt đầu không hợp lệ.'});const r={code:code(),ip,bear:slot(),tiger:null,game:createGame(undefined,start),touched:Date.now(),tick:0,rev:0,wasReady:false,camp:{e:1,bear:false,tiger:false},t0:0,wonTick:null};rooms.set(r.code,r);return reply(res,200,{code:r.code,role:'bear',token:r.bear.token});}
+if(action==='create'){if(limited(ip,'create',CREATE_LIMIT))return reply(res,429,{error:'Thao tác quá nhanh. Hãy thử lại sau ít phút.'});if(rooms.size>=MAX_ROOMS)return reply(res,503,{error:'Server đang đầy.'});if([...rooms.values()].filter(x=>x.ip===ip).length>=MAX_ROOMS_PER_IP)return reply(res,429,{error:'Bạn đang có quá nhiều phòng. Hãy rời phòng cũ hoặc đợi vài phút.'});const start=b.start===undefined?0:b.start;if(!GROUP_STARTS.includes(start))return reply(res,400,{error:'Màn bắt đầu không hợp lệ.'});const r={code:code(),ip,bear:slot(),tiger:null,game:roomGame(start),touched:Date.now(),tick:0,rev:0,wasReady:false,camp:{e:1,bear:false,tiger:false},t0:0,wonTick:null};rooms.set(r.code,r);return reply(res,200,{code:r.code,role:'bear',token:r.bear.token});}
 if(action==='join'){if(limited(ip,'join',JOIN_LIMIT))return reply(res,429,{error:'Thao tác quá nhanh. Hãy thử lại sau ít phút.'});const r=rooms.get(b.code);if(!r)return reply(res,404,{error:'Không tìm thấy phòng.'});if(r.tiger)return reply(res,409,{error:'Phòng đã đủ 2 người.'});r.tiger=slot();r.touched=Date.now();return reply(res,200,{code:r.code,role:'tiger',token:r.tiger.token});}
 const {r,role,p}=auth(b);r.touched=Date.now();if(action==='resume')return reply(res,200,{code:r.code,role,token:p.token});
 if(action==='ping')return reply(res,200,{ok:true,st:r.tick*1000/TICK_HZ});

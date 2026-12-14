@@ -59,7 +59,7 @@ try:
  r=get('/');h=r.headers;assert r.status==200 and h['X-Content-Type-Options']=='nosniff' and "frame-ancestors 'none'" in h['Content-Security-Policy'] and h['Referrer-Policy']=='no-referrer';passed('security headers on page')
  page=get('/').read().decode();assert 'user-scalable' not in page and 'maximum-scale' not in page and '<script>' not in page and '<style' not in page and ' style=' not in page;passed('page does not block zoom and has no inline script/style')
  csp=get('/').headers['Content-Security-Policy'];assert "'unsafe-inline'" not in csp and "script-src 'self'" in csp and "style-src 'self'" in csp;passed('CSP has no unsafe-inline')
- for path,kind in (('/style.css','text/css'),('/levels.js','text/javascript'),('/engine.js','text/javascript'),('/game.js','text/javascript'),('/app.js','text/javascript')):
+ for path,kind in (('/style.css','text/css'),('/levels.js','text/javascript'),('/engine.js','text/javascript'),('/game.js','text/javascript'),('/app.js','text/javascript'),('/audio.js','text/javascript')):
   r=get(path);assert r.status==200 and r.headers['Content-Type'].startswith(kind) and r.headers['X-Content-Type-Options']=='nosniff' and 'Content-Security-Policy' not in r.headers,path
  passed('static files served with correct types')
  class NoRedirect(urllib.request.HTTPRedirectHandler):

@@ -23,6 +23,7 @@
       <button class="choice" id="mLocal"><span class="ico">🤝</span><span class="txt"><b>Chơi cùng thiết bị</b><small id="localSub">Hai người · Một màn hình</small></span><span class="chev">›</span></button>
       <div class="utility">
         <button class="btn small" id="mHowto">? Hướng dẫn</button>
+        <button class="btn small" id="mSettings">⚙ Cài đặt</button>
         <button class="btn small" id="mFs" hidden>⛶ Toàn màn hình</button>
       </div>
     </nav>
@@ -267,6 +268,7 @@
       <button class="btn primary" id="pResume">▶ Tiếp tục</button>
       <button class="btn" id="pRetry" hidden>⚑ Về checkpoint gần nhất</button>
       <button class="btn" id="pRestart">↻ Chơi lại màn</button>
+      <button class="btn" id="pSettings">⚙ Cài đặt · âm lượng</button>
       <button class="btn" id="pFs" hidden>⛶ Toàn màn hình</button>
       <button class="btn" id="pLeave">Về Menu</button>
     </div>
@@ -314,6 +316,19 @@
   </div>
 </div>
 
+<!-- Cài đặt (âm lượng): lưu trên thiết bị này -->
+<div class="overlay top" id="settings" hidden>
+  <div class="card st-card" role="dialog" aria-modal="true" aria-labelledby="stTitle">
+    <h3 id="stTitle">Cài đặt</h3>
+    <label class="vol" for="stMusic"><span>🎵 Nhạc nền</span><input type="range" id="stMusic" min="0" max="100" step="5"><output id="stMusicV" for="stMusic"></output></label>
+    <label class="vol" for="stSfx"><span>🔊 Hiệu ứng</span><input type="range" id="stSfx" min="0" max="100" step="5"><output id="stSfxV" for="stSfx"></output></label>
+    <label class="chk" for="stZoom"><input type="checkbox" id="stZoom"> 🔍 Phóng to khung chơi khi cầm điện thoại dọc</label>
+    <button class="btn small" id="stTest">▶ Nghe thử hiệu ứng</button>
+    <p class="muted st-note">Kéo về 0 để tắt. Âm thanh được tạo ngay trong trình duyệt, chỉ lưu trên thiết bị này.</p>
+    <button class="btn primary" id="stDone">Xong</button>
+  </div>
+</div>
+
 <!-- Thông báo toàn cục (ví dụ phòng đã đóng) -->
 <div class="overlay top" id="notice" hidden>
   <div class="card" role="alertdialog" aria-modal="true" aria-labelledby="nTitle" aria-describedby="nText">
@@ -328,6 +343,7 @@
 <script src="netsync.js"></script>
 <script src="game.js"></script>
 <script src="campsite.js"></script>
+<script src="audio.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
