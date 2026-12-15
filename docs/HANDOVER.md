@@ -13,7 +13,7 @@ Game web platformer 2D hợp tác 2 người (Gấu + Hổ, phong cách Mochi). 
 
 ## 3. Đã xong (không làm lại)
 - Tutorial T01–T08, kỹ năng Slam / Double Jump / Dash, Retry Checkpoint, W1-01 (4 khu, 3 checkpoint, camera chia đoạn).
-- Online mượt: snapshot 60 Hz, nội suy `public/netsync.js`, `?debug`, `?netsim=`, `tools/net-bench.js` (`docs/NETWORK.md`, `docs/NETWORK-BENCH.md`). Prediction vẫn **tắt mặc định** (`?predict=1`, `docs/PREDICTION-BENCH.md`).
+- Online mượt: snapshot 60 Hz, nội suy `public/netsync.js`, `?debug`, `?netsim=`, `tools/net-bench.js` (`docs/NETWORK.md`, `docs/NETWORK-BENCH.md`). Dự đoán v2 **bật mặc định từ 15/12/2026** theo yêu cầu chủ dự án (`?predict=0` để tắt; `docs/PREDICT-DEFAULT-HINT.md`).
 - Obstacle System OBS-01–12 (màn thử L01–L12, mở bằng `?lab`) và Terrain System TER-01–06 (R01–R06): `docs/OBSTACLES.md`, `docs/TERRAIN.md`.
 - Sửa lỗi sau code review v0.5.1: `drain()` gộp sự kiện, `rockStop()` xuyên tường, input cũ sau Restart/Retry (`rev`/`inStale`), 8 nút mobile ở 320 px.
 
@@ -32,7 +32,7 @@ Game web platformer 2D hợp tác 2 người (Gấu + Hổ, phong cách Mochi). 
 1. Chốt v0.5.1: review diff version bump, commit, mở PR vào `main`.
 2. Nghiệm thu các mục Not Tested ở mục 5, ưu tiên hai thiết bị thật.
 3. Thiết kế và làm **W1-02 → W1-05** (chưa có). Dùng obstacle và terrain đã có; mọi màn mới phải thắng được ở cả 3 chế độ, không bypass bắt buộc bằng Double Jump + Dash, không softlock (xem "Master acceptance" trong `docs/handoff/two-paws-claude-prompt.md`).
-4. Chỉ cân nhắc WebSocket hoặc bật prediction sau khi đo với thiết bị thật, đừng tự đổi transport.
+4. Đo dự đoán v2 (đã bật mặc định) trên điện thoại thật; chỉ cân nhắc WebSocket sau khi đo với thiết bị thật, đừng tự đổi transport.
 
 ## 6b. Cập nhật 10/12/2026 (phiên tiếp quản)
 - v0.5.1 đã commit và push lên `origin/v0.5.1-version-bump` (kèm sửa focus hộp thoại); PR vào `main` do chủ repo tự tạo.

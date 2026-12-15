@@ -95,6 +95,21 @@ th{background:#eef2e6}
 .net{font-size:12px;font-weight:700;white-space:nowrap}
 .btn.next{background:var(--green);border-color:#3a5b43;border-bottom-color:var(--green-d);color:#fff;animation:pulse 1.2s ease-in-out infinite}
 .hud.won .badge,.hud.won .net{display:none}
+/* Gợi ý v2: mở thì thế chỗ tên màn trong HUD; contain:size → HUD không cao thêm, canvas giữ nguyên cỡ. Dài quá thì cuộn trong ô. */
+.hintpanel{flex:1 1 0;min-width:0;align-self:stretch;contain:size;overflow-y:auto;margin:0;display:flex;flex-direction:column;font-size:13px;line-height:1.3;font-weight:650;color:var(--ink);text-align:center}
+.hintpanel span{margin:auto 0}
+.hud.hint-open .hud-mid{display:none}
+.hintbtn[aria-expanded=true]{background:#fff4cf}
+.hintbtn.glow{animation:hintglow 1.4s ease-in-out 4}
+@keyframes hintglow{50%{background:#fff4cf;box-shadow:0 0 0 4px rgba(240,190,70,.5)}}
+@media (prefers-reduced-motion:reduce){.hintbtn.glow{animation:none;background:#fff4cf}}
+.hud.won .hintbtn,.hud.won .hintpanel{display:none}
+/* dọc: HUD quá hẹp; ô gợi ý nằm ngay dưới HUD, trong khoảng trống phía trên khung chơi (không đè canvas, không đẩy canvas) */
+@media (orientation:portrait){
+  .hud{position:relative}
+  .hud.hint-open .hud-mid{display:flex}
+  .hintpanel{position:absolute;z-index:5;top:calc(100% + 3px);left:calc(8px + var(--sl));right:calc(8px + var(--sr));contain:none;max-height:30vh;padding:5px 10px;line-height:1.25;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 2px 8px rgba(52,77,64,.12)}
+}
 @keyframes pulse{50%{transform:scale(1.06)}}
 
 .play{flex:1;min-height:0;display:flex;flex-direction:column}
@@ -241,12 +256,9 @@ body.touch .keyhint{display:none}
   .card{padding:12px;gap:6px}
   .card .btn{min-height:40px;padding:6px 14px}
 }
-/* Phase 6: gợi ý của khu nằm trên dải đất cuối khung (nhân vật không bao giờ xuống dưới mặt đất); thông báo ngắn vẫn ở trên */
-.statusmsg.hint{top:auto;bottom:1.5%;border-radius:12px;max-width:94%;padding:3px 12px;font-size:clamp(10px,1.5cqw,15px);line-height:1.3}
 @media (orientation:portrait){
   body.touch .rotate{display:block}
-  .statusmsg.hint{bottom:calc(100% + 8px);max-width:min(100%,calc(100vw - 24px));font-size:13px;padding:4px 14px}
-  /* dọc: còn dư chỗ phía trên khung chơi nên đặt gợi ý ra ngoài, không che màn chơi */
+  /* dọc: còn dư chỗ phía trên khung chơi nên đặt thông báo ra ngoài, không che màn chơi */
   .statusmsg{top:auto;bottom:calc(100% + 8px);width:max-content;max-width:min(100%,calc(100vw - 24px));font-size:13px;border-radius:14px;background:rgba(255,253,246,.95);border:1px solid var(--line)}
 }
 /* Chơi cùng thiết bị, dọc: tám nút (3 mũi tên + kỹ năng mỗi bên) phải vừa chiều ngang: cỡ nút co theo bề rộng màn hình (320 px → ~31 px, 390 px → ~38 px). */

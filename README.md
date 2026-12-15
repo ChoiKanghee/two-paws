@@ -82,6 +82,6 @@ Còn lại:
 - Vì thanh nút nằm dưới khung chơi nên khung chơi nhỏ hơn: ở 844×390 chỉ còn khoảng 580×284 px; ở máy dọc (390 hoặc 320 px rộng) khung chỉ cao khoảng 150–190 px. Có nhắc xoay ngang nhưng không khóa hướng màn hình.
 - Ở 320 px rộng, chế độ Chơi cùng thiết bị có nút 40 px (dưới mức 44 px khuyến nghị); các cỡ lớn hơn đều từ 44 px.
 - Đổi nhân vật (Solo) khi đang giữ phím sẽ thả hết phím; muốn nhân vật mới đi tiếp phải nhấn lại.
-- Gợi ý của màn hiện 8 giây rồi ẩn (xem lại ở Tạm dừng); trên điện thoại ngang gợi ý nằm trong khung chơi trong 8 giây đó.
+- Gợi ý của màn không tự hiện đè lên khung chơi: bấm nút 💡 **Gợi ý** trên thanh trên cùng để xem (nút sáng nhẹ khi sang khu mới), bấm lại hoặc Esc để đóng. Game không tạm dừng. Trên điện thoại, gợi ý gọi tên nút cảm ứng (⬇, ⚡, ← ↑ →) thay cho phím.
 - Nội suy/dự đoán phía client: animation online có thể giật; chưa đo.
 - Phòng chỉ lưu trong RAM, chỉ chạy được một instance.

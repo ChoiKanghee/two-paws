@@ -2,6 +2,13 @@
 
 ## Chưa phát hành
 
+### Dự đoán mặc định & Gợi ý v2
+
+- **Dự đoán v2 bật mặc định** khi chơi Online (PC và điện thoại). `?predict=0` tắt để QA; `?predict=1`, `?debug` giữ nguyên. Server vẫn authoritative. Lỗi nghiêm trọng khi dự đoán → tự về nội suy (overlay `?debug` ghi lý do).
+- **Sửa:** sau Retry / Restart, frame input đời cũ (server bỏ mà không tăng `ack`) có thể bị replay vào màn mới (vd. một cú nhảy cũ). Nay bị bỏ theo `rev` (`predictor.drop`). Test mới trong `tests/netsync.test.js`.
+- **Gợi ý v2:** bỏ hộp gợi ý tự hiện đè lên khung chơi. Nút 💡 Gợi ý trên HUD, sáng nhẹ khi sang khu mới; bấm mới hiện (trong thanh HUD khi ngang / desktop, trong khoảng trống trên khung chơi khi dọc), bấm lại hoặc Esc để đóng; không tạm dừng game. Điện thoại: gọi tên nút cảm ứng thay phím. Dùng chung cho Tutorial và World 1–3. Canvas không đổi kích thước.
+- Báo cáo: `docs/PREDICT-DEFAULT-HINT.md`. Thiết bị thật: Not Tested.
+
 ### Multiplayer Smoothness v2 (P0, đợt World 1–3 Polish)
 
 - **Snapshot delta** (`netsync.createSnapEncoder/Decoder`, `server.js`): client gửi `d=1` chỉ nhận phần game đổi; lossless (ghép đúng từng byte). W2/W3 từ 0,9–1,25 Mbit/s xuống 135–366 kbit/s mỗi người. Client cũ vẫn nhận bản đầy đủ. Vẫn SSE + POST.

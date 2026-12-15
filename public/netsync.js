@@ -109,6 +109,7 @@
       note(f) { frames.push(f); if (frames.length > 256) frames.shift(); },
       ack(seq) { frames = frames.filter((f) => f.seq > seq); },
       clear() { frames = []; },
+      drop(rev) { frames = frames.filter((f) => !(f.rev < rev)); },   // Retry / Restart / qua màn: server bỏ frame đời cũ mà không tăng ack → không replay chúng vào màn mới
       get pending() { return frames.length; },
       get maxSeq() { return frames.length ? frames[frames.length - 1].seq : 0; },
       after(seq) { return frames.filter((f) => f.seq > seq); },   // frame chưa áp vào trạng thái dự đoán (dự đoán v2 chạy tiếp giữa hai lần reconcile)

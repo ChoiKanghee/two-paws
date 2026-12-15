@@ -1,5 +1,7 @@
 # Multiplayer Smoothness v2 — báo cáo (14/12/2026)
 
+> **Cập nhật 15/12/2026:** dự đoán v2 đã bật mặc định theo yêu cầu chủ dự án (`?predict=0` để tắt). Xem `docs/PREDICT-DEFAULT-HINT.md`. Phần dưới giữ nguyên như lúc viết.
+
 Task P0 bổ sung vào đợt World 1–3 Puzzle Replayability & Polish. Vẫn là **SSE + POST**, server vẫn authoritative. Không đổi gameplay, art style, scoring, Campsite, End Screen. Không làm World 4.
 
 > **Đọc trước:** mọi số đo trong báo cáo này là **mô phỏng** (thời gian ảo trong Node: `tools/net-bench.js`), **đo CPU trên PC** (Node / Chrome trong app, i5-9400F) hoặc **trình duyệt trên PC**. **Chưa đo trên điện thoại thật, chưa đo trên mạng thật giữa hai thiết bị.** Mọi mục thiết bị thật ghi **Not Tested**.
