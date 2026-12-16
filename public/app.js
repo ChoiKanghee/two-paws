@@ -285,7 +285,8 @@ function panZoom(snap) {   // lia khung: giữ nhân vật đang điều khiển
   panLast = [tf, vc];
   const st = $('stage'); st.style.transform = tf; st.style.setProperty('--vc', vc);
 }
-function fit() {
+function fit() { fitStage(); setRes(); }
+function fitStage() {
   const w = $('stagewrap'), cs = getComputedStyle(w), play = $('play');
   if (play.classList.contains('camp-on') && !play.classList.contains('camp-detail') && getComputedStyle(play).flexDirection === 'column') {
     // End Screen v3 (dọc): cảnh rộng hết cột, cao vừa để kết quả + CTA nằm gọn trong màn hình; màn quá thấp thì giữ tối thiểu 40% và cho cuộn
@@ -317,6 +318,46 @@ function fit() {
   st.style.width = Math.floor(960 * s) + 'px';
   st.style.height = Math.floor(470 * s) + 'px';
 }
+// ---- High-DPI: bộ đệm #game = cỡ hiển thị × DPR (có trần DPR và trần tổng điểm ảnh); tọa độ logic vẫn 960×470 (game.js draw() setTransform).
+// Chỉ đổi độ nét khi vẽ, không đụng engine / camera / mạng. Chỉ tính lại khi đổi cỡ, không trong vòng lặp.
+const GFX_KEY = 'twopaws.gfx.v1', GFX_LEVELS = ['low', 'medium', 'high', 'ultra'];
+const GFX = {   // dpr: trần devicePixelRatio; mp: trần điểm ảnh (triệu). k không bao giờ dưới 1 = bản cũ 960×470
+  low: { dpr: 1, mp: 0 },          // giống bản trước: 960×470, nhẹ nhất
+  medium: { dpr: 1.5, mp: 1.6 },   // ~1080p cửa sổ, điện thoại DPR 1.5
+  high: { dpr: 2, mp: 3.7 },       // 1440p, 1080p ở 125–150 %
+  ultra: { dpr: 3, mp: 8.3 },      // tới 4K
+};
+let gfxMode = 'auto';
+try { const g = localStorage.getItem(GFX_KEY); if (g === 'auto' || GFX[g]) gfxMode = g; } catch {}
+// Auto: máy tính bắt đầu ở high, cảm ứng ở medium (fill-rate GPU điện thoại yếu hơn); tụt một bậc nếu FPS thấp kéo dài (không tự tăng lại để khỏi chập chờn)
+let gfxAuto = coarsePointer() ? 'medium' : 'high';
+function gfxLevel() { return gfxMode === 'auto' ? gfxAuto : gfxMode; }
+function setRes() {
+  const cv = $('game'), cw = cv.clientWidth;
+  if (!cw) return;   // đang ẩn: tính lại khi hiện (showView gọi fit)
+  const q = GFX[gfxLevel()], k = Math.max(1, Math.min(cw * Math.min(devicePixelRatio || 1, q.dpr) / 960, Math.sqrt(q.mp * 1e6 / (960 * 470))));
+  const rw = Math.round(960 * k), rh = Math.round(470 * k);
+  if (cv.width !== rw || cv.height !== rh) { cv.width = rw; cv.height = rh; }   // đổi cỡ bộ đệm xóa canvas: khung kế tiếp vẽ lại đủ
+}
+function setGfx(m) { gfxMode = m; try { localStorage.setItem(GFX_KEY, m); } catch {} setRes(); }
+// Dò FPS cho Auto: chỉ khi đang chơi và tab đang hiện. FPS < 45 trong 4 s thì tụt thử một bậc; nếu FPS không khá hơn
+// (máy khóa 30 Hz: tiết kiệm pin, tab nền) thì trả lại bậc cũ và thôi tự chỉnh, vì độ phân giải không phải nguyên nhân.
+const gfxFps = { n: 0, t0: 0, last: 0, prev: '', prevFps: 0, done: false };
+function gfxFrame(t) {
+  const f = gfxFps, gap = t - f.last; f.last = t;   // dt của vòng lặp bị chặn 0,1 s nên tự đo khoảng cách khung (cả lúc vừa quay lại từ Menu)
+  if (gfxMode !== 'auto' || f.done || document.hidden || gap > 100) { f.t0 = 0; return; }
+  if (!f.t0) { f.t0 = t; f.n = 0; return; }
+  f.n++;
+  if (t - f.t0 < 4000) return;
+  const fps = f.n * 1000 / (t - f.t0);
+  f.t0 = 0;
+  if (f.prev) {   // vừa tụt thử: không khá hơn 15 % thì trả lại
+    if (fps < f.prevFps * 1.15) { gfxAuto = f.prev; f.done = true; setRes(); }
+    f.prev = '';
+  } else if (fps < 45 && gfxAuto !== 'low') { f.prev = gfxAuto; f.prevFps = fps; gfxAuto = GFX_LEVELS[GFX_LEVELS.indexOf(gfxAuto) - 1]; setRes(); }
+}
+// DPR đổi mà không có resize (kéo cửa sổ sang màn hình khác): media query theo DPR hiện tại
+(function watchDpr() { matchMedia('(resolution: ' + devicePixelRatio + 'dppx)').addEventListener('change', () => { setRes(); watchDpr(); }, { once: true }); })();
 { const ro = new ResizeObserver(fit); ro.observe($('stagewrap')); ro.observe($('play')); ro.observe($('camp')); }
 addEventListener('resize', fit);   // không thả phím ở đây: thanh địa chỉ trên di động đổi cỡ cũng gây resize
 addEventListener('orientationchange', () => { releaseAll(); setTimeout(fit, 250); });
@@ -1234,12 +1275,13 @@ $('mFs').onclick = toggleFullscreen;
 // ---- Cài đặt âm lượng (Phase 6): mở từ Menu chính và menu Tạm dừng; lưu trên thiết bị (audio.js) ----
 let settingsFrom = null;
 function showVol() { const v = Sound.get(); for (const [k, id] of [['music', 'stMusic'], ['sfx', 'stSfx']]) { $(id).value = v[k]; $(id + 'V').textContent = v[k] ? v[k] + '%' : 'Tắt'; } }
-function openSettings() { Sound.unlock(); settingsFrom = document.activeElement; showVol(); $('stZoom').checked = viewOpts.zoom; $('settings').hidden = false; $('stMusic').focus(); }
+function openSettings() { Sound.unlock(); settingsFrom = document.activeElement; showVol(); $('stZoom').checked = viewOpts.zoom; $('stGfx').value = gfxMode; $('settings').hidden = false; $('stMusic').focus(); }
 function closeSettings() { $('settings').hidden = true; if (settingsFrom && settingsFrom.focus) settingsFrom.focus({ preventScroll: true }); settingsFrom = null; }
 for (const [k, id] of [['music', 'stMusic'], ['sfx', 'stSfx']]) $(id).oninput = () => { Sound.set(k, +$(id).value); showVol(); };
 $('stSfx').onchange = () => Sound.sfx('item');
 $('stTest').onclick = () => { Sound.unlock(); Sound.sfx('solve'); };
 $('stDone').onclick = closeSettings;
+$('stGfx').onchange = () => setGfx($('stGfx').value);   // đổi ngay, không tải lại; chỉ máy này (không gửi lên server)
 $('stZoom').onchange = () => { viewOpts.zoom = $('stZoom').checked; try { localStorage.setItem(VIEW_KEY, JSON.stringify(viewOpts)); } catch {} fit(); };
 $('mSettings').onclick = openSettings;
 $('pSettings').onclick = openSettings;
@@ -1284,6 +1326,7 @@ function loop(t) {
   last = t;
   if (view === 'game') {
     diag.frame(t);
+    gfxFrame(t);
     if (mode === 'online' && online) applyNetView(t);
     acc += dt;
     const simulate = !paused && (mode === 'local' || mode === 'solo');   // online: server là nguồn sự thật

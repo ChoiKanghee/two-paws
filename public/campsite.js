@@ -361,13 +361,14 @@ function campLayout(T, V) {
 
 // ---- Lớp tĩnh (nền + phần tĩnh của đạo cụ) vẽ một lần vào canvas phụ rồi chỉ chép lại mỗi khung hình ----
 let campCache = { key: '', cv: null };
-function campStatic(T, V, S) {
-  const key = [T.name, S.final, S.loot, S.lootKind].join('|');
+function campStatic(T, V, S, k) {   // k: độ phân giải của canvas đích (High-DPI), lớp tĩnh vẽ cùng độ nét
+  const key = [T.name, S.final, S.loot, S.lootKind, k].join('|');
   if (campCache.key === key && campCache.cv) return campCache.cv;
   const cv2 = campCache.cv || (typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(960, 470) : Object.assign(document.createElement('canvas'), { width: 960, height: 470 }));
+  cv2.width = Math.round(960 * k); cv2.height = Math.round(470 * k);
   const ctx = cv2.getContext('2d'), oc = c; c = ctx;
   try {
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, 960, 470);
+    ctx.setTransform(k, 0, 0, k, 0, 0); ctx.clearRect(0, 0, 960, 470);
     c.fillStyle = T.pal.sky; c.fillRect(0, 0, 960, 470);
     ctx.translate(0, CAMP_OY);
     const s0 = { ...S, live: false };
@@ -398,7 +399,7 @@ function drawCampScene(ctx, opts) {
   const oc = c, or = riding; c = ctx; riding = false;
   try {
     ctx.save();
-    ctx.drawImage(campStatic(T, V, S), 0, 0);
+    ctx.drawImage(campStatic(T, V, S, Math.max(1, ctx.canvas.width / 960)), 0, 0, 960, 470);
     ctx.translate(0, CAMP_OY);
     for (const [name, ...a] of V.props) CAMP_PROPS[name](S, ...a);
     if (T.land === 'water' || T.land === 'volcano') {   // gợn sóng / dung nham ở xa trôi nhẹ
