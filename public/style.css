@@ -212,6 +212,7 @@ body.touch .keyhint{display:none}
 .vol{display:grid;grid-template-columns:7.5em 1fr 2.5em;align-items:center;gap:8px;margin:10px 0;font-weight:600;text-align:left}
 .vol input{width:100%;accent-color:#7a9a5a;min-height:32px}
 .vol output{text-align:right;font-variant-numeric:tabular-nums;color:var(--soft)}
+.vol select{grid-column:2/4;min-height:36px;padding:4px 10px;border:1px solid #bdcdb6;border-radius:12px;background:#f8f9f1;color:var(--ink);font:600 14px system-ui}
 .st-note{font-size:12px}
 .chk{display:flex;gap:8px;align-items:center;text-align:left;font-size:14px;margin:4px 0 8px}
 .chk input{width:20px;height:20px;accent-color:#7a9a5a}
