@@ -18,10 +18,10 @@ const CAMP_THEMES = {
     pal: { sky: '#dcebf1', far: '#b6cedc', near: '#a2c2d0', ground: '#9abacb', edge: '#f7fbfd', sun: '#f4dfa0', edgeW: 12 },
     rest: { props: [['cups']], fx: [['snow', 16]] },
     final: { seat: 'wide', props: [['lights', 65, 892, 93], ['tent', 210, true], ['cups']], fx: [['snow', 12]] } },   // lều tuyết cuối World 3: dây đèn vàng, chăn, cacao, tuyết nhẹ
-  4: { name: 'Bến nghỉ giữa đầm lầy', msg: 'Cuối cùng cũng được khô ráo!', land: 'water', pose: 'dry', warm: 'stones', loot: ['#b7d9ce', 'round'], ambience: 'swamp',
+  4: { name: 'Bến nghỉ giữa đầm lầy', msg: 'Qua bao dòng nước, vẫn luôn có nhau.', land: 'water', pose: 'dry', warm: 'stones', loot: ['#b7d9ce', 'round'], ambience: 'swamp',
     pal: { sky: '#d1e1d4', far: '#aac4af', near: '#8bab91', ground: '#af9170', edge: '#c9ae88', sun: '#f4dfa0', water: '#79aca9', ripple: '#b7d9ce', deck: 344 },
     rest: { props: [['trees', '#86a691', true]], fx: [['firefly', 8]] },
-    final: { props: [['bunting', 150, 712, 18, 36], ['trees', '#86a691', true], ['leafRoof'], ['lily']], fx: [['firefly', 10]] } },
+    final: { props: [['bunting', 150, 712, 18, 36], ['trees', '#86a691', true], ['leafRoof'], ['hammock'], ['lantern', 820, 150], ['lily'], ['cups']], fx: [['firefly', 12]] } },   // cuối World 4: cầu gỗ, mái lá, võng, đèn dầu, đom đóm, hai cốc trà nóng
   5: { name: 'Lều du mục giữa sa mạc', msg: 'Hành trình dài, nghỉ chân thôi.', land: 'dunes', pose: 'drink', warm: 'logs', loot: ['#be9b72', 'round'], ambience: 'desert',
     pal: { sky: '#f0d6ad', far: '#dfb98c', near: '#cda77b', ground: '#c6a179', edge: '#e2bb88', sun: '#efb87e' },
     rest: { props: [['jug', 748]], fx: [] },
@@ -139,6 +139,11 @@ const CAMP_PROPS = {
     const v = campLum(17, S.t);   // đèn dầu dưới mái
     if (S.lights) halo(705, 204, 30, .08 + .07 * v);
     rr(696, 192, 18, 25, 4, S.lights ? mixHex('#efcf88', '#fbe3a6', v) : '#b6aa92');
+  },
+  hammock(S) {   // võng dưới mái lá (cuối World 4), tĩnh
+    if (S.live) return;
+    strokeD('M262 196V300M402 196V300', '#8e795e', 5); strokeD('M262 214Q332 262 402 214', '#d9c09a', 4);
+    fillD('M268 218Q332 270 396 218Q332 252 268 218Z', '#c98f6e'); strokeD('M280 226Q332 258 384 226', '#e6c29a', 2);
   },
   lily(S) {
     if (S.live) return;

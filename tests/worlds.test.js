@@ -44,5 +44,6 @@ test('World chưa có màn là "Sắp ra mắt" (không có màn nào trong leve
     if (!idx.length) continue;
     assert.equal(idx[idx.length - 1] - idx[0] + 1, idx.length, `World ${w.n} bị xen kẽ`);
   }
-  for (const n of [4, 5, 6, 7, 8]) assert.equal(LEVELS.filter((l) => l.world === n).length, 0, `World ${n} chưa được có màn trong đợt này`);   // World 3 đã mở (W3-01 … W3-05)
+  for (const n of [5, 6, 7, 8]) assert.equal(LEVELS.filter((l) => l.world === n).length, 0, `World ${n} chưa được có màn trong đợt này`);   // World 3, World 4 đã mở (W3-01 … W4-05); World 5–8 chưa làm
+  assert.deepEqual(LEVELS.filter((l) => l.world === 4).map((l) => l.id), ['W4-01', 'W4-02', 'W4-03', 'W4-04', 'W4-05']);
 });

@@ -81,6 +81,12 @@ const Sound = (() => {
     count: (t) => tone(sBus, 660, t, .12, { type: 'square', vol: .06 }),
     go: (t) => tone(sBus, 990, t, .35, { type: 'square', vol: .07 }),
     end: (t) => arp([659, 784, 988], t, .1, .3, { type: 'triangle', vol: .13 }),
+    // World 4 · Đầm lầy (chỉ tổng hợp bằng WebAudio, không dùng file âm thanh)
+    mud: (t) => { noise(sBus, t, .16, { type: 'lowpass', f: 260, to: 140, vol: .26 }); tone(sBus, 90, t, .12, { slide: .7, vol: .12 }); },
+    splash: (t) => { noise(sBus, t, .45, { type: 'bandpass', f: 900, to: 300, q: .8, vol: .2 }); tone(sBus, 520, t, .18, { type: 'sine', slide: .5, vol: .06 }); },
+    valve: (t) => { tone(sBus, 180, t, .22, { type: 'sawtooth', slide: 1.25, vol: .05 }); noise(sBus, t + .05, .18, { type: 'bandpass', f: 1400, q: 4, vol: .05 }); },
+    water: (t) => noise(sBus, t, .7, { type: 'lowpass', f: 500, to: 1100, vol: .1, a: .2 }),
+    raft: (t) => { tone(sBus, 140, t, .25, { type: 'triangle', slide: .85, vol: .14 }); noise(sBus, t + .08, .35, { type: 'lowpass', f: 600, vol: .08, a: .1 }); },
     win: (t) => { arp([523, 659, 784, 1047], t, .11, .35, { type: 'triangle', vol: .14 }); arp([784, 1047], t + .5, .12, .7, { vol: .12 }); },
   };
   let lastFx = {};
@@ -100,6 +106,8 @@ const Sound = (() => {
       mel: ['5...4.2.', '3.......', '2.3.4...', '2.......', '5...7.5.', '4.......', '3.2.0.2.', '0.......'] },
     3: { bpm: 88, root: 64, scale: [0, 2, 4, 6, 9], wave: 'sine', lead: .1, bass: [0, 2, 3, 1], pad: true,         // Thung lũng băng: chuông trong
       mel: ['7.5.9.7.', '5...4...', '2.4.5.7.', '9.......', '7.9.7.5.', '4.5.4.2.', '0.2.4.5.', '4.......'] },
+    4: { bpm: 82, root: 62, scale: [0, 2, 5, 7, 9], wave: 'triangle', lead: .09, bass: [0, 4, 3, 0], pad: true,     // Đầm lầy: chậm, ẩm, nhịp nước
+      mel: ['0...2.4.', '5...4.2.', '4.5.7...', '5.......', '7.5.4.2.', '4...2...', '2.0.2.4.', '0.......'] },
   };
   const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
   const deg = (T, d) => T.root + T.scale[d % 5] + 12 * Math.floor(d / 5);
@@ -140,6 +148,7 @@ const Sound = (() => {
       if (Math.random() < .12) {
         if (camp === 'forest') { const f = 2200 + Math.random() * 900; tone(sBus, f, t, .09, { vol: .025, slide: 1.25 }); tone(sBus, f * 1.1, t + .11, .08, { vol: .02, slide: .9 }); }
         else if (camp === 'cave') tone(sBus, 1400 + Math.random() * 700, t, .25, { vol: .03, slide: .6 });
+        else if (camp === 'swamp') { const f = 300 + Math.random() * 120; tone(sBus, f, t, .07, { type: 'square', vol: .02 }); tone(sBus, f * .9, t + .09, .07, { type: 'square', vol: .018 }); }   // ếch kêu
         else if (camp === 'snow') noise(sBus, t, 1.8, { type: 'bandpass', f: 400, to: 900, q: .7, vol: .035, a: .7 });
         else noise(sBus, t, 1.2, { type: 'lowpass', f: 500, vol: .02, a: .4 });
       }
@@ -154,7 +163,8 @@ const Sound = (() => {
   let P = null;
   const cnt = (a) => (a ? a.reduce((n, v) => n + (v ? 1 : 0), 0) : 0);
   function grab() {
-    const pl = (p) => ({ vy: p.vy, g: p.grounded, dead: p.dead, aj: p.aj, dash: p.dash, slam: p.slam });
+    const mud = !!(L.mud && L.mud.length && typeof mudAt === 'function');
+    const pl = (p) => ({ vy: p.vy, g: p.grounded, dead: p.dead, aj: p.aj, dash: p.dash, slam: p.slam, mud: mud && !!mudAt(p) });
     return {
       index, won, deathCount, b: pl(bear), t: pl(tiger), cp: cnt(cpHit), ps: cnt(psHit),
       got: ledger && ledger.got ? Object.keys(ledger.got).length : 0, sc: ledger ? ledger.score.bear + ledger.score.tiger + ledger.score.team : 0,
@@ -162,6 +172,7 @@ const Sound = (() => {
       pz: pz.map((s) => ({ ok: !!s.ok, n: (s.in || '').length, err: s.err > .5 })),
       ob: obs.map((s) => ({ ok: !!s.ok, out: !!s.out, v: s.v })),
       mph: mn ? mn.ph : '', mt: mn ? Math.ceil(mn.t) : 0, ms: mn ? (mn.sb | 0) + (mn.st | 0) : 0,
+      wet: L.world === 4, lvm: obs.some((s) => s.lv !== undefined && s.lv !== s.plv), raft: obCfg().some((c, i) => c.kind === 'raft' && obs[i] && obs[i].t !== obs[i].goal && !obs[i].gone),
     };
   }
   function watch() {
@@ -170,11 +181,12 @@ const Sound = (() => {
     if (!O || O.index !== N.index || N.deathCount < O.deathCount || (O.won && !N.won)) return;   // màn mới / chơi lại: đồng bộ, không phát
     for (const [k, big] of [['b', true], ['t', false]]) {
       const a = O[k], b = N[k];
-      if (!a.dead && b.dead) { sfx('die'); continue; }
+      if (!a.dead && b.dead) { sfx(N.wet ? 'splash' : 'die'); continue; }
       if (b.dead) continue;
       if (b.vy < -150 && a.g && !b.g) sfx(big ? 'jumpB' : 'jumpT');
       else if (!a.aj && b.aj && !b.g) sfx('dj');
-      if (!a.g && b.g && a.vy > 330) sfx(a.slam ? 'slam' : 'land');
+      if (!a.g && b.g && a.vy > 330) sfx(a.slam ? 'slam' : b.mud ? 'mud' : 'land');
+      else if (!a.mud && b.mud) sfx('mud');
       if (!a.dash && b.dash) sfx('dash');
     }
     if (N.won && !O.won) { sfx('win'); return; }
@@ -186,7 +198,9 @@ const Sound = (() => {
     N.pz.forEach((s, i) => { const o = O.pz[i]; if (!o) return; if (s.ok && !o.ok) solved = true; else if (s.err && !o.err) wrong = true; else if (s.n > o.n) typed = true; });
     N.ob.forEach((s, i) => { const o = O.ob[i]; if (!o) return; if (s.ok && !o.ok) solved = true; else if (s.out !== o.out) opened = true; if (s.v !== o.v) turned = true; });
     if (solved) sfx('solve'); else if (wrong) sfx('wrong'); else if (typed) sfx('press');
-    if (turned) sfx('click');
+    if (turned) sfx(N.wet ? 'valve' : 'click');
+    if (N.lvm && !O.lvm) sfx('water');
+    if (N.raft && !O.raft) sfx('raft');
     if (opened && !solved) sfx('open');
     if (N.mph !== O.mph) { if (N.mph === 'run') sfx('go'); else if (N.mph === 'end') sfx('end'); }
     else if (N.mph === 'count' && N.mt !== O.mt && N.mt > 0) sfx('count');

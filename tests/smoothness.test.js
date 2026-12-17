@@ -15,8 +15,8 @@ const { run } = require('../tools/net-bench.js');
 const idx = (id) => LEVELS.findIndex((l) => l.id === id);
 
 describe('Snapshot delta (encoder/decoder)', () => {
-  it('ghép lại ĐÚNG TỪNG BYTE trên mọi màn Tutorial + World 1–3 (chạy, nhảy, kỹ năng, Retry, qua màn)', () => {
-    for (const id of LEVELS.filter((l) => ['tutorial', 'adventure', 'w2', 'w3'].includes(l.group)).map((l) => l.id)) {
+  it('ghép lại ĐÚNG TỪNG BYTE trên mọi màn Tutorial + World 1–4 (chạy, nhảy, kỹ năng, Retry, qua màn)', () => {
+    for (const id of LEVELS.filter((l) => ['tutorial', 'adventure', 'w2', 'w3', 'w4'].includes(l.group)).map((l) => l.id)) {
       const g = createGame(undefined, idx(id)); g.setSeed(11); g.reset(); g.setLevel(idx(id));
       const enc = NS.createSnapEncoder(), dec = NS.createSnapDecoder();
       let full = 0, sent = 0;
