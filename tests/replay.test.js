@@ -23,6 +23,8 @@ const W1 = VARIED.filter((x) => x.L.group === 'adventure');
 const W2 = VARIED.filter((x) => x.L.group === 'w2');
 const W3 = VARIED.filter((x) => x.L.group === 'w3');
 const W3SOL = require('./helpers/w3-solutions');
+const W4 = VARIED.filter((x) => x.L.group === 'w4');
+const W4SOL = require('./helpers/w4-solutions');
 // một vật đại diện cho mỗi khóa (nhiều vật cùng vkey luôn cùng biến thể)
 const byKey = (s) => { const m = new Map(); for (const o of s) if (!m.has(o.vkey || o.id)) m.set(o.vkey || o.id, o); return [...m.values()]; };
 const W2SOL = require('./helpers/w2-solutions');
@@ -259,6 +261,87 @@ describe('Replayability: mọi biến thể World 3 giải được bằng input
   }
 });
 
+describe('Replayability · World 4: danh mục và tính hợp lệ của từng biến thể', () => {
+  it('World 4: 22 nhóm random hóa (đường chìm 16 · van 5 · dòng chảy 4 · liên kết cống 2 · mini 3)', () => {
+    assert.deepEqual(W4.map((x) => [x.L.id, byKey(x.s).map((o) => (o.vkey || o.id) + ':' + opts(o).length).join(',')]), [
+      ['W4-01', 'w4a-d-map:16,w4a-e-valve:5,w4a-race:3'], ['W4-02', 'w4b-a-valve:5,w4b-c-flow:4,w4b-e-link:2,w4b-g-map:16,w4b-lotus:3'],
+      ['W4-03', 'w4c-b-flow:4,w4c-c-map:16,w4c-h-link:2,w4c-race:3'], ['W4-04', 'w4d-d-valve:5,w4d-e-flow:4,w4d-h-link:2,w4d-flood:3'],
+      ['W4-05', 'w4e-b-map:16,w4e-c-valve:5,w4e-d-flow:4,w4e-i-link:2,w4e-race:3,w4e-lotus:3']]);
+  });
+  it('mọi vật cùng khóa có cùng đáp án ở cùng biến thể (biển ↔ ván / van / chốt / bánh xe)', () => {
+    for (const { L, s } of W4) {
+      const by = {};
+      for (const o of s) { const k = o.vkey || o.id; (by[k] = by[k] || []).push(o); }
+      for (const [k, os] of Object.entries(by)) for (let v = 0; v < opts(os[0]).length; v++) assert.equal(new Set(os.map((o) => ans(opts(o)[v]))).size, 1, `${L.id} ${k} biến thể ${v}: các vật lệch đáp án`);
+    }
+  });
+  it('đường chìm: mỗi đoạn đúng MỘT tầng chắc, khớp chữ trên bản đồ (bản đồ chia đôi: hai biển ghép đủ 4 đoạn)', () => {
+    for (const { L, s } of W4) for (const key of byKey(s).map((o) => o.vkey).filter((k) => /-map$/.test(k))) {
+      const tiles = s.filter((o) => o.vkey === key && o.type === 'fragile'), signs = s.filter((o) => o.vkey === key && o.lines);
+      for (let v = 0; v < 16; v++) {
+        const t = tiles.map((o) => opts(o)[v]), a = t[0].ans;
+        for (let j = 0; j < 4; j++) {
+          const seg = t.filter((o) => o.n === j + 1);
+          assert.equal(seg.length, 2); assert.equal(seg.filter((o) => o.safe).length, 1, `${L.id} ${key} v${v} đoạn ${j + 1}`);
+          assert.equal(seg.find((o) => o.safe).y === 290 ? 'T' : 'D', a[j]);
+        }
+        if (!signs.length) { assert.ok(tiles.every((o) => o.probe), `${L.id} ${key}: không bản đồ mà cũng không dò được`); continue; }   // W4-03: Hổ dò ván, không có bản đồ
+        const lines = signs.flatMap((o) => opts(o)[v].lines);
+        assert.deepEqual(lines, [...a].map((c, j) => (j + 1) + ' · ' + (c === 'T' ? 'TRÊN' : 'DƯỚI')), `${L.id} ${key} v${v}: bản đồ sai`);
+      }
+    }
+  });
+  it('van: bảng van khớp chốt; van C (Hổ) luôn bắt đầu NGƯỢC bảng; mẫu nào cũng cần ít nhất một van của Gấu MỞ', () => {
+    for (const { L, s } of W4) for (const key of byKey(s).map((o) => o.vkey).filter((k) => /-valve$/.test(k))) {
+      const sign = s.find((o) => o.vkey === key && o.lines), c = s.find((o) => o.vkey === key && o.type === 'dial'), lt = s.find((o) => o.vkey === key && o.type === 'latch');
+      for (let v = 0; v < 5; v++) {
+        const p = opts(lt)[v].ans;
+        assert.deepEqual(opts(sign)[v].lines, [...p].map((ch, k) => 'VAN ' + 'ABC'[k] + ' · ' + (ch === 'M' ? 'MỞ' : 'ĐÓNG')));
+        assert.notEqual(opts(c)[v].start, p[2] === 'M' ? 1 : 0, `${L.id} v${v}: van C đã đúng từ đầu`);
+        assert.ok(p[0] === 'M' || p[1] === 'M', `${L.id} v${v}: Gấu không phải xoay van nào`);
+      }
+    }
+  });
+  it('dòng chảy + liên kết cống: chạy engine ở MỌI biến thể — đúng một tổ hợp ngã ống tới bánh xe, trạng thái đầu cả hai ngã đều lệch; nấc liên kết đầu không bao giờ là đáp án', () => {
+    for (const { L, i, s } of W4) {
+      for (const key of byKey(s).map((o) => o.vkey).filter((k) => /-flow$/.test(k))) {
+        const [d1, d2] = s.filter((o) => o.vkey === key && o.type === 'dial').map((o) => L.obstacles.indexOf(o)), bm = L.obstacles.indexOf(s.find((o) => o.vkey === key && o.type === 'beam'));
+        for (let v = 0; v < 4; v++) {
+          const at = (a, b) => { const e = createClientEngine({ startIndex: i }); e.run(`forceVariant({'${key}': ${v}}); setLevel(${i})`); if (a !== undefined) e.run(`obs[${d1}].v = ${a}; obs[${d2}].v = ${b}`); e.step(1 / 120); return e.snapshot().ob; };
+          const ob0 = at(); assert.equal(ob0[bm].ok, false, `${L.id} ${key} v${v}: vừa sinh đã tới bánh xe`);
+          const ok = []; for (let m = 0; m < 4; m++) if (at(m >> 1, m & 1)[bm].ok) ok.push(m);
+          assert.equal(ok.length, 1, `${L.id} ${key} v${v}: ${ok.length} tổ hợp đúng`);
+          assert.ok(ob0[d1].v !== ok[0] >> 1 && ob0[d2].v !== (ok[0] & 1), `${L.id} ${key} v${v}: một ngã ống đã đúng từ đầu (một mình giải được)`);
+        }
+      }
+      for (const key of byKey(s).map((o) => o.vkey).filter((k) => /-link$/.test(k))) {
+        const d = s.find((o) => o.vkey === key && o.type === 'dial'), sign = s.find((o) => o.vkey === key && o.lines);
+        for (let v = 0; v < 2; v++) { const o = opts(d)[v]; assert.notEqual(o.start, o.ok); assert.deepEqual(opts(sign)[v].lines, ['LIÊN KẾT · ' + ['TRÁI', 'GIỮA', 'PHẢI'][o.ok]]); }
+      }
+    }
+  });
+});
+
+describe('Replayability: mọi biến thể World 4 giải được bằng input thật (exhaustive, server + client song song)', () => {
+  for (const mode of ['coop', 'solo']) for (const { L, i, s } of W4) {
+    const ks = byKey(s), n = Math.max(...ks.map((o) => opts(o).length));
+    for (let r = 0; r < n; r++) {
+      const force = Object.fromEntries(ks.map((o) => [o.vkey || o.id, r % opts(o).length]));
+      it(`${mode} · ${L.id} · lượt ${r}: ${Object.entries(force).map(([k, v]) => k + '=' + v).join(' ')}`, () => {
+        const g = createGame(), c = createClientEngine({ startIndex: i });
+        g.forceVariant(force); c.run(`forceVariant(${JSON.stringify(force)})`);
+        const d = new Driver([g, c], { solo: mode === 'solo' });
+        d.go(i);
+        assert.deepEqual(d.s.pv, force);
+        const S = W4SOL['w4_0' + L.id.slice(-1)]({ extras: r % 2 === 1, mini: L.mini && r % 2 === 1 ? (dd) => playMini(dd, L, S.kit, { play: 'best' }) : undefined });
+        for (const z of S.zones) z(d);
+        d.expectWon(i);
+        assert.equal(d.s.deathCount, 0, 'lời giải đúng mà vẫn có người gặp nạn');
+      });
+    }
+  }
+});
+
 describe('Replayability: mọi biến thể World 1 giải được bằng input thật (exhaustive, server + client song song)', () => {
   for (const mode of ['coop', 'solo']) for (const { L, i, s } of W1) for (let v = 0; v < opts(s[0]).length; v++) {
     it(`${mode} · ${L.id} · ${s[0].id} biến thể ${v} (${ans(opts(s[0])[v])})`, () => {
@@ -355,9 +438,9 @@ describe('Replayability: đáp án theo lượt', () => {
   });
 });
 
-describe('Replayability · World 2 + World 3: đáp án theo lượt', () => {
+describe('Replayability · World 2 + World 3 + World 4: đáp án theo lượt', () => {
   const at = (i, seed) => { const c = createClientEngine({ startIndex: i }); c.run(`seedEntropy(((a)=>()=>{a=(a*1103515245+12345)%2147483648;return a/2147483648;})(${seed})); setLevel(${i})`); return c; };
-  for (const { L, i, s } of [...W2, ...W3]) {
+  for (const { L, i, s } of [...W2, ...W3, ...W4]) {
     it(`${L.id}: Retry, Retry Checkpoint (mọi checkpoint), hồi sinh giữ đáp án; chơi lại cả màn đổi đáp án của MỌI puzzle (30 lượt)`, () => {
       const c = at(i, 11 + i), k0 = JSON.stringify(c.snapshot().pv);
       c.retry(); assert.equal(JSON.stringify(c.snapshot().pv), k0, 'Retry đổi đáp án');
@@ -402,7 +485,7 @@ describe('Replayability: phòng độc lập, template dùng chung', () => {
 
 // ---- Phase 7: Retry tại MỌI checkpoint khi đang chơi biến thể KHÁC mặc định (biến thể xoay vòng theo checkpoint) ----
 // Server + client song song. Retry giữ nguyên biến thể (pv) và sổ điểm; chơi tiếp bằng lời giải đọc biến thể từ snapshot vẫn tới lửa trại.
-describe('Phase 7 · Retry mọi checkpoint với biến thể random (World 1–3, server + client song song)', () => {
+describe('Phase 7 · Retry mọi checkpoint với biến thể random (World 1–4, server + client song song)', () => {
   const stopsOf = (L) => [...L.cp.map((x, k) => ({ x, cp: k, ps: -1 })), ...(L.pass || []).map((x, k) => ({ x, cp: -1, ps: k }))].sort((a, b) => a.x - b.x);
   const forceOf = (s, r) => Object.fromEntries(byKey(s).map((o) => [o.vkey || o.id, r % opts(o).length]));
   const start = (i, force, solo) => {
@@ -422,8 +505,8 @@ describe('Phase 7 · Retry mọi checkpoint với biến thể random (World 1�
       d.expectWon(i); assert.ok(done, 'chưa tới checkpoint');
     });
   }
-  for (const { L, i, s } of [...W2, ...W3]) {
-    const st = stopsOf(L), mk = L.group === 'w2' ? (o) => W2SOL['w2_0' + L.id.slice(-1)](o) : (o) => W3SOL['w3_0' + L.id.slice(-1)](o);
+  for (const { L, i, s } of [...W2, ...W3, ...W4]) {
+    const st = stopsOf(L), SOLS = { w2: W2SOL, w3: W3SOL, w4: W4SOL }, mk = (o) => SOLS[L.group][L.group + '_0' + L.id.slice(-1)](o);
     for (let k = 0; k < L.cp.length; k++) {
       const force = forceOf(s, k + 1), z = st.findIndex((q) => q.cp === k);
       it(`${L.id} · ${Object.entries(force).map(([a, b]) => a + '=' + b).join(' ')} · Retry ngay sau checkpoint ${k + 1}: giữ biến thể + sổ điểm, vẫn thắng`, () => {
@@ -441,7 +524,7 @@ describe('Phase 7 · Retry mọi checkpoint với biến thể random (World 1�
   }
 });
 
-describe('Phase 7 · không vòng chết ở MỌI biến thể: đứng yên 6 giây ở đầu màn và mọi chỗ hồi sinh (World 1–3 có random hóa)', () => {
+describe('Phase 7 · không vòng chết ở MỌI biến thể: đứng yên 6 giây ở đầu màn và mọi chỗ hồi sinh (World 1–4 có random hóa)', () => {
   for (const { L, i, s } of VARIED) {
     const ks = byKey(s), n = Math.max(...ks.map((o) => opts(o).length)), nst = L.cp.length + (L.pass || []).length;
     it(`${L.id}: ${n} tổ hợp biến thể × ${nst + 1} chỗ đứng`, () => {

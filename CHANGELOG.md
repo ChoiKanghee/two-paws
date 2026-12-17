@@ -2,6 +2,15 @@
 
 ## Chưa phát hành
 
+### World 4 · Đầm lầy ngập nước (W4-01 … W4-05)
+
+- **5 màn mới, 44 khu, 29 checkpoint** (dữ liệu `public/levels.js`, dựng từ mẫu khu dùng chung): bùn lầy, bè nổi chịu tải, van điều tiết, dòng chảy, giếng nâng bằng nước, đường chìm, cống nhiều tầng, dòng nước xiết, mưa lớn và nước dâng. Hoa sen (100 điểm, chia đều Gấu = Hổ), 3 kho báu.
+- **Random hóa theo seed** (cùng hệ World 1–3): đường chìm 16 · van 5 · dòng chảy 4 · liên kết cống 2 · mini 3; Retry / hồi sinh / reconnect giữ đáp án, chơi lại đổi đáp án.
+- **Mini game tùy chọn**: Raft Race, Lotus Rush, Flood Survival (thưởng một lần mỗi khu).
+- **Engine (chỉ thêm, màn cũ không đổi)**: `L.mud`, obstacle `tank`, mover `cargo` + `kind: 'raft'`, fragile `sink`, `L.lakeMsg`, `ITEM_SCORE.lotus`. `netsync` LERP cho `tank`.
+- **Hình / âm thanh / khu nghỉ**: vẽ World 4 + nền 5 cảnh, mưa, đom đóm; 5 hiệu ứng âm thanh + nhạc nền + tiếng ếch (WebAudio, không có tệp); lửa trại cuối World 4 có võng, đèn dầu, trà nóng: "Qua bao dòng nước, vẫn luôn có nhau."
+- Test mới: `tests/world4.test.js`, `tests/online-world4.test.js`, World 4 trong `tests/replay.test.js`. Báo cáo: `docs/WORLD4.md`. Thiết bị thật, playtest người: Not Tested.
+
 ### Dự đoán mặc định & Gợi ý v2
 
 - **Dự đoán v2 bật mặc định** khi chơi Online (PC và điện thoại). `?predict=0` tắt để QA; `?predict=1`, `?debug` giữ nguyên. Server vẫn authoritative. Lỗi nghiêm trọng khi dự đoán → tự về nội suy (overlay `?debug` ghi lý do).

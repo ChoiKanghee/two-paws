@@ -159,7 +159,8 @@ function physics(p, dt, l, r, j, s) {
   if (pressed.has(j)) p.jumpBuffer = JUMP_BUFFER; else p.jumpBuffer = Math.max(0, p.jumpBuffer - dt);
   p.dcd = Math.max(0, p.dcd - dt);
   const eq = raceEq();   // Ice Race đổ dốc: hai vai cùng lực nhảy (bằng Gấu), không nhảy kép, không Dash — công bằng như cùng tốc độ
-  if (p.jumpBuffer > 0 && p.coyote > 0) { p.vy = -(eq ? bear.jump : p.jump); p.grounded = false; p.coyote = 0; p.jumpBuffer = 0; }
+  const mj = L.mud ? mudK(p, true) : 1;   // bùn (World 4): nhảy thấp hơn / Hổ lún không nhảy được
+  if (p.jumpBuffer > 0 && p.coyote > 0 && mj > 0) { p.vy = -(eq ? bear.jump : p.jump) * mj; p.grounded = false; p.coyote = 0; p.jumpBuffer = 0; }
   else if (isT && !eq && skill('dj') && pressed.has(j) && !p.grounded && p.coyote <= 0 && p.aj < 1 && p.dash <= 0) {   // Double Jump: một lần mỗi lần ở trên không; nhấn giữ không tự nhảy lần hai
     p.vy = -p.jump * DJ_K; p.aj = 1; p.jumpBuffer = 0;
   }
@@ -226,7 +227,7 @@ function puzzleState() { return { xb: xb.map((b) => ({ ...b })), ps: [...psHit],
 // Sổ `ledger` tách khỏi checkpoint: Retry Checkpoint, hồi sinh, reconnect không trả lại vật phẩm đã nhặt, không trừ/không nhân đôi điểm.
 // Chơi lại cả màn (reset) / sang màn mới = lượt mới: sổ về 0.
 // =====================================================================
-const ITEM_SCORE = { berry: 10, coin: 20, honey: 50, crystal: 100, flake: 100, chest: 200, piece: 0 };   // giá trị đề xuất (spec §4); từng vật phẩm có thể ghi `score` riêng
+const ITEM_SCORE = { berry: 10, coin: 20, honey: 50, crystal: 100, flake: 100, lotus: 100, chest: 200, piece: 0 };   // giá trị đề xuất (spec §4); từng vật phẩm có thể ghi `score` riêng
 const ITEM_SIZE = { chest: [56, 40], piece: [30, 30] };
 function newLedger() {
   return { got: {}, score: { bear: 0, tiger: 0, team: 0 }, items: { bear: 0, tiger: 0, team: 0 }, deaths: { bear: 0, tiger: 0 },
@@ -395,8 +396,17 @@ function miniFields(s, k) {
 function miniName() { const m = miniCfg(); return m.title || { coin: 'Coin Rush', memory: 'Đấu trí ghi nhớ', survival: 'Trụ vững', race: 'Ice Race', floor: 'Ice Floor' }[miniKind()]; }
 // Ice Race: tốc độ chung trong ván (chỉ khi đang chạy); ngoài ván là tốc độ riêng của từng vai như cũ.
 function raceEq() { return !!(mn && mn.ph === 'run' && L.mini && miniKind() === 'race' && miniCfg().course === 'downhill'); }
+// Bùn (World 4): L.mud = [{x, w, y?, kB?, kT?, jB?, jT?}] — đứng trên mặt bùn thì chậm lại (Gấu ×kB 0,6 · Hổ ×kT 0,35) và nhảy thấp (Gấu ×jB 0,8 · Hổ ×jT 0: lún, không nhảy được).
+// Không khóa phím, không gây chết. Hổ ngồi trên đầu Gấu không chạm bùn. Màn không có `mud`: không đổi gì.
+function mudAt(p) {
+  if (!L.mud || p.dead || !p.grounded || (p === tiger && riding)) return null;
+  const cx = p.x + p.w / 2, f = p.y + p.h;
+  for (const m of L.mud) if (cx >= m.x && cx <= m.x + m.w && Math.abs(f - (m.y ?? ground)) < 2) return m;
+  return null;
+}
+function mudK(p, jump) { const m = mudAt(p); if (!m) return 1; return p === bear ? (jump ? m.jB ?? .8 : m.kB ?? .6) : (jump ? m.jT ?? 0 : m.kT ?? .35); }
 function spd(p) {
-  if (!(mn && mn.ph === 'run' && L.mini && miniKind() === 'race')) return p.speed;
+  if (!(mn && mn.ph === 'run' && L.mini && miniKind() === 'race')) return L.mud ? p.speed * mudK(p) : p.speed;
   const m = miniCfg(), cx = p.x + p.w / 2 - m.arena - (p === bear ? 0 : 490);   // toạ độ trong làn (hai làn cùng bố cục)
   let k = 1;
   const g = p.grounded && trSup(p.x, p.w), onTrack = g && Math.abs(p.y + p.h - g.y) < 3;   // chân trên mặt đường đua (không phải trên bục tắt, không trên không)
@@ -610,7 +620,9 @@ function obRiders(i, k) {   // người đứng trên phần k của obstacle i.
   return out;
 }
 function obWeight(p) { return p === bear ? OB_W.bear + (riding && !tiger.dead ? OB_W.tiger : 0) : OB_W.tiger; }
-function obLoad(i, k) { return obRiders(i, k).reduce((w, p) => w + obWeight(p), 0); }
+function obLoad(i, k) { return obRiders(i, k).reduce((w, p) => w + obWeight(p), 0) + (obCfg()[i].cargo ? boxAll().filter((b) => b.on === obKey(i, k)).length * PZ_W.box : 0); }   // bè chở thùng (World 4, `cargo`): mỗi thùng nặng 2
+// Bè chở thùng (World 4): mover có `cargo` là mặt đỡ của hộp; hộp nằm trên bè (tâm hộp trong bè) có b.on = obKey → đi theo bè, tính vào tải. Màn không có `cargo`: hộp không có khóa `on`.
+function cargoLvl() { return obCfg().some((c) => c.cargo); }
 function onTop(p, q) { return !p.dead && p.grounded && !(p === tiger && riding) && Math.abs(p.y + p.h - q.y) < 1.5 && p.x + p.w > q.x && p.x < q.x + q.w; }
 // Bệ đi lên dy (<0): người đứng trên (kể cả Hổ trên đầu Gấu) có bị ép vào tường/trần không? Có thì bệ dừng tại chỗ — không nghiền, không đẩy vào vật rắn.
 function obCanLift(i, k, dy) {
@@ -627,6 +639,11 @@ function obHazard(p) { const c = obCfg(); for (let i = 0; i < c.length; i++) { c
 function obRetry(c, saved) { const t = obType(c); if (!saved) return t.init(c); const s = { ...saved }; return t.retry ? t.retry(c, s) : s; }
 // Chở người đứng trên bệ theo độ dời THỰC của bệ trong tick này (ngang qua moveX nên không xuyên tường; dọc cộng thẳng).
 function carry() {
+  if (L.boxes && cargoLvl()) for (const b of boxAll()) if (b.on >= 0) {   // thùng trên bè đi trước người: Gấu đứng sau thùng không đẩy thùng trượt khỏi bè
+    const i = b.on >> 3, c = obCfg()[i], d = c && OB[c.type].delta ? OB[c.type].delta(c, obs[i], b.on & 7) : null;
+    if (!d) { b.on = -1; continue; }
+    b.x += d[0]; b.y += d[1];
+  }
   for (const p of [bear, tiger]) {
     if (p.dead || p.on < 0 || (p === tiger && riding)) continue;
     const i = p.on >> 3, c = obCfg()[i], d = c && OB[c.type].delta ? OB[c.type].delta(c, obs[i], p.on & 7) : null;
@@ -643,7 +660,7 @@ function obSlam(p) {
   obCfg().forEach((c, i) => {
     const s = obs[i];
     if (c.type === 'seesaw' && (p.on === obKey(i, 0) || p.on === obKey(i, 1))) s.snap = p.on & 7;
-    if (c.type === 'fragile' && c.slam !== false && !c.safe && s.ph === 0 && Math.abs(c.y - fy) < 1.5 && p.x + p.w > c.x && p.x < c.x + c.w) { fragileBreak(s); notice = 'Gấu dậm vỡ sàn gỗ!'; noticeTime = 1.5; }
+    if (c.type === 'fragile' && c.slam !== false && !c.safe && s.ph === 0 && Math.abs(c.y - fy) < 1.5 && p.x + p.w > c.x && p.x < c.x + c.w) { fragileBreak(s); if (c.sink) kill(p, c.sinkMsg || 'Ván chìm xuống nước!'); else { notice = 'Gấu dậm vỡ sàn gỗ!'; noticeTime = 1.5; } }
   });
 }
 // Gió: vận tốc đẩy ngang (px/s) và gia tốc dọc (px/s²) lên một nhân vật. Gấu chịu bearK (mặc định 0,25). Hổ đứng sau lưng Gấu (phía cuối gió) thì được che.
@@ -720,8 +737,8 @@ function moverSink(c, s, i, dt) {
     s.out = s.t >= 1; return true;
   }
   if (obLoad(i, 0) > c.max) {
-    if (!s.sk) { notice = 'Bệ băng quá tải, sắp chìm!'; noticeTime = 1.2; }
-    if ((s.sk += dt) >= (c.sinkT ?? .8) - 1e-9) { s.sk = 0; s.gone = c.back ?? 2.5; s.out = s.t >= 1; notice = 'Bệ băng chìm rồi!'; noticeTime = 1.4; return true; }
+    if (!s.sk) { notice = c.kind === 'raft' ? 'Bè quá tải, sắp chìm!' : 'Bệ băng quá tải, sắp chìm!'; noticeTime = 1.2; }
+    if ((s.sk += dt) >= (c.sinkT ?? .8) - 1e-9) { s.sk = 0; s.gone = c.back ?? 2.5; s.out = s.t >= 1; notice = c.kind === 'raft' ? 'Bè chìm rồi!' : 'Bệ băng chìm rồi!'; noticeTime = 1.4; return true; }
   } else s.sk = 0;
   return false;
 }
@@ -786,6 +803,7 @@ OB.seesaw = {
 
 // ---- 07 · fragile: sàn nguyên (ph 0) → nứt dần khi có người đứng (k 0→1; Gấu `bear` giây, Hổ `tiger` giây, cõng nhau cộng lại) → sập (ph 1, 0,35 s)
 // → mất (ph 2) → mọc lại sau `regrow` giây khi không ai chắn chỗ (0 = không mọc lại, chỉ Retry). `slam` (mặc định true): Ground Slam phá ngay.
+// `sink` (World 4): ván vỡ khi Gấu đang đứng (nứt hết hoặc dậm vỡ) thì Gấu chìm theo (kill, `sinkMsg`), không rơi xuống tầng ván bên dưới.
 function fragileBreak(s) { s.ph = 1; s.t = .35; s.k = 1; }
 // `probe` (World 3): ô băng "dò được": Hổ đứng lên một lần thì lộ ô chắc / mỏng (pr giữ tới hết lượt, chỉ để vẽ; luật vỡ không đổi).
 OB.fragile = {
@@ -801,7 +819,7 @@ OB.fragile = {
       if (c.box) for (const b of boxAll()) if (Math.abs(b.y + b.h - c.y) < 1.5 && b.x + b.w > c.x && b.x < c.x + c.w) r += 1 / c.box;
       if (c.safe) r = 0;
       if (r) s.k = Math.min(1, s.k + r * dt);
-      if (s.k >= 1) fragileBreak(s);
+      if (s.k >= 1) { if (c.sink && onTop(bear, c)) kill(bear, c.sinkMsg || 'Ván chìm xuống nước!'); fragileBreak(s); }   // sink (World 4): ván sai chìm cùng Gấu, không rơi xuống tầng dưới
     } else if (s.ph === 1) { if ((s.t -= dt) <= 0) { s.ph = 2; s.t = c.regrow ?? 4; } }
     else if (c.regrow !== 0 && (s.t = Math.max(0, s.t - dt)) <= 0) {
       const box = { x: c.x, y: c.y - 2, w: c.w, h: (c.h || 16) + 2 };
@@ -936,6 +954,43 @@ OB.flood = {
     return null;
   },
   retry(c) { return OB.flood.init(c); },
+};
+
+// ---- World 4 · tank: mực nước điều khiển được trong đoạn {x, w}. lv tiến về `high` khi `fill` đúng, về `low` khi `drain` đúng (xả ưu tiên hơn nạp);
+// không cái nào đúng: theo `cycle: [giây thấp, giây cao]` (tự lên xuống, báo trước `warn` giây trước khi dâng), hoặc `rest` ('low' | 'high'), hoặc đứng yên.
+// need / fillNeed: biểu thức liên động bắt buộc để xả / nạp (thiếu → không đổi mực nước, báo `needMsg` / `fillMsg`). float: {x?, w?} bệ nổi trên mặt nước (mặt bệ = lv − 6, chở người như bệ;
+// nước không dâng khi bệ sẽ ép người vào trần). Nguy hiểm như flood (Hổ ngập > 4 px, Gấu > deep·cao; đứng trên bệ nổi thì an toàn) trừ khi `safe`.
+// out: mực nước đã tới `high` (hoặc tới `low` nếu outAt 'low'). Trạng thái phẳng (số / boolean) → snapshot, Retry, Online như obstacle cũ.
+function tankOut(c, s) { return Math.abs(s.lv - (c.outAt === 'low' ? c.low : c.high)) < .5; }
+OB.tank = {
+  init(c) { const lv = c.start === 'high' ? c.high : c.low, s = { lv, plv: lv, ph: 0, t: c.cycle ? (c.delay ?? c.cycle[0]) : 0, nd: false, blk: false, out: false }; s.out = tankOut(c, s); return s; },
+  update(c, s, i, dt) {
+    s.plv = s.lv;
+    const dr = !!(c.drain && cond(c.drain)), ok = !c.need || cond(c.need), fl = !!(c.fill && cond(c.fill)), okF = !c.fillNeed || cond(c.fillNeed);
+    const bad = dr && !ok ? c.needMsg || 'Chưa xả được nước!' : fl && !okF ? c.fillMsg || 'Chưa nạp được nước!' : '';   // bấm sai thứ tự: báo một lần mỗi lần bấm
+    if (bad && !s.nd) { notice = bad; noticeTime = 1.6; }
+    s.nd = !!bad;
+    if (c.cycle && (s.t -= dt) <= 0) {
+      if (s.ph === 0) { s.ph = 1; s.t = c.warn ?? 1.5; notice = '⚠ Nước sắp dâng!'; noticeTime = 1.4; } else if (s.ph === 1) { s.ph = 2; s.t = c.cycle[1]; } else { s.ph = 0; s.t = c.cycle[0]; }
+    }
+    const goal = dr && ok ? c.low : fl && okF ? c.high : c.cycle ? (s.ph === 2 ? c.high : c.low) : c.rest ? c[c.rest] : s.lv;
+    if (goal !== s.lv) {
+      const nl = toward(s.lv, goal, (c.speed ?? 60) * dt);
+      if (!c.float || obCanLift(i, 0, nl - s.lv)) { s.lv = nl; s.blk = false; } else s.blk = true;
+    }
+    s.out = tankOut(c, s);
+  },
+  surfaces(c, s, i, a) { if (c.float) a.push({ x: c.float.x ?? c.x + 1, y: s.lv - 6, w: c.float.w ?? c.w - 2, h: 12, py: s.plv - 6, oi: i, part: 0 }); },
+  delta(c, s) { return c.float ? [0, s.lv - s.plv] : null; },
+  hazard(c, s, p) {
+    const cx = p.x + p.w / 2;
+    if (c.safe || cx < c.x || cx > c.x + c.w || (c.float && p.on === obKey(obCfg().indexOf(c), 0))) return null;
+    const depth = p.y + p.h - s.lv;
+    if (p === tiger && depth > 4) return 'Hổ rơi xuống nước!';
+    if (p === bear && depth > p.h * (c.deep ?? .72)) return 'Nước sâu quá!';
+    return null;
+  },
+  retry(c, s) { s.plv = s.lv; s.nd = false; s.blk = false; return s; },
 };
 
 // =====================================================================
@@ -1239,9 +1294,10 @@ function boxTick(b, home, rs, dt) {   // trả về hộp (có thể là hộp m
     b.rp = on ? 1 : 0;
   }
   const others = xb.length ? boxAll().filter((o) => o !== b) : [];   // màn một hộp: không có hộp khác (giữ nguyên luật cũ)
+  const cg = cargoLvl() ? obSurfaces().filter((q) => obCfg()[q.oi].cargo) : null;   // World 4: mặt bè chở thùng
   const support = () => {
     const g = trSup(b.x, b.w); let y = g ? g.y : Infinity, gg = g;
-    for (const q of [...floors(), ...(L.plat || []), ...others, ...liveCracks().filter((c) => c.hold)]) if (b.x + b.w > q.x && b.x < q.x + q.w && q.y >= b.y + b.h - 2 && q.y < y) { y = q.y; gg = null; }
+    for (const q of [...floors(), ...(L.plat || []), ...others, ...liveCracks().filter((c) => c.hold), ...(cg || [])]) if (b.x + b.w > q.x && b.x < q.x + q.w && q.y >= b.y + b.h - 2 && q.y < y) { y = q.y; gg = null; }
     return { y, g: gg };
   };
   let sp = support();
@@ -1256,7 +1312,8 @@ function boxTick(b, home, rs, dt) {   // trả về hộp (có thể là hộp m
       else { sp = support(); const drop = sp.y - (b.y + b.h); if (drop > 0 && drop <= Math.abs(sp.g ? sp.g.s : 0) * Math.abs(b.x - x0) + TR.STEP) b.y = sp.y - b.h; else if (b.y + b.h > sp.y + .01) b.y = sp.y - b.h; }
     }
   } else { b.vy += TR.BOX_G * dt; b.y += b.vy * dt; if (b.y + b.h > sp.y + 1.5) { b.y = sp.y - b.h; b.vy = 0; } }   // rơi nhanh (một tick quá 2 px) không xuyên qua mặt đỡ; rơi chậm giữ đúng luật cũ
-  if (b.y > H + 40) { const h = boxHome(home); h.rp = b.rp; return h; }   // rơi khỏi màn: về chỗ cũ (không mất hộp vĩnh viễn)
+  if (b.y > H + 40) { const h = boxHome(home); h.rp = b.rp; if (cg) h.on = -1; return h; }   // rơi khỏi màn: về chỗ cũ (không mất hộp vĩnh viễn)
+  if (cg) { const cx = b.x + b.w / 2, q = cg.find((r) => cx >= r.x && cx <= r.x + r.w && Math.abs(b.y + b.h - r.y) < 1.5); b.on = q ? obKey(q.oi, q.part) : -1; }
   return b;
 }
 
@@ -1297,7 +1354,7 @@ function step(dt) {
   // nguy hiểm
   for (const p of [bear, tiger]) {
     if (p.dead) continue;
-    if (p.y > H + 20) kill(p, lakeAt(p) ? 'Rơi xuống hồ băng!' : 'Rơi xuống vực!');
+    if (p.y > H + 20) kill(p, lakeAt(p) ? L.lakeMsg || 'Rơi xuống hồ băng!' : 'Rơi xuống vực!');   // World 4: lakeMsg 'Rơi xuống nước!'
     else if (spikesList().some((sp) => p.y + p.h > ground - 12 && p.x + p.w > sp.x + 10 && p.x < sp.x + sp.w - 10)) kill(p, 'Chạm gai!');
     else if (p === tiger && !riding && watersList().some((q) => p.y + p.h > ground - 18 && p.x + p.w > q.x + 5 && p.x < q.x + q.w - 5)) kill(p, 'Hổ rơi xuống nước!');
     else { const why = obHazard(p); if (why) kill(p, why); }   // chông, đá rơi, nước dâng

@@ -65,8 +65,9 @@ describe('Terrain: vật lý', () => {
 });
 
 describe('Terrain: không ảnh hưởng màn cũ', () => {
-  it('chỉ R01–R06, màn World 2 và World 3 có terrain (W2-01 dốc vào hang bắt buộc có)', () => {
-    for (const l of LEVELS) if (!/^R0\d$/.test(l.id) && l.group !== 'w2' && l.group !== 'w3') assert.ok(!l.terrain, l.id);
+  it('chỉ R01–R06, màn World 2, World 3 và World 4 có terrain (W2-01 dốc vào hang bắt buộc có; World 4 chỉ ở đấu trường Raft Race)', () => {
+    for (const l of LEVELS) if (!/^R0\d$/.test(l.id) && !['w2', 'w3', 'w4'].includes(l.group)) assert.ok(!l.terrain, l.id);
+    for (const l of LEVELS.filter((x) => x.group === 'w4')) for (const t of l.terrain || []) assert.ok(t.pts[0][0] >= (l.mini.alts || [l.mini])[0].arena, l.id + ': terrain ngoài đấu trường');
     for (const l of LEVELS) if (/^R0\d$/.test(l.id) || l.id === 'W2-01') assert.ok(l.terrain, l.id);
   });
 });

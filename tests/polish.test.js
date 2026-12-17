@@ -5,10 +5,10 @@ const assert = require('node:assert/strict');
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const LEVELS = require('../public/levels.js');
 const PUB = path.join(__dirname, '..', 'public');
-const ADV = LEVELS.filter((l) => ['tutorial', 'adventure', 'w2', 'w3'].includes(l.group));
+const ADV = LEVELS.filter((l) => ['tutorial', 'adventure', 'w2', 'w3', 'w4'].includes(l.group));
 
 describe('Phase 6 · gợi ý', () => {
-  it('mọi gợi ý Tutorial + World 1–3 ≤ 110 ký tự (tối đa 2 dòng trong bong bóng, không che màn chơi)', () => {
+  it('mọi gợi ý Tutorial + World 1–4 ≤ 110 ký tự (tối đa 2 dòng trong bong bóng, không che màn chơi)', () => {
     for (const L of ADV) for (const h of [L.hint, ...(L.hints || [])]) if (h) assert.ok(h.length <= 110, `${L.id}: ${h.length} ký tự: ${h}`);
   });
   it('gợi ý không ghi sẵn chuỗi đáp án của puzzle random hóa (không có dãy ≥ 3 ký hiệu mật mã liền nhau)', () => {
@@ -45,8 +45,8 @@ describe('Phase 6 · âm thanh (audio.js)', () => {
   });
   it('trình duyệt không có Web Audio: mọi hàm chạy êm, không ném lỗi (game vẫn chơi được, chỉ không có tiếng)', () => {
     const { S } = load();
-    S.unlock(); S.sfx('jumpB'); S.music(3); S.camp('snow'); S.duck(.3); S.tempo(1.2); S.watch(); S.reset(); S.music(null);
-    assert.deepEqual(S.themes, [1, 2, 3]);
+    S.unlock(); S.sfx('jumpB'); S.sfx('mud'); S.sfx('splash'); S.music(4); S.camp('swamp'); S.duck(.3); S.tempo(1.2); S.watch(); S.reset(); S.music(null);
+    assert.deepEqual(S.themes, [1, 2, 3, 4]);   // World 4 có nhạc nền riêng (Đầm lầy)
   });
   it('server phục vụ audio.js (danh sách tệp tĩnh) và trang nạp audio.js trước app.js', () => {
     assert.match(fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8'), /'\/audio\.js':'audio\.js'/);
@@ -60,5 +60,9 @@ describe('Phase 6 · World 3 đa dạng môi trường', () => {
   it('W3-03 hồ băng, W3-04 bão tuyết, W3-05 hoàng hôn; W3-01 thung lũng gốc; W3-02 hang băng', () => {
     const bg = Object.fromEntries(LEVELS.filter((l) => l.group === 'w3').map((l) => [l.id, l.bg || (l.cave ? 'cave:' + l.cave : 'gốc')]));
     assert.deepEqual(bg, { 'W3-01': 'gốc', 'W3-02': 'cave:ice', 'W3-03': 'lake', 'W3-04': 'storm', 'W3-05': 'summit' });
+  });
+  it('World 4: đầm sen, rừng ngập nước, sông và bè gỗ, đầm lầy trong mưa, con đập cổ (mỗi màn một cảnh)', () => {
+    const bg = Object.fromEntries(LEVELS.filter((l) => l.group === 'w4').map((l) => [l.id, l.bg]));
+    assert.deepEqual(bg, { 'W4-01': 'lotus', 'W4-02': 'forest', 'W4-03': 'river', 'W4-04': 'rain', 'W4-05': 'dam' });
   });
 });

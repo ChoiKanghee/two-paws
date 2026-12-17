@@ -15,6 +15,8 @@
     rocks: ['ry', 'vy'], flood: ['lv'], wind: [], tgate: [],
     // World 3: cầu tuyết / tuyết lở / nhũ băng chuyển động mượt; nút xoay, chốt, tia sáng, mảnh tinh thể là trạng thái rời rạc
     snowball: ['x', 'y'], avalanche: ['x'], icicle: ['y'], dial: [], latch: [], beam: [], shards: [],
+    // World 4: mực nước (và bệ nổi trên mặt nước) dâng / rút mượt
+    tank: ['lv', 'plv'],
   };
   const lerp = (a, b, k) => a + (b - a) * k;
   const TELE = 110;   // dịch chuyển lớn hơn mức này trong một khoảng snapshot = nhảy cóc (hồi sinh, phóng…): không nội suy
