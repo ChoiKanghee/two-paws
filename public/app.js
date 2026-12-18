@@ -1215,7 +1215,7 @@ function applyNetView(now) {
 }
 function connected(flag) {
   if (networkReady !== flag) {
-    networkReady = flag; keys.clear(); pressed.clear(); pendingJump = false; pendingSkill = false; previousInput = ''; unacked = []; sentLog = []; net.reset(); if (predictor) predictor.clear();
+    releaseAll(); networkReady = flag; previousInput = ''; unacked = []; sentLog = []; net.reset(); if (predictor) predictor.clear();
     if (flag) sendInput(true);
   }
 }
