@@ -482,3 +482,15 @@ body.touch .keyhint{display:none}
 .camplab canvas{width:min(100%,calc((100vh - 140px) * 960 / 470));aspect-ratio:960/470;border-radius:14px}
 .camplab-bar{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 .camplab-cap{font-weight:750;color:#4c7255;text-align:center;font-size:14px}
+
+/* QA sliding pad: use an uninterrupted left/right pair. */
+.slide-pad .padbox .row {touch-action:none;gap:4px}
+.slide-pad .padbox .jump {order:1;margin-left:var(--gap)}
+.slide-pad .controls[data-layout=center] .pad {width:100%;justify-content:center}
+.slide-pad .controls[data-layout=center] .padbox {flex:1;width:100%;max-width:960px}
+.slide-pad .controls[data-layout=center] .row {flex:1}
+.slide-pad .controls[data-layout=center] .jump {margin-left:auto}
+.slide-pad .controls[data-layout=center] .pbtn:not(.jump) {width:calc(var(--s)*1.29);border-radius:18px}
+.slide-pad .controls[data-layout=center] .chip {display:none}
+.slide-pad .controls[data-layout=center] .padbox {gap:var(--gap)}
+.slide-pad .controls .pbtn.held {transform:none;filter:brightness(.72);transition:none}

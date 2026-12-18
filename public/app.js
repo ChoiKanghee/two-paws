@@ -75,6 +75,7 @@ function inputOpen() {
 }
 // Một phím game có thể do nhiều nguồn giữ cùng lúc (A và ←, hoặc phím + nút cảm ứng): chỉ thả khi nguồn cuối cùng thả.
 const holders = new Map();   // phím game -> tập nguồn đang giữ (mã phím vật lý hoặc nút cảm ứng)
+const slideOwners = new Map();   // V2 (QA): pointerId -> ngón đang giữ cặp ← → (xem "Opt-in QA" bên dưới)
 function down(k, src) {
   if (!inputOpen()) return;
   let set = holders.get(k);
@@ -87,11 +88,11 @@ function down(k, src) {
   keys.add(k);
   sendInput();
 }
-function up(k, src) {
+function up(k, src, deferSend = false) {
   const set = holders.get(k);
   if (!set || !set.delete(src) || set.size) return;
   holders.delete(k);
-  if (keys.delete(k)) sendInput();
+  if (keys.delete(k) && !deferSend) sendInput();
 }
 
 // Kỹ năng là một lần bấm (không giữ): Local/Solo đưa vào hàng đợi phím của engine, Online gửi cờ `skill` cho server.
@@ -106,6 +107,7 @@ function releaseButton(b) {
 }
 // Thả mọi thứ: phím, nút cảm ứng, bộ đệm nhảy. Dùng khi đổi nhân vật, mất focus, mở menu...
 function releaseAll() {
+  slideOwners.clear();
   keys.clear(); pressed.clear(); kbHeld.clear(); holders.clear(); pendingJump = false; pendingSkill = false;
   padButtons.forEach((b) => { b._k = null; b._ids.clear(); b.classList.remove('held'); });
   skillButtons.forEach((b) => b.classList.remove('held'));
@@ -156,6 +158,83 @@ addEventListener('keyup', (e) => {
   up(k, e.code);
 });
 
+// Opt-in QA (V2 · D-pad rê ngang): chỉ bật với ?controlsLab=1 (&pad=1 để bắt đầu bằng V1). URL thường giữ nguyên điều khiển gốc (V1).
+// V2: cặp ← → liền nhau là MỘT vùng chạm; ngón đặt xuống bám theo hàng (pointer capture), rê qua tâm là đổi hướng không cần nhấc tay.
+// Mỗi ngón là một nguồn riêng trong `holders`, nên thả một ngón không làm mất phím ngón khác đang giữ. Ngón nhảy / kỹ năng không bao giờ thành ngón di chuyển.
+const slideLab = QS.get('controlsLab') === '1';
+const slideToggle = document.createElement('button');
+function selectSlide(enabled) {
+  document.body.classList.toggle('slide-pad', enabled);
+  slideToggle.textContent = enabled ? '🎮 Điều khiển: V2 · Rê ngang' : '🎮 Điều khiển: V1 · Nút gốc';
+  slideToggle.setAttribute('aria-pressed', String(enabled));
+}
+if (slideLab) {
+  slideToggle.className = 'btn small';
+  slideToggle.type = 'button';
+  slideToggle.onclick = () => {   // đổi ngay khi đang chơi: thả mọi input cũ, không reset màn
+    releaseAll();
+    selectSlide(!document.body.classList.contains('slide-pad'));
+    requestAnimationFrame(fit);
+  };
+  $('stTitle').after(slideToggle);
+  selectSlide(QS.get('pad') !== '1');
+}
+// Vùng trễ quanh tâm: trong khoảng ±halfGap giữ hướng cũ để ngón đặt giữa hai nút không rung trái/phải.
+function slideDirection(x, center, halfGap, previous) {
+  const dx = x - center;
+  if (Math.abs(dx) <= halfGap) return previous;
+  return dx < 0 ? -1 : 1;
+}
+// Nút sáng khi còn ít nhất một ngón đang giữ nó (hai ngón cùng hàng không tắt sáng của nhau).
+function slidePaint(item) {
+  for (const b of item.pair) b.classList.toggle('held', [...slideOwners.values()].some((o) => o.active === b));
+}
+function slideEnd(e) {
+  const item = slideOwners.get(e.pointerId);
+  if (!item) return;
+  slideOwners.delete(e.pointerId);
+  if (item.key) up(item.key, item);
+  slidePaint(item);
+}
+if (slideLab) {
+  for (const row of document.querySelectorAll('.padbox .row')) {
+    const [left, right] = row.querySelectorAll('.pbtn:not(.jump)');
+    if (!left || !right) continue;
+    const steer = (e, item) => {
+      const l = left.getBoundingClientRect(), r = right.getBoundingClientRect(), c = (l.left + r.right) / 2;
+      const sign = slideDirection(e.clientX, c, Math.max(4, (l.right - l.left) * .12), item.sign ?? (e.clientX < c ? -1 : 1));
+      if (sign === item.sign) return;   // chỉ đổi khi qua tâm: không gửi gì theo từng pointermove
+      const next = sign < 0 ? left : right;
+      if (item.key) up(item.key, item, true);   // hoãn gửi: thả hướng cũ và giữ hướng mới đi chung MỘT frame (không có frame "đứng yên" ở giữa)
+      Object.assign(item, { active: next, sign, key: mapKey(next.dataset.key) });
+      down(item.key, item);
+      sendInput();   // down() không gửi nếu phím đã có nguồn khác giữ (bàn phím, ngón khác); trùng chữ ký thì sendInput tự bỏ qua
+      slidePaint(item);
+    };
+    row.addEventListener('pointerdown', (e) => {
+      if (!document.body.classList.contains('slide-pad') || e.target.closest('.jump')) return;
+      const a = left.getBoundingClientRect(), b = right.getBoundingClientRect();
+      if (e.clientX < a.left || e.clientX > b.right) return;
+      e.preventDefault();
+      e.stopPropagation();   // nút ← → không tự xử lý nữa (tránh một ngón giữ hai nguồn)
+      if (e.pointerType !== 'mouse') setTouchMode(true);
+      if (!inputOpen()) return;
+      const item = { pair: [left, right] };
+      slideOwners.set(e.pointerId, item);
+      try { row.setPointerCapture(e.pointerId); } catch {}   // capture lỗi: pointerup/cancel vẫn bắt ở window bên dưới
+      steer(e, item);
+    }, true);
+    row.addEventListener('pointermove', (e) => {
+      const item = slideOwners.get(e.pointerId);
+      if (!item || item.pair[0] !== left) return;
+      if (!inputOpen()) return slideEnd(e);
+      steer(e, item);
+    });
+    row.addEventListener('lostpointercapture', slideEnd);
+  }
+  for (const name of ['pointerup', 'pointercancel']) addEventListener(name, slideEnd, true);
+}
+
 // Nút cảm ứng: mỗi nút theo dõi con trỏ riêng nên giữ ← và nhấn ↑ cùng lúc được (multi-touch).
 for (const b of padButtons) {
   b._ids = new Set(); b._k = null;
@@ -201,7 +280,10 @@ function updateSkillUi() {
 function safetyEnd(e) { for (const b of padButtons) if (b._ids.has(e.pointerId)) { b._ids.delete(e.pointerId); if (!b._ids.size) releaseButton(b); } }
 addEventListener('pointerup', safetyEnd, true);
 addEventListener('pointercancel', safetyEnd, true);
-const noTouches = (e) => { if (e.touches.length === 0) padButtons.forEach(releaseButton); };
+const noTouches = (e) => { if (e.touches.length === 0) {
+    for (const pointerId of slideOwners.keys()) slideEnd({pointerId});
+    padButtons.forEach(releaseButton);
+  } };
 addEventListener('touchend', noTouches, { passive: true });
 addEventListener('touchcancel', noTouches, { passive: true });
 addEventListener('blur', releaseAll);
@@ -1133,7 +1215,7 @@ function applyNetView(now) {
 }
 function connected(flag) {
   if (networkReady !== flag) {
-    networkReady = flag; keys.clear(); pressed.clear(); pendingJump = false; pendingSkill = false; previousInput = ''; unacked = []; sentLog = []; net.reset(); if (predictor) predictor.clear();
+    releaseAll(); networkReady = flag; previousInput = ''; unacked = []; sentLog = []; net.reset(); if (predictor) predictor.clear();
     if (flag) sendInput(true);
   }
 }
