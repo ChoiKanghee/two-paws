@@ -1,0 +1,188 @@
+# Graphics Overhaul V5 — Phase 0 · 1 · 2
+
+Branch: `feature/graphics-overhaul-v5` (tách từ `main` 7dbd00d). Chưa merge, chưa deploy.
+Trạng thái: **dừng sau Phase 2 (W1-01) để chủ dự án review trực quan.**
+
+## Cách chạy
+
+```
+node server.js
+```
+
+| URL | Kết quả |
+|---|---|
+| `http://localhost:3000/` | Đồ hoạ hiện tại (V5 tắt) |
+| `http://localhost:3000/?art=legacy` | Đồ hoạ hiện tại |
+| `http://localhost:3000/?art=v5` | Nhân vật V5 ở mọi màn + bối cảnh V5 ở W1-01 |
+| `http://localhost:3000/?art=v5&debug=1` | Như trên + hitbox, vùng va chạm, vùng điểm hẹn/đích, thời gian vẽ |
+
+Lưu ý: `?debug=1` là cờ có sẵn của app.js nên cũng bật bảng Network Lab.
+
+## Rollback
+
+- Tắt V5: bỏ `?art=v5` khỏi URL — không có code V5 nào chạy (art-v5.js dừng ngay ở dòng kiểm tra cờ).
+- Gỡ hẳn: xoá `<script src="art-v5.js">` trong `public/index.html` và dòng `'/art-v5.js'` trong `server.js`.
+- Hoặc revert commit của phase tương ứng. Phần refactor `game.js` cho ra ảnh giống hệt từng pixel (xem dưới) nên giữ lại cũng không sao.
+
+---
+
+## Phase 0 — Audit
+
+### Kiến trúc vẽ hiện tại
+
+- Canvas logic 960×470, mặt đất y=400. `app.js` `setRes()` đã xử lý High-DPI (GFX low/medium/high/ultra, `draw()` đặt transform `cv.width/960`) — không cần sửa DPR.
+- Toàn bộ vẽ màn chơi nằm trong `drawScene()` của `public/game.js`; mô phỏng nằm ở `engine.js` — đã tách sẵn, vẽ chỉ đọc state.
+- Script là classic script chung global scope → hàm khai báo ở `game.js` có thể bị script sau (art-v5.js) thay thế mà không đụng engine.
+- `updateMotion(dt)` chạy mỗi tick 1/120 s chỉ cho hoạt ảnh (impact/puff/aj) → chỗ móc CharacterAnimator.
+- Lửa trại/ngủ: `campsite.js` (Campsite v2, `drawCampScene`, `campAnimal`).
+- Online: client prediction + snapshot uỷ quyền `net.latest().game` (có `cpHit`).
+
+### Mockup (zip Two-Paws-V5)
+
+- `Characters-V5.html`: Pure Mochi V5 — thân 1 path, tai tròn, má hồng, mắt/mũi dịch theo hướng nhìn; Gấu rộng = hitbox + 37, Hổ = hitbox + 17.
+- `Atlas-V5.html`: 20 màn, mỗi màn có ảnh bg / play / end / mini + cờ điểm hẹn flag0/flag1 (SVG).
+- `Checkpoints-V5.html`: đèn lồng + hai dấu chân, 4 biến thể theo World.
+- Không dùng ảnh chụp mockup làm nền màn; W1-01 được vẽ lại bằng code theo số đo từ SVG của Atlas.
+
+### Tồn kho 20 màn
+
+| Màn | CP | Dài | Bục | Tường | Cần | Nút | Dậm | Cầu | Gai | Nước | Obstacle | Puzzle | Mini |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| W1-01 | 3 | 3420 | 2 | 3 | 2 | 2 | 1 | 4 | 1 | 1 | | | |
+| W1-02 | 3 | 3510 | 4 | 6 | 2 | 6 | 0 | 0 | 1 | 0 | mover spikes tgate | code | |
+| W1-03 | 3 | 3510 | 7 | 4 | 2 | 2 | 0 | 0 | 0 | 0 | fragile seesaw flood tgate mover | code | |
+| W1-04 | 3 | 3510 | 0 | 3 | 1 | 8 | 0 | 3 | 0 | 0 | mover tgate | | |
+| W1-05 | 4 | 4360 | 6 | 3 | 1 | 4 | 1 | 2 | 2 | 1 | tgate | code | |
+| W2-01 | 4 | 6060 | 14 | 9 | 5 | 4 | 0 | 2 | 0 | 0 | mover rocks counter | code scale memory | coin |
+| W2-02 | 4 | 6060 | 25 | 10 | 1 | 6 | 0 | 2 | 0 | 1 | rocks | code scale memory | coin |
+| W2-03 | 5 | 6060 | 16 | 7 | 2 | 10 | 0 | 0 | 0 | 0 | counter mover seesaw tgate | scale code | coin |
+| W2-04 | 5 | 6060 | 12 | 6 | 1 | 10 | 1 | 1 | 0 | 0 | fragile rocks mover spikes flood tgate | code | coin |
+| W2-05 | 6 | 6910 | 23 | 8 | 4 | 11 | 0 | 3 | 0 | 1 | counter mover seesaw flood tgate | code memory | coin |
+| W3-01 | 5 | 6910 | 10 | 14 | 4 | 3 | 0 | 4 | 0 | 6 | fragile dial snowball | | downhill |
+| W3-02 | 5 | 6910 | 14 | 10 | 2 | 8 | 0 | 0 | 0 | 0 | latch shards dial beam mover icicle | | |
+| W3-03 | 5 | 6910 | 4 | 17 | 3 | 7 | 0 | 2 | 0 | 5 | fragile mover | | coin |
+| W3-04 | 6 | 7760 | 5 | 11 | 4 | 5 | 0 | 1 | 0 | 0 | wind mover icicle latch dial avalanche | | snow |
+| W3-05 | 7 | 8610 | 23 | 22 | 2 | 14 | 0 | 1 | 0 | 2 | dial latch beam mover avalanche shards wind | | coin |
+| W4-01 | 5 | 6910 | 11 | 15 | 4 | 5 | 0 | 1 | 0 | 3 | fragile dial latch mover | | raft |
+| W4-02 | 5 | 6910 | 13 | 13 | 1 | 7 | 0 | 0 | 0 | 2 | dial latch tank beam mover fragile | | lotus |
+| W4-03 | 6 | 7760 | 15 | 21 | 2 | 8 | 0 | 0 | 0 | 2 | mover dial beam fragile wind tank latch | | raft |
+| W4-04 | 6 | 7760 | 12 | 18 | 3 | 10 | 0 | 0 | 0 | 0 | tank dial latch beam | | flood |
+| W4-05 | 7 | 8610 | 23 | 21 | 3 | 8 | 0 | 0 | 0 | 2 | fragile dial latch beam mover wind tank | | coin |
+
+17 loại obstacle: mover, spikes, tgate, fragile, seesaw, flood, rocks, counter, dial, snowball, latch, shards, beam, icicle, wind, avalanche, tank.
+15 kind bục/tường: (không kind), stump, stone, roof, snow, ice, bar, icewall, hurdle, log, bank, reed, sluice, rock, mound.
+→ Rollout các màn sau cần renderer cho từng loại này; W1-01 chỉ dùng bục/tường không kind, cần gạt, nút giữ, nút dậm, cầu, gai, nước.
+
+### Trạng thái nhân vật có sẵn (không thêm state mạng)
+
+Đứng, chạy (vx), nhảy/rơi (vy, grounded), chở (tiger trên bear), dậm (slamAt), nhảy đôi (aj), lướt (dash), chết/hồi sinh (dead/teleport), thắng (`won`), ngủ (campsite). Mọi hoạt ảnh V5 suy ra từ các trường này.
+
+### Rủi ro đã ghi nhận
+
+1. Sprite V5 rộng hơn hitbox → có thể đè lên tường/bục. Đã xử lý bằng `squeeze()` (chỉ vẽ).
+2. Lửa trại sau khi thắng vẫn là scene Campsite v2 — mới đổi nhân vật sang V5, chưa vẽ lại khu cắm trại theo mockup.
+3. 19 màn còn lại: nhân vật V5 nhưng bối cảnh cũ — trộn phong cách khi bật `?art=v5`.
+4. Menu, thẻ kết quả, avatar dùng hàm vẽ nhân vật chung nên cũng đổi sang V5 khi bật cờ.
+
+---
+
+## Thay đổi code
+
+| File | Thay đổi |
+|---|---|
+| `public/game.js` | Refactor thuần: tách các bước trong `drawScene()` thành hàm top-level (`drawBackdrop`, `drawGround`, `drawPlat`, `drawWall`, `drawPad`, `drawSlamPad`, `drawBridge`, `drawSpikes`, `drawCheckpoint`, `charShadow`, `rideHeart`, `artFront`) và bảng màu nước `WATER_C`. Không đổi logic. |
+| `public/art-v5.js` | Mới. Toàn bộ renderer V5, chỉ chạy khi `?art=v5`. |
+| `public/index.html` | Thêm `<script src="art-v5.js">` sau campsite.js. |
+| `server.js` | Thêm `/art-v5.js` vào danh sách file được phục vụ. |
+| `docs/evidence/v5/` | Ảnh trước/sau. |
+
+Không đụng: `engine.js`, `levels.js`, `netsync.js`, `app.js`, điều khiển, giao thức mạng, lưu tiến trình.
+
+**Kiểm chứng refactor:** chụp hash pixel 70 khung (mọi màn, nhiều vị trí camera/checkpoint) trước và sau refactor ở chế độ cũ → khớp hết, trừ W4-02/W4-05 ở một khung vốn đã không tất định ngay trên code gốc.
+
+## Phase 1 — Nhân vật Pure Mochi V5
+
+Trong `art-v5.js`:
+
+- **CharacterRenderer** `pet()`: chép trực tiếp logic vẽ của mockup (path thân, tai, sọc + đuôi cong của Hổ, bụng/mõm kem, má hồng, mắt open/blink/shut/happy/wow, mũi, miệng). Chiều rộng vẽ = hitbox + 37 (Gấu) / + 17 (Hổ), chân luôn ở đáy hitbox.
+- **CharacterAnimator** (móc vào `updateMotion`, chỉ đọc state):
+  - đứng: nhìn thẳng, thở, chớp mắt;
+  - chạy: mắt + mũi nhìn theo hướng đi, thân không xoay, về giữa khi dừng; nhún nhẹ;
+  - nhảy: kéo dài; rơi lâu: mắt tròn "wow" + miệng chữ o;
+  - tiếp đất: nén + bật đàn hồi; Gấu bị nén khi Hổ đáp lên lưng;
+  - chở: Gấu hơi nén, giọt mồ hôi khi di chuyển;
+  - Gấu dậm: kéo dài + vạch tốc độ + vòng sóng + bụi;
+  - Hổ nhảy đôi: vòng phồng + tia sáng; Hổ lướt: giãn ngang + bóng mờ + vệt;
+  - hồi sinh: hiện ra bật nhẹ + tia sáng; chết: bụi;
+  - thắng: mắt cười, nhìn thẳng; ngủ (khu cắm trại): mắt nhắm, quay mặt về nhau theo vị trí, zzz.
+- **squeeze()**: nếu phần sprite thò ra ngoài hitbox chạm bục/tường/cầu/hộp thì nén phía đó lại — chỉ vẽ, không đổi hitbox.
+- **ParticleSystem**: pool 200 object tái sử dụng; mật độ ×0.45 ở GFX low; xoá khi đổi màn.
+- Tôn trọng "giảm chuyển động" của game (tắt đom đóm/lá rơi).
+
+## Phase 2 — W1-01 "Tin nhau nào!" (vertical slice)
+
+Chỉ W1-01 có bối cảnh V5 (`ENV={'W1-01':FOREST}`); màn khác giữ bối cảnh cũ.
+
+- **Thứ tự lớp:** trời (gradient + nắng) → xa (parallax .1) → giữa (.22) → cây khung (.45) → bụi (.6) → đom đóm/lá rơi (sau gameplay) → nền đất/bục/tường → vật tương tác → nhân vật → hiệu ứng → vignette → HUD.
+- **Số đo** lấy từ SVG Atlas W1-01 (1000×500, mặt đất 351) quy đổi sang toạ độ game.
+- **Nền đất:** tile 240×84 cache sẵn; vực có sương + chữ "VỰC SÂU"; mép cỏ rõ để đọc được chỗ đứng.
+- **Tường:** cổng gỗ khi đóng (mở thì không vẽ, như bản cũ); trần treo có rễ + rêu; vách đất có cỏ.
+- **Vật tương tác** (chỉ hiện state thật của engine): cần gạt (cam → xanh), nút giữ (nổi → lún + sáng), nút dậm (tấm nứt + mũi tên), cầu gỗ (bật / nhấp nháy / mờ nét đứt giữ đúng quy ước alpha cũ), gai (đế đỏ), nước (bảng màu rừng). Nhãn tiếng Việt: CẦN GẠT / ĐÃ MỞ, NÚT GIỮ / ĐANG GIỮ, GẤU DẬM XUỐNG / ĐÃ BẬT.
+- **Điểm hẹn:** đèn lồng gỗ + hai dấu chân. Dấu chân sáng khi nhân vật đó đứng trong vùng; đèn sáng + "✓ ĐÃ LƯU" + toast "Đã lưu điểm hẹn k/n" + tia sáng **chỉ khi game xác nhận** (`cpHit` — Online lấy từ snapshot server, không lấy từ prediction). Đèn tự quay sang phía không có nút/cần để không che nhãn. Điều kiện kích hoạt không đổi.
+- **Đích:** lều + cột đèn (sáng khi sẵn sàng/thắng) + lửa trại cũ; nhãn "Điểm hẹn k/n" / "Đang chờ bạn… 1/2" / "Lửa trại n/2".
+- **Cache:** lớp nền vẽ sẵn vào canvas phụ (xoá khi đổi màn), gradient cache theo context, Path2D cache; glow dùng một gradient cố định + scale (không tạo gradient mỗi khung).
+
+---
+
+## Hiệu năng (đo thật, desktop, Chrome trong app)
+
+| Đo | Legacy | V5 |
+|---|---|---|
+| CPU `draw()` W1-01, canvas 1218×596 | median 0.2 ms, p95 0.3–0.4 | median 0.5–0.6 ms, p95 0.7–1.0 |
+| Chơi thật V5 (rAF) | — | 60.7 FPS, khung median 16.70 ms, p95 16.80; `draw()` median 0.8 ms, p95 1.4 |
+
+- Chỉ là thời gian CPU phía JS, không gồm raster GPU.
+- Canvas cache ở GFX high: 1200×525, 1218×533, 787×597, 1218×597, 305×107, 960×470.
+- **Chưa đo trên máy mobile thật.** Không kết luận đạt mục tiêu mobile.
+- Xem số trực tiếp: `?art=v5&debug=1` (thanh dưới) hoặc `__artV5.stats()` trong console.
+
+## Ảnh (docs/evidence/v5)
+
+- Trước: `before-w1-01-zoneA.jpg`, `before-w1-01-zoneC.jpg`, `before-w1-01-zoneD.jpg`
+- Sau: `after-menu.jpg`, `after-w1-01-zoneA.jpg`, `after-w1-01-zoneB-bridge.jpg`, `after-w1-01-zoneC-water-carry.jpg`, `after-w1-01-zoneD-campfire.jpg`, `after-w1-01-victory.jpg`, `after-camp-sleep.png`, `after-w1-01-carry.jpg` (chụp trước khi sửa vệt nối nền đất — vệt đó đã hết)
+- QA: `qa-wall-clip-before-squeeze.png`, `qa-wall-clip-after-squeeze.png`
+- Mobile (giả lập): `after-mobile-landscape.jpg` (740×360), `after-mobile-portrait.jpg` (375×812)
+
+## Kiểm thử
+
+Xem mục "Kết quả test" cuối file.
+
+### Đã kiểm tra bằng mắt (local co-op, desktop)
+
+Menu, 4 khu W1-01, chở/chồng nhau, hướng nhìn theo di chuyển rồi về giữa, lội nước khi chở, cầu bật/ẩn, đèn điểm hẹn + dấu chân, cổng/nút dậm/trần/cầu D, lều + lửa trại, thắng (mắt cười) → khu cắm trại ngủ quay mặt nhau, nén sprite sát tường, overlay debug. Không có lỗi console. Mobile giả lập ngang/dọc: nút điều khiển giữ nguyên.
+
+### Not Tested
+
+- Online hai thiết bị thật (logic điểm hẹn Online đọc snapshot server — mới kiểm bằng đọc code).
+- Hiệu năng mobile thật.
+- Hiệu ứng lướt / dậm / nhảy đôi / hồi sinh khi bấm phím thật (mới thấy qua state mô phỏng).
+- Hai nhân vật chồng nhau sát trần thấp.
+- 19 màn còn lại với `?art=v5` (nhân vật mới + bối cảnh cũ) — mới xem lướt.
+
+## Known issues
+
+- `?debug=1` mở cả Network Lab (cờ cũ của app.js).
+- Khu cắm trại sau khi thắng chưa theo mockup V5 (chỉ nhân vật V5).
+- Trộn phong cách ở các màn chưa làm.
+
+## Việc tiếp theo (chờ duyệt)
+
+Phase 3+ theo roadmap: rollout W1-02…W1-05, rồi W2–W4 (cần renderer cho 17 loại obstacle + 15 kind bục), khu cắm trại V5, Phase 7 menu/UI sau khi duyệt preview.
+
+## Kết quả test (2026-12-19, máy dev Windows)
+
+| Bộ test | Kết quả |
+|---|---|
+| `node --test` toàn bộ trừ replay | **Pass** — 857/857, 126 suite, 0 fail (481 s) |
+| `python tests/integration.py` | **Pass** — 34/34 |
+| `node --test tests/replay.test.js` | **Not Tested (treo)** — hết giới hạn 900 s, không có output nào. Lỗi treo này đã có từ trước nhánh này; file chỉ nạp `game-core` + `levels.js`, không nạp `game.js`/`art-v5.js` nên thay đổi đồ hoạ không chạm tới. |

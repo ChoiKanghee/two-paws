@@ -446,25 +446,26 @@ function waterPath(q,t,bottom){c.beginPath();c.moveTo(q.x,bottom);c.lineTo(q.x,w
 const WADE=28;
 function wadeDepth(p){const cx=p.x+p.w/2;let d=0;for(const q of [].concat(L.water||[]))if(cx>q.x&&cx<q.x+q.w)d=Math.max(d,Math.min(1,Math.min(cx-q.x,q.x+q.w-cx)/45));return d;}
 function wadeSink(){return !bear.dead&&bear.grounded&&Math.abs(bear.y+bear.h-ground)<1?Math.round(WADE*wadeDepth(bear)):0;}
+const WATER_C={top:'#a9dbe0',mid:'#7fbccb',deep:'#4f8ea2',bank:'#a78b6f',lip:'#779a69',foam:'#eef9f6'};   /* màu nước (V5 đổi theo World) */
 function drawWater(front){
  const t=performance.now()/1000;
  for(const q of [].concat(L.water||[])){
   c.save();
   if(!front){
-   const g=c.createLinearGradient(0,WTOP,0,H);g.addColorStop(0,'#a9dbe0');g.addColorStop(.35,'#7fbccb');g.addColorStop(1,'#4f8ea2');
+   const g=c.createLinearGradient(0,WTOP,0,H);g.addColorStop(0,WATER_C.top);g.addColorStop(.35,WATER_C.mid);g.addColorStop(1,WATER_C.deep);
    waterPath(q,t,H+30);c.fillStyle=g;c.fill();
    c.clip();
    c.globalAlpha=.18;   // vệt sáng lay động dưới nước
    for(let k=0;k<Math.ceil(q.w/70);k++){const x=q.x+20+k*70+Math.sin(t*.9+k*1.7)*10,y=ground+22+(k%3)*13;line(x,y,x+26,y+Math.sin(t+k)*3,'#ffffff',3);}
    c.restore();c.save();
    for(const [x,d] of [[q.x,1],[q.x+q.w,-1]]){   // bờ đất bo tròn hai bên
-    c.fillStyle='#a78b6f';c.beginPath();c.moveTo(x,ground-2);c.quadraticCurveTo(x+d*10,ground+2,x+d*6,H+30);c.lineTo(x-d*4,H+30);c.lineTo(x-d*4,ground-2);c.fill();
-    rr(x-7,ground-3,14,8,4,'#779a69');
+    c.fillStyle=WATER_C.bank;c.beginPath();c.moveTo(x,ground-2);c.quadraticCurveTo(x+d*10,ground+2,x+d*6,H+30);c.lineTo(x-d*4,H+30);c.lineTo(x-d*4,ground-2);c.fill();
+    rr(x-7,ground-3,14,8,4,WATER_C.lip);
    }
   }else{
-   const g=c.createLinearGradient(0,WTOP,0,H);g.addColorStop(0,'#a9dbe0');g.addColorStop(.35,'#7fbccb');g.addColorStop(1,'#4f8ea2');
+   const g=c.createLinearGradient(0,WTOP,0,H);g.addColorStop(0,WATER_C.top);g.addColorStop(.35,WATER_C.mid);g.addColorStop(1,WATER_C.deep);
    c.globalAlpha=.78;waterPath(q,t,H+30);c.fillStyle=g;c.fill();c.globalAlpha=1;   // phủ lên phần thân Gấu dưới nước (vẫn thấy mờ mờ)
-   c.strokeStyle='#eef9f6';c.lineWidth=2.5;c.lineCap='round';c.beginPath();
+   c.strokeStyle=WATER_C.foam;c.lineWidth=2.5;c.lineCap='round';c.beginPath();
    for(let x=q.x+4;x<=q.x+q.w-4;x+=5)x===q.x+4?c.moveTo(x,waveY(x,t)):c.lineTo(x,waveY(x,t));c.stroke();
    for(let k=0;k<Math.floor(q.w/90);k++){const ph=(t*.6+k*.37)%1;if(ph<.5){c.globalAlpha=Math.sin(ph*Math.PI*2)*.9;const x=q.x+45+k*90+((k*53)%30);text('✦',x,WTOP+6,9,'#ffffff','center');}}
    c.globalAlpha=1;
@@ -640,34 +641,43 @@ function drawCaveBack(o1,o2,ice){
  for(let k=Math.floor(o2/56)-1;k<=Math.floor((o2+960)/56)+1;k++){const x=k*56-o2+caveH(k,20),len=caveH(k+11,6)*11+14,w=8+caveH(k,3)*4;   // nhũ đá
   if(caveH(k+5,4)===0)continue;c.fillStyle=P[6];c.beginPath();c.moveTo(x-w,12);c.quadraticCurveTo(x-2,12+len*.6,x,14+len);c.quadraticCurveTo(x+2,12+len*.6,x+w,12);c.fill();}
 }
-function drawScene(){
- updateCam();const o1=camX*.25,o2=camX*.45,T=worldOf(L).theme;
+function drawPlat(q,T){if(q.kind==='ice'){iceBlock(q.x,q.y,q.w,q.h,5);return;}if(q.kind==='snow'){rr(q.x,q.y+2,q.w,q.h,5,'#7f9fb0');rr(q.x,q.y,q.w,q.h,5,'#cfe0e8');rr(q.x,q.y,q.w,6,3,'#ffffff');return;}if(q.kind==='stone'){rr(q.x,q.y,q.w,q.h,5,'#9aa39a');rr(q.x,q.y,q.w,4,3,'#b9c1b6');return;}if(q.kind==='log'){rr(q.x,q.y,q.w,q.h,q.h/2,'#8f6a45');rr(q.x+3,q.y+2,q.w-6,4,2,'#b88d5f');ell(q.x+4,q.y+q.h/2,3,q.h/2-1,'#d2b083');return;}if(q.kind==='rock'){rr(q.x,q.y,q.w,q.h,8,'#8d998f');rr(q.x+4,q.y,q.w-8,5,3,'#b3beb3');ell(q.x+q.w*.3,q.y+3,6,2,'#7fb08a');return;}if(q.kind==='stump'){rr(q.x,q.y,q.w,q.h,5,'#9c7650');rr(q.x+2,q.y,q.w-4,5,3,'#d8b98a');ell(q.x+q.w/2,q.y+2,q.w*.22,1.6,'#b38c5e');return;}rr(q.x,q.y,q.w,q.h,5,T.plat||'#a88d6f');rr(q.x,q.y,q.w,6,3,T.grass||'#779a69');}
+function drawWall(q,T){
+  if(q.on){if(cond(q.on)){if(q.kind==='ice'||q.kind==='icewall'){iceBlock(q.x,q.y,q.w,q.h,4,q.kind==='icewall'?'#a9d6e4':ICE_C);if(q.kind==='icewall'){const y0=Math.max(q.y,ground-150);line(q.x+4,y0+20,q.x+q.w-4,y0+60,'#ffffff',2);line(q.x+q.w-4,y0+70,q.x+6,y0+110,'#ffffff',2);text('VÁCH BĂNG',q.x+q.w/2,y0-10,11,'#476f7f','center');}return;}if(q.kind==='reed'){rr(q.x,q.y,q.w,q.h,4,'#8a9c6a');for(let x=q.x+4;x<q.x+q.w-2;x+=6)line(x,q.y+q.h,x+2,q.y+4,'#b5c98a',2);text('CỔNG',q.x+q.w/2,q.y-8,11,'#4f6b3c','center');return;}if(q.kind==='sluice'){rr(q.x,q.y,q.w,q.h,3,'#7a8a86');for(let y=q.y+8;y<q.y+q.h;y+=18)rr(q.x,y,q.w,6,2,'#5d6c68');text('CỬA CỐNG',q.x+q.w/2,q.y-8,11,'#3f5450','center');return;}if(q.kind==='bar'){rr(q.x,q.y,q.w,q.h,4,'#f4efe4');for(let y=q.y+6;y<q.y+q.h;y+=22)rr(q.x,y,q.w,11,2,'#d9604f');text('CHẮN',q.x+q.w/2,q.y-8,11,'#8a4f3c','center');return;}rr(q.x,q.y,q.w,q.h,4,'#829284');for(let y=q.y+10;y<q.y+q.h;y+=16)line(q.x+4,y,q.x+q.w-4,y,'#aebbaa',2);}return;}
+  if(q.kind==='hurdle'){rr(q.x,q.y,q.w,q.h,3,'#e05a4f');rr(q.x,q.y+8,q.w,6,2,'#ffffff');return;}
+  if(q.kind==='log'){rr(q.x,q.y,q.w,q.h,Math.min(q.w,q.h)/2,'#8f6a45');rr(q.x+3,q.y+3,q.w-6,4,2,'#b88d5f');return;}
+  if(q.kind==='bank'||q.kind==='mound'||q.kind==='stump'){rr(q.x,q.y,q.w,q.h,6,q.kind==='stump'?'#9c7650':'#7f8d70');rr(q.x,q.y,q.w,7,4,q.kind==='stump'?'#d8b98a':'#6fa9a4');return;}
+  rr(q.x,q.y,q.w,q.h,6,T.cave?'#9c968a':T.snow?'#aebfc8':'#a19e86');if(q.y>0)rr(q.x,q.y,q.w,7,4,T.cave||T.snow?T.grass:'#779a69');   // World hang: khối đá không có viền cỏ xanhfor(let y=q.y+(q.y>0?32:30);y<q.y+q.h-6;y+=30)line(q.x+6,y,q.x+q.w-6,y,'#8f8d75',2);
+}
+/* Graphics V5 (art-v5.js, chỉ khi ?art=v5): các bước vẽ dưới đây là hàm có tên để bản V5 thay từng phần. Bản cũ vẽ y hệt trước khi tách. */
+function drawBackdrop(o1,o2,T){
  if(T.cave||L.cave)drawCaveBack(o1,o2,L.cave==='ice');else if(T.snow)drawSnowBack(o1,o2,T);else{
  c.fillStyle=T.sky||'#e7efdf';c.fillRect(0,0,W,H);ell(790,80,38,38,T.sun||'#f7df9f');
  c.fillStyle=T.far||'#d0dfc7';c.beginPath();c.moveTo(0,315);for(let x=0;x<=960;x+=120)c.lineTo(x,200+Math.sin((x+o1)*.013)*75);c.lineTo(960,470);c.lineTo(0,470);c.fill();
  c.fillStyle=T.near||'#bcd1b1';c.beginPath();c.moveTo(0,360);for(let x=0;x<=960;x+=60)c.lineTo(x,345+Math.sin((x+o2)*.012)*25);c.lineTo(960,470);c.lineTo(0,470);c.fill();if(L.world===4)drawWetBack(o1,o2);}
- c.save();c.translate(-camX,0);
+}
+function drawGround(T){
  if(L.floors){const fl=[...L.floors].sort((a,b)=>a.x-b.x);for(let i=0;i<fl.length-1;i++){const a=fl[i].x+fl[i].w,b=fl[i+1].x;if(b>a&&vis(a,b)){rr(a,ground,b-a,70,0,T.pit||'#5c6d65');if(b-a>=120&&!(L.lakes||[]).some(q=>q.x<b&&q.x+q.w>a))text(obCfg().some(q=>q.type==='tank'&&q.x<b&&q.x+q.w>a)?'GIẾNG NƯỚC':'VỰC SÂU',(a+b)/2,ground+54,14,'#e0e7d8','center');}}}
  for(const f of floors()){if(!vis(f.x,f.x+f.w))continue;rr(f.x,ground,f.w,70,0,T.ground||'#a78b6f');rr(f.x,ground,f.w,10,3,T.grass||'#779a69');const bl=T.blade||'#88a976',x0=NOCULL?f.x+25:f.x+25+83*Math.max(0,Math.floor((camX-CULL-f.x-25)/83)),xe=NOCULL?f.x+f.w-4:Math.min(f.x+f.w-4,camX+W+CULL);for(let x=x0;x<xe;x+=83){line(x,ground+2,x-3,ground-7,bl,2);line(x,ground+2,x+6,ground-5,bl,2)}}
+}
+function drawScene(){
+ updateCam();const o1=camX*.25,o2=camX*.45,T=worldOf(L).theme;
+ drawBackdrop(o1,o2,T);
+ c.save();c.translate(-camX,0);
+ drawGround(T);
  drawWater(false);drawLakes();drawMud();
  if(L.pit){let q=L.pit;if(leverOn){rr(q.x,ground,q.w,14,3,'#ba976b');for(let x=q.x+12;x<q.x+q.w;x+=24)line(x,ground+2,x,ground+12,'#8e6e4d',2);}else{rr(q.x,ground,q.w,70,0,'#5c6d65');text('VỰC SÂU',q.x+q.w/2,ground+38,14,'#e0e7d8','center');}}
  drawTerrain();
- for(const q of L.plat||[]){if(!vis(q.x,q.x+q.w))continue;if(q.kind==='ice'){iceBlock(q.x,q.y,q.w,q.h,5);continue;}if(q.kind==='snow'){rr(q.x,q.y+2,q.w,q.h,5,'#7f9fb0');rr(q.x,q.y,q.w,q.h,5,'#cfe0e8');rr(q.x,q.y,q.w,6,3,'#ffffff');continue;}if(q.kind==='stone'){rr(q.x,q.y,q.w,q.h,5,'#9aa39a');rr(q.x,q.y,q.w,4,3,'#b9c1b6');continue;}if(q.kind==='log'){rr(q.x,q.y,q.w,q.h,q.h/2,'#8f6a45');rr(q.x+3,q.y+2,q.w-6,4,2,'#b88d5f');ell(q.x+4,q.y+q.h/2,3,q.h/2-1,'#d2b083');continue;}if(q.kind==='rock'){rr(q.x,q.y,q.w,q.h,8,'#8d998f');rr(q.x+4,q.y,q.w-8,5,3,'#b3beb3');ell(q.x+q.w*.3,q.y+3,6,2,'#7fb08a');continue;}if(q.kind==='stump'){rr(q.x,q.y,q.w,q.h,5,'#9c7650');rr(q.x+2,q.y,q.w-4,5,3,'#d8b98a');ell(q.x+q.w/2,q.y+2,q.w*.22,1.6,'#b38c5e');continue;}rr(q.x,q.y,q.w,q.h,5,T.plat||'#a88d6f');rr(q.x,q.y,q.w,6,3,T.grass||'#779a69');}
- for(const q of L.walls||[]){if(!vis(q.x,q.x+q.w))continue;
-  if(q.on){if(cond(q.on)){if(q.kind==='ice'||q.kind==='icewall'){iceBlock(q.x,q.y,q.w,q.h,4,q.kind==='icewall'?'#a9d6e4':ICE_C);if(q.kind==='icewall'){const y0=Math.max(q.y,ground-150);line(q.x+4,y0+20,q.x+q.w-4,y0+60,'#ffffff',2);line(q.x+q.w-4,y0+70,q.x+6,y0+110,'#ffffff',2);text('VÁCH BĂNG',q.x+q.w/2,y0-10,11,'#476f7f','center');}continue;}if(q.kind==='reed'){rr(q.x,q.y,q.w,q.h,4,'#8a9c6a');for(let x=q.x+4;x<q.x+q.w-2;x+=6)line(x,q.y+q.h,x+2,q.y+4,'#b5c98a',2);text('CỔNG',q.x+q.w/2,q.y-8,11,'#4f6b3c','center');continue;}if(q.kind==='sluice'){rr(q.x,q.y,q.w,q.h,3,'#7a8a86');for(let y=q.y+8;y<q.y+q.h;y+=18)rr(q.x,y,q.w,6,2,'#5d6c68');text('CỬA CỐNG',q.x+q.w/2,q.y-8,11,'#3f5450','center');continue;}if(q.kind==='bar'){rr(q.x,q.y,q.w,q.h,4,'#f4efe4');for(let y=q.y+6;y<q.y+q.h;y+=22)rr(q.x,y,q.w,11,2,'#d9604f');text('CHẮN',q.x+q.w/2,q.y-8,11,'#8a4f3c','center');continue;}rr(q.x,q.y,q.w,q.h,4,'#829284');for(let y=q.y+10;y<q.y+q.h;y+=16)line(q.x+4,y,q.x+q.w-4,y,'#aebbaa',2);}continue;}
-  if(q.kind==='hurdle'){rr(q.x,q.y,q.w,q.h,3,'#e05a4f');rr(q.x,q.y+8,q.w,6,2,'#ffffff');continue;}
-  if(q.kind==='log'){rr(q.x,q.y,q.w,q.h,Math.min(q.w,q.h)/2,'#8f6a45');rr(q.x+3,q.y+3,q.w-6,4,2,'#b88d5f');continue;}
-  if(q.kind==='bank'||q.kind==='mound'||q.kind==='stump'){rr(q.x,q.y,q.w,q.h,6,q.kind==='stump'?'#9c7650':'#7f8d70');rr(q.x,q.y,q.w,7,4,q.kind==='stump'?'#d8b98a':'#6fa9a4');continue;}
-  rr(q.x,q.y,q.w,q.h,6,T.cave?'#9c968a':T.snow?'#aebfc8':'#a19e86');if(q.y>0)rr(q.x,q.y,q.w,7,4,T.cave||T.snow?T.grass:'#779a69');   // World hang: khối đá không có viền cỏ xanhfor(let y=q.y+(q.y>0?32:30);y<q.y+q.h-6;y+=30)line(q.x+6,y,q.x+q.w-6,y,'#8f8d75',2);
- }
+ for(const q of L.plat||[]){if(vis(q.x,q.x+q.w))drawPlat(q,T);}
+ for(const q of L.walls||[]){if(vis(q.x,q.x+q.w))drawWall(q,T);}
  if(L.tunnel&&!leverOn){let q=L.tunnel;rr(q.x,q.y,q.w,q.h,7,'#a19e86');for(let y=q.y+30;y<q.y+q.h;y+=30)line(q.x+6,y,q.x+q.w-6,y,'#8f8d75',2);text('LỐI NHỎ',q.x+q.w/2,q.y+32,15,'#f9f5e7','center');}
  if(L.lever)drawLever(L.lever,leverOn);
  (L.levers||[]).forEach((q,i)=>{if(vis(q.x,q.x+32))drawLever(q,!!lvOn[i]);});
  if(L.plate){let q=L.plate;rr(q.x,ground-5,q.w,7,3,plateOn?'#70ae76':'#e3b357');text(plateOn?'ĐÃ BẬT':q.kind==='box'?'HỘP':'GẤU + HỔ',q.x+q.w/2,ground+28,12,'#fff5de','center');}
- (L.pads||[]).forEach((q,i)=>{if(!vis(q.x,q.x+q.w))return;const y=q.y||ground,on=!!padOn[i];rr(q.x,y-5,q.w,7,3,on?'#70ae76':'#e3b357');text(on?'ĐANG GIỮ':(q.label||'NÚT GIỮ'),q.x+q.w/2,y-14,11,'#6a7f5f','center');});
- (L.slamPads||[]).forEach((q,i)=>{if(!vis(q.x,q.x+q.w))return;const y=q.y||ground,on=!!swOn[i];rr(q.x,y-6,q.w,8,4,on?'#70ae76':'#e08f5f');text(on?'ĐÃ BẬT':'GẤU DẬM XUỐNG',q.x+q.w/2,y-14,11,'#6a7f5f','center');});
+ (L.pads||[]).forEach((q,i)=>{if(vis(q.x,q.x+q.w))drawPad(q,i);});
+ (L.slamPads||[]).forEach((q,i)=>{if(vis(q.x,q.x+q.w))drawSlamPad(q,i);});
  (L.cracks||[]).forEach((q,i)=>{if(crkOn[i]||!vis(q.x,q.x+q.w))return;const ic=!!T.snow;rr(q.x,q.y,q.w,q.h,3,ic?'#bfe3ee':'#c9b27c');const k=ic?'#4f8ea2':'#9d8754';line(q.x+q.w*.2,q.y+2,q.x+q.w*.35,q.y+q.h-2,k,2);line(q.x+q.w*.65,q.y+2,q.x+q.w*.55,q.y+q.h-2,k,2);if(ic)text('GẤU DẬM',q.x+q.w/2,q.y-8,11,'#476f7f','center');});   // World 3: nắp băng nứt
- (L.bridges||[]).forEach((q,i)=>{if(!vis(q.x,q.x+q.w))return;const b=br[i];const on=b&&b.on,blink=on&&b.warn>0&&Math.floor(performance.now()/90)%2===0;c.save();c.globalAlpha=on?(blink?.3:1):.22;rr(q.x,q.y,q.w,q.h,q.kind==='step'?4:3,'#ba976b');for(let x=q.x+12;x<q.x+q.w-4;x+=24)line(x,q.y+2,x,q.y+q.h-2,'#8e6e4d',2);c.restore();});
+ (L.bridges||[]).forEach((q,i)=>{if(vis(q.x,q.x+q.w))drawBridge(q,i);});
  drawPuzzles();drawSigns();
  drawMini();
  drawItems();
@@ -676,23 +686,32 @@ function drawScene(){
   if(sk==='crystal'){iceBlock(q.x,q.y,q.w,q.h,8,'#a9dbe8');tri(q.x+q.w/2,q.y+8,q.x+q.w-12,q.y+q.h/2,q.x+12,q.y+q.h/2,'#e6f8fd');tri(q.x+12,q.y+q.h/2,q.x+q.w-12,q.y+q.h/2,q.x+q.w/2,q.y+q.h-8,'#7fc3d6');return;}
   if(sk==='crate'){rr(q.x,q.y,q.w,q.h,4,'#a97c4f');for(const u of [.18,.82])rr(q.x,q.y+q.h*u-3,q.w,6,2,'#6f5a48');rr(q.x+q.w/2-8,q.y+q.h/2-6,16,12,3,'#e1c08f');return;}
   rr(q.x,q.y,q.w,q.h,4,'#bf976a');line(q.x+6,q.y+6,q.x+q.w-6,q.y+q.h-6,'#94704e',4);line(q.x+q.w-6,q.y+6,q.x+6,q.y+q.h-6,'#94704e',4);});
- for(const q of [].concat(L.spikes||[])){if(!vis(q.x,q.x+q.w))continue;for(let x=q.x;x<q.x+q.w;x+=13){c.fillStyle='#8b9991';c.beginPath();c.moveTo(x,ground);c.lineTo(x+6.5,ground-17);c.lineTo(x+13,ground);c.fill();}}
+ for(const q of [].concat(L.spikes||[])){if(vis(q.x,q.x+q.w))drawSpikes(q);}
  if(L.gate&&!unlocked()){rr(L.gate,80,23,ground-80,4,'#829284');for(let y=90;y<ground;y+=16)line(L.gate+4,y,L.gate+19,y,'#aebbaa',2);}
- cpList().forEach((cp,i)=>{if(!vis(cp-60,cp+60))return;const hit=cpHit[i];rr(cp-48,ground-3,96,5,2,hit?'#69ac76':'#b9c5b1');line(cp,ground-72,cp,ground-4,'#8e775e',3);c.fillStyle=hit?'#69ac76':'#b2b8a8';c.beginPath();c.moveTo(cp,ground-72);c.lineTo(cp+30,ground-72);c.lineTo(cp+23,ground-62);c.lineTo(cp+30,ground-52);c.lineTo(cp,ground-52);c.fill();text(hit?'✓ ĐÃ LƯU':'CHECKPOINT',cp,ground-83,11,'#557858','center');});
+ cpList().forEach((cp,i)=>{if(vis(cp-60,cp+60))drawCheckpoint(cp,i,cpHit[i]);});
  (L.pass||[]).forEach((x,i)=>{if(!vis(x-40,x+40))return;const hit=psHit[i];line(x,ground-58,x,ground-4,'#8e775e',3);rr(x-34,ground-74,68,20,6,hit?'#cfe5c6':'#efe5cc');text(hit?'✓ QUA KHU':'CỬA KHU →',x,ground-60,10,'#557858','center');});
  drawCampfire(L!==HERO_L);
- if(won){const or=riding;riding=false;try{for(const [p,b] of [[bear,true],[tiger,false]])if(!p.dead){const s=sitPose(p,b);ell(s.x+s.w/2,ground+1,s.w*.45,3,'#00000018');animal(s,b);}}finally{riding=or;}}
- else{const sink=wadeSink();for(const p of [bear,tiger])if(!p.dead&&!(p===tiger&&riding)&&p.grounded&&!(p===bear&&sink))ell(p.x+p.w/2,p.y+p.h+1,p.w*.45,3,'#00000018');
+ if(won){const or=riding;riding=false;try{for(const [p,b] of [[bear,true],[tiger,false]])if(!p.dead){const s=sitPose(p,b);charShadow(s,ground+1);animal(s,b);}}finally{riding=or;}}
+ else{const sink=wadeSink();for(const p of [bear,tiger])if(!p.dead&&!(p===tiger&&riding)&&p.grounded&&!(p===bear&&sink))charShadow(p,p.y+p.h+1);
   if(!bear.dead){c.save();c.translate(0,sink);animal(bear,true);c.restore();}if(!tiger.dead){c.save();c.translate(0,riding?sink:0);animal(tiger,false);c.restore();}}
  if(!won)drawFx();
  updateItemFx();drawItemFx();
  drawWater(true);       // lớp mặt nước phủ lên chân Gấu khi lội
  drawObstacles(true);    // trước mặt nhân vật: nước (nhìn thấy phần ngập), đá đang rơi, luồng gió, cảnh báo
- if(!won&&riding)text('♥',bear.x+bear.w+12,tiger.y+13,24,'#d88b83','center');if(markerRole&&!won)drawMarker(markerRole);   // thắng: nhân vật trượt về chỗ ngồi bên lửa nên vòng đánh dấu ở vị trí thật sẽ bị bỏ lại
+ if(!won&&riding)rideHeart();if(markerRole&&!won)drawMarker(markerRole);   // thắng: nhân vật trượt về chỗ ngồi bên lửa nên vòng đánh dấu ở vị trí thật sẽ bị bỏ lại
  c.restore();
  if(T.snow&&!L.cave&&campOpts.motion)drawSnowfall(camX);   // tuyết rơi nhẹ (trang trí); tắt khi giảm chuyển động
  if(L.world===4&&campOpts.motion)drawWetFx(camX);   // World 4: mưa / đom đóm
+ artFront();
 }
+function charShadow(p,y){ell(p.x+p.w/2,y,p.w*.45,3,'#00000018');}
+function rideHeart(){text('♥',bear.x+bear.w+12,tiger.y+13,24,'#d88b83','center');}
+function artFront(){}   /* lớp trước cùng (ánh sáng, tiền cảnh, QA): bản cũ không vẽ gì */
+function drawPad(q,i){const y=q.y||ground,on=!!padOn[i];rr(q.x,y-5,q.w,7,3,on?'#70ae76':'#e3b357');text(on?'ĐANG GIỮ':(q.label||'NÚT GIỮ'),q.x+q.w/2,y-14,11,'#6a7f5f','center');}
+function drawSlamPad(q,i){const y=q.y||ground,on=!!swOn[i];rr(q.x,y-6,q.w,8,4,on?'#70ae76':'#e08f5f');text(on?'ĐÃ BẬT':'GẤU DẬM XUỐNG',q.x+q.w/2,y-14,11,'#6a7f5f','center');}
+function drawBridge(q,i){const b=br[i];const on=b&&b.on,blink=on&&b.warn>0&&Math.floor(performance.now()/90)%2===0;c.save();c.globalAlpha=on?(blink?.3:1):.22;rr(q.x,q.y,q.w,q.h,q.kind==='step'?4:3,'#ba976b');for(let x=q.x+12;x<q.x+q.w-4;x+=24)line(x,q.y+2,x,q.y+q.h-2,'#8e6e4d',2);c.restore();}
+function drawSpikes(q){for(let x=q.x;x<q.x+q.w;x+=13){c.fillStyle='#8b9991';c.beginPath();c.moveTo(x,ground);c.lineTo(x+6.5,ground-17);c.lineTo(x+13,ground);c.fill();}}
+function drawCheckpoint(cp,i,hit){rr(cp-48,ground-3,96,5,2,hit?'#69ac76':'#b9c5b1');line(cp,ground-72,cp,ground-4,'#8e775e',3);c.fillStyle=hit?'#69ac76':'#b2b8a8';c.beginPath();c.moveTo(cp,ground-72);c.lineTo(cp+30,ground-72);c.lineTo(cp+23,ground-62);c.lineTo(cp+30,ground-52);c.lineTo(cp,ground-52);c.fill();text(hit?'✓ ĐÃ LƯU':'CHECKPOINT',cp,ground-83,11,'#557858','center');}
 // Màn cuối của nhóm (Tutorial / Adventure): sau đó về Menu thay vì sang nhóm khác.
 // Gợi ý hiện tại: màn dài có một gợi ý cho mỗi đoạn (theo số checkpoint đã mở).
 function levelHint(){return L.hints&&L.hints.length?L.hints[Math.min(L.pass&&L.pass.length?stage():hitCount(),L.hints.length-1)]:L.hint;}
