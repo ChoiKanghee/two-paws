@@ -4,7 +4,7 @@
    Nguyên tắc: chỉ ĐỌC state (bear, tiger, cpHit, br, padOn…; Online là snapshot của server), không ghi vào state game.
    Vật lý, hitbox, luật, mạng, điều khiển, tiến trình không đổi. Gắn vào game.js bằng cách thay các hàm vẽ có tên
    (animal, drawBackdrop, drawGround, drawPlat, drawWall, drawCheckpoint, drawCampfire…); hàm cũ vẫn được gọi khi màn chưa có bản V5.
-   Nhân vật: port trực tiếp hàm pet() của mockup Characters-V5.html (Pure Mochi, độ tròn 100 %). Nền World 1 (W1-01…W1-05), World 2, World 3 và World 4 (đủ 20 màn): số đo + màu lấy từ Atlas-V5. */
+   Nhân vật: port trực tiếp hàm pet() của mockup Characters-V5.html (Pure Mochi, độ tròn 100 %). Nền World 1 (W1-01…W1-05), World 2, World 3 và World 4 (đủ 20 màn): số đo + màu lấy từ Atlas-V5. Khu cắm trại World 1–4 theo cảnh "end" của Atlas-V5. */
 const ART = (() => {
   const q = typeof location === 'undefined' ? null : new URLSearchParams(location.search);
   const v5 = !!q && q.get('art') === 'v5';
@@ -191,7 +191,10 @@ if (ART.v5) (function () {
     particles();
   };
   const baseCamp = drawCampScene;
-  drawCampScene = function (ctx, opts) { camp.on = true; camp.t = campAt ? (performance.now() - campAt) / 1000 : 9; try { return baseCamp(ctx, opts); } finally { camp.on = false; } };
+  drawCampScene = function (ctx, opts) {
+    camp.on = true; camp.t = campAt ? (performance.now() - campAt) / 1000 : 9;
+    try { const E = campEnv(opts.n); return E ? campV5(ctx, opts, E) : baseCamp(ctx, opts); } finally { camp.on = false; }
+  };
 
   // ---------- ThemeConfig: World 1 (W1-01…W1-05). Màn khác: nhân vật V5, môi trường cũ ----------
   // Atlas-V5 vẽ cả 5 màn World 1 cùng một bố cục rừng, chỉ đổi 5 màu: trời trên, trời dưới, tán lá, nước, nước sâu
@@ -740,6 +743,47 @@ if (ART.v5) (function () {
     if (!s.ok && s.t > 0) { c.save(); c.strokeStyle = '#6cc98c'; c.lineWidth = 4; c.beginPath(); c.arc(m, by, 13, -Math.PI / 2, -Math.PI / 2 + PI2 * Math.min(1, s.t / (q.hold ?? .5))); c.stroke(); c.restore(); }
   }
 
+  // ---------- CampsiteRenderer: khu cắm trại sau khi thắng theo cảnh "end" của Atlas-V5 — nền V5 của chính World vừa chơi, lửa trại giữa,
+  // lều / mái che bên phải, dây đèn treo bên trái (số bóng = thứ tự màn trong World, cuối World đủ 5). Tư thế, ngọn lửa, hiệu ứng, giỏ vật phẩm
+  // và bố cục chỗ ngồi dùng lại campsite.js (campLayout, campPose, campAnimal, campFire, campFx, campLoot) nên hành vi không đổi.
+  function campEnv(n) { return (L && L.world === n && ENV[L.id]) || ENV['W' + n + '-01'] || null; }   // ?camp (xem trước) không có màn: lấy màn đầu của World
+  const CAMP_KEEP = new Set(['bunting', 'cups', 'chest']);   // đạo cụ nhỏ vẫn giữ; dây đèn cũ ('lights') thay bằng thanh đèn mockup
+  function campV5(ctx, opts, E) {
+    const S0 = Math.sin, T = campTheme(opts.n), V = opts.final ? T.final : T.rest, L0 = campLayout(T, V);
+    const S = { ...L0, t: opts.t || 0, lights: opts.lights !== false, final: !!opts.final, loot: opts.loot | 0, lootKind: T.loot[1], variant: V, live: true };
+    const oc = c, or = riding, ocx = camX; c = ctx; riding = false; camX = 0;
+    try {
+      ctx.save();
+      if (E.kind === 'cave') caveBack(E); else if (E.kind === 'snow') snowBack(E); else forestBack(E);
+      groundStrip(-20, 1000, E);
+      const sx = E.camp === 'pavilion' ? 486 : 471, sk = E.camp === 'pavilion' ? 1.5 : 2.4;
+      c.save(); c.translate(sx, ground); c.scale(sk, sk); shelter(E, S.lights); c.restore();
+      const inW = L && L.world === opts.n ? levels.filter((l) => l.group === L.group).indexOf(L) + 1 : 1, nb = S.final ? 5 : Math.max(1, Math.min(5, inW));
+      line(66, 208, 292, 208, '#5b3a26', 4);   // dây đèn treo (mockup: thanh ngang, bóng vàng treo dưới)
+      for (let j = 0; j < nb; j++) {
+        const x = 104 + j * 39, v = campLum(j + 40, S.t); line(x, 208, x, 222, '#5b3a26', 1.5);
+        if (S.lights) { c.globalAlpha = .55 + .45 * v; glowAt(x, 234, 24, '#ffe08a'); c.globalAlpha = 1; }
+        oval(x, 234, 10, 12, S.lights ? mix('#f6d27b', '#fff0b0', v) : '#c9b48e');
+      }
+      ctx.translate(0, CAMP_OY);
+      const keep = V.props.filter(([nm]) => CAMP_KEEP.has(nm));
+      for (const live of [false, true]) for (const [nm, ...a] of keep) CAMP_PROPS[nm]({ ...S, live }, ...a);
+      if (S.loot > 0) campLoot(T, V, { ...S, live: false });
+      const [B, G] = campPose(T, S);
+      campAnimal(true, S.bx, 1, S, B);
+      campAnimal(false, S.tx, -1, S, G);
+      campFire(S, T.warm);
+      if (T.pose === 'roast') { const a = S0(S.t * PI2 / 4) * .04, L1 = (S.fx - S.bx) / S.Z - 30; c.save(); c.translate(S.bx, CAMP_G); c.scale(S.Z, S.Z); c.translate(22, -44); c.rotate(-.32 + a); line(0, 0, L1, 0, '#bda384', 3); rr(L1 - 10, -6, 14, 12, 5, '#f2dfc5'); c.restore(); }
+      if (T.pose === 'drink') { const k = Math.max(0, S0(S.t * PI2 / 6)); c.save(); c.translate(S.bx, CAMP_G); c.scale(S.Z, S.Z); c.translate(26, -34 - 14 * k); c.rotate(-.5 * k); rr(-6, -12, 12, 16, 4, '#a4886a'); c.restore(); }
+      if (S.final || T.pose === 'lean') {   // tim nhỏ bồng bềnh phía trên hai bạn (như bản cũ)
+        const fy = S0(S.t * PI2 / 6) * 6, hx = T.pose === 'lean' ? S.bx + 26 * S.Z : (S.bx + S.fx) / 2;
+        c.save(); c.globalAlpha = .85; c.translate(hx, CAMP_G - 117 * S.Z + fy); c.scale(S.Z * .9, S.Z * .9); heart(0, 10, 2.4, '#ff7584'); c.restore();
+      }
+      for (const [kind, n] of V.fx) campFx(kind, n, S);
+      ctx.restore();
+    } finally { c = oc; riding = or; camX = ocx; }
+  }
+
   // ---------- CheckpointRenderer: đèn lồng hai dấu chân (W1: đèn gỗ quấn dây leo), mockup Checkpoints-V5 mark(0) ----------
   // Đèn sáng / "Đã lưu" chỉ theo checkpoint đã được xác nhận (Online: snapshot server); dấu chân sáng khi bạn đó đang đứng trong vùng.
   function confirmedCp(i) {
@@ -786,16 +830,20 @@ if (ART.v5) (function () {
   };
 
   // ---------- CampfireRenderer: lửa trại W1 (lều, đèn treo); ngọn lửa động dùng lại drawCampfire cũ (theo state thật) ----------
+  // Lều (World 1, 3) hoặc mái che (World 2, 4) tại gốc toạ độ = mép trái vùng lửa trại; lit = đèn treo sáng. Dùng cho lửa trại trong màn và khu cắm trại.
+  function shelter(E, lit) {
+    if (E.camp === 'pavilion') {   // World 2 (mockup end): mái che gỗ, hai đèn treo; Hổ ngồi dưới mái
+      for (const px of [64, 206]) { rr(px - 4, -116, 8, 116, 3, '#6d4429'); rr(px - 4, -116, 3, 116, 2, '#8b5a34'); }
+      const [ra, rb] = E.roof || ['#7a5a6e', '#5f4558']; fillP('M36 -114L135 -170L234 -114Z', ra); fillP('M135 -170L234 -114H200Z', rb); rr(44, -120, 182, 12, 6, '#a07a52'); rr(44, -120, 182, 4, 2, '#e4b77e');
+      for (const lx of [100, 170]) { line(lx, -108, lx, -96, '#3f342f', 1.5); if (lit) glowAt(lx, -84, 24, '#ffe08a'); rr(lx - 7, -96, 14, 22, 4, lit ? '#ffcf6b' : '#c9b48e'); }
+    } else { const [ta, tb, td] = E.tent || ['#f2a35a', '#e0783f', '#5b3b45']; fillP('M58 0L100 -92L142 0Z', ta); fillP('M100 -92L142 0H120Z', tb); fillP('M84 0L100 -46L116 0Z', td); line(100, -92, 100, -102, '#6d4429', 3); }
+  }
   const baseFire = drawCampfire;
   drawCampfire = function (label) {
     const E = envOf(); if (!E) return baseFire(label);
     const g = goalX(), t = now(), ready = cpHit.every(Boolean), n = goalCount();
     c.save(); c.translate(g, ground);   // lều sau chỗ ngồi của Hổ, trong khung nhìn cuối
-    if (E.camp === 'pavilion') {   // World 2 (mockup end): mái che gỗ, hai đèn treo; Hổ ngồi dưới mái
-      for (const px of [64, 206]) { rr(px - 4, -116, 8, 116, 3, '#6d4429'); rr(px - 4, -116, 3, 116, 2, '#8b5a34'); }
-      const [ra, rb] = E.roof || ['#7a5a6e', '#5f4558']; fillP('M36 -114L135 -170L234 -114Z', ra); fillP('M135 -170L234 -114H200Z', rb); rr(44, -120, 182, 12, 6, '#a07a52'); rr(44, -120, 182, 4, 2, '#e4b77e');
-      for (const lx of [100, 170]) { line(lx, -108, lx, -96, '#3f342f', 1.5); if (ready || won) glowAt(lx, -84, 24, '#ffe08a'); rr(lx - 7, -96, 14, 22, 4, ready || won ? '#ffcf6b' : '#c9b48e'); }
-    } else { const [ta, tb, td] = E.tent || ['#f2a35a', '#e0783f', '#5b3b45']; fillP('M58 0L100 -92L142 0Z', ta); fillP('M100 -92L142 0H120Z', tb); fillP('M84 0L100 -46L116 0Z', td); line(100, -92, 100, -102, '#6d4429', 3); }
+    shelter(E, ready || won);
     line(-76, 0, -76, -78, '#5b3a26', 4); line(-76, -74, -40, -70, '#5b3a26', 3); line(-46, -71, -46, -60, '#5b3a26', 1.5);   // cột đèn treo
     if (ready || won) glowAt(-46, -50, 34, '#ffe08a');
     oval(-46, -50, 7, 9, ready || won ? '#ffe9a0' : '#c9b48e'); rr(-51, -61, 10, 4, 2, '#513637');

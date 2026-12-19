@@ -1,7 +1,7 @@
-# Graphics Overhaul V5 — Phase 0 … 6 (cả 4 World)
+# Graphics Overhaul V5 — Phase 0 … 6 (cả 4 World) + khu cắm trại
 
-Branch: `feature/graphics-overhaul-v5`. Phase 0–3 (cả World 1) đã merge vào `main` (PR #28, #29) và lên production, vẫn tắt mặc định (chỉ hiện với `?art=v5`). Phase 4 (World 2) đã merge (PR #30). Phase 5 (World 3) đã push (commit bdaa074), PR do chủ dự án tạo.
-Trạng thái: **Phase 6 — World 4 (W4-01…W4-05) đã có bối cảnh đầm lầy V5; cả 20 màn đã có đồ hoạ V5. Chưa commit, chờ review.**
+Branch: `feature/graphics-overhaul-v5`. Phase 0–3 (cả World 1) đã merge vào `main` (PR #28, #29) và lên production, vẫn tắt mặc định (chỉ hiện với `?art=v5`). Phase 4–5 (World 2–3) đã merge (PR #30, #31). Phase 6 (World 4) đã push (commit ef2df05), PR do chủ dự án tạo.
+Trạng thái: **Khu cắm trại sau khi thắng (World 1–4) đã theo cảnh "end" của mockup V5. Chưa commit, chờ review.**
 
 ## Cách chạy
 
@@ -216,6 +216,17 @@ Mockup Atlas-V5 vẽ World 4 bằng **đúng bố cục rừng của World 1** (
 - Giữ bản cũ: khúc gỗ `log`, đá `rock`, bờ `bank`, lau `reed`, gốc `stump`, cửa cống `sluice`, gò `mound`, dòng chảy `flow`, bùn, hồ, bè, bồn nước `tank`, van, chốt, gió dòng chảy, ô dò, vật phẩm hoa sen, mini game.
 - Bỏ: nền riêng cũ theo `L.bg` (đầm sen, rừng ngập, sông, đập cổ) — thay bằng bảng màu mockup. Mưa W4-04 vẽ lại trong nền V5.
 
+## Khu cắm trại V5 (sau khi thắng, World 1–4)
+
+Mockup không có trang riêng cho khu cắm trại; dùng cảnh "end" (khung cuối) của từng màn trong Atlas-V5.
+
+- **Nền**: chính nền V5 của màn vừa thắng (rừng / hang / tuyết / đầm, đúng màu màn đó) + dải đất V5. Trang xem trước `?camp` (không có màn) lấy màn đầu của World.
+- **Lều / mái che** bên phải giống lửa trại trong màn: lều cam (World 1), lều tuyết (World 3), mái che gỗ (World 2), mái lá xanh (World 4). Code dùng chung hàm `shelter()` với lửa trại trong màn.
+- **Thanh đèn treo** bên trái (mockup): số bóng = thứ tự màn trong World (màn 3 → 3 bóng), cuối World đủ 5 bóng; sáng / dịu theo nhịp như bản cũ, tắt "Đèn" thì bóng xám, không quầng sáng.
+- Giữ từ `campsite.js`: bố cục chỗ ngồi, zoom, tư thế (ngủ, chăn, lắc nước…), ngọn lửa, hiệu ứng (lá, tuyết, đom đóm, giọt nước), giỏ vật phẩm thật, tim bay ở cảnh cuối World, dây cờ, cốc, rương.
+- Bỏ ở V5: cây/đồi/vòm hang/cầu gỗ/võng/mái lá kiểu cũ và dây đèn cũ (thay bằng thanh đèn mockup).
+- World 5–8 (chưa có màn) và Tutorial: không đổi.
+
 ---
 
 ## Hiệu năng (đo thật, desktop, Chrome trong app)
@@ -226,6 +237,8 @@ Mockup Atlas-V5 vẽ World 4 bằng **đúng bố cục rừng của World 1** (
 | Chơi thật V5 (rAF) | — | 60.7 FPS, khung median 16.70 ms, p95 16.80; `draw()` median 0.8 ms, p95 1.4 |
 
 | CPU `draw()` World 1, từng khu của 5 màn, canvas 1008×494 | median 0.1–0.3 ms, p95 0.3–0.5 | median 0.4–0.8 ms, p95 0.5–1.3 |
+| CPU `drawCampScene()` World 1–4, cuối màn + cuối World | median 0.1 ms, p95 0.1–0.2 | median 0.3–0.4 ms, p95 0.5–0.9 |
+| Khu cắm trại thật W3-05 cuối World, mobile ngang 740×360 (rAF, 240 khung) | — | 60.0 FPS, khung median 16.7 ms, p95 17.2, lâu nhất 17.6 |
 | CPU `draw()` World 4, khu 1/4/7 của 5 màn, canvas 1008×494 | median 0.3–0.5 ms, p95 0.5–0.7 (W4-01/03/05) | median 0.5–0.8 ms, p95 0.8–1.6 (một lần 2.4 ms lúc dựng cache ở W4-05) |
 | Chơi thật V5 W4-04 có mưa (rAF, 240 khung) | 60.0 FPS (bản cũ cùng chỗ) | 60.0 FPS, khung median 16.6 ms, p95 17.5, lâu nhất 18.1; `draw()` median 1.1 ms, p95 1.6 |
 | CPU `draw()` World 3, khu 1/4/7 của 5 màn, canvas 1008×494 | median 0.3–0.4 ms, p95 0.5–1.1 (W3-01/02/04) | median 0.5–0.8 ms, p95 0.8–1.3 |
@@ -246,6 +259,8 @@ Mockup Atlas-V5 vẽ World 4 bằng **đúng bố cục rừng của World 1** (
 - QA: `qa-wall-clip-before-squeeze.png`, `qa-wall-clip-after-squeeze.png`
 - Mobile (giả lập): `after-mobile-landscape.jpg` (740×360), `after-mobile-portrait.jpg` (375×812), `after-mobile-landscape-w1-03.jpg`
 - Phase 3 trước: `before-w1-02-zoneA.jpg`, `before-w1-03-zoneB.jpg`, `before-w1-04-zoneB.jpg`, `before-w1-05-zoneE.jpg`
+- Khu cắm trại trước: `before-camp-w1-rest.jpg`, `before-camp-w4-final.jpg`, `before-camp-ingame-w2-03.jpg`
+- Khu cắm trại sau: `after-camp-w1-rest.jpg`, `after-camp-w1-final.jpg`, `after-camp-w2-rest.jpg`, `after-camp-w4-final.jpg`, `after-camp-ingame-w2-03.jpg`, `after-mobile-landscape-camp-w3-05.jpg`
 - Phase 6 trước: `before-w4-01-zoneA.jpg`, `before-w4-04-rain.jpg`, `before-w4-05-end.jpg`
 - Phase 6 sau: `after-w4-01-zoneA.jpg`, `after-w4-02-valves.jpg`, `after-w4-03-dock.jpg`, `after-w4-04-rain.jpg`, `after-w4-05-end.jpg`, `after-mobile-landscape-w4-04.jpg`
 - Phase 5 trước: `before-w3-01-zoneA.jpg`, `before-w3-02-mirrors.jpg`, `before-w3-05-end.jpg`
@@ -270,8 +285,11 @@ Phase 5: một hoặc nhiều khu của cả 5 màn W3 (dốc tuyết/băng, gư
 
 Phase 6: một hoặc nhiều khu của cả 5 màn W4 (bùn, cống đầm, van + ống, bến thùng hàng, mưa + mặt nước dâng, lửa trại trên đập), mobile ngang W4-04. Không có lỗi console. Đặt nhân vật qua console, không chơi trọn màn.
 
+Khu cắm trại: trang `?camp` World 1–4 × cuối màn / cuối World; trong game sau khi thắng W2-03 (màn 3, 3 bóng đèn) và W3-05 (cuối World, mobile ngang). Không có lỗi console. Thắng được tạo bằng `won = true` qua console.
+
 ### Not Tested
 
+- Khu cắm trại: giỏ vật phẩm có đồ thật, tắt Đèn / Chuyển động trong cài đặt, chuyển mềm 0,8 s từ màn sang khu nghỉ khi thắng bằng phím thật, Online.
 - Online hai thiết bị thật (logic điểm hẹn Online đọc snapshot server — mới kiểm bằng đọc code).
 - Hiệu năng mobile thật.
 - Hiệu ứng lướt / dậm / nhảy đôi / hồi sinh khi bấm phím thật (mới thấy qua state mô phỏng).
@@ -285,7 +303,7 @@ Phase 6: một hoặc nhiều khu của cả 5 màn W4 (bùn, cống đầm, van
 ## Known issues
 
 - `?debug=1` mở cả Network Lab (cờ cũ của app.js).
-- Khu cắm trại sau khi thắng chưa theo mockup V5 (chỉ nhân vật V5).
+- Khu cắm trại World 4: võng, cầu gỗ trên nước và hoa súng kiểu cũ không còn (mockup vẽ đầm bằng bố cục rừng). World 5–8 vẫn cảnh cũ.
 - World 4: khúc gỗ, bờ, lau, cửa cống, bè, bồn nước, mini game vẫn là hình cũ trên nền V5; vài nhãn cũ màu xám (ỐNG XẢ, NGÃ ỐNG) hơi mờ trên nền tối của W4-02/03/05.
 - Ở World 3 các vật cản băng/tuyết riêng, khối băng, hồ băng và mini game vẫn là hình cũ (nét phẳng) đặt trên nền V5.
 - W3-01 trời sáng: vài nhãn cũ màu xám nhạt trên trời (CHẮN, VÁCH BĂNG) hơi mờ — giống bản cũ. Ở World 2 vật phẩm pha lê, hộp, cửa chuyển khu, vết nứt và màn mini game vẫn là hình cũ.
@@ -295,7 +313,7 @@ Phase 6: một hoặc nhiều khu của cả 5 màn W4 (bùn, cống đầm, van
 
 ## Việc tiếp theo (chờ duyệt)
 
-Theo roadmap: khu cắm trại V5, Phase 7 menu/UI (sau khi duyệt preview), vẽ lại các vật cản riêng World 3–4 nếu cần, quyết định bật V5 mặc định (cần renderer cho 17 loại obstacle + 15 kind bục), khu cắm trại V5, Phase 7 menu/UI sau khi duyệt preview.
+Theo roadmap: Phase 7 menu/UI (sau khi duyệt preview), vẽ lại các vật cản riêng World 2–4 nếu cần, quyết định bật V5 mặc định (cần renderer cho 17 loại obstacle + 15 kind bục).
 
 ## Kết quả test (2026-12-19, máy dev Windows)
 
@@ -335,5 +353,13 @@ Theo roadmap: khu cắm trại V5, Phase 7 menu/UI (sau khi duyệt preview), v�
 | Bộ test | Kết quả |
 |---|---|
 | `node --test` toàn bộ trừ `replay` (có `online-replay`) | **Pass** — 857/857 (426 s) |
+| `python tests/integration.py` | **Pass** — 34/34 |
+| `node --test tests/replay.test.js` | **Not Tested** — không chạy lại (treo từ trước, không nạp file đồ hoạ) |
+
+### Khu cắm trại V5 (2026-12-20)
+
+| Bộ test | Kết quả |
+|---|---|
+| `node --test` toàn bộ trừ `replay` (có `online-replay`) | **Pass** — 857/857 (437 s) |
 | `python tests/integration.py` | **Pass** — 34/34 |
 | `node --test tests/replay.test.js` | **Not Tested** — không chạy lại (treo từ trước, không nạp file đồ hoạ) |
