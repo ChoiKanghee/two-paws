@@ -22,6 +22,14 @@ html.v5 .choice.primary small{color:#d6eee3}
 html.v5 #screen-menu .utility .btn{background:#fffbee}
 html.v5 #screen-menu .ver{color:#fff8dec0}
 
+/* ---- Sảnh Online, Hướng dẫn: nền là ảnh cảnh trang chủ (art-v5.js đặt --v5bg); màn rộng đặt thẻ sảnh bên phải như mockup "Phòng chờ" ---- */
+html.v5 #screen-lobby,html.v5 #screen-howto{background:#14382e var(--v5bg,none) 28% 100%/cover no-repeat}
+html.v5 #screen-lobby .crumb,html.v5 #screen-howto .crumb,html.v5 #screen-lobby .msg{color:#fff;text-shadow:0 2px 4px #163f30}
+@media (min-width:900px) and (orientation:landscape){
+  html.v5 #screen-lobby .lobby-body{align-items:flex-end;padding-right:clamp(16px,5vw,80px)}
+}
+@media (orientation:portrait){html.v5 #screen-lobby,html.v5 #screen-howto{background-size:auto 50%;background-position:26% 0}html.v5 #screen-lobby .lobby-body{justify-content:flex-end}}   /* thẻ sảnh ở nửa dưới, không che Gấu / Hổ */
+
 /* ---- Thẻ hộp thoại (tạm dừng, kết quả, xác nhận, cài đặt, chọn màn) và thẻ sảnh / hướng dẫn: nền kem, nút chính xanh, nút phụ vàng ---- */
 html.v5 .card,html.v5 .card-panel{background:#fff9e9;border:none;box-shadow:0 12px 40px #16362840}
 html.v5 .card .btn,html.v5 .card-panel .btn,html.v5 #screen-lobby .topbar .btn,html.v5 #screen-howto .btn{background:#ffda86;border:none;box-shadow:0 4px 0 #14372b38;color:#244338}
