@@ -57,3 +57,23 @@ html.v5 .overlay.results{background:rgba(20,56,46,.2)}
   html.v5 #screen-menu .utility{flex-wrap:nowrap;gap:6px}
   html.v5 #screen-menu .utility .btn{padding:6px 8px;font-size:12px;white-space:nowrap}
 }
+
+/* ---- HUD trong màn (mockup .bar): nút Ⅱ trái, ô tên màn bo tròn giữa, nút phải; nút kem không viền, bóng dưới. Thanh vẫn nằm ngoài khung chơi (không che màn).
+   Không đổi nội dung, id, thứ tự nút; không đụng nút cảm ứng (.controls). ---- */
+html.v5 .hud{border-bottom:none;gap:10px}
+html.v5 .hud .btn{background:#fffbee;border:none;border-radius:13px;box-shadow:0 3px 0 #14372b38;color:#244338}
+html.v5 .hud .btn:active{box-shadow:0 1px 0 #14372b38;transform:translateY(2px)}
+html.v5 .hud .hintbtn{background:#ffda86}
+html.v5 .hud .hintbtn[aria-expanded=true]{background:#ffe9b3}
+html.v5 .hud .btn.next{background:#24614e;color:#fff}
+html.v5 .hud-mid{flex:0 1 auto;margin:0 auto;padding:5px 16px;min-height:36px;border-radius:999px;background:#fffbee;box-shadow:0 3px 0 #14372b24}
+html.v5 .lvl{color:#244338}
+html.v5 .hud .hintpanel{background:#fffbee;border-radius:14px;padding:4px 12px;box-shadow:0 3px 0 #14372b24}
+/* Nút trên thẻ "Cùng nghỉ một chút nào!" (đặt chồng lên canvas) */
+html.v5 .winbtns .btn{background:#ffda86;border:none;box-shadow:0 3px 0 #14372b38;color:#244338}
+html.v5 .winbtns .btn.primary{background:#24614e;color:#fff}
+/* Trang "Cùng nghỉ một chút nào!" sau khi thắng (.camp) và chi tiết màn (.cpd): cùng kiểu nút */
+html.v5 .camp .btn,html.v5 .cpd .btn{background:#fffbee;border:none;box-shadow:0 3px 0 #14372b38;color:#244338}
+html.v5 .camp .btn.primary,html.v5 .cpd .btn.primary{background:#24614e;color:#fff}
+html.v5 .cp-ready .btn.on{background:#d6ead0;color:#24614e}
+html.v5 .cp-ready .btn.peer{box-shadow:none;background:#f1f0e5}
