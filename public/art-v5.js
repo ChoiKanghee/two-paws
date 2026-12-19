@@ -900,6 +900,15 @@ if (ART.v5) (function () {
     try { ctx.save(); ctx.scale(k, k); drawScene(); ctx.restore(); }
     finally { c = oc; L = oL; cpHit = oh; delete HERO_L.id; delete HERO_L.goal; }
   };
+  // Sảnh Online và Hướng dẫn: nền là ảnh tĩnh của chính cảnh trang chủ (vẽ một lần mỗi lần mở, không vẽ lại mỗi khung hình).
+  if (typeof document !== 'undefined') document.addEventListener('DOMContentLoaded', () => {
+    if (typeof showView !== 'function') return;
+    const baseShow = showView, bg = document.createElement('canvas'); bg.width = 1440; bg.height = 705;
+    window.showView = function (v) {
+      baseShow(v);
+      if (v === 'lobby' || v === 'howto') { drawHero(bg.getContext('2d')); document.documentElement.style.setProperty('--v5bg', 'url(' + bg.toDataURL('image/jpeg', .85) + ')'); }
+    };
+  });
 
   const baseDraw = draw;
   draw = function () { const a = performance.now(); baseDraw(); ft[fi++ % ft.length] = performance.now() - a; };
