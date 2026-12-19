@@ -1018,7 +1018,7 @@ function clearProgress() {
 const progressText = () => GROUPS.filter((g) => g === 'tutorial' || worldOpen(worldOfGroup(g)))
   .map((g) => (g === 'tutorial' ? 'Tutorial ' : 'World ' + worldOfGroup(g).n + ' ') + (progress[g] + 1) + '/' + groupInfo(g).count).join(' · ');
 function paintMenuProgress() {
-  const more = GROUPS.some((g) => progress[g] > 0 || progress.cleared[g]) ? ' · ' + progressText() : '';
+  const more = !ART.v5 && GROUPS.some((g) => progress[g] > 0 || progress.cleared[g]) ? ' · ' + progressText() : '';   // Menu V5: nút gọn như mockup, tiến độ xem ở màn chọn màn
   $('soloSub').textContent = 'Tự điều khiển Gấu và Hổ' + more;
   $('localSub').textContent = 'Hai người · Một màn hình' + more;
 }

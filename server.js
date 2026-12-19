@@ -11,7 +11,7 @@ const MAX_ROOMS_PER_IP=5,CREATE_LIMIT=10,JOIN_LIMIT=30,WINDOW=60*1000,TRUST_PROX
 const SEC={'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
 const CSP="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
 // Chỉ phục vụ đúng các file này trong public/ (không có đường dẫn động nên không có path traversal).
-const FILES={'/':'index.html','/index.html':'index.html','/style.css':'style.css','/levels.js':'levels.js','/engine.js':'engine.js','/netsync.js':'netsync.js','/game.js':'game.js','/audio.js':'audio.js','/campsite.js':'campsite.js','/art-v5.js':'art-v5.js','/app.js':'app.js'};
+const FILES={'/':'index.html','/index.html':'index.html','/style.css':'style.css','/levels.js':'levels.js','/engine.js':'engine.js','/netsync.js':'netsync.js','/game.js':'game.js','/audio.js':'audio.js','/campsite.js':'campsite.js','/art-v5.js':'art-v5.js','/art-v5.css':'art-v5.css','/app.js':'app.js'};
 const TYPES={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8'};
 const hits=new Map();
 function clientIp(req){const addr=req.socket.remoteAddress||'?';if(!TRUST_PROXY)return addr;const f=String(req.headers['x-forwarded-for']||'').split(',').map(s=>s.trim()).filter(Boolean);return f[f.length-TRUST_PROXY]||addr;}
