@@ -4,7 +4,7 @@
    Nguyên tắc: chỉ ĐỌC state (bear, tiger, cpHit, br, padOn…; Online là snapshot của server), không ghi vào state game.
    Vật lý, hitbox, luật, mạng, điều khiển, tiến trình không đổi. Gắn vào game.js bằng cách thay các hàm vẽ có tên
    (animal, drawBackdrop, drawGround, drawPlat, drawWall, drawCheckpoint, drawCampfire…); hàm cũ vẫn được gọi khi màn chưa có bản V5.
-   Nhân vật: port trực tiếp hàm pet() của mockup Characters-V5.html (Pure Mochi, độ tròn 100 %). Nền W1-01: số đo lấy từ Atlas-V5 (W1-01). */
+   Nhân vật: port trực tiếp hàm pet() của mockup Characters-V5.html (Pure Mochi, độ tròn 100 %). Nền World 1 (W1-01…W1-05): số đo + màu lấy từ Atlas-V5. */
 const ART = (() => {
   const q = typeof location === 'undefined' ? null : new URLSearchParams(location.search);
   const v5 = !!q && q.get('art') === 'v5';
@@ -126,7 +126,9 @@ if (ART.v5) (function () {
   const INK = '#3d241e', BODY = 'M0 -81 C26 -81 39 -65 43 -45 C49 -18 40 -1 14 0 L-14 0 C-40 -1 -49 -18 -43 -45 C-39 -65 -26 -81 0 -81Z';
   function pet(T, o) {
     const t = o.t, u = t * 2.5, dark = T ? '#71351e' : '#784325', gz = o.gaze, paw = T ? '#f7a243' : '#ac6b48';
-    if (T) { c.save(); c.translate(32, -15); c.rotate(.23 * S(t * 4) + (o.sleep ? .46 : 0)); strokeP('M0 0Q34 7 29 -23', '#f49a33', 12); strokeP('M29 -23L29 -19', dark, 12); strokeP('M26 -6L24 -4', dark, 6); c.restore(); }
+    // đuôi luôn ở phía sau hướng nhìn: chạy phải thì vòng qua sau lưng sang trái (scale đi qua 0 nên lướt sau thân), chạy thì vẫy nhanh hơn
+    const ts = 1 - 2 * Math.max(gz, 0);
+    if (T) { c.save(); c.translate(32 * ts, -15); c.scale(ts, 1); c.rotate(.23 * S(t * 4) + .14 * Math.abs(gz) * S(t * 13) + (o.sleep ? .46 : 0)); strokeP('M0 0Q34 7 29 -23', '#f49a33', 12); strokeP('M29 -23L29 -19', dark, 12); strokeP('M26 -6L24 -4', dark, 6); c.restore(); }
     for (const k of [-1, 1]) { c.save(); c.translate(28 * k, -76); c.rotate(k * .33 + .045 * S(u)); oval(0, 0, 11, 12, paw); oval(0, 1, 7, 7.5, T ? '#fff0bc' : '#83452f'); oval(0, 2, 4.7, 4, '#ffb19788'); c.restore(); }
     c.fillStyle = T ? lg('coatT', -82, -2, ['#ffdc81', '#f39837']) : lg('coatB', -82, -2, ['#d9a372', '#a96443']); c.fill(P(BODY));
     oval(-16, -73, 7, 2.4, '#fff7d846', -.33);
@@ -191,13 +193,13 @@ if (ART.v5) (function () {
   const baseCamp = drawCampScene;
   drawCampScene = function (ctx, opts) { camp.on = true; camp.t = campAt ? (performance.now() - campAt) / 1000 : 9; try { return baseCamp(ctx, opts); } finally { camp.on = false; } };
 
-  // ---------- ThemeConfig: màn đã có bản V5 (Phase 2: W1-01). Màn khác: nhân vật V5, môi trường cũ ----------
-  const LEAF = '#246056';
-  const FOREST = {
-    sky: ['#84caca', '#cfe9c2', '#fff3ae'], sun: [595, 115],
-    ground: { base: '#433b39', soil: '#885838', grass: '#64904e', lip: '#c8db73', dark: '#6e4529' },
-    water: { top: '#a8ead6', mid: '#4dbba3', deep: '#135263', bank: '#885838', lip: '#64904e', foam: '#e6fff4' },
-    // số đo từ SVG nền W1-01 của Atlas-V5 (đơn vị mockup 1000 × 500, mặt đất y = 351)
+  // ---------- ThemeConfig: World 1 (W1-01…W1-05). Màn khác: nhân vật V5, môi trường cũ ----------
+  // Atlas-V5 vẽ cả 5 màn World 1 cùng một bố cục rừng, chỉ đổi 5 màu: trời trên, trời dưới, tán lá, nước, nước sâu
+  const hx = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const mix = (a, b, k) => '#' + hx(a).map((v, i) => Math.round(v + (hx(b)[i] - v) * k).toString(16).padStart(2, '0')).join('');
+  const GROUND = { base: '#433b39', soil: '#885838', grass: '#64904e', lip: '#c8db73', dark: '#6e4529' };
+  const GEO = {
+    // số đo từ SVG nền W1-01 của Atlas-V5 (đơn vị mockup 1000 × 500, mặt đất y = 351); W1-02…05 dùng chung
     far: { trunks: [[748, 203, 19], [260, 261, 6], [-38, 222, 12], [556, 210, 6], [27, 222, 15], [882, 237, 15], [87, 288, 17], [213, 239, 8], [368, 267, 10], [799, 185, 14], [681, 222, 9], [808, 296, 11]],
       blobs: [[780, 174, 59, 48], [797, 220, 93, 41], [795, 214, 80, 38], [802, 186, 61, 36], [697, 201, 77, 54], [203, 153, 73, 49], [210, 156, 70, 42], [237, 181, 73, 46], [318, 144, 46, 49], [188, 122, 89, 44], [-28, 181, 89, 42], [-97, 174, 79, 39], [-52, 168, 94, 49], [1, 161, 48, 42], [17, 212, 49, 41], [621, 204, 95, 49], [533, 232, 80, 41], [594, 173, 81, 44], [562, 235, 58, 41], [528, 186, 95, 37], [18, 210, 47, 34], [-15, 169, 45, 34], [90, 200, 96, 54], [86, 185, 76, 39], [7, 203, 80, 40], [898, 145, 63, 51], [836, 197, 80, 52], [892, 159, 58, 32], [876, 149, 88, 39], [902, 156, 64, 45], [49, 112, 45, 50], [148, 93, 44, 35], [60, 157, 50, 44], [35, 131, 96, 35], [21, 86, 55, 37], [153, 135, 77, 45], [163, 166, 47, 39], [156, 171, 65, 45], [184, 140, 75, 46], [148, 145, 87, 44], [413, 177, 53, 54], [345, 112, 93, 53], [333, 125, 64, 48], [357, 120, 81, 46], [337, 106, 73, 53], [854, 226, 84, 43], [823, 219, 52, 49], [727, 245, 90, 34], [809, 192, 77, 40], [758, 217, 91, 47], [697, 166, 88, 41], [705, 203, 96, 52], [626, 150, 81, 38], [691, 170, 58, 39], [720, 198, 88, 53], [878, 129, 92, 53], [744, 97, 71, 34], [799, 96, 71, 48], [857, 147, 81, 32], [742, 139, 63, 41]] },
     mid: { trunks: [[916, 249, 17], [366, 144, 9], [530, 147, 5], [729, 180, 9], [225, 218, 6], [663, 240, 12], [-24, 243, 11], [16, 140, 13], [174, 179, 12], [611, 151, 10], [878, 213, 18], [553, 187, 19]],
@@ -207,9 +209,19 @@ if (ART.v5) (function () {
       every: 1180, first: -40 },
     bushes: [[968, 338], [823, 350], [323, 387], [248, 352], [772, 345], [298, 369], [47, 338], [615, 324], [403, 331], [719, 331], [135, 375], [306, 392], [426, 340], [605, 376], [363, 332], [254, 378], [647, 369], [652, 389], [59, 370], [418, 323], [427, 363], [451, 348], [380, 359], [975, 382], [93, 345], [815, 335], [283, 336], [704, 341], [814, 379], [950, 373], [189, 375], [442, 344], [348, 388], [145, 367], [652, 333], [494, 348], [301, 322], [850, 379], [633, 381], [7, 349]],
     flies: [[563, 305], [1000, 82], [791, 337], [584, 347], [268, 84], [466, 267], [738, 126], [413, 242], [507, 91], [21, 204], [757, 82], [260, 362], [719, 213], [702, 171], [780, 335], [528, 239], [395, 193], [213, 124], [579, 233], [824, 189], [600, 337], [697, 245], [166, 143], [338, 69]],
-    lamp: 'wood',
   };
-  const ENV = { 'W1-01': FOREST };
+  function forest(id, [top, bot, leaf, wmid, wdeep], o = {}) {
+    return { id, ...GEO, leaf, ground: GROUND, lamp: 'wood', sun: o.sun === undefined ? [595, 115] : o.sun,
+      sky: o.sky || [top, mix(top, bot, .5), bot], chasm: o.chasm || [mix(leaf, '#000000', .25), mix(leaf, '#000000', .65)],
+      water: { top: o.wtop || mix(wmid, '#ffffff', .5), mid: wmid, deep: wdeep, bank: '#885838', lip: '#64904e', foam: '#e6fff4' } };
+  }
+  const ENV = {   // màu: trường colors của từng màn trong Atlas-V5
+    'W1-01': forest('W1-01', ['#84caca', '#fff3ae', '#246056', '#4dbba3', '#135263'], { sky: ['#84caca', '#cfe9c2', '#fff3ae'], wtop: '#a8ead6', chasm: ['#2f4a45', '#132522'] }),
+    'W1-02': forest('W1-02', ['#a3d981', '#ffefad', '#255846', '#63c5ad', '#1d655a']),
+    'W1-03': forest('W1-03', ['#ffbe72', '#ffe8ba', '#814543', '#f28667', '#583c55']),
+    'W1-04': forest('W1-04', ['#70b6cb', '#f0fcda', '#215673', '#57afa7', '#153f5e'], { sun: null }),   // sương sớm: mockup không có mặt trời
+    'W1-05': forest('W1-05', ['#ad85b6', '#ffd49d', '#483958', '#c58584', '#3e3960']),
+  };
   const envOf = () => (L && ENV[L.id]) || null;
 
   // ---------- BackgroundRenderer: lớp tĩnh vẽ một lần vào canvas đệm, mỗi khung chỉ chép lại (parallax) ----------
@@ -228,7 +240,7 @@ if (ART.v5) (function () {
     c.save(); c.globalAlpha = alpha; for (; x < 960; x += e.w) c.drawImage(e.cv, x, 0, e.w + .6, e.h); c.restore();
   }
   const MK = (fn) => () => { c.save(); c.translate(0, 400 - 351 * .96); c.scale(.96, .96); fn(); c.restore(); };   // đơn vị mockup → logic game (mặt đất 351 → 400)
-  function paintCanopy(set) {   // thân cây + tán (vẽ đặc, độ trong suốt của cả lớp áp lúc chép → giống nhóm opacity của SVG)
+  function paintCanopy(set, LEAF) {   // thân cây + tán (vẽ đặc, độ trong suốt của cả lớp áp lúc chép → giống nhóm opacity của SVG)
     c.fillStyle = LEAF;
     for (const dx of [-1000, 0, 1000]) {   // lặp liền mạch ở mép ô
       for (const [x, h, w] of set.trunks) { c.lineCap = 'round'; c.strokeStyle = LEAF; c.lineWidth = w; c.beginPath(); c.moveTo(x + dx, 410); c.quadraticCurveTo(x + dx + 30, 320, x + dx, 410 - h); c.stroke(); }
@@ -236,7 +248,7 @@ if (ART.v5) (function () {
     }
   }
   function paintTree(E) {   // cây khung lớn (mockup nhóm translate(0 0)); vẽ lật gương cho cây bên phải
-    const T = E.tree; c.save(); c.translate(110, 0); MK(() => {
+    const T = E.tree, LEAF = E.leaf; c.save(); c.translate(110, 0); MK(() => {
       c.fillStyle = LEAF;
       for (const [x, len] of T.vines) { c.lineWidth = 2; c.strokeStyle = LEAF; c.beginPath(); c.moveTo(x, 0); c.quadraticCurveTo(x - 14, 60, x, len); c.stroke(); for (let j = 0; j < 4; j++) oval(x + (j % 2 ? -5 : 5), len - j * 15, 6, 10, LEAF); }
       strokeP('M-20 -50 Q175 184 38 390 M65 194 Q115 77 252 18', LEAF, 58);
@@ -245,21 +257,21 @@ if (ART.v5) (function () {
     })(); c.restore();
   }
   function paintBushes(E) {
-    MK(() => { for (const dx of [-1000, 0, 1000]) for (const [x, y] of E.bushes) { if (x + dx < -60 || x + dx > 1060) continue; c.globalAlpha = .6; oval(x + dx, y, 42, 36, LEAF); c.globalAlpha = 1; glowDot(x + dx, y - 20); } })();
+    const LEAF = E.leaf; MK(() => { for (const dx of [-1000, 0, 1000]) for (const [x, y] of E.bushes) { if (x + dx < -60 || x + dx > 1060) continue; c.globalAlpha = .6; oval(x + dx, y, 42, 36, LEAF); c.globalAlpha = 1; glowDot(x + dx, y - 20); } })();
   }
   function glowDot(x, y) { oval(x, y, 9, 9, '#ffe7901f'); oval(x, y, 4, 4, '#ffe790'); }
   function forestBack(E) {
     if (cacheEnv !== E) { caches.clear(); cacheEnv = E; }
     const t = now(), live = motionOn();
-    c.fillStyle = lg('sky', 0, 400, E.sky); c.fillRect(0, 0, 960, 470);
-    const [sx, sy] = E.sun;
+    c.fillStyle = lg('sky' + E.id, 0, 400, E.sky); c.fillRect(0, 0, 960, 470);
+    if (E.sun) { const [sx, sy] = E.sun;
     c.save(); c.globalAlpha = .07; c.fillStyle = '#fff8cb';   // tia nắng xuyên lá
     for (const [a, w] of [[-.55, 60], [-.25, 40], [.05, 70], [.35, 46]]) { c.beginPath(); c.moveTo(sx - 8, sy); c.lineTo(sx + 470 * S(a) - w, sy + 470 * C(a)); c.lineTo(sx + 470 * S(a) + w, sy + 470 * C(a)); c.closePath(); c.fill(); }
     c.restore();
     for (const [r, a] of [[96, .18], [64, .18]]) { c.save(); c.globalAlpha = a; oval(sx, sy, r, r, '#fff8cb'); c.restore(); }
-    oval(sx, sy, 37, 37, '#fff8cb');
-    blitTiled(cached('far', 960, 420, 1.25, MK(() => paintCanopy(E.far))), camX * .1, .14);
-    blitTiled(cached('mid', 960, 420, 1.5, MK(() => paintCanopy(E.mid))), camX * .22, .27);
+    oval(sx, sy, 37, 37, '#fff8cb'); }
+    blitTiled(cached('far', 960, 420, 1.25, MK(() => paintCanopy(E.far, E.leaf))), camX * .1, .14);
+    blitTiled(cached('mid', 960, 420, 1.5, MK(() => paintCanopy(E.mid, E.leaf))), camX * .22, .27);
     const tree = cached('tree', 620, 470, 2, () => paintTree(E)), T = E.tree, off = camX * .45;
     for (let k = Math.floor((off - 700) / T.every); k <= Math.floor((off + 960) / T.every) + 1; k++) {   // cây khung lặp theo chiều dài màn, xen kẽ trái/phải
       const x = T.first + k * T.every - off, flip = k % 2 !== 0;
@@ -307,7 +319,7 @@ if (ART.v5) (function () {
       const fl = [...L.floors].sort((a, b) => a.x - b.x);
       for (let i = 0; i < fl.length - 1; i++) {
         const a = fl[i].x + fl[i].w, b = fl[i + 1].x; if (!(b > a && vis(a, b))) continue;
-        c.fillStyle = lg('chasm', ground, 470, ['#2f4a45', '#132522']); c.fillRect(a, ground, b - a, 70);
+        c.fillStyle = lg('chasm' + E.id, ground, 470, E.chasm); c.fillRect(a, ground, b - a, 70);
         c.save(); c.globalAlpha = .18; for (let x = a + 20; x < b - 10; x += 46) oval(x, ground + 18 + (x % 3) * 4, 30, 6, '#d9f2e6'); c.restore();
         if (b - a >= 120 && !(L.lakes || []).some((q) => q.x < b && q.x + q.w > a)) text('VỰC SÂU', (a + b) / 2, ground + 50, 13, '#cfe3d4', 'center');
       }
@@ -321,7 +333,12 @@ if (ART.v5) (function () {
   }
   const basePlat = drawPlat;
   drawPlat = function (q, T) {
-    const E = envOf(); if (!E || q.kind) return basePlat(q, T);
+    const E = envOf();
+    if (E && q.kind === 'stump') {   // gốc cây (ô mật mã): mặt cắt vân gỗ, vừa khít hộp va chạm
+      const cx = q.x + q.w / 2; rr(q.x, q.y, q.w, q.h, 5, '#6d4429'); rr(q.x + 1, q.y, q.w - 2, 6, 3, '#e4b77e');
+      oval(cx, q.y + 3, q.w * .3, 1.8, '#b98552'); oval(cx, q.y + 3, q.w * .13, .9, '#8a5a3a'); oval(q.x + 5, q.y + q.h - 2, 5, 2, E.ground.grass); return;
+    }
+    if (!E || q.kind) return basePlat(q, T);
     c.save(); c.translate(q.x, q.y); rr(0, 0, q.w, q.h, 6, lg('slab', 0, 18, ['#a56c45', '#6f4329'])); c.restore();
     for (let x = q.x + 14; x < q.x + q.w - 8; x += 26) oval(x, q.y + q.h - 4, 3, 1.6, '#5b3a2680');
     grassCap(q.x, q.y, q.w, E);
@@ -399,6 +416,119 @@ if (ART.v5) (function () {
   const baseWater = drawWater, WATER0 = { ...WATER_C };
   drawWater = function (front) { const E = envOf(); if (!E) return baseWater(front); Object.assign(WATER_C, E.water); try { baseWater(front); } finally { Object.assign(WATER_C, WATER0); } };
 
+  // ---------- ObstacleRenderer World 1: bệ di chuyển, chông thụt, cổng hẹn giờ, sàn gỗ mục, bập bênh, nước dâng, mật mã gốc cây ----------
+  // Chỉ đọc obs[i] / pz[i] (Online: snapshot). Vị trí, kích thước, nhịp nhấp nháy và chữ giữ như bản cũ: chỉ đổi chất liệu + nền chữ cho dễ đọc trên rừng.
+  const OB0 = { ...OBD };
+  const v5ob = (type, fn) => { OBD[type] = (q, s, front) => (envOf() && !q.kind && !q.skin ? fn(q, s, front, envOf()) : OB0[type](q, s, front)); };
+  function woodBoard(x, y, w, h, dark = '#8a5a3a', top = '#c38a5a') {
+    rr(x, y, w, h, Math.min(5, h / 2), dark); rr(x + 1, y, w - 2, Math.min(4, h - 2), 2, top);
+    for (let k = x + 20; k < x + w - 6; k += 20) line(k, y + 4, k, y + h - 2, '#6b4429', 1.4);
+    oval(x + 5, y + h / 2 + 1, 1.8, 1.8, '#4a3226'); oval(x + w - 5, y + h / 2 + 1, 1.8, 1.8, '#4a3226');
+  }
+  v5ob('mover', (q, s, front) => {
+    const h = q.h || 14, ax = q.a[0], ay = q.a[1], bx = q.b[0], by = q.b[1], w = q.w, vert = ax === bx;
+    if (front) { if (s.warn > 0 && blinkOn()) pill('!', s.x + w / 2, s.y - 12, '#f6d27b', '#7a4a1c', 12); if (s.blk) pill('KẸT', s.x + w / 2, s.y - 12, '#f2c1b0', '#8a3b2b', 12); return; }
+    if (vert) for (const xx of [ax + 5, ax + w - 5]) { line(xx, Math.min(ay, by) - 6, xx, Math.max(ay, by) + h, '#5b3a26', 6); line(xx - 1, Math.min(ay, by) - 6, xx - 1, Math.max(ay, by) + h, '#8a5a3a', 2); }   // hai cột gỗ dẫn
+    else { dashLine(ax + w / 2, ay + h / 2, bx + w / 2, by + h / 2, '#c9a06b', 3); for (const [x, y] of [[ax, ay], [bx + w, by]]) { oval(x, y + h / 2, 6, 6, '#5b3a26'); oval(x, y + h / 2, 2.4, 2.4, '#c9a06b'); } }   // dây dẫn + cọc hai đầu
+    const moving = s.t !== s.goal && !(q.mode === 'auto' && s.wait > 0);
+    c.save(); if (s.warn > 0 && !blinkOn()) c.globalAlpha = .45; woodBoard(s.x, s.y, w, h); for (const u of [.18, .82]) rr(s.x + w * u - 3, s.y - 1, 6, h + 2, 2, '#e2cf9a'); c.restore();   // dây buộc: bệ chạy khác bục đứng yên
+    if (moving) { const ang = Math.atan2((s.goal ? by : ay) - s.y, (s.goal ? bx : ax) - s.x); arrowTo(s.x + w / 2 + Math.cos(ang) * (w / 2 + 12), s.y + h / 2 + Math.sin(ang) * 12, ang, '#fff3c4'); }
+    if (s.board > 0) { const k = 1 - s.board / (q.ride || 1); rr(s.x + 8, s.y + h + 4, (w - 16) * k, 4, 2, '#9dffc0'); }
+    if (q.mode === 'auto') pill('TỰ ĐỘNG ⟷', (ax + bx + w) / 2, Math.min(ay, by) - 26);
+    if (q.mode === 'hold' && s.want === 0 && s.t > 0 && !moving && s.warn <= 0) pill('◀ QUAY VỀ', s.x + w / 2, s.y - 12);
+  });
+  v5ob('spikes', (q, s, front) => {
+    const y = q.y ?? ground, warn = s.ph === 2, live = s.ph === 0 && s.k >= 1;
+    if (front) { if (warn && blinkOn(140)) pill('! CHÔNG SẮP BẬT', q.x + q.w / 2, y - 40, '#f6d27b', '#7a4a1c', 12); return; }
+    rr(q.x, y - 4, q.w, 6, 2, live || warn ? '#b8505a' : '#4a3d36');   // rãnh: đỏ khi nguy hiểm
+    const k = warn ? .25 + .08 * Math.sin(performance.now() / 25) : s.k;
+    for (let x = q.x; x < q.x + q.w - 4; x += 16) {
+      const tip = y - 1 - 17 * k; c.fillStyle = live ? '#6c5560' : warn ? '#d9925a' : '#8f8a86'; c.beginPath(); c.moveTo(x, y - 1); c.lineTo(x + 8, tip); c.lineTo(x + 16, y - 1); c.fill();
+      if (k > .3) { c.fillStyle = live ? '#9a7f8b' : '#e9b98f'; c.beginPath(); c.moveTo(x + 8, tip); c.lineTo(x + 16, y - 1); c.lineTo(x + 10, y - 1); c.fill(); }
+    }
+    if (s.k <= 0 && !warn) pill('AN TOÀN', q.x + q.w / 2, y + 26, '#e3f6e6', '#3f7a48');
+  });
+  v5ob('tgate', (q, s, front) => {
+    const r = gateRect(q), closing = s.open && s.t < 1.2;
+    if (front) { pill(s.open ? (s.t > 0 ? '⏱ ' + s.t.toFixed(1) + ' s' : '⏱ CHỜ NGƯỜI QUA') : '🔒 ĐÓNG', r.x + r.w / 2, Math.max(r.y + 40, r.y + r.h - 120), closing && blinkOn() ? '#f6d27b' : '#fffaf0', '#3f5e4b', 12); return; }
+    rr(r.x - 6, r.y, 6, r.h, 2, '#4a3226'); rr(r.x + r.w, r.y, 6, r.h, 2, '#4a3226');   // khung cửa
+    const ph = s.open ? Math.min(r.h, 28) : r.h;   // mở: cánh kéo lên gọn trên đỉnh (như bản cũ)
+    rr(r.x, r.y, r.w, ph, 4, '#7a4c2c'); rr(r.x + 3, r.y, r.w / 2 - 3, ph, 3, '#8b5a34');
+    for (let y = r.y + ph - 40; y > r.y + 10; y -= 70) rr(r.x - 2, y, r.w + 4, 8, 3, '#3f342f');
+    if (!s.open) { const ly = Math.min(ph - 48, ground - r.y - 48); rr(r.x - 3, r.y + ly, r.w + 6, 26, 7, '#3f342f'); pawIcon(r.x + r.w / 2, r.y + ly + 14, .55, '#f2b94a'); }
+    else rr(r.x - 2, r.y + ph - 6, r.w + 4, 6, 3, '#3f342f');
+  });
+  v5ob('fragile', (q, s, front) => {
+    if (front) return; const h = q.h || 16;
+    if (s.ph === 0) {
+      const shake = s.k > .75 ? Math.sin(performance.now() / 30) * 1.2 : 0;
+      woodBoard(q.x + shake, q.y, q.w, h, s.k > .75 ? '#9c6a3c' : '#b98552', '#e4b77e');   // gỗ sáng, mảnh hơn bục thường: dễ nhận ra sàn mục
+      const n = Math.ceil(s.k * 5); for (let j = 0; j < n; j++) { const x = q.x + 8 + ((j * 37) % (q.w - 16)); line(x, q.y + 1, x + 5, q.y + h * .5, '#4a2f22', 2); line(x + 5, q.y + h * .5, x - 2, q.y + h - 1, '#4a2f22', 2); }
+      if (q.slam !== false && !q.safe) oval(q.x + q.w - 7, q.y + h / 2, 2.5, 2.5, '#4a2f22');   // chấm: Slam phá được
+    } else if (s.ph === 1) {
+      const e = 1 - s.t / .35; c.save(); c.globalAlpha = 1 - e;
+      for (const [dx, r] of [[0, -.4], [q.w / 2, .5]]) { c.save(); c.translate(q.x + dx + q.w / 4, q.y + e * 60); c.rotate(r * e); woodBoard(-q.w / 4, 0, q.w / 2 - 2, h, '#9c6a3c', '#e4b77e'); c.restore(); }
+      c.restore(); if (s.t > .3) emit('dust', q.x + q.w / 2, q.y + h, 2, { v: 30, life: .5, r: 4, col: '#c9a06b', dx: q.w });
+    } else {
+      c.save(); c.globalAlpha = .55; c.strokeStyle = '#f3e2c0'; c.lineWidth = 2; c.setLineDash([5, 5]); c.strokeRect(q.x + 1, q.y + 1, q.w - 2, h - 2); c.restore();
+      if (q.regrow !== 0) { const k = 1 - s.t / (q.regrow ?? 4); rr(q.x + 4, q.y + h / 2 - 2, (q.w - 8) * k, 4, 2, '#9dd38a'); }
+    }
+  });
+  v5ob('seesaw', (q, s, front) => {
+    if (front) return OB0.seesaw(q, s, front);
+    const h = q.h || 12, half = q.len / 2;
+    c.fillStyle = '#5b3a26'; c.beginPath(); c.moveTo(q.x, q.y + h); c.lineTo(q.x - 24, ground); c.lineTo(q.x + 24, ground); c.fill();   // trụ gỗ
+    c.fillStyle = '#8a5a3a'; c.beginPath(); c.moveTo(q.x, q.y + h); c.lineTo(q.x - 6, ground); c.lineTo(q.x - 20, ground); c.fill();
+    woodBoard(q.x - half, s.yl, half, h); woodBoard(q.x, s.yr, half, h);
+    oval(q.x, Math.max(s.yl, s.yr) + h / 2, 7, 7, '#3f342f'); oval(q.x, Math.max(s.yl, s.yr) + h / 2, 2.6, 2.6, '#c9a06b');   // bản lề
+    const upL = s.yl < s.yr - 1, upR = s.yr < s.yl - 1;
+    if (upL || (!upL && !upR)) pill('GẤU DẬM ⬇', q.x - half / 2, s.yl - 14);
+    if (upR) pill('⬇ DẬM', q.x + half / 2, s.yr - 14);
+  });
+  v5ob('flood', (q, s, front, E) => {
+    const low = q.low ?? ground, W = E.water;
+    if (!front) {
+      dashLine(q.x, q.high, q.x + q.w, q.high, '#d9534f', 2); pill('MỨC NƯỚC TỐI ĐA', q.x + 70, q.high - 6, '#fffaf0', '#a2553a', 10);
+      for (let y = q.high; y < low; y += 20) line(q.x + q.w - 6, y, q.x + q.w, y, '#fffaf0', 2);   // thước đo
+      return;
+    }
+    if (s.ph === 1 && blinkOn(140)) pill('⚠ NƯỚC SẮP DÂNG', q.x + q.w / 2, q.high - 26, '#f6d27b', '#7a4a1c', 12);
+    if (s.lv >= ground && s.ph !== 1) return;
+    const y = Math.min(s.lv, ground), t = now();
+    c.save(); c.globalAlpha = .72; c.fillStyle = lg('flood' + E.id, q.high, ground + 70, [W.top, W.mid, W.deep]); c.fillRect(q.x, y, q.w, H + 20 - y); c.globalAlpha = 1;
+    c.strokeStyle = W.foam; c.lineWidth = 3; c.beginPath(); for (let x = q.x; x <= q.x + q.w; x += 10) c.lineTo(x, y + Math.sin(x * .08 + t * 4) * 2.2); c.stroke(); c.restore();
+    if (s.ph === 2) arrowTo(q.x + q.w / 2, y - 14, -Math.PI / 2, '#fffaf0', 9);
+    if (s.ph === 4) pill('▼ ĐANG RÚT', q.x + q.w / 2, y - 12, '#d9eef0', '#2f6470');
+    if (s.ph === 3 && q.hold !== 0) pill('rút sau ' + Math.ceil(s.t) + ' s', q.x + q.w / 2, y - 12, '#d9eef0', '#2f6470');
+  });
+  // mật mã gốc cây (code): cùng bố cục bản cũ; thẻ kem viền gỗ, chữ trên nền sáng
+  const CARD = '#fff6e0', FRAME = '#8a5a3a';
+  function card(x, y, w, h, bg = CARD, frame = FRAME) { rr(x, y, w, h, 10, bg); c.strokeStyle = frame; c.lineWidth = 3; c.beginPath(); c.roundRect(x, y, w, h, 10); c.stroke(); }
+  const basePz = drawPuzzle;
+  drawPuzzle = function (q, s) {
+    if (!envOf() || q.type !== 'code') return basePz(q, s);
+    const roleIcon = (r) => (r === 'bear' ? '🐻' : r === 'tiger' ? '🐯' : '🐻🐯');
+    (q.pads || []).forEach((p, k) => {
+      const y = p.y ?? ground, cx = p.x + p.w / 2, on = s.pb === k || s.pt === k;
+      line(cx, y - 8, cx, y - 34, '#5b3a26', 4); card(cx - 18, y - 70, 36, 36);
+      if (q.hide && !s.ok) text('?', cx, y - 44, 20, '#6a5a40', 'center'); else sym(p.sym, cx, y - 52, 12, CARD);
+      if (on) glowAt(cx, y - 4, 20, '#ffe08a');
+      rr(p.x, y - 7, p.w, 9, 4, s.ok ? '#6cc98c' : on ? '#f2b94a' : '#a07a52');
+    });
+    (q.clues || (q.clue ? [q.clue] : [])).forEach((cl, j) => {
+      const cx = cl.x + cl.w / 2, fy = cl.y ?? ground, lit = s.ok || (q.clues ? (s.lit >> j) & 1 : s.lit), nums = cl.nums || q.seq.map((_, n) => n + 1), by = Math.min(130, fy - 118);
+      rr(cl.x, fy - 5, cl.w, 7, 3, lit ? '#f2b94a' : '#a07a52'); line(cx, fy - 6, cx, by + 60, '#5b3a26', 5);
+      const w = nums.length * 44 + 20; if (lit) glowAt(cx, by + 30, w * .6, '#ffe08a'); card(cx - w / 2, by, w, 60, lit ? '#fff6d8' : '#eadfc8');
+      nums.forEach((n, k) => { const sx = cx - w / 2 + 32 + k * 44; if (lit) sym(q.seq[n - 1], sx, by + 26, 13, '#fff6d8'); else text('?', sx, by + 34, 22, '#b3a88f', 'center'); if (q.clues) text(String(n), sx, by + 55, 10, '#8a7b5c', 'center'); });
+      const lab = q.clues ? (lit ? 'BIA ' + (j + 1) + ' · VỊ TRÍ ' + nums.join(', ') : roleIcon(cl.who || 'any') + ' ĐỌC BIA ' + (j + 1)) : lit ? 'BẢNG MÃ' : roleIcon(cl.who) + ' ĐỨNG ĐÂY ĐỂ ĐỌC MÃ';
+      if (fy < ground - 1) { c.font = '700 12px system-ui'; pill(lab, cx + w / 2 + 15 + c.measureText(lab).width / 2, by + 34, '#fffaf0', '#5f5440', 12); } else pill(lab, cx, by - 8, '#fffaf0', '#5f5440', 12);   // bia trên gờ cao: nhãn bên phải (phía trên là HUD)
+    });
+    const P = pzPos(q), n = q.seq.length, w = n * 44 + 20, bad = s.err > 0, bg = s.ok ? '#d9ecd2' : bad && blinkOn(120) ? '#f2d0c4' : CARD;
+    card(P.x - w / 2, P.y - 30, w, 60, bg, s.ok ? '#5aa36a' : FRAME);
+    for (let j = 0; j < n; j++) { const sx = P.x - w / 2 + 32 + j * 44, d = s.in[j] !== undefined ? q.pads[+s.in[j]].sym : null; if (d) sym(d, sx, P.y, 14, bg); else oval(sx, P.y, 6, 6, '#d8c6a4'); }
+    pill(s.ok ? '✓ ĐÃ MỞ' : bad ? (q.hide ? 'CHƯA ĐÚNG · THỬ GỐC KHÁC' : 'SAI MÃ · NHẬP LẠI') : q.hide ? 'CÔNG TẮC BÍ ẨN' : roleIcon(q.input || 'any') + ' NHẬP MẬT MÃ', P.x, P.y - 38, s.ok ? '#e3f6e6' : '#fffaf0', bad ? '#b4553c' : '#5f5440', 12);
+  };
+
   // ---------- CheckpointRenderer: đèn lồng hai dấu chân (W1: đèn gỗ quấn dây leo), mockup Checkpoints-V5 mark(0) ----------
   // Đèn sáng / "Đã lưu" chỉ theo checkpoint đã được xác nhận (Online: snapshot server); dấu chân sáng khi bạn đó đang đứng trong vùng.
   function confirmedCp(i) {
@@ -433,7 +563,8 @@ if (ART.v5) (function () {
     if (lit && motionOn()) for (let j = 0; j < (lowFx() ? 5 : 10); j++) { const x = 80 * S(j * 43 + t * .47), y = -20 - (j * 47 + t * 25) % 150; c.globalAlpha = .9; oval(x, y, 2, 2, '#ffffae'); }
     c.globalAlpha = 1;
     pill(lit ? '✓ ĐÃ LƯU' : 'ĐIỂM HẸN', 0, -162, lit ? '#e3f6e6' : '#fffaf0');
-    const tt = cpToast[i]; if (tt && t - tt < 1.8) { const e = (t - tt) / 1.8; c.globalAlpha = Math.min(1, (1 - e) * 3); pill('Đã lưu điểm hẹn ' + cpList().filter((_, j) => confirmedCp(j)).length + '/' + cpList().length, 0, -186 - e * 18, '#24614e', '#fffaf0', 12); c.globalAlpha = 1; }
+    const tt = cpToast[i]; if (tt && t - tt < 1.8) { const e = (t - tt) / 1.8; c.globalAlpha = Math.min(1, (1 - e) * 3); const msg = 'Đã lưu điểm hẹn ' + cpList().filter((_, j) => confirmedCp(j)).length + '/' + cpList().length; c.font = '700 12px system-ui'; const hw = c.measureText(msg).width / 2 + 16, sx = cp - camX;
+      pill(msg, Math.max(hw, Math.min(960 - hw, sx)) - sx, -186 - e * 18, '#24614e', '#fffaf0', 12); c.globalAlpha = 1; }   // điểm hẹn sát mép màn: đẩy thông báo vào trong khung nhìn
     c.restore();
   };
 

@@ -1,7 +1,7 @@
-# Graphics Overhaul V5 — Phase 0 · 1 · 2
+# Graphics Overhaul V5 — Phase 0 · 1 · 2 · 3
 
-Branch: `feature/graphics-overhaul-v5` (tách từ `main` 7dbd00d). Chưa merge, chưa deploy.
-Trạng thái: **dừng sau Phase 2 (W1-01) để chủ dự án review trực quan.**
+Branch: `feature/graphics-overhaul-v5`. Phase 0–2 đã merge vào `main` (PR #28) và lên production, vẫn tắt mặc định (chỉ hiện với `?art=v5`).
+Trạng thái: **Phase 3 — cả World 1 (W1-01…W1-05) đã có bối cảnh V5; chưa commit, chờ review.**
 
 ## Cách chạy
 
@@ -121,7 +121,7 @@ Trong `art-v5.js`:
 
 ## Phase 2 — W1-01 "Tin nhau nào!" (vertical slice)
 
-Chỉ W1-01 có bối cảnh V5 (`ENV={'W1-01':FOREST}`); màn khác giữ bối cảnh cũ.
+Phase 2 chỉ làm W1-01; Phase 3 mở rộng ra cả World 1 (xem dưới).
 
 - **Thứ tự lớp:** trời (gradient + nắng) → xa (parallax .1) → giữa (.22) → cây khung (.45) → bụi (.6) → đom đóm/lá rơi (sau gameplay) → nền đất/bục/tường → vật tương tác → nhân vật → hiệu ứng → vignette → HUD.
 - **Số đo** lấy từ SVG Atlas W1-01 (1000×500, mặt đất 351) quy đổi sang toạ độ game.
@@ -132,6 +132,30 @@ Chỉ W1-01 có bối cảnh V5 (`ENV={'W1-01':FOREST}`); màn khác giữ bối
 - **Đích:** lều + cột đèn (sáng khi sẵn sàng/thắng) + lửa trại cũ; nhãn "Điểm hẹn k/n" / "Đang chờ bạn… 1/2" / "Lửa trại n/2".
 - **Cache:** lớp nền vẽ sẵn vào canvas phụ (xoá khi đổi màn), gradient cache theo context, Path2D cache; glow dùng một gradient cố định + scale (không tạo gradient mỗi khung).
 
+## Phase 3 — W1-02 … W1-05 (hết World 1)
+
+Atlas-V5 vẽ 5 màn World 1 cùng một bố cục rừng, chỉ khác 5 màu (trường `colors` của từng màn: trời trên, trời dưới, tán lá, nước, nước sâu). Bối cảnh W1-01 thành hàm `forest(id, colors)`; W1-01 giữ nguyên màu cũ.
+
+| Màn | Không khí | Màu (trời trên / dưới / lá / nước / nước sâu) |
+|---|---|---|
+| W1-02 | chiều xanh lá | a3d981 / ffefad / 255846 / 63c5ad / 1d655a |
+| W1-03 | hoàng hôn cam | ffbe72 / ffe8ba / 814543 / f28667 / 583c55 |
+| W1-04 | sương sớm xanh lam, không có mặt trời (như mockup) | 70b6cb / f0fcda / 215673 / 57afa7 / 153f5e |
+| W1-05 | chạng vạng tím | ad85b6 / ffd49d / 483958 / c58584 / 3e3960 |
+
+Vật cản mới của World 1 (thay bản vẽ cũ trong bảng `OBD`, chỉ ở màn có bối cảnh V5; màn khác và các skin World 3/4 vẫn dùng bản cũ):
+
+- **Bệ di chuyển** (`mover`, ngang và thang dọc): ván gỗ có dây buộc vàng để khác bục đứng yên; dây dẫn nét đứt + cọc hai đầu, hoặc hai cột gỗ cho thang. Nhấp nháy cảnh báo, mũi tên hướng, thanh "sắp chạy", nhãn TỰ ĐỘNG ⟷ / ◀ QUAY VỀ / ! / KẸT giữ đúng điều kiện bản cũ.
+- **Chông thụt** (`spikes`): cùng hình răng cưa và chiều cao theo `k`; rãnh đỏ khi nguy hiểm, cam khi sắp bật, xám khi thụt; nhãn AN TOÀN / ! CHÔNG SẮP BẬT.
+- **Cổng hẹn giờ** (`tgate`): khung + cánh gỗ đai sắt, khoá dấu chân khi đóng; cánh kéo gọn lên đỉnh khi mở như bản cũ; đồng hồ ⏱ trên nền sáng.
+- **Sàn gỗ mục** (`fragile`): gỗ sáng hơn bục thường; vết nứt tăng theo `k`, rung khi sắp gãy, hai mảnh rơi + bụi khi gãy, khung nét đứt + thanh mọc lại.
+- **Bập bênh** (`seesaw`): ván gỗ + trụ gỗ + bản lề; nhãn GẤU DẬM ⬇ / ⬇ DẬM.
+- **Nước dâng** (`flood`): màu nước theo bảng màu của màn, sóng bọt; vạch MỨC NƯỚC TỐI ĐA, thước đo, NƯỚC SẮP DÂNG / ĐANG RÚT / rút sau n s.
+- **Mật mã gốc cây** (`code`): cùng bố cục bản cũ; thẻ kem viền gỗ, mọi nhãn có nền sáng (bản cũ chữ trơn khó đọc trên nền rừng tối). Bục `stump` vẽ thành mặt cắt gốc cây vừa khít hộp va chạm.
+- Hộp gỗ và cổng thường (`walls` có `on`) dùng hình đã có.
+
+Sửa thêm: thông báo "Đã lưu điểm hẹn k/n" bị cắt khi điểm hẹn sát mép màn hình → đẩy vào trong khung nhìn. Đuôi Hổ luôn ở phía sau hướng chạy.
+
 ---
 
 ## Hiệu năng (đo thật, desktop, Chrome trong app)
@@ -140,6 +164,8 @@ Chỉ W1-01 có bối cảnh V5 (`ENV={'W1-01':FOREST}`); màn khác giữ bối
 |---|---|---|
 | CPU `draw()` W1-01, canvas 1218×596 | median 0.2 ms, p95 0.3–0.4 | median 0.5–0.6 ms, p95 0.7–1.0 |
 | Chơi thật V5 (rAF) | — | 60.7 FPS, khung median 16.70 ms, p95 16.80; `draw()` median 0.8 ms, p95 1.4 |
+
+| CPU `draw()` World 1, từng khu của 5 màn, canvas 1008×494 | median 0.1–0.3 ms, p95 0.3–0.5 | median 0.4–0.8 ms, p95 0.5–1.3 |
 
 - Chỉ là thời gian CPU phía JS, không gồm raster GPU.
 - Canvas cache ở GFX high: 1200×525, 1218×533, 787×597, 1218×597, 305×107, 960×470.
@@ -151,7 +177,9 @@ Chỉ W1-01 có bối cảnh V5 (`ENV={'W1-01':FOREST}`); màn khác giữ bối
 - Trước: `before-w1-01-zoneA.jpg`, `before-w1-01-zoneC.jpg`, `before-w1-01-zoneD.jpg`
 - Sau: `after-menu.jpg`, `after-w1-01-zoneA.jpg`, `after-w1-01-zoneB-bridge.jpg`, `after-w1-01-zoneC-water-carry.jpg`, `after-w1-01-zoneD-campfire.jpg`, `after-w1-01-victory.jpg`, `after-camp-sleep.png`, `after-w1-01-carry.jpg` (chụp trước khi sửa vệt nối nền đất — vệt đó đã hết)
 - QA: `qa-wall-clip-before-squeeze.png`, `qa-wall-clip-after-squeeze.png`
-- Mobile (giả lập): `after-mobile-landscape.jpg` (740×360), `after-mobile-portrait.jpg` (375×812)
+- Mobile (giả lập): `after-mobile-landscape.jpg` (740×360), `after-mobile-portrait.jpg` (375×812), `after-mobile-landscape-w1-03.jpg`
+- Phase 3 trước: `before-w1-02-zoneA.jpg`, `before-w1-03-zoneB.jpg`, `before-w1-04-zoneB.jpg`, `before-w1-05-zoneE.jpg`
+- Phase 3 sau: `after-w1-02-zoneA.jpg`, `after-w1-02-zoneC-ceiling-puzzle.jpg`, `after-w1-02-zoneD-tgate-open.jpg`, `after-w1-03-zoneA-fragile.jpg`, `after-w1-03-zoneB-seesaw-code.jpg`, `after-w1-03-zoneC-flood.jpg`, `after-w1-03-fragile-broken.png`, `after-w1-04-zoneB-lift.jpg`, `after-w1-04-zoneC-bridges.jpg`, `after-w1-05-zoneA-water.jpg`, `after-w1-05-zoneE-code.jpg`, `qa-w1-02-debug-hitbox.jpg`
 
 ## Kiểm thử
 
@@ -161,23 +189,29 @@ Xem mục "Kết quả test" cuối file.
 
 Menu, 4 khu W1-01, chở/chồng nhau, hướng nhìn theo di chuyển rồi về giữa, lội nước khi chở, cầu bật/ẩn, đèn điểm hẹn + dấu chân, cổng/nút dậm/trần/cầu D, lều + lửa trại, thắng (mắt cười) → khu cắm trại ngủ quay mặt nhau, nén sprite sát tường, overlay debug. Không có lỗi console. Mobile giả lập ngang/dọc: nút điều khiển giữ nguyên.
 
+Phase 3: mọi khu của W1-02…W1-05; chông thụt khi giữ HẠ CHÔNG, cổng hẹn giờ mở + đếm ngược, sàn mục nứt → gãy → khung mọc lại, nước dâng, bệ chạy khi giữ nút, bập bênh, overlay debug (hình khớp hộp va chạm), mobile ngang W1-03. Trạng thái được tạo bằng cách đặt nhân vật/hộp lên nút qua console, không phải chơi trọn màn.
+
 ### Not Tested
 
 - Online hai thiết bị thật (logic điểm hẹn Online đọc snapshot server — mới kiểm bằng đọc code).
 - Hiệu năng mobile thật.
 - Hiệu ứng lướt / dậm / nhảy đôi / hồi sinh khi bấm phím thật (mới thấy qua state mô phỏng).
 - Hai nhân vật chồng nhau sát trần thấp.
-- 19 màn còn lại với `?art=v5` (nhân vật mới + bối cảnh cũ) — mới xem lướt.
+- 15 màn World 2–4 với `?art=v5` (nhân vật mới + bối cảnh cũ) — mới xem lướt.
+- Chơi trọn W1-02…W1-05 từ đầu tới lửa trại bằng phím thật.
+- Bập bênh đang nghiêng và lúc phóng Hổ (mới thấy ở trạng thái cân bằng).
 
 ## Known issues
 
 - `?debug=1` mở cả Network Lab (cờ cũ của app.js).
 - Khu cắm trại sau khi thắng chưa theo mockup V5 (chỉ nhân vật V5).
-- Trộn phong cách ở các màn chưa làm.
+- Trộn phong cách ở World 2–4.
+- Nhãn đặt ở lớp sau nhân vật (giống bản cũ) nên có lúc bị Gấu/Hổ che, ví dụ GẤU DẬM ⬇ trên bập bênh, ĐANG GIỮ trên nút.
+- W1-05 khu cuối: bảng mã, đèn điểm hẹn và thông báo lưu nằm sát nhau (bố cục màn có sẵn, không đổi).
 
 ## Việc tiếp theo (chờ duyệt)
 
-Phase 3+ theo roadmap: rollout W1-02…W1-05, rồi W2–W4 (cần renderer cho 17 loại obstacle + 15 kind bục), khu cắm trại V5, Phase 7 menu/UI sau khi duyệt preview.
+Phase 4+ theo roadmap: W2–W4 (cần renderer cho 17 loại obstacle + 15 kind bục), khu cắm trại V5, Phase 7 menu/UI sau khi duyệt preview.
 
 ## Kết quả test (2026-12-19, máy dev Windows)
 
@@ -186,3 +220,11 @@ Phase 3+ theo roadmap: rollout W1-02…W1-05, rồi W2–W4 (cần renderer cho 
 | `node --test` toàn bộ trừ replay | **Pass** — 857/857, 126 suite, 0 fail (481 s) |
 | `python tests/integration.py` | **Pass** — 34/34 |
 | `node --test tests/replay.test.js` | **Not Tested (treo)** — hết giới hạn 900 s, không có output nào. Lỗi treo này đã có từ trước nhánh này; file chỉ nạp `game-core` + `levels.js`, không nạp `game.js`/`art-v5.js` nên thay đổi đồ hoạ không chạm tới. |
+
+### Phase 3 (2026-12-19)
+
+| Bộ test | Kết quả |
+|---|---|
+| `node --test` toàn bộ trừ replay | **Pass** — 857/857 |
+| `python tests/integration.py` | **Pass** — 34/34 |
+| `node --test tests/replay.test.js` | **Not Tested** — không chạy lại (treo từ trước, không nạp file đồ hoạ) |
