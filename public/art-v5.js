@@ -4,7 +4,7 @@
    Nguyên tắc: chỉ ĐỌC state (bear, tiger, cpHit, br, padOn…; Online là snapshot của server), không ghi vào state game.
    Vật lý, hitbox, luật, mạng, điều khiển, tiến trình không đổi. Gắn vào game.js bằng cách thay các hàm vẽ có tên
    (animal, drawBackdrop, drawGround, drawPlat, drawWall, drawCheckpoint, drawCampfire…); hàm cũ vẫn được gọi khi màn chưa có bản V5.
-   Nhân vật: port trực tiếp hàm pet() của mockup Characters-V5.html (Pure Mochi, độ tròn 100 %). Nền World 1 (W1-01…W1-05): số đo + màu lấy từ Atlas-V5. */
+   Nhân vật: port trực tiếp hàm pet() của mockup Characters-V5.html (Pure Mochi, độ tròn 100 %). Nền World 1 (W1-01…W1-05) và World 2 (W2-01…W2-05): số đo + màu lấy từ Atlas-V5. */
 const ART = (() => {
   const q = typeof location === 'undefined' ? null : new URLSearchParams(location.search);
   const v5 = !!q && q.get('art') === 'v5';
@@ -211,7 +211,8 @@ if (ART.v5) (function () {
     flies: [[563, 305], [1000, 82], [791, 337], [584, 347], [268, 84], [466, 267], [738, 126], [413, 242], [507, 91], [21, 204], [757, 82], [260, 362], [719, 213], [702, 171], [780, 335], [528, 239], [395, 193], [213, 124], [579, 233], [824, 189], [600, 337], [697, 245], [166, 143], [338, 69]],
   };
   function forest(id, [top, bot, leaf, wmid, wdeep], o = {}) {
-    return { id, ...GEO, leaf, ground: GROUND, lamp: 'wood', sun: o.sun === undefined ? [595, 115] : o.sun,
+    return { id, kind: 'forest', ...GEO, leaf, ground: GROUND, lamp: 'wood', sun: o.sun === undefined ? [595, 115] : o.sun,
+      slab: ['#a56c45', '#6f4329'], cliff: ['#956240', '#5e3b29'], roofMass: ['#3a2e2a', '#5a3c2c'], vein: '#6e4a35', strata: '#4f3222', spot: '#a9785288', moss: '#4f7a40',
       sky: o.sky || [top, mix(top, bot, .5), bot], chasm: o.chasm || [mix(leaf, '#000000', .25), mix(leaf, '#000000', .65)],
       water: { top: o.wtop || mix(wmid, '#ffffff', .5), mid: wmid, deep: wdeep, bank: '#885838', lip: '#64904e', foam: '#e6fff4' } };
   }
@@ -222,6 +223,30 @@ if (ART.v5) (function () {
     'W1-04': forest('W1-04', ['#70b6cb', '#f0fcda', '#215673', '#57afa7', '#153f5e'], { sun: null }),   // sương sớm: mockup không có mặt trời
     'W1-05': forest('W1-05', ['#ad85b6', '#ffd49d', '#483958', '#c58584', '#3e3960']),
   };
+  // World 2 · hang pha lê: Atlas-V5 vẽ trần nhũ đá + pha lê treo, cột đèn cam, măng đá mờ phía xa, nền đá tím viền cát.
+  // Vị trí nhũ / măng / pha lê / đom đóm khác nhau từng màn: lấy nguyên từ SVG của mockup (đơn vị 1000 × 500).
+  const CAVE_GEO = {
+    'W2-01': { crystal: '#69ebde', tri: [[637,105],[759,131],[814,216],[965,255],[757,206],[944,175],[29,255],[476,238],[965,103],[664,53],[922,80],[115,135],[480,262],[252,137],[556,66],[587,103],[13,227],[221,144],[286,86],[938,262],[784,139],[163,235],[816,58],[142,198],[632,153]], ceil: [[-60,209],[-12,145],[36,123],[84,70],[132,75],[180,63],[228,61],[276,87],[324,40],[372,91],[420,56],[468,46],[516,76],[564,81],[612,77],[660,77],[708,78],[756,99],[804,60],[852,117],[900,178],[948,183],[996,275]], crys: [[-10,209],[86,123],[134,70],[230,63],[278,61],[422,91],[758,78]], flies: [[754,264],[183,132],[730,74],[670,239],[87,358],[683,83],[93,128],[518,369],[464,187],[399,301],[491,230],[110,336],[30,342],[742,261],[54,142],[967,284],[697,179],[767,124],[85,316],[840,173],[143,257],[362,185],[296,235],[952,243]] },
+    'W2-02': { crystal: '#d496ff', tri: [[812,186],[841,60],[496,235],[267,49],[0,77],[678,190],[481,234],[752,135],[327,237],[22,109],[500,245],[202,226],[893,145],[932,177],[552,214],[96,89],[576,181],[716,246],[746,107],[678,245],[624,215],[90,256],[434,125],[95,132],[819,144]], ceil: [[-60,225],[-12,157],[36,134],[84,54],[132,84],[180,62],[228,84],[276,93],[324,83],[372,49],[420,52],[468,77],[516,86],[564,66],[612,64],[660,62],[708,40],[756,109],[804,85],[852,152],[900,170],[948,243],[996,252]], crys: [[38,157],[134,54],[278,84],[422,49],[518,77],[614,66],[710,62],[950,170]], flies: [[933,99],[280,65],[62,80],[491,298],[325,96],[11,205],[913,116],[393,237],[104,256],[145,140],[379,305],[761,272],[806,74],[968,337],[910,142],[106,293],[382,71],[914,130],[694,347],[491,200],[72,309],[123,269],[721,166],[813,343]] },
+    'W2-03': { crystal: '#ffb864', tri: [[331,282],[154,141],[666,52],[74,250],[548,64],[374,189],[59,272],[519,94],[38,62],[444,147],[71,101],[92,181],[434,55],[846,184],[126,282],[228,201],[642,189],[970,55],[590,189],[406,52],[999,96],[47,182],[879,74],[296,147],[147,178]], ceil: [[-60,208],[-12,216],[36,110],[84,96],[132,108],[180,110],[228,64],[276,106],[324,78],[372,112],[420,84],[468,69],[516,69],[564,111],[612,105],[660,81],[708,74],[756,53],[804,59],[852,104],[900,186],[948,190],[996,272]], crys: [[38,216],[86,110],[518,69]], flies: [[14,101],[640,195],[441,148],[56,108],[681,260],[891,324],[686,209],[613,189],[709,215],[46,300],[189,145],[275,293],[3,199],[372,233],[995,345],[331,190],[35,223],[223,247],[187,65],[343,260],[85,308],[285,322],[671,167],[254,323]] },
+    'W2-04': { crystal: '#acc8ef', tri: [[232,134],[985,136],[129,89],[721,51],[87,75],[253,247],[518,93],[410,204],[31,157],[499,156],[399,166],[586,89],[918,252],[412,62],[496,99],[777,45],[717,108],[532,144],[485,270],[933,137],[743,69],[678,106],[99,248],[64,138],[635,252]], ceil: [[-60,241],[-12,152],[36,127],[84,112],[132,112],[180,46],[228,100],[276,56],[324,112],[372,74],[420,92],[468,58],[516,106],[564,83],[612,102],[660,77],[708,83],[756,103],[804,102],[852,129],[900,134],[948,224],[996,263]], crys: [[134,112],[182,112],[278,100],[470,92],[662,102],[710,77],[854,102],[902,129],[998,224]], flies: [[753,73],[755,130],[589,219],[655,224],[11,87],[832,174],[336,227],[875,112],[424,185],[933,65],[890,114],[528,326],[207,311],[938,280],[927,122],[435,324],[151,103],[149,242],[958,370],[446,90],[259,274],[710,166],[28,210],[65,314]] },
+    'W2-05': { crystal: '#ffe685', tri: [[474,196],[382,108],[141,87],[887,213],[6,126],[514,158],[919,194],[82,125],[567,279],[631,219],[41,226],[388,83],[720,282],[462,283],[742,148],[160,83],[243,53],[113,73],[518,263],[946,191],[64,238],[704,138],[808,231],[908,66],[941,114]], ceil: [[-60,219],[-12,198],[36,131],[84,99],[132,81],[180,63],[228,90],[276,86],[324,55],[372,68],[420,52],[468,53],[516,63],[564,39],[612,55],[660,102],[708,111],[756,106],[804,91],[852,135],[900,144],[948,203],[996,235]], crys: [[-10,219],[86,131],[518,53],[806,106],[902,135],[950,144]], flies: [[673,238],[290,131],[338,217],[405,83],[78,272],[841,190],[464,302],[987,86],[321,153],[859,138],[904,359],[728,167],[652,332],[946,362],[390,321],[155,259],[33,268],[143,211],[426,311],[766,157],[856,113],[524,320],[532,198],[259,256]] },
+  };
+  const CAVE_GROUND = { base: '#353348', soil: '#78637a', grass: '#78637a', lip: '#d9a984', dark: '#69576d' };
+  function cave(id, [top, bot, rock, wmid, wdeep]) {
+    const G = CAVE_GEO[id];
+    return { id, kind: 'cave', ...G, leaf: rock, rock, ground: CAVE_GROUND, lamp: 'crystal', sun: null, sky: [top, bot],
+      chasm: [mix(rock, '#000000', .1), mix(rock, '#000000', .55)],
+      slab: ['#6f6080', '#41374f'], cliff: ['#5d4f6c', '#342c42'], roofMass: [mix(rock, '#000000', .15), '#2c2638'], vein: '#7b6b8e', strata: '#2a2337', spot: '#8a7a9c55', moss: '#69576d',
+      water: { top: mix(wmid, '#ffffff', .45), mid: wmid, deep: wdeep, bank: '#78637a', lip: '#d9a984', foam: '#e6fff4' } };
+  }
+  Object.assign(ENV, {
+    'W2-01': cave('W2-01', ['#183144', '#479b94', '#112039', '#2f8d99', '#102442']),
+    'W2-02': cave('W2-02', ['#2e2150', '#946cab', '#231937', '#6453a1', '#272346']),
+    'W2-03': cave('W2-03', ['#452a3a', '#c77c56', '#342036', '#956047', '#372538']),
+    'W2-04': cave('W2-04', ['#172541', '#56627a', '#121b34', '#465e77', '#11243c']),
+    'W2-05': cave('W2-05', ['#442d59', '#f7ac62', '#2c193d', '#dd8974', '#36203d']),
+  });
   const envOf = () => (L && ENV[L.id]) || null;
 
   // ---------- BackgroundRenderer: lớp tĩnh vẽ một lần vào canvas đệm, mỗi khung chỉ chép lại (parallax) ----------
@@ -292,11 +317,43 @@ if (ART.v5) (function () {
     }
   }
   const baseBackdrop = drawBackdrop;
-  drawBackdrop = function (o1, o2, T) { const E = envOf(); if (!E) return baseBackdrop(o1, o2, T); forestBack(E); };
+  function caveBack(E) {
+    if (cacheEnv !== E) { caches.clear(); cacheEnv = E; }
+    const t = now(), live = motionOn();
+    c.fillStyle = lg('sky' + E.id, 0, 400, E.sky); c.fillRect(0, 0, 960, 470);
+    blitTiled(cached('far', 960, 470, 1.25, MK(() => { c.fillStyle = E.rock; for (const dx of [-1000, 0, 1000]) for (const [x, h] of E.tri) { c.beginPath(); c.moveTo(x + dx, 500); c.lineTo(x + dx + 46, 500 - h); c.lineTo(x + dx + 91, 500); c.fill(); } })), camX * .12, .34);   // măng đá xa
+    const n = lowFx() ? 10 : E.flies.length, sh = camX * .3;   // bụi sáng lơ lửng
+    for (let i = 0; i < n; i++) {
+      const [fx, fy] = E.flies[i], x = (((fx * .96 + (live ? S(t * .4 + i) * 14 : 0) - sh) % 1000) + 1000) % 1000 - 20, y = 63 + fy * .96 + (live ? C(t * .5 + i * 1.7) * 8 : 0);
+      c.globalAlpha = live ? .5 + .5 * S(t * 2 + i * 2.3) : 1; glowDot(x, y);
+    }
+    c.globalAlpha = 1;
+    blitTiled(cached('ceil', 960, 470, 1.5, MK(() => paintCeiling(E))), camX * .45);   // trần nhũ đá + pha lê + cột đèn (khung cảnh)
+    if (live && !lowFx()) for (let i = 0; i < 5; i++) {   // giọt nước nhỏ từ trần (nền, không che nhân vật)
+      const x = ((i * 211 - camX * .45) % 960 + 960) % 960, k = (t * .7 + i * .37) % 1; c.globalAlpha = .5 * (1 - k); oval(x, 70 + k * 300, 1.4, 3, E.crystal); }
+    c.globalAlpha = 1;
+  }
+  function paintCeiling(E) {
+    c.fillStyle = E.rock; c.fillRect(-100, -80, 1200, 82);
+    for (const dx of [-1000, 0, 1000]) {
+      for (const [x, h] of E.ceil) { c.beginPath(); c.moveTo(x + dx, 0); c.lineTo(x + dx + 99, 0); c.lineTo(x + dx + 59, h); c.fill(); }
+      for (const [x, y] of E.crys) { const X = x + dx; c.globalAlpha = .18; oval(X, y, 24, 24, E.crystal); c.globalAlpha = 1; c.beginPath(); c.moveTo(X, y - 19); c.lineTo(X + 13, y - 3); c.lineTo(X, y + 19); c.lineTo(X - 13, y - 3); c.fillStyle = E.crystal; c.fill(); c.beginPath(); c.moveTo(X, y - 19); c.lineTo(X - 3, y - 2); c.lineTo(X - 13, y - 3); c.fillStyle = '#fffce8'; c.fill(); c.fillStyle = E.rock; }
+    }
+    rr(32, -80, 26, 520, 5, E.rock); c.globalAlpha = .16; oval(45, 190, 46, 46, '#ffbe59'); c.globalAlpha = 1;   // cột đèn (một cột mỗi ô: không đứng sát nhau ở chỗ nối)
+    rr(29, 168, 32, 46, 5, '#f6a048'); rr(38, 172, 14, 37, 5, '#fff0ac');
+  }
+  drawBackdrop = function (o1, o2, T) { const E = envOf(); if (!E) return baseBackdrop(o1, o2, T); if (E.kind === 'cave') caveBack(E); else forestBack(E); };
 
   // ---------- PlatformRenderer: mặt đất / bục / tường. Hình vẽ khớp đúng hộp va chạm (chỉ có cỏ lún xuống dưới mép) ----------
   function groundTile(E) {
     const G = E.ground;
+    if (E.kind === 'cave') return cached('ground', 240, 84, 2, () => {   // nền đá tím, viền cát, nhũ đá nhỏ dưới mép (mockup: mép 8, dải 24, nhũ mỗi 31)
+      rr(-4, 12, 248, 76, 0, G.base); rr(-4, 12, 248, 23, 0, G.soil);
+      for (let i = 0; i < 8; i++) { const x = 6 + i * 30; c.fillStyle = G.dark; c.beginPath(); c.moveTo(x, 33); c.lineTo(x + 8.6, 33 + (23 + i % 8) * .96); c.lineTo(x + 15.4, 33); c.fill(); }
+      for (let x = 12; x < 240; x += 41) oval(x, 46 + (x * 7) % 14, 3, 2, '#4a4360');
+      rr(-4, 12, 248, 7.7, 0, G.lip);
+      for (let i = 0; i < 9; i++) oval(14 + i * 27, 12, 6, 2.6, i % 3 ? '#8a7a6a' : '#6f8a5e');   // rêu / sỏi lấm tấm trên mép
+    });
     return cached('ground', 240, 84, 2, () => {
       rr(-4, 12, 248, 76, 0, G.base); rr(-4, 12, 248, 28, 0, G.soil);   // tràn mép ô: ô đặc hoàn toàn, không lộ vạch nối
       for (let x = 10; x < 240; x += 37) { oval(x, 30 + (x * 7) % 6, 4 + (x % 3), 2.5, '#9e6a45'); oval(x + 18, 54 + (x * 3) % 12, 3, 2, '#55484380'); }
@@ -338,8 +395,12 @@ if (ART.v5) (function () {
       const cx = q.x + q.w / 2; rr(q.x, q.y, q.w, q.h, 5, '#6d4429'); rr(q.x + 1, q.y, q.w - 2, 6, 3, '#e4b77e');
       oval(cx, q.y + 3, q.w * .3, 1.8, '#b98552'); oval(cx, q.y + 3, q.w * .13, .9, '#8a5a3a'); oval(q.x + 5, q.y + q.h - 2, 5, 2, E.ground.grass); return;
     }
+    if (E && q.kind === 'stone') {   // phiến đá (ô ký hiệu, bậc đá)
+      rr(q.x, q.y, q.w, q.h, 5, '#5d566e'); rr(q.x + 1, q.y, q.w - 2, 5, 3, '#a59cb8'); oval(q.x + q.w * .3, q.y + q.h - 3, 4, 1.6, '#45405a'); oval(q.x + q.w * .7, q.y + 2.5, 3, 1.1, '#d6cde4'); return;
+    }
+    if (E && q.kind === 'roof') { woodBoard(q.x, q.y, q.w, q.h, '#6d4429', '#a87447'); rr(q.x - 3, q.y - 2, q.w + 6, 5, 3, '#4a3226'); return; }   // mái che đá rơi
     if (!E || q.kind) return basePlat(q, T);
-    c.save(); c.translate(q.x, q.y); rr(0, 0, q.w, q.h, 6, lg('slab', 0, 18, ['#a56c45', '#6f4329'])); c.restore();
+    c.save(); c.translate(q.x, q.y); rr(0, 0, q.w, q.h, 6, lg('slab' + E.kind, 0, 18, E.slab)); c.restore();
     for (let x = q.x + 14; x < q.x + q.w - 8; x += 26) oval(x, q.y + q.h - 4, 3, 1.6, '#5b3a2680');
     grassCap(q.x, q.y, q.w, E);
   };
@@ -348,14 +409,14 @@ if (ART.v5) (function () {
     const E = envOf(); if (!E || q.kind) return baseWall(q, T);
     if (q.on) { if (cond(q.on)) gateV5(q); return; }   // cổng: đóng = cổng gỗ; mở = không vẽ (như bản cũ)
     if (q.y <= 0) {   // trần thấp: khối đất treo, rễ nằm TRONG khối (không thò xuống chỗ đi)
-      c.save(); c.translate(q.x, 0); rr(0, -8, q.w, q.y + q.h + 8, 10, lg('ceil', 0, 312, ['#3a2e2a', '#5a3c2c']));
-      for (let x = 18; x < q.w - 10; x += 34) strokeP('M' + x + ' 20 q' + (x % 3 ? 10 : -10) + ' ' + (q.y + q.h) * .4 + ' 0 ' + (q.y + q.h - 30), '#6e4a35', 3);
-      rr(0, q.y + q.h - 9, q.w, 9, 5, E.ground.grass); for (let x = 8; x < q.w; x += 14) oval(x, q.y + q.h - 8, 6, 3, '#4f7a40'); c.restore();
+      c.save(); c.translate(q.x, 0); rr(0, -8, q.w, q.y + q.h + 8, 10, lg('ceil' + E.kind, 0, 312, E.roofMass));
+      for (let x = 18; x < q.w - 10; x += 34) strokeP('M' + x + ' 20 q' + (x % 3 ? 10 : -10) + ' ' + (q.y + q.h) * .4 + ' 0 ' + (q.y + q.h - 30), E.vein, 3);
+      rr(0, q.y + q.h - 9, q.w, 9, 5, E.ground.grass); for (let x = 8; x < q.w; x += 14) oval(x, q.y + q.h - 8, 6, 3, E.moss); c.restore();
       return;
     }
-    c.save(); c.translate(q.x, q.y); rr(0, 0, q.w, q.h, 8, lg('cliff', 0, 150, ['#956240', '#5e3b29']));   // vách đất: đứng được trên đỉnh
-    for (let y = 30; y < q.h - 8; y += 32) { c.globalAlpha = .35; line(10, y, q.w - 12, y + 4, '#4f3222', 2); c.globalAlpha = 1; }
-    for (const [x, y, r] of [[.25, .45, 6], [.7, .62, 8], [.45, .82, 5]]) oval(q.w * x, q.h * y, r, r * .7, '#a9785288');
+    c.save(); c.translate(q.x, q.y); rr(0, 0, q.w, q.h, 8, lg('cliff' + E.kind, 0, 150, E.cliff));   // vách đất: đứng được trên đỉnh
+    for (let y = 30; y < q.h - 8; y += 32) { c.globalAlpha = .35; line(10, y, q.w - 12, y + 4, E.strata, 2); c.globalAlpha = 1; }
+    for (const [x, y, r] of [[.25, .45, 6], [.7, .62, 8], [.45, .82, 5]]) oval(q.w * x, q.h * y, r, r * .7, E.spot);
     c.restore(); grassCap(q.x, q.y, q.w, E);
   };
   function gateV5(q) {
@@ -414,6 +475,16 @@ if (ART.v5) (function () {
     for (let x = q.x; x < q.x + q.w; x += 13) { c.fillStyle = '#6c5560'; c.beginPath(); c.moveTo(x, ground); c.lineTo(x + 6.5, ground - 17); c.lineTo(x + 13, ground); c.fill(); c.fillStyle = '#9a7f8b'; c.beginPath(); c.moveTo(x + 6.5, ground - 17); c.lineTo(x + 13, ground); c.lineTo(x + 8, ground); c.fill(); oval(x + 6.5, ground - 15, 1.6, 2.4, '#ffe1d6'); }
   };
   const baseWater = drawWater, WATER0 = { ...WATER_C };
+  const baseTerrain = drawTerrain;
+  drawTerrain = function () {   // dốc: màu đất đá của bối cảnh V5 + viền mép như nền đất
+    const E = envOf(); if (!E || !(L.terrain || []).length) return baseTerrain();
+    const T = worldOf(L).theme, keep = { ground: T.ground, grass: T.grass };
+    T.ground = E.ground.base; T.grass = E.ground.soil;
+    try { baseTerrain(); } finally { Object.assign(T, keep); }
+    c.save(); c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = E.ground.lip; c.lineWidth = 3;
+    for (const t of L.terrain) { const q = t.pts; c.beginPath(); c.moveTo(q[0][0], q[0][1]); for (const [x, y] of q) c.lineTo(x, y); c.stroke(); }
+    c.restore();
+  };
   drawWater = function (front) { const E = envOf(); if (!E) return baseWater(front); Object.assign(WATER_C, E.water); try { baseWater(front); } finally { Object.assign(WATER_C, WATER0); } };
 
   // ---------- ObstacleRenderer World 1: bệ di chuyển, chông thụt, cổng hẹn giờ, sàn gỗ mục, bập bênh, nước dâng, mật mã gốc cây ----------
@@ -501,12 +572,47 @@ if (ART.v5) (function () {
     if (s.ph === 4) pill('▼ ĐANG RÚT', q.x + q.w / 2, y - 12, '#d9eef0', '#2f6470');
     if (s.ph === 3 && q.hold !== 0) pill('rút sau ' + Math.ceil(s.t) + ' s', q.x + q.w / 2, y - 12, '#d9eef0', '#2f6470');
   });
+  // World 2: đá rơi (rocks), bệ đối trọng (counter). Cùng hình học + nhịp cảnh báo như bản cũ, chất liệu hang.
+  v5ob('rocks', (q, s, front, E) => {
+    const SZ = q.size || 34, top = q.top ?? 0, lanes = rockLanes(q, s), t = now(), x0 = Math.min(...q.lanes) - SZ, x1 = Math.max(...q.lanes) + SZ;
+    if (!front) {
+      rr(x0, -6, x1 - x0, top + 12, 8, mix(E.rock || '#3a3149', '#ffffff', .12)); rr(x0, top + 1, x1 - x0, 5, 3, '#2a2337');   // gờ đá trên cao
+      for (const lx of q.lanes) { c.fillStyle = '#2a2337'; c.beginPath(); c.moveTo(lx - 9, top + 4); c.lineTo(lx + 9, top + 4); c.lineTo(lx, top + 15); c.fill(); }
+      if (s.ph === 1 || s.ph === 2) for (const j of lanes) {   // bóng báo trước (đậm dần)
+        const lx = q.lanes[j], st = rockStop(q, lx), e = s.ph === 1 ? 1 - s.t / (q.warn ?? 1) : 1;
+        c.save(); c.globalAlpha = .22 + .38 * e; oval(lx, st, SZ * .35 + SZ * .45 * e, 4 + 3 * e, '#140f1c'); c.restore();
+      }
+      return;
+    }
+    if (q.stop && cond(q.stop)) { pill('🛑 ĐÁ ĐÃ DỪNG', (Math.min(...q.lanes) + Math.max(...q.lanes)) / 2, top + 34, '#e3f6e6', '#3f7a48', 12); return; }
+    if (s.ph === 1) for (const j of lanes) { const lx = q.lanes[j]; for (let k = 0; k < 4; k++) { const ph = (t * 1.6 + k * .27 + j * .13) % 1; c.globalAlpha = 1 - ph; oval(lx + Math.sin(k * 7 + j) * 9, top + 8 + ph * 150, 2, 2, '#d9cbe6'); } c.globalAlpha = 1; if (blinkOn(150)) pill('!', lx, top + 48, '#f6d27b', '#7a4a1c', 14); }
+    if (s.ph === 2) for (const j of lanes) {
+      const lx = q.lanes[j], y = rockY(q, s, j);
+      c.save(); c.globalAlpha = .8; rr(lx - 1.5, y - 30, 3, 24, 2, '#f39a5b'); c.restore();   // vệt rơi (mockup)
+      c.beginPath(); c.moveTo(lx - SZ / 2 + 3, y + SZ * .35); c.lineTo(lx - SZ * .2, y + 2); c.lineTo(lx + SZ * .3, y + 4); c.lineTo(lx + SZ / 2 - 2, y + SZ * .55); c.lineTo(lx + SZ * .15, y + SZ - 2); c.lineTo(lx - SZ * .35, y + SZ - 4); c.closePath();
+      c.fillStyle = '#5d4a64'; c.fill(); c.strokeStyle = '#3b2e42'; c.lineWidth = 2; c.stroke(); oval(lx - SZ * .1, y + SZ * .3, SZ * .16, SZ * .08, '#8a7598');
+    }
+    if (s.ph === 3) { const e = 1 - s.t / .35; for (const j of lanes) { const lx = q.lanes[j], st = rockStop(q, lx); c.save(); c.globalAlpha = 1 - e; for (let k = -2; k <= 2; k++) oval(lx + k * (8 + e * 14), st - 4 - Math.abs(k) * e * 10, 4, 3, '#5d4a64'); c.restore(); } }
+  });
+  v5ob('counter', (q, s, front) => {
+    if (front) return;
+    const h = q.h || 14, py = q.pulley ?? 30, ax = q.a.x + q.a.w / 2, bx = q.b.x + q.b.w / 2;
+    for (const [x, y0, y1] of [[ax, q.a.y + (q.min ?? -1) * q.a.d, q.a.y + q.a.d], [bx, q.b.y - (q.min ?? -1) * q.b.d, q.b.y - q.b.d]]) dashLine(x, Math.min(y0, y1), x, Math.max(y0, y1) + h, '#ffffff38', 2);   // hành trình
+    line(ax, py - 12, bx, py - 12, '#4a3226', 6); line(ax, py - 13, bx, py - 13, '#8a5a3a', 2);   // xà treo
+    line(ax, s.ya, ax, py, '#d9b583', 3); line(bx, s.yb, bx, py, '#d9b583', 3);   // dây
+    for (const x of [ax, bx]) { oval(x, py, 13, 13, '#3f342f'); oval(x, py, 9, 9, '#8a7a6a'); oval(x, py, 3.5, 3.5, '#d9b583'); }   // ròng rọc
+    woodBoard(q.a.x, s.ya, q.a.w, h); woodBoard(q.b.x, s.yb, q.b.w, h);
+    const i = obCfg().indexOf(q), la = obLoad(i, 0), lb = obLoad(i, 1);
+    if (la || lb) pill('⚖ ' + la + ' : ' + lb, (ax + bx) / 2, py + 24);
+    if (s.lock) pill('🔒 CHỐT', (ax + bx) / 2, py + 48);
+  });
   // mật mã gốc cây (code): cùng bố cục bản cũ; thẻ kem viền gỗ, chữ trên nền sáng
   const CARD = '#fff6e0', FRAME = '#8a5a3a';
   function card(x, y, w, h, bg = CARD, frame = FRAME) { rr(x, y, w, h, 10, bg); c.strokeStyle = frame; c.lineWidth = 3; c.beginPath(); c.roundRect(x, y, w, h, 10); c.stroke(); }
   const basePz = drawPuzzle;
   drawPuzzle = function (q, s) {
-    if (!envOf() || q.type !== 'code') return basePz(q, s);
+    if (!envOf() || !['code', 'memory', 'scale'].includes(q.type)) return basePz(q, s);
+    if (q.type === 'scale') return scaleV5(q, s);
     const roleIcon = (r) => (r === 'bear' ? '🐻' : r === 'tiger' ? '🐯' : '🐻🐯');
     (q.pads || []).forEach((p, k) => {
       const y = p.y ?? ground, cx = p.x + p.w / 2, on = s.pb === k || s.pt === k;
@@ -515,7 +621,15 @@ if (ART.v5) (function () {
       if (on) glowAt(cx, y - 4, 20, '#ffe08a');
       rr(p.x, y - 7, p.w, 9, 4, s.ok ? '#6cc98c' : on ? '#f2b94a' : '#a07a52');
     });
-    (q.clues || (q.clue ? [q.clue] : [])).forEach((cl, j) => {
+    if (q.type === 'memory') {   // bảng ghi nhớ: đá XEM, thẻ ký hiệu hiện trong s.t giây
+      const sh = q.show, cx = sh.x + sh.w / 2, y = sh.y ?? ground, show = s.t > 0, w = q.seq.length * 44 + 20;
+      rr(sh.x, y - 7, sh.w, 9, 4, show ? '#f2b94a' : '#a07a52'); pill('XEM', cx, y + 26);
+      if (show) glowAt(cx, 160, w * .6, '#ffe08a'); card(cx - w / 2, 130, w, 60, show ? '#fff6d8' : '#eadfc8');
+      for (let j = 0; j < q.seq.length; j++) { const sx = cx - w / 2 + 32 + j * 44; if (show) sym(q.seq[j], sx, 160, 14, '#fff6d8'); else text('?', sx, 168, 22, '#b3a88f', 'center'); }
+      if (show) rr(cx - w / 2 + 10, 196, (w - 20) * s.t / (q.time ?? 4), 5, 3, '#e3a93f');
+      pill(show ? 'NHỚ THỨ TỰ NÀY!' : 'BƯỚC LÊN ĐÁ "XEM" ĐỂ XEM LẠI', cx, 120, '#fffaf0', '#5f5440', 12);
+    }
+    if (q.type === 'code') (q.clues || (q.clue ? [q.clue] : [])).forEach((cl, j) => {
       const cx = cl.x + cl.w / 2, fy = cl.y ?? ground, lit = s.ok || (q.clues ? (s.lit >> j) & 1 : s.lit), nums = cl.nums || q.seq.map((_, n) => n + 1), by = Math.min(130, fy - 118);
       rr(cl.x, fy - 5, cl.w, 7, 3, lit ? '#f2b94a' : '#a07a52'); line(cx, fy - 6, cx, by + 60, '#5b3a26', 5);
       const w = nums.length * 44 + 20; if (lit) glowAt(cx, by + 30, w * .6, '#ffe08a'); card(cx - w / 2, by, w, 60, lit ? '#fff6d8' : '#eadfc8');
@@ -526,8 +640,24 @@ if (ART.v5) (function () {
     const P = pzPos(q), n = q.seq.length, w = n * 44 + 20, bad = s.err > 0, bg = s.ok ? '#d9ecd2' : bad && blinkOn(120) ? '#f2d0c4' : CARD;
     card(P.x - w / 2, P.y - 30, w, 60, bg, s.ok ? '#5aa36a' : FRAME);
     for (let j = 0; j < n; j++) { const sx = P.x - w / 2 + 32 + j * 44, d = s.in[j] !== undefined ? q.pads[+s.in[j]].sym : null; if (d) sym(d, sx, P.y, 14, bg); else oval(sx, P.y, 6, 6, '#d8c6a4'); }
-    pill(s.ok ? '✓ ĐÃ MỞ' : bad ? (q.hide ? 'CHƯA ĐÚNG · THỬ GỐC KHÁC' : 'SAI MÃ · NHẬP LẠI') : q.hide ? 'CÔNG TẮC BÍ ẨN' : roleIcon(q.input || 'any') + ' NHẬP MẬT MÃ', P.x, P.y - 38, s.ok ? '#e3f6e6' : '#fffaf0', bad ? '#b4553c' : '#5f5440', 12);
+    const msg = q.type === 'memory' ? (s.ok ? '✓ ĐÃ MỞ' : bad ? 'SAI THỨ TỰ · NHẬP LẠI' : 'NHẬP THEO TRÍ NHỚ')
+      : s.ok ? '✓ ĐÃ MỞ' : bad ? (q.hide ? 'CHƯA ĐÚNG · THỬ GỐC KHÁC' : 'SAI MÃ · NHẬP LẠI') : q.hide ? 'CÔNG TẮC BÍ ẨN' : roleIcon(q.input || 'any') + ' NHẬP MẬT MÃ';
+    pill(msg, P.x, P.y - 38, s.ok ? '#e3f6e6' : '#fffaf0', bad ? '#b4553c' : '#5f5440', 12);
   };
+  function scaleV5(q, s) {   // cân trọng lượng: cùng hình học bản cũ (trụ, đòn cân nghiêng theo chênh lệch, hai đĩa, ô đứng)
+    const need = q.need ?? 3, ca = q.a.x + q.a.w / 2, cb = q.b.x + q.b.w / 2, m = (ca + cb) / 2, by = 150, tilt = s.ok ? 0 : Math.max(-.22, Math.min(.22, (s.la - s.lb) * .05)), hl = (cb - ca) / 2;
+    rr(m - 6, by, 12, ground - by, 4, '#5b3a26'); rr(m - 2, by, 3, ground - by, 2, '#8a5a3a'); c.fillStyle = '#4a3226'; c.beginPath(); c.moveTo(m, by - 10); c.lineTo(m - 16, by + 12); c.lineTo(m + 16, by + 12); c.fill();
+    const ya = by + Math.sin(tilt) * hl, yb = by - Math.sin(tilt) * hl; line(ca, ya, cb, yb, '#8a5a3a', 7); line(ca, ya - 2, cb, yb - 2, '#c38a5a', 2); oval(m, by, 6, 6, '#3f342f'); oval(m, by, 2.4, 2.4, '#d9b583');
+    for (const [q2, v, yy] of [[q.a, s.la, ya], [q.b, s.lb, yb]]) {
+      const cx = q2.x + q2.w / 2, y = q2.y ?? ground, good = v === need;
+      line(cx - 18, yy, cx - 26, yy + 28, '#d9b583', 2); line(cx + 18, yy, cx + 26, yy + 28, '#d9b583', 2); rr(cx - 34, yy + 26, 68, 10, 5, '#b98552'); rr(cx - 33, yy + 26, 66, 3, 2, '#e4b77e');
+      pill(v + ' / ' + need, cx, yy + 62, good || s.ok ? '#d9ecd2' : CARD, good || s.ok ? '#3f7a48' : '#6a5a40', 12);
+      rr(q2.x, y - 8, q2.w, 10, 4, s.ok ? '#6cc98c' : good ? '#cfe0a8' : '#a07a52'); for (let x = q2.x + 14; x < q2.x + q2.w - 6; x += 22) line(x, y - 6, x, y, '#6b4429', 1.5);
+      if (q2.base) { const sx = cx - 15, sy = yy - 2; rr(sx, sy, 30, 28, 9, '#8f97a0'); rr(sx + 4, sy + 3, 12, 7, 4, '#a9b1b9'); text(String(q2.base), cx, sy + 21, 14, '#f4f1ea', 'center'); }   // đá đặt sẵn trên đĩa
+    }
+    const base = q.a.base || q.b.base; pill(s.ok ? '✓ CÂN BẰNG' : '🐻 3 · 🐯 1 · HỘP 2' + (base ? ' · ĐÁ GHI SỐ' : ''), m, by - 22, s.ok ? '#e3f6e6' : '#fffaf0', s.ok ? '#3f7a48' : '#5f5440', 12);
+    if (!s.ok && s.t > 0) { c.save(); c.strokeStyle = '#6cc98c'; c.lineWidth = 4; c.beginPath(); c.arc(m, by, 13, -Math.PI / 2, -Math.PI / 2 + PI2 * Math.min(1, s.t / (q.hold ?? .5))); c.stroke(); c.restore(); }
+  }
 
   // ---------- CheckpointRenderer: đèn lồng hai dấu chân (W1: đèn gỗ quấn dây leo), mockup Checkpoints-V5 mark(0) ----------
   // Đèn sáng / "Đã lưu" chỉ theo checkpoint đã được xác nhận (Online: snapshot server); dấu chân sáng khi bạn đó đang đứng trong vùng.
@@ -547,14 +677,16 @@ if (ART.v5) (function () {
     const near = [...(L.pads || []), ...(L.slamPads || []), ...(L.levers || [])].filter((q) => q.x < cp + 40 && q.x + q.w > cp - 40);
     const flip = near.some((q) => q.x + q.w / 2 < cp) ? -1 : 1, crowded = near.length > 0;
     c.save(); c.translate(cp, ground);
-    if (lit) glowAt(0, -70, 120 + S(t * 3) * 6, '#ffce68');
+    if (lit) glowAt(0, -70, 120 + S(t * 3) * 6, E.lamp === 'crystal' ? E.crystal : '#ffce68');
     c.save(); c.scale(.8 * flip, .8);
     const wood = lg('cpwood', -165, 0, ['#ab6a43', '#5b372e']);
     strokeP('M-43 -5V-183H34', '#513637', 18); strokeP('M-44 -7V-184H34', wood, 12); strokeP('M-42 -136L0 -181', wood, 9); strokeP('M17 -181V-150', '#513637', 4);
-    strokeP('M-52 -31Q-24 -69 -52 -100T-40 -180Q-17 -197 30 -186', '#488653', 4); for (let j = 0; j < 6; j++) oval(-46 + 8 * S(j * 4), -53 - j * 24, 11, 5, '#8cc764', j % 2 ? -.6 : .6);
+    if (E.lamp === 'wood') { strokeP('M-52 -31Q-24 -69 -52 -100T-40 -180Q-17 -197 30 -186', '#488653', 4); for (let j = 0; j < 6; j++) oval(-46 + 8 * S(j * 4), -53 - j * 24, 11, 5, '#8cc764', j % 2 ? -.6 : .6); }
     c.save(); c.translate(17, -150); c.rotate(.045 * S(2 * t)); if (lit) glowAt(0, 40, 90, '#ffe888');
     const light = lit ? '#fff1a3' : '#6b7272';
-    rr(-28, 7, 56, 67, 10, light); for (const j of [-1, 1]) line(j * 17, 9, j * 17, 72, '#b47749', 3); rr(-32, 0, 64, 12, 6, '#513637'); rr(-31, 69, 62, 12, 6, '#513637');
+    if (E.lamp === 'crystal') {   // World 2: pha lê treo (mockup mark(0), world 1); sáng theo màu pha lê của màn
+      fillP('M0 0L31 27L20 65L0 84L-20 65L-31 27Z', lit ? E.crystal : '#526080'); fillP('M0 0L13 27L0 84L-16 27Z', lit ? '#fff9c5' : '#9cabc6'); fillP('M-31 27L-16 27L0 84L-20 65Z', lit ? mix(E.crystal, '#000000', .25) : '#768ea8');
+    } else { rr(-28, 7, 56, 67, 10, light); for (const j of [-1, 1]) line(j * 17, 9, j * 17, 72, '#b47749', 3); rr(-32, 0, 64, 12, 6, '#513637'); rr(-31, 69, 62, 12, 6, '#513637'); }
     if (lit) heart(0, 43, .8, '#ff7584');
     c.restore(); c.restore();
     const px = crowded ? -35 * flip : 0, py = crowded ? -40 : 0;   // dấu chân: trái Gấu, phải Hổ
@@ -574,7 +706,11 @@ if (ART.v5) (function () {
     const E = envOf(); if (!E) return baseFire(label);
     const g = goalX(), t = now(), ready = cpHit.every(Boolean), n = goalCount();
     c.save(); c.translate(g, ground);   // lều sau chỗ ngồi của Hổ, trong khung nhìn cuối
-    fillP('M58 0L100 -92L142 0Z', '#f2a35a'); fillP('M100 -92L142 0H120Z', '#e0783f'); fillP('M84 0L100 -46L116 0Z', '#5b3b45'); line(100, -92, 100, -102, '#6d4429', 3);
+    if (E.kind === 'cave') {   // World 2 (mockup end): mái che gỗ, hai đèn treo; Hổ ngồi dưới mái
+      for (const px of [64, 206]) { rr(px - 4, -116, 8, 116, 3, '#6d4429'); rr(px - 4, -116, 3, 116, 2, '#8b5a34'); }
+      fillP('M36 -114L135 -170L234 -114Z', '#7a5a6e'); fillP('M135 -170L234 -114H200Z', '#5f4558'); rr(44, -120, 182, 12, 6, '#a07a52'); rr(44, -120, 182, 4, 2, '#e4b77e');
+      for (const lx of [100, 170]) { line(lx, -108, lx, -96, '#3f342f', 1.5); if (ready || won) glowAt(lx, -84, 24, '#ffe08a'); rr(lx - 7, -96, 14, 22, 4, ready || won ? '#ffcf6b' : '#c9b48e'); }
+    } else { fillP('M58 0L100 -92L142 0Z', '#f2a35a'); fillP('M100 -92L142 0H120Z', '#e0783f'); fillP('M84 0L100 -46L116 0Z', '#5b3b45'); line(100, -92, 100, -102, '#6d4429', 3); }
     line(-76, 0, -76, -78, '#5b3a26', 4); line(-76, -74, -40, -70, '#5b3a26', 3); line(-46, -71, -46, -60, '#5b3a26', 1.5);   // cột đèn treo
     if (ready || won) glowAt(-46, -50, 34, '#ffe08a');
     oval(-46, -50, 7, 9, ready || won ? '#ffe9a0' : '#c9b48e'); rr(-51, -61, 10, 4, 2, '#513637');

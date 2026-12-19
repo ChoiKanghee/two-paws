@@ -1,7 +1,7 @@
-# Graphics Overhaul V5 — Phase 0 · 1 · 2 · 3
+# Graphics Overhaul V5 — Phase 0 · 1 · 2 · 3 · 4
 
-Branch: `feature/graphics-overhaul-v5`. Phase 0–2 đã merge vào `main` (PR #28) và lên production, vẫn tắt mặc định (chỉ hiện với `?art=v5`).
-Trạng thái: **Phase 3 — cả World 1 (W1-01…W1-05) đã có bối cảnh V5; chưa commit, chờ review.**
+Branch: `feature/graphics-overhaul-v5`. Phase 0–3 (cả World 1) đã merge vào `main` (PR #28, #29) và lên production, vẫn tắt mặc định (chỉ hiện với `?art=v5`).
+Trạng thái: **Phase 4 — World 2 (W2-01…W2-05) đã có bối cảnh hang V5; chưa commit, chờ review.**
 
 ## Cách chạy
 
@@ -156,6 +156,29 @@ Vật cản mới của World 1 (thay bản vẽ cũ trong bảng `OBD`, chỉ �
 
 Sửa thêm: thông báo "Đã lưu điểm hẹn k/n" bị cắt khi điểm hẹn sát mép màn hình → đẩy vào trong khung nhìn. Đuôi Hổ luôn ở phía sau hướng chạy.
 
+## Phase 4 — World 2 · hang pha lê (W2-01 … W2-05)
+
+Atlas-V5 vẽ World 2 là hang: trần nhũ đá có pha lê treo, cột đá có đèn cam, măng đá mờ phía xa, đom đóm, nền đá tím viền cát với nhũ đá nhỏ dưới mép. Vị trí nhũ / măng / pha lê / đom đóm khác nhau từng màn — lấy nguyên từ SVG của mockup (`CAVE_GEO`). Hàm `cave(id, colors)`; mã bối cảnh rừng tách theo `E.kind`.
+
+| Màn | Màu (trời trên / dưới / đá / nước / nước sâu) | Pha lê |
+|---|---|---|
+| W2-01 | 183144 / 479b94 / 112039 / 2f8d99 / 102442 | 69ebde ngọc |
+| W2-02 | 2e2150 / 946cab / 231937 / 6453a1 / 272346 | d496ff tím |
+| W2-03 | 452a3a / c77c56 / 342036 / 956047 / 372538 | ffb864 cam |
+| W2-04 | 172541 / 56627a / 121b34 / 465e77 / 11243c | acc8ef lam |
+| W2-05 | 442d59 / f7ac62 / 2c193d / dd8974 / 36203d | ffe685 vàng |
+
+- **Nền, vách, trần thấp**: chất liệu đá tím thay cho đất (cùng hình, cùng hộp va chạm). Dốc (`terrain`) tô màu đá + viền cát.
+- **Bục**: `stone` = phiến đá xám tím; `roof` (mái che đá rơi) = ván gỗ có gờ. Bục khác như World 1.
+- **Đá rơi** (`rocks`): gờ đá trên cao có mấu ở từng làn; bóng báo trước đậm dần, bụi rơi + "!" khi sắp rơi; đá tím có vệt rơi cam; vỡ vụn khi chạm đất. Cùng `rockLanes / rockY / rockStop` của engine.
+- **Đối trọng** (`counter`): xà gỗ, ròng rọc, dây thừng, hai ván gỗ; nhãn ⚖ tải hai bên và 🔒 CHỐT có nền sáng.
+- **Câu đố**: `scale` (cân gỗ, đĩa đồng, nhãn số trên nền sáng), `memory` (bảng XEM + thanh thời gian, thẻ kem viền gỗ), `code` như World 1.
+- **Điểm hẹn**: đèn pha lê (mockup `mark(0)`, world 1); sáng theo màu pha lê của màn.
+- **Lửa trại**: mái che gỗ hai đèn treo (mockup W2 end); ngọn lửa vẫn là bản cũ theo state thật.
+- Giữ bản cũ: vật phẩm pha lê, hộp, cửa chuyển khu, vết nứt, biển mini game.
+
+Đã bỏ: vệt cảnh báo đỏ dọc đường rơi của đá (nhìn giống dây treo).
+
 ---
 
 ## Hiệu năng (đo thật, desktop, Chrome trong app)
@@ -166,6 +189,7 @@ Sửa thêm: thông báo "Đã lưu điểm hẹn k/n" bị cắt khi điểm h�
 | Chơi thật V5 (rAF) | — | 60.7 FPS, khung median 16.70 ms, p95 16.80; `draw()` median 0.8 ms, p95 1.4 |
 
 | CPU `draw()` World 1, từng khu của 5 màn, canvas 1008×494 | median 0.1–0.3 ms, p95 0.3–0.5 | median 0.4–0.8 ms, p95 0.5–1.3 |
+| CPU `draw()` World 2, khu 1/3/5 của 5 màn, canvas 1008×494 | median 0.3–0.5 ms, p95 0.5–0.7 (W2-01/03/05) | median 0.5–0.8 ms, p95 0.8–1.4 (một lần 2.2 ms lúc dựng cache lần đầu) |
 
 - Chỉ là thời gian CPU phía JS, không gồm raster GPU.
 - Canvas cache ở GFX high: 1200×525, 1218×533, 787×597, 1218×597, 305×107, 960×470.
@@ -179,6 +203,8 @@ Sửa thêm: thông báo "Đã lưu điểm hẹn k/n" bị cắt khi điểm h�
 - QA: `qa-wall-clip-before-squeeze.png`, `qa-wall-clip-after-squeeze.png`
 - Mobile (giả lập): `after-mobile-landscape.jpg` (740×360), `after-mobile-portrait.jpg` (375×812), `after-mobile-landscape-w1-03.jpg`
 - Phase 3 trước: `before-w1-02-zoneA.jpg`, `before-w1-03-zoneB.jpg`, `before-w1-04-zoneB.jpg`, `before-w1-05-zoneE.jpg`
+- Phase 4 trước: `before-w2-01-zoneA.jpg`, `before-w2-01-rocks.jpg`, `before-w2-03-counter.jpg`
+- Phase 4 sau: `after-w2-01-zoneA.jpg`, `after-w2-01-code.jpg`, `after-w2-01-rocks.jpg`, `after-w2-01-scale-counter.jpg`, `after-w2-02-water-end.jpg`, `after-w2-03-counter.jpg`, `after-w2-04-flood.jpg`, `after-w2-05-flood.jpg`, `after-mobile-landscape-w2-02.jpg`
 - Phase 3 sau: `after-w1-02-zoneA.jpg`, `after-w1-02-zoneC-ceiling-puzzle.jpg`, `after-w1-02-zoneD-tgate-open.jpg`, `after-w1-03-zoneA-fragile.jpg`, `after-w1-03-zoneB-seesaw-code.jpg`, `after-w1-03-zoneC-flood.jpg`, `after-w1-03-fragile-broken.png`, `after-w1-04-zoneB-lift.jpg`, `after-w1-04-zoneC-bridges.jpg`, `after-w1-05-zoneA-water.jpg`, `after-w1-05-zoneE-code.jpg`, `qa-w1-02-debug-hitbox.jpg`
 
 ## Kiểm thử
@@ -191,13 +217,16 @@ Menu, 4 khu W1-01, chở/chồng nhau, hướng nhìn theo di chuyển rồi v�
 
 Phase 3: mọi khu của W1-02…W1-05; chông thụt khi giữ HẠ CHÔNG, cổng hẹn giờ mở + đếm ngược, sàn mục nứt → gãy → khung mọc lại, nước dâng, bệ chạy khi giữ nút, bập bênh, overlay debug (hình khớp hộp va chạm), mobile ngang W1-03. Trạng thái được tạo bằng cách đặt nhân vật/hộp lên nút qua console, không phải chơi trọn màn.
 
+Phase 4: một hoặc nhiều khu của cả 5 màn W2 (dốc + hộp, mật mã, đá rơi đang cảnh báo, cân, đối trọng, bộ nhớ, nước dâng, nước, lửa trại), World 1 xem lại không đổi, mobile ngang W2-02. Không có lỗi console. Đặt nhân vật qua console, không chơi trọn màn.
+
 ### Not Tested
 
 - Online hai thiết bị thật (logic điểm hẹn Online đọc snapshot server — mới kiểm bằng đọc code).
 - Hiệu năng mobile thật.
 - Hiệu ứng lướt / dậm / nhảy đôi / hồi sinh khi bấm phím thật (mới thấy qua state mô phỏng).
 - Hai nhân vật chồng nhau sát trần thấp.
-- 15 màn World 2–4 với `?art=v5` (nhân vật mới + bối cảnh cũ) — mới xem lướt.
+- 10 màn World 3–4 với `?art=v5` (nhân vật mới + bối cảnh cũ) — mới xem lướt.
+- Chơi trọn W2-01…W2-05 bằng phím thật; đá rơi trúng nhân vật; cân lúc đủ tải; bộ nhớ lúc đang hiện thẻ; mini game W2 (vẫn vẽ bản cũ).
 - Chơi trọn W1-02…W1-05 từ đầu tới lửa trại bằng phím thật.
 - Bập bênh đang nghiêng và lúc phóng Hổ (mới thấy ở trạng thái cân bằng).
 
@@ -205,13 +234,14 @@ Phase 3: mọi khu của W1-02…W1-05; chông thụt khi giữ HẠ CHÔNG, c�
 
 - `?debug=1` mở cả Network Lab (cờ cũ của app.js).
 - Khu cắm trại sau khi thắng chưa theo mockup V5 (chỉ nhân vật V5).
-- Trộn phong cách ở World 2–4.
+- Trộn phong cách ở World 3–4. Ở World 2 vật phẩm pha lê, hộp, cửa chuyển khu, vết nứt và màn mini game vẫn là hình cũ.
+- Cột đèn nền của hang có lúc nằm sau cân/đối trọng (lớp nền, không va chạm) — có thể làm rối mắt.
 - Nhãn đặt ở lớp sau nhân vật (giống bản cũ) nên có lúc bị Gấu/Hổ che, ví dụ GẤU DẬM ⬇ trên bập bênh, ĐANG GIỮ trên nút.
 - W1-05 khu cuối: bảng mã, đèn điểm hẹn và thông báo lưu nằm sát nhau (bố cục màn có sẵn, không đổi).
 
 ## Việc tiếp theo (chờ duyệt)
 
-Phase 4+ theo roadmap: W2–W4 (cần renderer cho 17 loại obstacle + 15 kind bục), khu cắm trại V5, Phase 7 menu/UI sau khi duyệt preview.
+Phase 5+ theo roadmap: W3–W4 (cần renderer cho 17 loại obstacle + 15 kind bục), khu cắm trại V5, Phase 7 menu/UI sau khi duyệt preview.
 
 ## Kết quả test (2026-12-19, máy dev Windows)
 
@@ -226,5 +256,14 @@ Phase 4+ theo roadmap: W2–W4 (cần renderer cho 17 loại obstacle + 15 kind 
 | Bộ test | Kết quả |
 |---|---|
 | `node --test` toàn bộ trừ replay | **Pass** — 857/857 |
+| `python tests/integration.py` | **Pass** — 34/34 |
+| `node --test tests/replay.test.js` | **Not Tested** — không chạy lại (treo từ trước, không nạp file đồ hoạ) |
+
+### Phase 4 (2026-12-20)
+
+| Bộ test | Kết quả |
+|---|---|
+| `node --test` toàn bộ trừ `replay` và `online-replay` | **Pass** — 853/853 (415 s) |
+| `node --test tests/online-replay.test.js` | **Pass** — 4/4 |
 | `python tests/integration.py` | **Pass** — 34/34 |
 | `node --test tests/replay.test.js` | **Not Tested** — không chạy lại (treo từ trước, không nạp file đồ hoạ) |
