@@ -4,7 +4,7 @@
    Nguyên tắc: chỉ ĐỌC state (bear, tiger, cpHit, br, padOn…; Online là snapshot của server), không ghi vào state game.
    Vật lý, hitbox, luật, mạng, điều khiển, tiến trình không đổi. Gắn vào game.js bằng cách thay các hàm vẽ có tên
    (animal, drawBackdrop, drawGround, drawPlat, drawWall, drawCheckpoint, drawCampfire…); hàm cũ vẫn được gọi khi màn chưa có bản V5.
-   Nhân vật: port trực tiếp hàm pet() của mockup Characters-V5.html (Pure Mochi, độ tròn 100 %). Nền World 1 (W1-01…W1-05), World 2 (W2-01…W2-05) và World 3 (W3-01…W3-05): số đo + màu lấy từ Atlas-V5. */
+   Nhân vật: port trực tiếp hàm pet() của mockup Characters-V5.html (Pure Mochi, độ tròn 100 %). Nền World 1 (W1-01…W1-05), World 2, World 3 và World 4 (đủ 20 màn): số đo + màu lấy từ Atlas-V5. */
 const ART = (() => {
   const q = typeof location === 'undefined' ? null : new URLSearchParams(location.search);
   const v5 = !!q && q.get('art') === 'v5';
@@ -212,6 +212,7 @@ if (ART.v5) (function () {
   };
   function forest(id, [top, bot, leaf, wmid, wdeep], o = {}) {
     return { id, kind: 'forest', ...GEO, leaf, ground: GROUND, lamp: 'wood', sun: o.sun === undefined ? [595, 115] : o.sun,
+      pond: !!o.pond, rain: !!o.rain, camp: o.camp || 'tent', roof: o.roof, stone: o.stone,
       slab: ['#a56c45', '#6f4329'], cliff: ['#956240', '#5e3b29'], roofMass: ['#3a2e2a', '#5a3c2c'], vein: '#6e4a35', strata: '#4f3222', spot: '#a9785288', moss: '#4f7a40',
       sky: o.sky || [top, mix(top, bot, .5), bot], chasm: o.chasm || [mix(leaf, '#000000', .25), mix(leaf, '#000000', .65)],
       water: { top: o.wtop || mix(wmid, '#ffffff', .5), mid: wmid, deep: wdeep, bank: '#885838', lip: '#64904e', foam: '#e6fff4' } };
@@ -273,6 +274,16 @@ if (ART.v5) (function () {
     'W3-05': snowy('W3-05', ['#242954', '#dd93ad', '#262449', '#857fbb', '#262c56']),
   });
   Object.assign(ENV['W3-02'], { tent: TENT_SNOW, stone: ['#6f8ea3', '#dff1f8', '#557489', '#ffffff'] });
+  // World 4 · đầm lầy: mockup dùng lại bố cục rừng World 1 (cây khung + rễ đước, dây leo), chỉ đổi màu; W4-04 có mưa và mặt nước dâng.
+  // Đèn điểm hẹn = đèn hoa sen (mockup world 3), lửa trại có mái che lá xanh (mockup W4 end).
+  const W4 = { lamp: 'lotus', camp: 'pavilion', roof: ['#6f9a46', '#5a8238'], stone: ['#7c8a7a', '#b9c7b3', '#5d6a5c', '#e1ead9'] };
+  Object.assign(ENV, {
+    'W4-01': Object.assign(forest('W4-01', ['#92d9be', '#fff2bc', '#245c50', '#50bca5', '#124855'], W4), { lamp: 'lotus' }),
+    'W4-02': Object.assign(forest('W4-02', ['#819fac', '#ffd396', '#254656', '#68bfc2', '#194059'], W4), { lamp: 'lotus' }),
+    'W4-03': Object.assign(forest('W4-03', ['#ff9a91', '#ffe1a9', '#653e61', '#8e8aca', '#343963'], W4), { lamp: 'lotus' }),
+    'W4-04': Object.assign(forest('W4-04', ['#465876', '#9dc6ce', '#203c50', '#5893a3', '#142842'], { ...W4, sun: null, pond: true, rain: true }), { lamp: 'lotus' }),
+    'W4-05': Object.assign(forest('W4-05', ['#302859', '#b07999', '#262344', '#605dac', '#171b42'], W4), { lamp: 'lotus' }),
+  });
   const envOf = () => (L && ENV[L.id]) || null;
 
   // ---------- BackgroundRenderer: lớp tĩnh vẽ một lần vào canvas đệm, mỗi khung chỉ chép lại (parallax) ----------
@@ -330,6 +341,10 @@ if (ART.v5) (function () {
       else c.drawImage(tree.cv, x - 110, 0, tree.w, tree.h);
     }
     blitTiled(cached('bush', 960, 470, 1.5, () => paintBushes(E)), camX * .6);
+    if (E.pond) {   // W4-04: mặt nước đầm dâng sau cảnh (mockup: mặt nước y 303, viền c0ffdd, gợn sóng)
+      const y0 = 63 + 303 * .96; c.fillStyle = lg('pond' + E.id, y0, 470, [E.water.mid, E.water.deep]); c.fillRect(0, y0, 960, 470 - y0); line(0, y0, 960, y0, '#c0ffdd', 3);
+      c.save(); c.globalAlpha = .32; for (let k = 0; k < 14; k++) { const x = ((k * 137 - camX * .6 + (live ? t * 8 : 0)) % 1000 + 1000) % 1000 - 30; line(x, y0 + 8 + (k * 13) % 38, x + 20 + (k * 7) % 22, y0 + 8 + (k * 13) % 38, k % 3 ? '#dbffff' : '#ffeeac', 2); } c.restore();
+    }
     // bụi sáng + đom đóm trôi nhẹ (sau lưng gameplay; tắt chuyển động khi giảm chuyển động)
     const n = lowFx() ? 12 : E.flies.length, sh = camX * .3;
     for (let i = 0; i < n; i++) {
@@ -337,6 +352,11 @@ if (ART.v5) (function () {
       c.globalAlpha = live ? .55 + .45 * S(t * 2 + i * 2.3) : 1; glowDot(x, y);
     }
     c.globalAlpha = 1;
+    if (E.rain && live) {   // mưa (W4-04): vệt chéo nhạt, trang trí sau lưng gameplay
+      c.save(); c.globalAlpha = .45; c.strokeStyle = '#e4fcff'; c.lineWidth = 1.2; c.beginPath();
+      for (let k = 0; k < (lowFx() ? 40 : 90); k++) { const x = ((k * 173 - camX * .7 + t * 90) % 1000 + 1000) % 1000 - 20, y = ((k * 97 + t * (420 + (k % 4) * 60)) % 520) - 30; c.moveTo(x, y); c.lineTo(x - 5, y + 14); }
+      c.stroke(); c.restore();
+    }
     if (live && !lowFx()) for (let i = 0; i < 6; i++) {   // lá rơi (nền, không che nhân vật)
       const x = ((i * 173 + t * 22 - camX * .5) % 1040 + 1040) % 1040 - 40, y = ((i * 97 + t * (24 + i * 3)) % 470) - 20, a = t * (1 + i * .3) + i;
       c.save(); c.translate(x + S(t + i) * 14, y); c.rotate(a); c.globalAlpha = .55; oval(0, 0, 5, 2.4, i % 2 ? '#8dbb6a' : '#d9c46a'); c.restore();
@@ -746,7 +766,10 @@ if (ART.v5) (function () {
     if (E.lamp === 'snow') { fillP('M-50 -181Q-46 -200 -26 -193Q-6 -203 8 -195Q32 -203 41 -184Z', '#f2ffff'); fillP('M-20 -184l5 23 5 -23Z', '#bfeeff'); }   // mũ tuyết + nhũ băng trên xà (mockup world 2)
     c.save(); c.translate(17, -150); c.rotate(.045 * S(2 * t)); if (lit) glowAt(0, 40, 90, '#ffe888');
     const light = lit ? '#fff1a3' : '#6b7272';
-    if (E.lamp === 'crystal') {   // World 2: pha lê treo (mockup mark(0), world 1); sáng theo màu pha lê của màn
+    if (E.lamp === 'lotus') {   // World 4: đèn hoa sen (mockup mark(0), world 3)
+      for (const j of [-1, 1, 0]) { c.save(); c.translate(19 * j, 45); c.rotate(j * .53); oval(0, 0, 16, 36, lit ? (j ? '#ff8ca4' : '#fff49e') : '#9a7488'); c.restore(); }
+      oval(0, 74, 36, 7, '#5eaa76');
+    } else if (E.lamp === 'crystal') {   // World 2: pha lê treo (mockup mark(0), world 1); sáng theo màu pha lê của màn
       fillP('M0 0L31 27L20 65L0 84L-20 65L-31 27Z', lit ? E.crystal : '#526080'); fillP('M0 0L13 27L0 84L-16 27Z', lit ? '#fff9c5' : '#9cabc6'); fillP('M-31 27L-16 27L0 84L-20 65Z', lit ? mix(E.crystal, '#000000', .25) : '#768ea8');
     } else { rr(-28, 7, 56, 67, 10, light); for (const j of [-1, 1]) line(j * 17, 9, j * 17, 72, '#b47749', 3); rr(-32, 0, 64, 12, 6, '#513637'); rr(-31, 69, 62, 12, 6, '#513637'); if (E.lamp === 'snow') oval(0, 0, 33, 7, '#f8ffff'); }
     if (lit) heart(0, 43, .8, '#ff7584');
@@ -770,7 +793,7 @@ if (ART.v5) (function () {
     c.save(); c.translate(g, ground);   // lều sau chỗ ngồi của Hổ, trong khung nhìn cuối
     if (E.camp === 'pavilion') {   // World 2 (mockup end): mái che gỗ, hai đèn treo; Hổ ngồi dưới mái
       for (const px of [64, 206]) { rr(px - 4, -116, 8, 116, 3, '#6d4429'); rr(px - 4, -116, 3, 116, 2, '#8b5a34'); }
-      fillP('M36 -114L135 -170L234 -114Z', '#7a5a6e'); fillP('M135 -170L234 -114H200Z', '#5f4558'); rr(44, -120, 182, 12, 6, '#a07a52'); rr(44, -120, 182, 4, 2, '#e4b77e');
+      const [ra, rb] = E.roof || ['#7a5a6e', '#5f4558']; fillP('M36 -114L135 -170L234 -114Z', ra); fillP('M135 -170L234 -114H200Z', rb); rr(44, -120, 182, 12, 6, '#a07a52'); rr(44, -120, 182, 4, 2, '#e4b77e');
       for (const lx of [100, 170]) { line(lx, -108, lx, -96, '#3f342f', 1.5); if (ready || won) glowAt(lx, -84, 24, '#ffe08a'); rr(lx - 7, -96, 14, 22, 4, ready || won ? '#ffcf6b' : '#c9b48e'); }
     } else { const [ta, tb, td] = E.tent || ['#f2a35a', '#e0783f', '#5b3b45']; fillP('M58 0L100 -92L142 0Z', ta); fillP('M100 -92L142 0H120Z', tb); fillP('M84 0L100 -46L116 0Z', td); line(100, -92, 100, -102, '#6d4429', 3); }
     line(-76, 0, -76, -78, '#5b3a26', 4); line(-76, -74, -40, -70, '#5b3a26', 3); line(-46, -71, -46, -60, '#5b3a26', 1.5);   // cột đèn treo

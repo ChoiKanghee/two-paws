@@ -1,7 +1,7 @@
-# Graphics Overhaul V5 — Phase 0 · 1 · 2 · 3 · 4 · 5
+# Graphics Overhaul V5 — Phase 0 … 6 (cả 4 World)
 
-Branch: `feature/graphics-overhaul-v5`. Phase 0–3 (cả World 1) đã merge vào `main` (PR #28, #29) và lên production, vẫn tắt mặc định (chỉ hiện với `?art=v5`). Phase 4 (World 2) đã push (commit 0917200), PR do chủ dự án tạo.
-Trạng thái: **Phase 5 — World 3 (W3-01…W3-05) đã có bối cảnh tuyết V5; chưa commit, chờ review.**
+Branch: `feature/graphics-overhaul-v5`. Phase 0–3 (cả World 1) đã merge vào `main` (PR #28, #29) và lên production, vẫn tắt mặc định (chỉ hiện với `?art=v5`). Phase 4 (World 2) đã merge (PR #30). Phase 5 (World 3) đã push (commit bdaa074), PR do chủ dự án tạo.
+Trạng thái: **Phase 6 — World 4 (W4-01…W4-05) đã có bối cảnh đầm lầy V5; cả 20 màn đã có đồ hoạ V5. Chưa commit, chờ review.**
 
 ## Cách chạy
 
@@ -198,6 +198,24 @@ Atlas-V5 vẽ W3-01/03/04/05 là núi tuyết: sườn núi mờ có mũ tuyết
 - Giữ bản cũ (vốn đã vẽ theo chủ đề tuyết): băng `ice` / tuyết `snow` / `icewall` / `bar` / `hurdle`, dốc tuyết + băng trơn, hồ băng, tuyết rơi, và các vật cản riêng World 3: `dial`, `snowball`, `latch`, `shards`, `beam`, `icicle`, `wind`, `avalanche`, `fragile` skin băng/ô, `mover` skin tảng băng. Bệ di chuyển thường (không skin) dùng ván gỗ V5.
 - Bỏ: nền riêng cũ theo `L.bg` (hồ phẳng, mây bão, cực quang hoàng hôn) — thay bằng bảng màu từng màn của mockup. Tuyết rơi dày ở W3-04 (bão) vẫn giữ.
 
+## Phase 6 — World 4 · đầm lầy (W4-01 … W4-05)
+
+Mockup Atlas-V5 vẽ World 4 bằng **đúng bố cục rừng của World 1** (cây khung + rễ đước, dây leo, tán lá hai lớp, bụi cây, đom đóm), chỉ khác màu từng màn. Dùng lại `forest(id, colors)`.
+
+| Màn | Màu (trời trên / dưới / lá / nước / nước sâu) | Ghi chú |
+|---|---|---|
+| W4-01 | 92d9be / fff2bc / 245c50 / 50bca5 / 124855 | lối mòn sáng |
+| W4-02 | 819fac / ffd396 / 254656 / 68bfc2 / 194059 | rừng chiều |
+| W4-03 | ff9a91 / ffe1a9 / 653e61 / 8e8aca / 343963 | sông hồng tím |
+| W4-04 | 465876 / 9dc6ce / 203c50 / 5893a3 / 142842 | mưa: không mặt trời, mặt nước dâng sau cảnh (mockup y 303), mưa chéo |
+| W4-05 | 302859 / b07999 / 262344 / 605dac / 171b42 | đập cổ, đêm tím |
+
+- **Điểm hẹn**: đèn hoa sen ba cánh + lá (mockup `mark(0)`, world 3); cột gỗ không dây leo.
+- **Lửa trại**: mái che lá xanh hai đèn treo (mockup W4 end).
+- Phiến đá `stone` xám rêu.
+- Giữ bản cũ: khúc gỗ `log`, đá `rock`, bờ `bank`, lau `reed`, gốc `stump`, cửa cống `sluice`, gò `mound`, dòng chảy `flow`, bùn, hồ, bè, bồn nước `tank`, van, chốt, gió dòng chảy, ô dò, vật phẩm hoa sen, mini game.
+- Bỏ: nền riêng cũ theo `L.bg` (đầm sen, rừng ngập, sông, đập cổ) — thay bằng bảng màu mockup. Mưa W4-04 vẽ lại trong nền V5.
+
 ---
 
 ## Hiệu năng (đo thật, desktop, Chrome trong app)
@@ -208,11 +226,14 @@ Atlas-V5 vẽ W3-01/03/04/05 là núi tuyết: sườn núi mờ có mũ tuyết
 | Chơi thật V5 (rAF) | — | 60.7 FPS, khung median 16.70 ms, p95 16.80; `draw()` median 0.8 ms, p95 1.4 |
 
 | CPU `draw()` World 1, từng khu của 5 màn, canvas 1008×494 | median 0.1–0.3 ms, p95 0.3–0.5 | median 0.4–0.8 ms, p95 0.5–1.3 |
+| CPU `draw()` World 4, khu 1/4/7 của 5 màn, canvas 1008×494 | median 0.3–0.5 ms, p95 0.5–0.7 (W4-01/03/05) | median 0.5–0.8 ms, p95 0.8–1.6 (một lần 2.4 ms lúc dựng cache ở W4-05) |
+| Chơi thật V5 W4-04 có mưa (rAF, 240 khung) | 60.0 FPS (bản cũ cùng chỗ) | 60.0 FPS, khung median 16.6 ms, p95 17.5, lâu nhất 18.1; `draw()` median 1.1 ms, p95 1.6 |
 | CPU `draw()` World 3, khu 1/4/7 của 5 màn, canvas 1008×494 | median 0.3–0.4 ms, p95 0.5–1.1 (W3-01/02/04) | median 0.5–0.8 ms, p95 0.8–1.3 |
 | Chơi thật V5 W3-01 khu 7 (rAF, 240 khung) | — | 60.0 FPS, khung median 16.6 ms, p95 17.4, lâu nhất 19.1; `draw()` median 0.9 ms, p95 1.3 |
 | CPU `draw()` World 2, khu 1/3/5 của 5 màn, canvas 1008×494 | median 0.3–0.5 ms, p95 0.5–0.7 (W2-01/03/05) | median 0.5–0.8 ms, p95 0.8–1.4 (một lần 2.2 ms lúc dựng cache lần đầu) |
 
 - Chỉ là thời gian CPU phía JS, không gồm raster GPU.
+- Khi khung trình duyệt bị ẩn, trình duyệt giới hạn rAF ~30 FPS cho cả hai bản — các số FPS ở trên đo lúc khung đang hiện.
 - Đo bằng vòng lặp gọi `draw()` liên tục có đột biến định kỳ 8–10 ms (đôi khi ~300 ms) ở **cả bản cũ lẫn V5** (trình duyệt xả lệnh vẽ dồn lại); khi chơi thật bằng rAF không thấy (khung lâu nhất 19 ms). Số median/p95 ở trên không bị ảnh hưởng.
 - Canvas cache ở GFX high: 1200×525, 1218×533, 787×597, 1218×597, 305×107, 960×470.
 - **Chưa đo trên máy mobile thật.** Không kết luận đạt mục tiêu mobile.
@@ -225,6 +246,8 @@ Atlas-V5 vẽ W3-01/03/04/05 là núi tuyết: sườn núi mờ có mũ tuyết
 - QA: `qa-wall-clip-before-squeeze.png`, `qa-wall-clip-after-squeeze.png`
 - Mobile (giả lập): `after-mobile-landscape.jpg` (740×360), `after-mobile-portrait.jpg` (375×812), `after-mobile-landscape-w1-03.jpg`
 - Phase 3 trước: `before-w1-02-zoneA.jpg`, `before-w1-03-zoneB.jpg`, `before-w1-04-zoneB.jpg`, `before-w1-05-zoneE.jpg`
+- Phase 6 trước: `before-w4-01-zoneA.jpg`, `before-w4-04-rain.jpg`, `before-w4-05-end.jpg`
+- Phase 6 sau: `after-w4-01-zoneA.jpg`, `after-w4-02-valves.jpg`, `after-w4-03-dock.jpg`, `after-w4-04-rain.jpg`, `after-w4-05-end.jpg`, `after-mobile-landscape-w4-04.jpg`
 - Phase 5 trước: `before-w3-01-zoneA.jpg`, `before-w3-02-mirrors.jpg`, `before-w3-05-end.jpg`
 - Phase 5 sau: `after-w3-01-zoneA.jpg`, `after-w3-01-snowball.jpg`, `after-w3-02-mirrors.jpg`, `after-w3-03-lake.jpg`, `after-w3-03-zoneC.jpg`, `after-w3-04-icicles.jpg`, `after-w3-04-avalanche-sign.jpg`, `after-w3-05-end.jpg`, `after-mobile-landscape-w3-04.jpg`
 - Phase 4 trước: `before-w2-01-zoneA.jpg`, `before-w2-01-rocks.jpg`, `before-w2-03-counter.jpg`
@@ -245,13 +268,15 @@ Phase 4: một hoặc nhiều khu của cả 5 màn W2 (dốc + hộp, mật mã
 
 Phase 5: một hoặc nhiều khu của cả 5 màn W3 (dốc tuyết/băng, gương xoay ánh sáng, hồ băng + ô dò, nhũ băng, biển Avalanche Survival, quả cầu tuyết, lửa trại), nhãn dưới mép đất đọc được, mobile ngang W3-04. Không có lỗi console. Đặt nhân vật qua console, không chơi trọn màn.
 
+Phase 6: một hoặc nhiều khu của cả 5 màn W4 (bùn, cống đầm, van + ống, bến thùng hàng, mưa + mặt nước dâng, lửa trại trên đập), mobile ngang W4-04. Không có lỗi console. Đặt nhân vật qua console, không chơi trọn màn.
+
 ### Not Tested
 
 - Online hai thiết bị thật (logic điểm hẹn Online đọc snapshot server — mới kiểm bằng đọc code).
 - Hiệu năng mobile thật.
 - Hiệu ứng lướt / dậm / nhảy đôi / hồi sinh khi bấm phím thật (mới thấy qua state mô phỏng).
 - Hai nhân vật chồng nhau sát trần thấp.
-- 5 màn World 4 với `?art=v5` (nhân vật mới + bối cảnh cũ) — mới xem lướt.
+- Chơi trọn W4 bằng phím thật; bè trôi, dòng chảy, bồn nước đầy/cạn, mini game W4 (vẫn vẽ bản cũ).
 - Chơi trọn W3 bằng phím thật; gió đang thổi, tuyết lở đang rơi, cầu tuyết lăn, mini game W3 (vẫn vẽ bản cũ).
 - Chơi trọn W2-01…W2-05 bằng phím thật; đá rơi trúng nhân vật; cân lúc đủ tải; bộ nhớ lúc đang hiện thẻ; mini game W2 (vẫn vẽ bản cũ).
 - Chơi trọn W1-02…W1-05 từ đầu tới lửa trại bằng phím thật.
@@ -261,7 +286,8 @@ Phase 5: một hoặc nhiều khu của cả 5 màn W3 (dốc tuyết/băng, gư
 
 - `?debug=1` mở cả Network Lab (cờ cũ của app.js).
 - Khu cắm trại sau khi thắng chưa theo mockup V5 (chỉ nhân vật V5).
-- Trộn phong cách ở World 4. Ở World 3 các vật cản băng/tuyết riêng, khối băng, hồ băng và mini game vẫn là hình cũ (nét phẳng) đặt trên nền V5.
+- World 4: khúc gỗ, bờ, lau, cửa cống, bè, bồn nước, mini game vẫn là hình cũ trên nền V5; vài nhãn cũ màu xám (ỐNG XẢ, NGÃ ỐNG) hơi mờ trên nền tối của W4-02/03/05.
+- Ở World 3 các vật cản băng/tuyết riêng, khối băng, hồ băng và mini game vẫn là hình cũ (nét phẳng) đặt trên nền V5.
 - W3-01 trời sáng: vài nhãn cũ màu xám nhạt trên trời (CHẮN, VÁCH BĂNG) hơi mờ — giống bản cũ. Ở World 2 vật phẩm pha lê, hộp, cửa chuyển khu, vết nứt và màn mini game vẫn là hình cũ.
 - Cột đèn nền của hang có lúc nằm sau cân/đối trọng (lớp nền, không va chạm) — có thể làm rối mắt.
 - Nhãn đặt ở lớp sau nhân vật (giống bản cũ) nên có lúc bị Gấu/Hổ che, ví dụ GẤU DẬM ⬇ trên bập bênh, ĐANG GIỮ trên nút.
@@ -269,7 +295,7 @@ Phase 5: một hoặc nhiều khu của cả 5 màn W3 (dốc tuyết/băng, gư
 
 ## Việc tiếp theo (chờ duyệt)
 
-Phase 6+ theo roadmap: W4 (cần renderer cho 17 loại obstacle + 15 kind bục), khu cắm trại V5, Phase 7 menu/UI sau khi duyệt preview.
+Theo roadmap: khu cắm trại V5, Phase 7 menu/UI (sau khi duyệt preview), vẽ lại các vật cản riêng World 3–4 nếu cần, quyết định bật V5 mặc định (cần renderer cho 17 loại obstacle + 15 kind bục), khu cắm trại V5, Phase 7 menu/UI sau khi duyệt preview.
 
 ## Kết quả test (2026-12-19, máy dev Windows)
 
@@ -301,5 +327,13 @@ Phase 6+ theo roadmap: W4 (cần renderer cho 17 loại obstacle + 15 kind bục
 | Bộ test | Kết quả |
 |---|---|
 | `node --test` toàn bộ trừ `replay` (có `online-replay`) | **Pass** — 857/857 (460 s) |
+| `python tests/integration.py` | **Pass** — 34/34 |
+| `node --test tests/replay.test.js` | **Not Tested** — không chạy lại (treo từ trước, không nạp file đồ hoạ) |
+
+### Phase 6 (2026-12-20)
+
+| Bộ test | Kết quả |
+|---|---|
+| `node --test` toàn bộ trừ `replay` (có `online-replay`) | **Pass** — 857/857 (426 s) |
 | `python tests/integration.py` | **Pass** — 34/34 |
 | `node --test tests/replay.test.js` | **Not Tested** — không chạy lại (treo từ trước, không nạp file đồ hoạ) |
