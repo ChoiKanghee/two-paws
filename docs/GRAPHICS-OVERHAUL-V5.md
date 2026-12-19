@@ -1,7 +1,8 @@
-# Graphics Overhaul V5 — Phase 0 … 7 (cả 4 World, khu cắm trại, menu)
+# Graphics Overhaul V5 — Phase 0 … 8 (cả 4 World, khu cắm trại, menu, vật cản)
 
-Branch: `feature/graphics-overhaul-v5`. Phase 0–3 (cả World 1) đã merge vào `main` (PR #28, #29) và lên production, vẫn tắt mặc định (chỉ hiện với `?art=v5`). Phase 4–6 (World 2–4) và khu cắm trại đã merge (PR #30–#33). Phase 7 (menu) đã push (commit 47960e5), PR do chủ dự án tạo.
-Trạng thái: **Phase 7b — nền cảnh V5 cho sảnh Online và Hướng dẫn. Chưa commit, chờ review.**
+Branch: `feature/graphics-overhaul-v5`. Phase 0–3 (cả World 1) đã merge vào `main` (PR #28, #29) và lên production, vẫn tắt mặc định (chỉ hiện với `?art=v5`). Phase 4–7 (World 2–4, khu cắm trại, menu) đã merge (PR #30–#34). Phase 7b (nền sảnh / hướng dẫn) đã push (commit 9b08017), PR do chủ dự án tạo.
+Phase 7c (HUD trong màn) đã push (commit 7a2e8cc).
+Trạng thái: **Phase 8 — bục, vách, cổng và vật cản riêng World 3–4 theo mockup, bản xem trước đã được chủ dự án duyệt. Đã commit, chưa push.**
 
 ## Cách chạy
 
@@ -225,9 +226,19 @@ Theo trang "Menu & UI" của mockup (index.html trong zip). Bản xem trước �
 - Dòng phụ dưới nút: chỉ mô tả ngắn ("Tự điều khiển Gấu và Hổ", "Hai người · Một màn hình"); dòng tiến độ từng World bỏ ở V5 (vẫn xem ở hộp chọn màn) — theo góp ý "hơi nhiều thông tin". Bản thường giữ nguyên.
 - Mobile ngang (cao ≤ 460 px): hộp menu gọn, ẩn dòng phụ. Màn dọc: logo giữa trên, cảnh ở nửa trên, hộp menu dưới, ba nút phụ một hàng.
 - **Sảnh Online và Hướng dẫn** (Phase 7b): nền là ảnh tĩnh của chính cảnh trang chủ (cùng nền theo tiến độ, Gấu cõng Hổ, lửa trại), vẽ một lần mỗi lần mở trang (~15 ms lúc bấm, không vẽ lại mỗi khung hình). Màn rộng (≥ 900 px, ngang): thẻ sảnh đặt bên phải như mockup "Phòng chờ". Màn dọc: cảnh ở nửa trên, thẻ sảnh ở nửa dưới. Chữ "ONLINE CO-OP" / "HƯỚNG DẪN" trắng có bóng.
+- **HUD trong màn** (Phase 7c, theo thanh `.bar` của mockup; duyệt 2026-12-20): nút Menu / Chơi lại kem không viền có bóng dưới, ô tên World + màn bo tròn ở giữa, nút Gợi ý vàng; ô gợi ý khi mở cũng bo tròn. Trang "Cùng nghỉ một chút nào!" sau khi thắng và chi tiết màn: nút cùng kiểu ("Đi tiếp" xanh đậm). Thanh HUD vẫn nằm ngoài khung chơi (không che màn); chỉ CSS. Nút cảm ứng giữ nguyên (so màu nút hai bản trùng nhau); HUD thấp hơn 1 px (bỏ viền dưới) nên khung chơi cao thêm 1 px.
 - **Hộp thoại** (tạm dừng, kết quả, xác nhận, cài đặt, chọn màn) và thẻ sảnh Online / hướng dẫn: nền kem, nút chính xanh đậm `#24614e`, nút phụ vàng `#ffda86`.
 - Không đổi: id / thứ tự nút / logic app.js (trừ dòng phụ ở trên), HUD trong màn, nút cảm ứng.
 - File: `public/art-v5.css` (mới, chỉ nạp khi `?art=v5`), `public/art-v5.js` (cảnh trang chủ, ẩn ô HUD trống ở menu), `public/app.js` (một dòng: bỏ tiến độ ở dòng phụ khi V5), `server.js` (thêm `art-v5.css` vào danh sách file tĩnh, như `art-v5.js` ở Phase 0).
+
+## Phase 8 — Vật cản World 3–4 (duyệt 2026-12-20)
+
+Chỉ `public/art-v5.js`, sau cờ `?art=v5`. Mọi hình vẽ khít đúng hộp va chạm cũ; nhãn chữ, cảnh báo (chìm, quá tải, sắp vỡ) và thanh chờ giữ như bản cũ.
+- Bục: `log` thành tấm ván cam có chấm đinh (mockup W4-01/02); `rock` đá có rêu; `snow` tuyết trắng có mép tuyết; `ice` khối băng mới (thân xanh nhạt, mặt trắng, vệt sáng).
+- Vách: `bank` / `mound` cùng kiểu vách đất V5 (đỉnh cỏ); `stump` cọc gỗ có vân; `stone` tường đá xếp; `log` tấm ván; `hurdle` rào đỏ–trắng.
+- Cổng có điều kiện (đóng = vẽ, mở = không vẽ như cũ): `reed` thân tre xanh có đốt, `sluice` tường đá có thanh ngang, `bar` sọc đỏ–trắng, `ice` / `icewall` khối băng mới.
+- Vật cản: bè gỗ (`mover` kind `raft`) thành tấm ván có dây buộc; bè băng (`floe`), sàn băng mỏng (`fragile` skin `ice` / `tile`) và nhũ băng cắm dùng khối băng mới (thay `iceBlock` khi có cảnh V5); bè nổi trong bể nước (`tank.float`) thành tấm ván.
+- Chưa đổi (vẫn hình cũ): gương / nguồn tia sáng và ống xả, bánh xoay (`dial`), nhũ băng treo, quả cầu tuyết, tuyết lở, cờ gió / dòng chảy, sàn mục World 4 (`fragile` skin, World 4).
 
 ## Khu cắm trại V5 (sau khi thắng, World 1–4)
 
@@ -255,6 +266,7 @@ Mockup không có trang riêng cho khu cắm trại; dùng cảnh "end" (khung c
 | Trang chủ V5 (rAF, 240 khung, 2 lần) | — | 60.0–60.2 FPS, khung median 16.7 ms, lâu nhất 19.3 |
 | CPU `drawCampScene()` World 1–4, cuối màn + cuối World | median 0.1 ms, p95 0.1–0.2 | median 0.3–0.4 ms, p95 0.5–0.9 |
 | Khu cắm trại thật W3-05 cuối World, mobile ngang 740×360 (rAF, 240 khung) | — | 60.0 FPS, khung median 16.7 ms, p95 17.2, lâu nhất 17.6 |
+| Phase 8: CPU `draw()` W4-01 bè gỗ, W4-04 khu 2, W3-01 khu 4, W4-02 khu 2 (120 lần) | median 0.3–0.4 ms, p95 0.5–0.8 (W4-01/04, W3-01) | median 0.8 ms, p95 1.2–1.5 |
 | CPU `draw()` World 4, khu 1/4/7 của 5 màn, canvas 1008×494 | median 0.3–0.5 ms, p95 0.5–0.7 (W4-01/03/05) | median 0.5–0.8 ms, p95 0.8–1.6 (một lần 2.4 ms lúc dựng cache ở W4-05) |
 | Chơi thật V5 W4-04 có mưa (rAF, 240 khung) | 60.0 FPS (bản cũ cùng chỗ) | 60.0 FPS, khung median 16.6 ms, p95 17.5, lâu nhất 18.1; `draw()` median 1.1 ms, p95 1.6 |
 | CPU `draw()` World 3, khu 1/4/7 của 5 màn, canvas 1008×494 | median 0.3–0.4 ms, p95 0.5–1.1 (W3-01/02/04) | median 0.5–0.8 ms, p95 0.8–1.3 |
@@ -277,6 +289,8 @@ Mockup không có trang riêng cho khu cắm trại; dùng cảnh "end" (khung c
 - Phase 3 trước: `before-w1-02-zoneA.jpg`, `before-w1-03-zoneB.jpg`, `before-w1-04-zoneB.jpg`, `before-w1-05-zoneE.jpg`
 - Phase 7 trước: `before-p7-menu.jpg`
 - Phase 7 sau: `preview-p7-menu-desktop.jpg`, `preview-p7-menu-mobile-landscape.jpg`, `preview-p7-menu-mobile-portrait.jpg`, `preview-p7-lobby.jpg`, `preview-p7-pause.jpg`, `preview-p7-menu-w1.jpg` … `preview-p7-menu-w4.jpg` (nền theo tiến độ; ảnh mobile / sảnh / tạm dừng chụp trước khi rút gọn dòng phụ)
+- Phase 8 trước (bản cũ `?art=legacy`): `before-p8-w4-04.png`, `before-p8-w4-01-raft.png`; sau: `preview-p8-w4-04.png`, `preview-p8-w4-01-raft.png`, `preview-p8-w4-01-stump.jpg`, `preview-p8-w3-01-wall.jpg`, `preview-p8-w3-03-ice.png`, `preview-p8-w3-03-floe.png`
+- Phase 7c trước: `before-p7-hud.jpg`, `before-p7-hud-mobile-landscape.jpg`; sau: `preview-p7-hud.jpg`, `preview-p7-hud-hint.png`, `preview-p7-hud-mobile-landscape.jpg`, `preview-p7-hud-win.jpg`
 - Phase 7b sau: `preview-p7-lobby-scene.jpg`, `preview-p7-howto-scene.jpg`, `preview-p7-lobby-mobile-landscape.jpg`, `preview-p7-lobby-mobile-portrait.jpg`
 - Khu cắm trại trước: `before-camp-w1-rest.jpg`, `before-camp-w4-final.jpg`, `before-camp-ingame-w2-03.jpg`
 - Khu cắm trại sau: `after-camp-w1-rest.jpg`, `after-camp-w1-final.jpg`, `after-camp-w2-rest.jpg`, `after-camp-w4-final.jpg`, `after-camp-ingame-w2-03.jpg`, `after-mobile-landscape-camp-w3-05.jpg`
@@ -304,12 +318,15 @@ Phase 5: một hoặc nhiều khu của cả 5 màn W3 (dốc tuyết/băng, gư
 
 Phase 6: một hoặc nhiều khu của cả 5 màn W4 (bùn, cống đầm, van + ống, bến thùng hàng, mưa + mặt nước dâng, lửa trại trên đập), mobile ngang W4-04. Không có lỗi console. Đặt nhân vật qua console, không chơi trọn màn.
 
-Phase 7: trang chủ desktop, mobile ngang 740×360, mobile dọc 375×812; sảnh Online, hộp tạm dừng; nền theo tiến độ World 1–4 (giả lập tiến độ trong bộ nhớ, không ghi localStorage); bản thường không nạp CSS / không đổi canvas. Phase 7b: sảnh + hướng dẫn desktop, sảnh mobile ngang / dọc, bản thường vẫn nền đồi cũ. Không có lỗi console.
+Phase 7: trang chủ desktop, mobile ngang 740×360, mobile dọc 375×812; sảnh Online, hộp tạm dừng; nền theo tiến độ World 1–4 (giả lập tiến độ trong bộ nhớ, không ghi localStorage); bản thường không nạp CSS / không đổi canvas. Phase 7c: HUD desktop (đóng / mở gợi ý), trang thắng W1-01, HUD + nút cảm ứng mobile ngang W2-02 so với bản cũ. Phase 7b: sảnh + hướng dẫn desktop, sảnh mobile ngang / dọc, bản thường vẫn nền đồi cũ. Không có lỗi console.
+
+Phase 8: W4-01 (cổng tre, khúc gỗ, cọc gỗ, bè gỗ), W4-02 (bờ đất, tường đá, bè nổi), W4-04 (gò đất, cổng tre), W3-01 (rào chắn, vách băng, bục tuyết, sàn băng mỏng), W3-02 / W3-03 (bục băng, vách băng, bè băng), trạng thái đứng yên; không lỗi console. Chưa xem: bè chìm / quá tải, băng sắp vỡ, mobile, W3-04/05, W4-03/05.
 
 Khu cắm trại: trang `?camp` World 1–4 × cuối màn / cuối World; trong game sau khi thắng W2-03 (màn 3, 3 bóng đèn) và W3-05 (cuối World, mobile ngang). Không có lỗi console. Thắng được tạo bằng `won = true` qua console.
 
 ### Not Tested
 
+- HUD V5: mobile dọc (ô gợi ý nằm dưới HUD), HUD lúc chơi Online (chấm trạng thái hai người), nút "Về cờ".
 - Sảnh khi đã tạo phòng (đợi bạn) và lúc vào lại phòng cũ ngay khi tải trang — mới xem trang tạo / tham gia phòng.
 - Menu V5: máy mobile thật, màn hình rất rộng (21:9), thao tác bàn phím / trình đọc màn hình trên menu mới, các hộp thoại còn lại (kết quả, cài đặt, chọn màn) mới xem qua CSS.
 - Khu cắm trại: giỏ vật phẩm có đồ thật, tắt Đèn / Chuyển động trong cài đặt, chuyển mềm 0,8 s từ màn sang khu nghỉ khi thắng bằng phím thật, Online.
@@ -326,10 +343,10 @@ Khu cắm trại: trang `?camp` World 1–4 × cuối màn / cuối World; trong
 ## Known issues
 
 - `?debug=1` mở cả Network Lab (cờ cũ của app.js).
-- Menu V5: HUD trong màn chưa đổi; ở mobile ngang thẻ sảnh che Gấu / Hổ (màn thấp); mái che World 2 / 4 trên trang chủ bị hộp menu che một nửa.
+- Menu V5: ở mobile ngang thẻ sảnh che Gấu / Hổ (màn thấp); mái che World 2 / 4 trên trang chủ bị hộp menu che một nửa.
 - Khu cắm trại World 4: võng, cầu gỗ trên nước và hoa súng kiểu cũ không còn (mockup vẽ đầm bằng bố cục rừng). World 5–8 vẫn cảnh cũ.
-- World 4: khúc gỗ, bờ, lau, cửa cống, bè, bồn nước, mini game vẫn là hình cũ trên nền V5; vài nhãn cũ màu xám (ỐNG XẢ, NGÃ ỐNG) hơi mờ trên nền tối của W4-02/03/05.
-- Ở World 3 các vật cản băng/tuyết riêng, khối băng, hồ băng và mini game vẫn là hình cũ (nét phẳng) đặt trên nền V5.
+- World 4: bánh xoay, ống xả / ngã ống, sàn mục và mini game vẫn là hình cũ trên nền V5; vài nhãn cũ màu xám (ỐNG XẢ, NGÃ ỐNG) hơi mờ trên nền tối của W4-02/03/05.
+- Ở World 3 nhũ băng treo, quả cầu tuyết, tuyết lở, cờ gió, gương tia sáng, hồ băng và mini game vẫn là hình cũ (nét phẳng) đặt trên nền V5.
 - W3-01 trời sáng: vài nhãn cũ màu xám nhạt trên trời (CHẮN, VÁCH BĂNG) hơi mờ — giống bản cũ. Ở World 2 vật phẩm pha lê, hộp, cửa chuyển khu, vết nứt và màn mini game vẫn là hình cũ.
 - Cột đèn nền của hang có lúc nằm sau cân/đối trọng (lớp nền, không va chạm) — có thể làm rối mắt.
 - Nhãn đặt ở lớp sau nhân vật (giống bản cũ) nên có lúc bị Gấu/Hổ che, ví dụ GẤU DẬM ⬇ trên bập bênh, ĐANG GIỮ trên nút.
@@ -337,7 +354,7 @@ Khu cắm trại: trang `?camp` World 1–4 × cuối màn / cuối World; trong
 
 ## Việc tiếp theo (chờ duyệt)
 
-Theo roadmap: HUD trong màn (nếu muốn), vẽ lại các vật cản riêng World 2–4 nếu cần, quyết định bật V5 mặc định (cần renderer cho 17 loại obstacle + 15 kind bục).
+Theo roadmap: vẽ nốt các vật cản còn hình cũ (xem Phase 8 "Chưa đổi"), quyết định bật V5 mặc định (cần renderer cho 17 loại obstacle + 15 kind bục).
 
 ## Kết quả test (2026-12-19, máy dev Windows)
 
@@ -406,3 +423,19 @@ Theo roadmap: HUD trong màn (nếu muốn), vẽ lại các vật cản riêng 
 | `node --test tests/replay.test.js` | **Not Tested** — không chạy lại (treo từ trước, không nạp file đồ hoạ) |
 
 Phase 7b chỉ đổi `art-v5.js` / `art-v5.css` (giao diện, chỉ khi `?art=v5`); test Online không nạp hai file này.
+
+### Phase 7c (2026-12-20)
+
+| Bộ test | Kết quả |
+|---|---|
+| `node --test` toàn bộ trừ `replay` (có `online-replay`) | **Pass** — 857/857 (388 s) |
+| `python tests/integration.py` | **Pass** — 34/34 |
+| `node --test tests/replay.test.js` | **Not Tested** — không chạy lại (treo từ trước, không nạp file đồ hoạ) |
+
+### Phase 8 (2026-12-20)
+
+| Bộ test | Kết quả |
+|---|---|
+| `node --test` toàn bộ trừ `replay` (có `online-replay`) | **Pass** — 857/857 (388 s) |
+| `python tests/integration.py` | **Pass** — 34/34 |
+| `node --test tests/replay.test.js` | **Not Tested** — không chạy lại (treo từ trước, không nạp file đồ hoạ) |

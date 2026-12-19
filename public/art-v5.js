@@ -463,6 +463,26 @@ if (ART.v5) (function () {
     rr(x + 1, y, w - 2, 3.5, 2, G.lip);
   }
   const basePlat = drawPlat;
+  // ---------- Bục / vách riêng World 3–4 (theo Atlas-V5): vẽ đúng khít hộp va chạm, nhãn chữ giữ vị trí cũ ----------
+  function plank(x, y, w, h) {   // tấm ván gỗ mockup: thân cam, mép sáng, đáy sẫm, chấm đinh
+    const r = Math.min(7, w / 2, h / 2); rr(x, y, w, h, r, '#6b3a2c'); rr(x, y, w, h - 3, r, '#a65d3a');
+    if (w >= h) { rr(x + 2, y, w - 4, Math.min(5, h / 2), 3, '#eaa86a'); for (let k = x + 14; k < x + w - 8; k += 26) oval(k, y + h / 2 + 1, 1.8, 1.8, '#6b3a2c'); }
+    else { rr(x, y + 2, Math.min(5, w / 2), h - 4, 3, '#eaa86a'); for (let k = y + 14; k < y + h - 8; k += 26) oval(x + w / 2 + 1, k, 1.8, 1.8, '#6b3a2c'); }
+  }
+  function iceV5(x, y, w, h, r = 5, body = '#bfe9f6') {   // khối băng: thân xanh nhạt, mặt trên trắng, đáy xanh đậm, vệt sáng chéo
+    rr(x, y, w, h, r, '#7cc0d8'); rr(x, y, w, h - 3, r, body); rr(x + 2, y, w - 4, Math.min(5, h / 2), 3, '#ffffff');
+    if (h > 18) { c.save(); c.globalAlpha = .6; line(x + w * .25, y + h * .3, x + w * .38, y + h * .62, '#ffffff', 2); line(x + w * .62, y + h * .22, x + w * .7, y + h * .4, '#ffffff', 2); c.restore(); }
+  }
+  function stoneBricks(x, y, w, h, E) {   // tường đá xếp (mockup W4-02 tháp guồng nước)
+    const [a, b, d] = E.stone || ['#5d566e', '#a59cb8', '#45405a'];
+    rr(x, y, w, h, 5, d); c.save(); c.beginPath(); c.roundRect(x, y, w, h, 5); c.clip();
+    for (let yy = y + 2, row = 0; yy < y + h; yy += 18, row++) for (let xx = x + 2 - (row % 2) * 12; xx < x + w; xx += 24) rr(xx, yy, 22, 16, 3, a);
+    c.restore(); rr(x + 1, y, w - 2, 4, 2, b);
+  }
+  function bamboo(x, y, w, h) {   // cổng lau: thân tre xanh, đốt sẫm (mockup W4-01 bên phải)
+    rr(x, y, w, h, 3, '#5f7a2a');
+    for (let k = x + 1; k < x + w - 2; k += 7) { rr(k, y, 6, h, 3, '#9fb44a'); rr(k + 1, y + 2, 2, h - 4, 1, '#c9d977'); for (let j = y + 24; j < y + h - 6; j += 30) line(k, j, k + 6, j, '#5f7a2a', 2); }
+  }
   drawPlat = function (q, T) {
     const E = envOf();
     if (E && q.kind === 'stump') {   // gốc cây (ô mật mã): mặt cắt vân gỗ, vừa khít hộp va chạm
@@ -474,6 +494,10 @@ if (ART.v5) (function () {
       rr(q.x, q.y, q.w, q.h, 5, a); rr(q.x + 1, q.y, q.w - 2, 5, 3, b); oval(q.x + q.w * .3, q.y + q.h - 3, 4, 1.6, d); oval(q.x + q.w * .7, q.y + 2.5, 3, 1.1, h); return;
     }
     if (E && q.kind === 'roof') { woodBoard(q.x, q.y, q.w, q.h, '#6d4429', '#a87447'); rr(q.x - 3, q.y - 2, q.w + 6, 5, 3, '#4a3226'); return; }   // mái che đá rơi
+    if (E && q.kind === 'log') { plank(q.x, q.y, q.w, q.h); return; }   // khúc gỗ / ván (World 4)
+    if (E && q.kind === 'ice') { iceV5(q.x, q.y, q.w, q.h); return; }
+    if (E && q.kind === 'snow') { rr(q.x, q.y, q.w, q.h, 5, '#9cc9dc'); rr(q.x, q.y, q.w, q.h - 3, 5, '#d8f0f8'); rr(q.x, q.y, q.w, 7, 4, '#ffffff'); for (let k = q.x + 10; k < q.x + q.w - 6; k += 22) oval(k, q.y + 7, 6, 2.5, '#ffffff'); return; }
+    if (E && q.kind === 'rock') { const [a, b, d] = E.stone || ['#5d566e', '#a59cb8', '#45405a']; rr(q.x, q.y, q.w, q.h, 8, d); rr(q.x, q.y, q.w, q.h - 3, 8, a); rr(q.x + 4, q.y, q.w - 8, 5, 3, b); oval(q.x + q.w * .3, q.y + 2, 8, 2.2, '#7fb08a'); return; }
     if (!E || q.kind) return basePlat(q, T);
     c.save(); c.translate(q.x, q.y); rr(0, 0, q.w, q.h, 6, lg('slab' + E.kind, 0, 18, E.slab)); c.restore();
     for (let x = q.x + 14; x < q.x + q.w - 8; x += 26) oval(x, q.y + q.h - 4, 3, 1.6, '#5b3a2680');
@@ -481,7 +505,27 @@ if (ART.v5) (function () {
   };
   const baseWall = drawWall;
   drawWall = function (q, T) {
-    const E = envOf(); if (!E || q.kind) return baseWall(q, T);
+    const E = envOf(); if (!E) return baseWall(q, T);
+    if (q.kind) {
+      if (q.on) {   // cổng có điều kiện: đóng = vẽ, mở = không vẽ (như bản cũ); nhãn giữ chỗ cũ
+        if (!cond(q.on)) return;
+        if (q.kind === 'ice' || q.kind === 'icewall') {
+          iceV5(q.x, q.y, q.w, q.h, 4, q.kind === 'icewall' ? '#a9dcec' : '#bfe9f6');
+          if (q.kind === 'icewall') { const y0 = Math.max(q.y, ground - 150); line(q.x + 4, y0 + 20, q.x + q.w - 4, y0 + 60, '#ffffff', 2); line(q.x + q.w - 4, y0 + 70, q.x + 6, y0 + 110, '#ffffff', 2); text('VÁCH BĂNG', q.x + q.w / 2, y0 - 10, 11, '#476f7f', 'center'); }
+          return;
+        }
+        if (q.kind === 'reed') { bamboo(q.x, q.y, q.w, q.h); text('CỔNG', q.x + q.w / 2, q.y - 8, 11, '#4f6b3c', 'center'); return; }
+        if (q.kind === 'sluice') { stoneBricks(q.x, q.y, q.w, q.h, E); for (let y = q.y + 10; y < q.y + q.h - 4; y += 18) rr(q.x - 1, y, q.w + 2, 5, 2, '#8fa0ad'); text('CỬA CỐNG', q.x + q.w / 2, q.y - 8, 11, '#3f5450', 'center'); return; }
+        if (q.kind === 'bar') { rr(q.x, q.y, q.w, q.h, 4, '#fff6e8'); for (let y = q.y + 6; y < q.y + q.h; y += 22) rr(q.x, y, q.w, 11, 3, '#e0665a'); rr(q.x, q.y, q.w, 4, 2, '#ffffff'); text('CHẮN', q.x + q.w / 2, q.y - 8, 11, '#8a4f3c', 'center'); return; }
+        return baseWall(q, T);
+      }
+      if (q.kind === 'hurdle') { rr(q.x, q.y, q.w, q.h, 4, '#b8473e'); rr(q.x, q.y, q.w, q.h - 3, 4, '#e8665a'); rr(q.x + 1, q.y + 8, q.w - 2, 6, 2, '#ffffff'); return; }
+      if (q.kind === 'log') { plank(q.x, q.y, q.w, q.h); return; }
+      if (q.kind === 'stump') { rr(q.x, q.y, q.w, q.h, 6, '#6d4429'); for (let x = q.x + 8; x < q.x + q.w - 4; x += 12) line(x, q.y + 10, x, q.y + q.h - 4, '#5a3722', 2); rr(q.x + 1, q.y, q.w - 2, 7, 4, '#e4b77e'); oval(q.x + q.w / 2, q.y + 3.5, q.w * .28, 1.8, '#b98552'); return; }
+      if (q.kind === 'stone') { stoneBricks(q.x, q.y, q.w, q.h, E); return; }
+      if (q.kind !== 'bank' && q.kind !== 'mound') return baseWall(q, T);
+      // bờ đất / gò: cùng kiểu vách đất V5 bên dưới (đỉnh cỏ, thân đất)
+    }
     if (q.on) { if (cond(q.on)) gateV5(q); return; }   // cổng: đóng = cổng gỗ; mở = không vẽ (như bản cũ)
     if (q.y <= 0) {   // trần thấp: khối đất treo, rễ nằm TRONG khối (không thò xuống chỗ đi)
       c.save(); c.translate(q.x, 0); rr(0, -8, q.w, q.y + q.h + 8, 10, lg('ceil' + E.kind, 0, 312, E.roofMass));
@@ -690,6 +734,27 @@ if (ART.v5) (function () {
     if (la || lb) pill('⚖ ' + la + ' : ' + lb, (ax + bx) / 2, py + 24);
     if (s.lock) pill('🔒 CHỐT', (ax + bx) / 2, py + 48);
   });
+  // ---- Vật cản World 3–4 có kind/skin (bè băng, bè gỗ, băng mỏng, bè nổi): vẽ V5, logic hiển thị (chìm, quá tải, thanh chờ) như bản cũ ----
+  const iceBlock0 = iceBlock;
+  iceBlock = function (x, y, w, h, r = 5, body) { return envOf() ? iceV5(x, y, w, h, r, body === ICE_C || !body ? '#bfe9f6' : body) : iceBlock0(x, y, w, h, r, body); };   // bè băng, băng mỏng, nhũ băng cắm
+  const mover0 = OBD.mover;
+  OBD.mover = (q, s, front) => {
+    if (!envOf() || q.kind !== 'raft' || front || s.gone > 0) return mover0(q, s, front);
+    const h = q.h || 14, w = q.w, ax = q.a[0], ay = q.a[1], bx = q.b[0], by = q.b[1], moving = s.t !== s.goal && !(q.mode === 'auto' && s.wait > 0);
+    const sh = s.sk > 0 ? Math.sin(performance.now() / 30) * 2 : 0;
+    c.save(); if ((s.sk > 0 || s.warn > 0) && !blinkOn(90)) c.globalAlpha = .55;
+    plank(s.x + sh, s.y, w, h + 2); for (const u of [.2, .8]) rr(s.x + sh + w * u - 3, s.y - 1, 6, h + 4, 2, '#e2cf9a');   // bè gỗ (mockup W4-02) + dây buộc
+    c.restore();
+    if (s.sk > 0) badge('⚠ QUÁ TẢI', s.x + w / 2, s.y - 14, '#f6d27b', '#7a4a1c');
+    if (moving) { const ang = Math.atan2((s.goal ? by : ay) - s.y, (s.goal ? bx : ax) - s.x); arrowTo(s.x + w / 2 + Math.cos(ang) * (w / 2 + 12), s.y + h / 2, ang, '#3f7466'); }
+    if (s.board > 0) { const k = 1 - s.board / (q.ride || 1); rr(s.x + 8, s.y + h + 6, (w - 16) * k, 4, 2, '#3f7466'); }
+    if (q.mode === 'auto') text('BÈ TRÔI ⟷', (ax + bx + w) / 2, Math.min(ay, by) - 26, 12, '#35594e', 'center');
+  };
+  const tank0 = OBD.tank;
+  OBD.tank = (q, s, front) => {
+    tank0(q, s, front);
+    if (envOf() && !front && q.float) { const f = q.float, fx = f.x ?? q.x + 1, fw = f.w ?? q.w - 2; plank(fx, s.lv - 6, fw, 12); }   // bè nổi: cùng tấm ván mockup, đè đúng chỗ bản cũ
+  };
   // mật mã gốc cây (code): cùng bố cục bản cũ; thẻ kem viền gỗ, chữ trên nền sáng
   const CARD = '#fff6e0', FRAME = '#8a5a3a';
   function card(x, y, w, h, bg = CARD, frame = FRAME) { rr(x, y, w, h, 10, bg); c.strokeStyle = frame; c.lineWidth = 3; c.beginPath(); c.roundRect(x, y, w, h, 10); c.stroke(); }
