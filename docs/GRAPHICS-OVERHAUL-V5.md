@@ -1,7 +1,7 @@
-# Graphics Overhaul V5 — Phase 0 … 6 (cả 4 World) + khu cắm trại
+# Graphics Overhaul V5 — Phase 0 … 7 (cả 4 World, khu cắm trại, menu)
 
-Branch: `feature/graphics-overhaul-v5`. Phase 0–3 (cả World 1) đã merge vào `main` (PR #28, #29) và lên production, vẫn tắt mặc định (chỉ hiện với `?art=v5`). Phase 4–5 (World 2–3) đã merge (PR #30, #31). Phase 6 (World 4) đã push (commit ef2df05), PR do chủ dự án tạo.
-Trạng thái: **Khu cắm trại sau khi thắng (World 1–4) đã theo cảnh "end" của mockup V5. Chưa commit, chờ review.**
+Branch: `feature/graphics-overhaul-v5`. Phase 0–3 (cả World 1) đã merge vào `main` (PR #28, #29) và lên production, vẫn tắt mặc định (chỉ hiện với `?art=v5`). Phase 4–6 (World 2–4) đã merge (PR #30, #31, #32). Khu cắm trại V5 đã push (commit b10215a), PR do chủ dự án tạo.
+Trạng thái: **Phase 7 — Menu & UI theo mockup, bản xem trước đã được chủ dự án duyệt. Chưa commit, chờ review.**
 
 ## Cách chạy
 
@@ -216,6 +216,18 @@ Mockup Atlas-V5 vẽ World 4 bằng **đúng bố cục rừng của World 1** (
 - Giữ bản cũ: khúc gỗ `log`, đá `rock`, bờ `bank`, lau `reed`, gốc `stump`, cửa cống `sluice`, gò `mound`, dòng chảy `flow`, bùn, hồ, bè, bồn nước `tank`, van, chốt, gió dòng chảy, ô dò, vật phẩm hoa sen, mini game.
 - Bỏ: nền riêng cũ theo `L.bg` (đầm sen, rừng ngập, sông, đập cổ) — thay bằng bảng màu mockup. Mưa W4-04 vẽ lại trong nền V5.
 
+## Phase 7 — Menu & UI (trang chủ, hộp thoại)
+
+Theo trang "Menu & UI" của mockup (index.html trong zip). Bản xem trước được chủ dự án duyệt ngày 2026-12-20.
+
+- **Trang chủ**: cảnh V5 phủ toàn màn hình, Gấu cõng Hổ bên trái cạnh lửa trại + lều / mái che, logo "Two Paws." chữ kem viền xanh góc trái trên, hộp menu kem bên phải (tiêu đề "Cùng nhau về nhà"; Chơi Online xanh đậm, hai nút chơi vàng).
+- **Nền theo tiến độ**: màn xa nhất đang mở của World xa nhất đã mở (đã qua hết World → màn cuối). Chỉ đọc `progress`, không ghi. Ví dụ đang ở W2-03 → hang hoàng hôn; máy đã qua hết 4 World → W4-05.
+- Dòng phụ dưới nút: chỉ mô tả ngắn ("Tự điều khiển Gấu và Hổ", "Hai người · Một màn hình"); dòng tiến độ từng World bỏ ở V5 (vẫn xem ở hộp chọn màn) — theo góp ý "hơi nhiều thông tin". Bản thường giữ nguyên.
+- Mobile ngang (cao ≤ 460 px): hộp menu gọn, ẩn dòng phụ. Màn dọc: logo giữa trên, cảnh ở nửa trên, hộp menu dưới, ba nút phụ một hàng.
+- **Hộp thoại** (tạm dừng, kết quả, xác nhận, cài đặt, chọn màn) và thẻ sảnh Online / hướng dẫn: nền kem, nút chính xanh đậm `#24614e`, nút phụ vàng `#ffda86`.
+- Không đổi: id / thứ tự nút / logic app.js (trừ dòng phụ ở trên), HUD trong màn, nút cảm ứng.
+- File: `public/art-v5.css` (mới, chỉ nạp khi `?art=v5`), `public/art-v5.js` (cảnh trang chủ, ẩn ô HUD trống ở menu), `public/app.js` (một dòng: bỏ tiến độ ở dòng phụ khi V5), `server.js` (thêm `art-v5.css` vào danh sách file tĩnh, như `art-v5.js` ở Phase 0).
+
 ## Khu cắm trại V5 (sau khi thắng, World 1–4)
 
 Mockup không có trang riêng cho khu cắm trại; dùng cảnh "end" (khung cuối) của từng màn trong Atlas-V5.
@@ -237,6 +249,8 @@ Mockup không có trang riêng cho khu cắm trại; dùng cảnh "end" (khung c
 | Chơi thật V5 (rAF) | — | 60.7 FPS, khung median 16.70 ms, p95 16.80; `draw()` median 0.8 ms, p95 1.4 |
 
 | CPU `draw()` World 1, từng khu của 5 màn, canvas 1008×494 | median 0.1–0.3 ms, p95 0.3–0.5 | median 0.4–0.8 ms, p95 0.5–1.3 |
+| CPU vẽ cảnh trang chủ (`drawHero`) | median 0.1 ms, p95 0.2 (canvas 640×400) | median 0.2 ms, p95 0.5 (canvas 1440×705) |
+| Trang chủ V5 (rAF, 240 khung, 2 lần) | — | 60.0–60.2 FPS, khung median 16.7 ms, lâu nhất 19.3 |
 | CPU `drawCampScene()` World 1–4, cuối màn + cuối World | median 0.1 ms, p95 0.1–0.2 | median 0.3–0.4 ms, p95 0.5–0.9 |
 | Khu cắm trại thật W3-05 cuối World, mobile ngang 740×360 (rAF, 240 khung) | — | 60.0 FPS, khung median 16.7 ms, p95 17.2, lâu nhất 17.6 |
 | CPU `draw()` World 4, khu 1/4/7 của 5 màn, canvas 1008×494 | median 0.3–0.5 ms, p95 0.5–0.7 (W4-01/03/05) | median 0.5–0.8 ms, p95 0.8–1.6 (một lần 2.4 ms lúc dựng cache ở W4-05) |
@@ -259,6 +273,8 @@ Mockup không có trang riêng cho khu cắm trại; dùng cảnh "end" (khung c
 - QA: `qa-wall-clip-before-squeeze.png`, `qa-wall-clip-after-squeeze.png`
 - Mobile (giả lập): `after-mobile-landscape.jpg` (740×360), `after-mobile-portrait.jpg` (375×812), `after-mobile-landscape-w1-03.jpg`
 - Phase 3 trước: `before-w1-02-zoneA.jpg`, `before-w1-03-zoneB.jpg`, `before-w1-04-zoneB.jpg`, `before-w1-05-zoneE.jpg`
+- Phase 7 trước: `before-p7-menu.jpg`
+- Phase 7 sau: `preview-p7-menu-desktop.jpg`, `preview-p7-menu-mobile-landscape.jpg`, `preview-p7-menu-mobile-portrait.jpg`, `preview-p7-lobby.jpg`, `preview-p7-pause.jpg`, `preview-p7-menu-w1.jpg` … `preview-p7-menu-w4.jpg` (nền theo tiến độ; ảnh mobile / sảnh / tạm dừng chụp trước khi rút gọn dòng phụ)
 - Khu cắm trại trước: `before-camp-w1-rest.jpg`, `before-camp-w4-final.jpg`, `before-camp-ingame-w2-03.jpg`
 - Khu cắm trại sau: `after-camp-w1-rest.jpg`, `after-camp-w1-final.jpg`, `after-camp-w2-rest.jpg`, `after-camp-w4-final.jpg`, `after-camp-ingame-w2-03.jpg`, `after-mobile-landscape-camp-w3-05.jpg`
 - Phase 6 trước: `before-w4-01-zoneA.jpg`, `before-w4-04-rain.jpg`, `before-w4-05-end.jpg`
@@ -285,10 +301,13 @@ Phase 5: một hoặc nhiều khu của cả 5 màn W3 (dốc tuyết/băng, gư
 
 Phase 6: một hoặc nhiều khu của cả 5 màn W4 (bùn, cống đầm, van + ống, bến thùng hàng, mưa + mặt nước dâng, lửa trại trên đập), mobile ngang W4-04. Không có lỗi console. Đặt nhân vật qua console, không chơi trọn màn.
 
+Phase 7: trang chủ desktop, mobile ngang 740×360, mobile dọc 375×812; sảnh Online, hộp tạm dừng; nền theo tiến độ World 1–4 (giả lập tiến độ trong bộ nhớ, không ghi localStorage); bản thường không nạp CSS / không đổi canvas. Không có lỗi console.
+
 Khu cắm trại: trang `?camp` World 1–4 × cuối màn / cuối World; trong game sau khi thắng W2-03 (màn 3, 3 bóng đèn) và W3-05 (cuối World, mobile ngang). Không có lỗi console. Thắng được tạo bằng `won = true` qua console.
 
 ### Not Tested
 
+- Menu V5: máy mobile thật, màn hình rất rộng (21:9), thao tác bàn phím / trình đọc màn hình trên menu mới, các hộp thoại còn lại (kết quả, cài đặt, chọn màn) mới xem qua CSS.
 - Khu cắm trại: giỏ vật phẩm có đồ thật, tắt Đèn / Chuyển động trong cài đặt, chuyển mềm 0,8 s từ màn sang khu nghỉ khi thắng bằng phím thật, Online.
 - Online hai thiết bị thật (logic điểm hẹn Online đọc snapshot server — mới kiểm bằng đọc code).
 - Hiệu năng mobile thật.
@@ -303,6 +322,7 @@ Khu cắm trại: trang `?camp` World 1–4 × cuối màn / cuối World; trong
 ## Known issues
 
 - `?debug=1` mở cả Network Lab (cờ cũ của app.js).
+- Menu V5: nền sảnh Online và trang Hướng dẫn vẫn là đồi cũ; HUD trong màn chưa đổi; mái che World 2 / 4 trên trang chủ bị hộp menu che một nửa.
 - Khu cắm trại World 4: võng, cầu gỗ trên nước và hoa súng kiểu cũ không còn (mockup vẽ đầm bằng bố cục rừng). World 5–8 vẫn cảnh cũ.
 - World 4: khúc gỗ, bờ, lau, cửa cống, bè, bồn nước, mini game vẫn là hình cũ trên nền V5; vài nhãn cũ màu xám (ỐNG XẢ, NGÃ ỐNG) hơi mờ trên nền tối của W4-02/03/05.
 - Ở World 3 các vật cản băng/tuyết riêng, khối băng, hồ băng và mini game vẫn là hình cũ (nét phẳng) đặt trên nền V5.
@@ -313,7 +333,7 @@ Khu cắm trại: trang `?camp` World 1–4 × cuối màn / cuối World; trong
 
 ## Việc tiếp theo (chờ duyệt)
 
-Theo roadmap: Phase 7 menu/UI (sau khi duyệt preview), vẽ lại các vật cản riêng World 2–4 nếu cần, quyết định bật V5 mặc định (cần renderer cho 17 loại obstacle + 15 kind bục).
+Theo roadmap: nền cảnh cho sảnh Online / hướng dẫn và HUD trong màn (nếu muốn), vẽ lại các vật cản riêng World 2–4 nếu cần, quyết định bật V5 mặc định (cần renderer cho 17 loại obstacle + 15 kind bục).
 
 ## Kết quả test (2026-12-19, máy dev Windows)
 
@@ -361,5 +381,13 @@ Theo roadmap: Phase 7 menu/UI (sau khi duyệt preview), vẽ lại các vật c
 | Bộ test | Kết quả |
 |---|---|
 | `node --test` toàn bộ trừ `replay` (có `online-replay`) | **Pass** — 857/857 (437 s) |
+| `python tests/integration.py` | **Pass** — 34/34 |
+| `node --test tests/replay.test.js` | **Not Tested** — không chạy lại (treo từ trước, không nạp file đồ hoạ) |
+
+### Phase 7 (2026-12-20)
+
+| Bộ test | Kết quả |
+|---|---|
+| `node --test` toàn bộ trừ `replay` (có `online-replay`) | **Pass** — 857/857 (436 s) |
 | `python tests/integration.py` | **Pass** — 34/34 |
 | `node --test tests/replay.test.js` | **Not Tested** — không chạy lại (treo từ trước, không nạp file đồ hoạ) |

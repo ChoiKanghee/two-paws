@@ -855,7 +855,7 @@ if (ART.v5) (function () {
   // ---------- LightingSystem + lớp trước + QA ----------
   const vignette = () => cached('vig', 960, 470, 1, () => { const gr = c.createRadialGradient(480, 250, 180, 480, 250, 620); gr.addColorStop(0, '#00000000'); gr.addColorStop(1, '#0c2a2240'); c.fillStyle = gr; c.fillRect(0, 0, 960, 470); });
   function hudPills() {   // chữ HUD trên nền rừng tối: nền nhạt vừa khít chữ (như bản hang động)
-    if (won) return; c.save();
+    if (won || L === HERO_L) return; c.save();   // menu: không có chữ HUD
     const tw = (s, z) => { c.font = '700 ' + z + 'px system-ui'; return c.measureText(s).width; };
     const sc = typeof scoredLevel === 'function' && scoredLevel(), zl = zoneLabel(), mo = typeof miniOn === 'function' && miniOn();
     const lw = Math.max(tw((L.id || '') + ' / ' + L.name.toUpperCase(), 17), sc ? tw('🐻 0000   🐯 0000   ♥ Đội 0000', 14) : 0) + 24, rw = Math.max(tw('Hồi sinh: 00', 15), zl && !mo ? tw(zl, 13) : 0) + 24;
@@ -878,6 +878,29 @@ if (ART.v5) (function () {
     if (E) { c.drawImage(vignette().cv, 0, 0, 960, 470); hudPills(); }
     if (ART.debug && c.canvas === cv) debugOverlay();
   };
+  // ---------- Menu V5 (Phase 7, bản xem trước): trang chủ theo mockup "Menu & UI" — cảnh V5 (theo tiến độ) phủ toàn màn hình, Gấu cõng Hổ bên trái
+  // cạnh lửa trại, hộp menu kem bên phải. Chỉ đổi phần vẽ + CSS (art-v5.css); nút, id và logic của app.js giữ nguyên. ----------
+  if (typeof document !== 'undefined') {
+    document.documentElement.classList.add('v5');
+    document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'art-v5.css' }));
+    const hc = document.getElementById('heroCanvas'); if (hc) { hc.width = 1440; hc.height = 705; }   // logic 960×470, nét ở màn hình lớn
+  }
+  const baseHeroPose = heroPose;
+  heroPose = function () { baseHeroPose(); bear.x = 210; tiger.x = bear.x + (bear.w - tiger.w) / 2; };   // mockup: cặp đôi ở ~28 % bề ngang
+  // Nền menu theo tiến độ: màn xa nhất đang mở của World xa nhất đã mở (đã qua hết World thì màn cuối). Chỉ đọc tiến độ, không ghi.
+  function heroLevelId() {
+    try {
+      const w = [...WORLDS].filter(worldOpen).sort((a, b) => b.n - a.n)[0]; if (!w) return 'W1-01';
+      const g = groupInfo(w.group), k = progress.cleared[w.group] ? g.count - 1 : Math.min(progress[w.group] || 0, g.count - 1), id = levels[g.start + k] && levels[g.start + k].id;
+      return ENV[id] ? id : 'W1-01';
+    } catch { return 'W1-01'; }   // app.js chưa nạp / không có tiến độ
+  }
+  drawHero = function (ctx) {
+    const oc = c, oL = L, oh = cpHit, k = ctx.canvas.width / 960; c = ctx; L = HERO_L; cpHit = []; HERO_L.id = heroLevelId(); HERO_L.goal = 370;   // lửa trại ngay cạnh cặp đôi như mockup
+    try { ctx.save(); ctx.scale(k, k); drawScene(); ctx.restore(); }
+    finally { c = oc; L = oL; cpHit = oh; delete HERO_L.id; delete HERO_L.goal; }
+  };
+
   const baseDraw = draw;
   draw = function () { const a = performance.now(); baseDraw(); ft[fi++ % ft.length] = performance.now() - a; };
   window.__artV5 = { stats() { const a = [...ft].filter((x) => x > 0).sort((x, y) => x - y); return { n: a.length, med: a[a.length >> 1], p95: a[Math.floor(a.length * .95)], caches: [...caches.values()].map((e) => e.cv.width + 'x' + e.cv.height) }; } };

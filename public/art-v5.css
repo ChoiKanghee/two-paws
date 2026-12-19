@@ -1,0 +1,51 @@
+/* Graphics V5 · Phase 7 (bản xem trước): Menu & UI theo mockup "Menu & UI" của Two-Paws-V5.
+   Chỉ nạp khi ?art=v5 (art-v5.js thêm thẻ link + class "v5" cho <html>). Chỉ đổi giao diện: nút, id, thứ tự Tab và logic giữ nguyên.
+   Không đụng HUD trong màn và nút cảm ứng (.controls, .pad, .sbtn). */
+
+/* ---- Trang chủ: cảnh V5 phủ toàn màn hình, logo trái trên, hộp menu kem bên phải ---- */
+html.v5 #screen-menu{padding:0;background:#14382e;overflow:hidden}
+html.v5 #screen-menu .menu-grid{position:absolute;inset:0;display:block;width:auto;margin:0}
+html.v5 #screen-menu .hero{display:contents}
+html.v5 #heroCanvas{position:absolute;inset:0;width:100%;height:100%;max-width:none;aspect-ratio:auto;object-fit:cover;object-position:28% 100%;border-radius:0;box-shadow:none;background:#14382e}
+html.v5 #screen-menu .logo{position:absolute;left:calc(clamp(18px,7vw,110px) + var(--sl));top:calc(clamp(10px,5vh,48px) + var(--st));margin:0;
+  font-size:clamp(46px,7.4vw,104px);font-weight:950;letter-spacing:-.06em;color:#fff8de;text-shadow:0 .07em 0 #193c37}
+html.v5 #screen-menu .logo span{color:#ffda86}
+html.v5 #screen-menu .tagline{position:absolute;left:calc(clamp(18px,7vw,110px) + var(--sl));top:calc(clamp(10px,5vh,48px) + var(--st) + clamp(54px,8.4vw,118px));margin:0;
+  font-size:clamp(11px,1.25vw,16px);font-weight:850;letter-spacing:.08em;color:#fff;text-shadow:0 2px 4px #163f30}
+html.v5 #screen-menu .actions{position:absolute;top:50%;right:calc(clamp(16px,5vw,80px) + var(--sr));transform:translateY(-50%);width:min(34vw,390px);max-width:none;
+  gap:10px;padding:clamp(14px,2vw,24px);border-radius:24px;background:#fff9e9ef;box-shadow:0 12px 40px #16362840;text-align:center}
+html.v5 #screen-menu .actions::before{content:"Cùng nhau về nhà";font-weight:850;font-size:clamp(15px,1.5vw,19px);color:#244338}
+html.v5 .choice{background:#ffda86;border:none;border-radius:16px;box-shadow:0 4px 0 #14372b38;color:#244338}
+html.v5 .choice small{color:#6b5a35}
+html.v5 .choice.primary{background:#24614e;color:#fff}
+html.v5 .choice.primary small{color:#d6eee3}
+html.v5 #screen-menu .utility .btn{background:#fffbee}
+html.v5 #screen-menu .ver{color:#fff8dec0}
+
+/* ---- Thẻ hộp thoại (tạm dừng, kết quả, xác nhận, cài đặt, chọn màn) và thẻ sảnh / hướng dẫn: nền kem, nút chính xanh, nút phụ vàng ---- */
+html.v5 .card,html.v5 .card-panel{background:#fff9e9;border:none;box-shadow:0 12px 40px #16362840}
+html.v5 .card .btn,html.v5 .card-panel .btn,html.v5 #screen-lobby .topbar .btn,html.v5 #screen-howto .btn{background:#ffda86;border:none;box-shadow:0 4px 0 #14372b38;color:#244338}
+html.v5 .card .btn.primary,html.v5 .card-panel .btn.primary{background:#24614e;color:#fff}
+html.v5 .overlay{background:rgba(20,56,46,.45)}
+html.v5 .overlay.results{background:rgba(20,56,46,.2)}
+
+/* ---- Điện thoại ngang (thấp): hộp menu gọn, chữ phụ ẩn ---- */
+@media (max-height:460px) and (orientation:landscape){
+  html.v5 #screen-menu .actions{gap:6px;padding:10px 12px;width:min(42vw,340px)}
+  html.v5 #screen-menu .actions::before{display:none}
+  html.v5 .choice{min-height:44px;padding:6px 12px}
+  html.v5 .choice small{display:none}
+  html.v5 .choice b{font-size:15px}
+  html.v5 .choice .ico{font-size:19px}
+}
+/* ---- Màn dọc: logo giữa trên, hộp menu giữa dưới (mockup "Xoay ngang" / vertical) ---- */
+@media (orientation:portrait){
+  html.v5 #heroCanvas{height:50%;object-position:26% 100%}   /* cảnh ở nửa trên để Gấu, Hổ, lửa trại không bị hộp menu che */
+  html.v5 #screen-menu .logo,html.v5 #screen-menu .tagline{left:0;right:0;text-align:center}
+  html.v5 #screen-menu .logo{font-size:clamp(46px,15vw,84px)}
+  html.v5 #screen-menu .tagline{top:calc(clamp(10px,5vh,48px) + var(--st) + clamp(54px,17vw,96px))}
+  html.v5 #screen-menu .actions{top:auto;right:auto;left:50%;bottom:calc(16px + var(--sb));transform:translateX(-50%);width:min(88vw,420px)}
+  html.v5 #screen-menu .actions::before{display:none}
+  html.v5 #screen-menu .utility{flex-wrap:nowrap;gap:6px}
+  html.v5 #screen-menu .utility .btn{padding:6px 8px;font-size:12px;white-space:nowrap}
+}
