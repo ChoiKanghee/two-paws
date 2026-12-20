@@ -1,8 +1,8 @@
 # Graphics Overhaul V5 — Phase 0 … 8 (cả 4 World, khu cắm trại, menu, vật cản)
 
 Branch: `feature/graphics-overhaul-v5`. Phase 0–3 (cả World 1) đã merge vào `main` (PR #28, #29) và lên production, vẫn tắt mặc định (chỉ hiện với `?art=v5`). Phase 4–7 (World 2–4, khu cắm trại, menu) đã merge (PR #30–#34). Phase 7b (nền sảnh / hướng dẫn) đã push (commit 9b08017), PR do chủ dự án tạo.
-Phase 7c (HUD trong màn) đã push (commit 7a2e8cc).
-Trạng thái: **Phase 8 — bục, vách, cổng và vật cản riêng World 3–4 theo mockup, bản xem trước đã được chủ dự án duyệt. Đã commit, chưa push.**
+Phase 7c (HUD) và Phase 8 (vật cản World 3–4) đã merge (PR #36, fcb7672).
+Trạng thái: **Phase 8b — tia sáng / dòng nước, bánh xoay, sàn mục World 4, cờ gió theo mockup, bản xem trước đã được chủ dự án duyệt. Đã commit, chưa push.**
 
 ## Cách chạy
 
@@ -238,7 +238,14 @@ Chỉ `public/art-v5.js`, sau cờ `?art=v5`. Mọi hình vẽ khít đúng hộ
 - Vách: `bank` / `mound` cùng kiểu vách đất V5 (đỉnh cỏ); `stump` cọc gỗ có vân; `stone` tường đá xếp; `log` tấm ván; `hurdle` rào đỏ–trắng.
 - Cổng có điều kiện (đóng = vẽ, mở = không vẽ như cũ): `reed` thân tre xanh có đốt, `sluice` tường đá có thanh ngang, `bar` sọc đỏ–trắng, `ice` / `icewall` khối băng mới.
 - Vật cản: bè gỗ (`mover` kind `raft`) thành tấm ván có dây buộc; bè băng (`floe`), sàn băng mỏng (`fragile` skin `ice` / `tile`) và nhũ băng cắm dùng khối băng mới (thay `iceBlock` khi có cảnh V5); bè nổi trong bể nước (`tank.float`) thành tấm ván.
-- Chưa đổi (vẫn hình cũ): gương / nguồn tia sáng và ống xả, bánh xoay (`dial`), nhũ băng treo, quả cầu tuyết, tuyết lở, cờ gió / dòng chảy, sàn mục World 4 (`fragile` skin, World 4).
+- **Phase 8b** (duyệt 2026-12-20), chỉ lớp sau, lớp trước (tia, "✓ ĐÃ MỞ") như cũ:
+  - Tia sáng World 3 (`beam`): đèn nguồn thành lồng đèn cam viền xanh đậm; gương thành thanh băng trắng viền xanh đậm (không còn đĩa); đầu nhận pha lê có viền: xanh nhạt khi tắt, vàng + nhấp nháy khi có tia (khác màu pha lê trang trí tím).
+  - Dòng nước World 4 (`beam` skin `flow`): ống xả đá vành gỗ; ngã rẽ là van gỗ; đầu nhận là bánh xe nước gỗ trục cam (mockup W4-02), quay khi có nước.
+  - Bánh xoay (`dial`): World 4 van đỏ trên cọc + bệ gỗ; World 3 đĩa kem viền xanh đậm (xanh lá khi đúng nấc).
+  - Sàn mục World 4 (`fragile` có skin): tấm ván bạc màu (thay `plank` của bản cũ trong lúc vẽ), khác tấm ván cam chắc chắn.
+  - Cờ gió World 3 (`wind` skin `flag`): cột gỗ, cờ đỏ có sọc trắng; bay / rủ như cũ.
+  - Nhãn ỐNG XẢ, BÁNH XE, tên nấc, GIÓ GIẬT / LẶNG GIÓ đặt trên nền kem (sửa nhãn xám khó đọc trên nền tối World 4).
+- Giữ hình cũ vì đã hợp nền: nhũ băng treo, quả cầu tuyết, tuyết lở (tuyết trắng / băng), dòng nước xiết World 4 (dải nước trong mờ).
 
 ## Khu cắm trại V5 (sau khi thắng, World 1–4)
 
@@ -266,6 +273,7 @@ Mockup không có trang riêng cho khu cắm trại; dùng cảnh "end" (khung c
 | Trang chủ V5 (rAF, 240 khung, 2 lần) | — | 60.0–60.2 FPS, khung median 16.7 ms, lâu nhất 19.3 |
 | CPU `drawCampScene()` World 1–4, cuối màn + cuối World | median 0.1 ms, p95 0.1–0.2 | median 0.3–0.4 ms, p95 0.5–0.9 |
 | Khu cắm trại thật W3-05 cuối World, mobile ngang 740×360 (rAF, 240 khung) | — | 60.0 FPS, khung median 16.7 ms, p95 17.2, lâu nhất 17.6 |
+| Phase 8b: CPU `draw()` W3-02 tia, W4-02 dòng nước, W4-01 van, W3-04 cờ gió (120 lần) | median 0.4–0.5 ms, p95 0.6–1.6 | median 0.6–0.8 ms, p95 1.0–1.4 |
 | Phase 8: CPU `draw()` W4-01 bè gỗ, W4-04 khu 2, W3-01 khu 4, W4-02 khu 2 (120 lần) | median 0.3–0.4 ms, p95 0.5–0.8 (W4-01/04, W3-01) | median 0.8 ms, p95 1.2–1.5 |
 | CPU `draw()` World 4, khu 1/4/7 của 5 màn, canvas 1008×494 | median 0.3–0.5 ms, p95 0.5–0.7 (W4-01/03/05) | median 0.5–0.8 ms, p95 0.8–1.6 (một lần 2.4 ms lúc dựng cache ở W4-05) |
 | Chơi thật V5 W4-04 có mưa (rAF, 240 khung) | 60.0 FPS (bản cũ cùng chỗ) | 60.0 FPS, khung median 16.6 ms, p95 17.5, lâu nhất 18.1; `draw()` median 1.1 ms, p95 1.6 |
@@ -289,6 +297,7 @@ Mockup không có trang riêng cho khu cắm trại; dùng cảnh "end" (khung c
 - Phase 3 trước: `before-w1-02-zoneA.jpg`, `before-w1-03-zoneB.jpg`, `before-w1-04-zoneB.jpg`, `before-w1-05-zoneE.jpg`
 - Phase 7 trước: `before-p7-menu.jpg`
 - Phase 7 sau: `preview-p7-menu-desktop.jpg`, `preview-p7-menu-mobile-landscape.jpg`, `preview-p7-menu-mobile-portrait.jpg`, `preview-p7-lobby.jpg`, `preview-p7-pause.jpg`, `preview-p7-menu-w1.jpg` … `preview-p7-menu-w4.jpg` (nền theo tiến độ; ảnh mobile / sảnh / tạm dừng chụp trước khi rút gọn dòng phụ)
+- Phase 8b trước (bản cũ / V5 trước 8b): `before-p8b-w3-02-beam.png`, `before-p8b-w4-02-flow.png`, `before-p8b-w4-01-dial.png`, `before-p8b-w3-04-flag.png`; sau: `preview-p8b-*.png` cùng tên + `preview-p8b-w4-01-fragile.png`
 - Phase 8 trước (bản cũ `?art=legacy`): `before-p8-w4-04.png`, `before-p8-w4-01-raft.png`; sau: `preview-p8-w4-04.png`, `preview-p8-w4-01-raft.png`, `preview-p8-w4-01-stump.jpg`, `preview-p8-w3-01-wall.jpg`, `preview-p8-w3-03-ice.png`, `preview-p8-w3-03-floe.png`
 - Phase 7c trước: `before-p7-hud.jpg`, `before-p7-hud-mobile-landscape.jpg`; sau: `preview-p7-hud.jpg`, `preview-p7-hud-hint.png`, `preview-p7-hud-mobile-landscape.jpg`, `preview-p7-hud-win.jpg`
 - Phase 7b sau: `preview-p7-lobby-scene.jpg`, `preview-p7-howto-scene.jpg`, `preview-p7-lobby-mobile-landscape.jpg`, `preview-p7-lobby-mobile-portrait.jpg`
@@ -320,6 +329,8 @@ Phase 6: một hoặc nhiều khu của cả 5 màn W4 (bùn, cống đầm, van
 
 Phase 7: trang chủ desktop, mobile ngang 740×360, mobile dọc 375×812; sảnh Online, hộp tạm dừng; nền theo tiến độ World 1–4 (giả lập tiến độ trong bộ nhớ, không ghi localStorage); bản thường không nạp CSS / không đổi canvas. Phase 7c: HUD desktop (đóng / mở gợi ý), trang thắng W1-01, HUD + nút cảm ứng mobile ngang W2-02 so với bản cũ. Phase 7b: sảnh + hướng dẫn desktop, sảnh mobile ngang / dọc, bản thường vẫn nền đồi cũ. Không có lỗi console.
 
+Phase 8b: W3-02 (tia sáng, bánh xoay), W4-02 (dòng nước, van), W4-01 (van, sàn mục), W3-04 (cờ gió); bản cũ cùng chỗ không đổi; không lỗi console. Chưa xem: lúc tia mở cửa, đèn nguồn bị khoá, van đổi nấc khi chơi, mobile, W3-05, W4-03/04/05.
+
 Phase 8: W4-01 (cổng tre, khúc gỗ, cọc gỗ, bè gỗ), W4-02 (bờ đất, tường đá, bè nổi), W4-04 (gò đất, cổng tre), W3-01 (rào chắn, vách băng, bục tuyết, sàn băng mỏng), W3-02 / W3-03 (bục băng, vách băng, bè băng), trạng thái đứng yên; không lỗi console. Chưa xem: bè chìm / quá tải, băng sắp vỡ, mobile, W3-04/05, W4-03/05.
 
 Khu cắm trại: trang `?camp` World 1–4 × cuối màn / cuối World; trong game sau khi thắng W2-03 (màn 3, 3 bóng đèn) và W3-05 (cuối World, mobile ngang). Không có lỗi console. Thắng được tạo bằng `won = true` qua console.
@@ -345,8 +356,8 @@ Khu cắm trại: trang `?camp` World 1–4 × cuối màn / cuối World; trong
 - `?debug=1` mở cả Network Lab (cờ cũ của app.js).
 - Menu V5: ở mobile ngang thẻ sảnh che Gấu / Hổ (màn thấp); mái che World 2 / 4 trên trang chủ bị hộp menu che một nửa.
 - Khu cắm trại World 4: võng, cầu gỗ trên nước và hoa súng kiểu cũ không còn (mockup vẽ đầm bằng bố cục rừng). World 5–8 vẫn cảnh cũ.
-- World 4: bánh xoay, ống xả / ngã ống, sàn mục và mini game vẫn là hình cũ trên nền V5; vài nhãn cũ màu xám (ỐNG XẢ, NGÃ ỐNG) hơi mờ trên nền tối của W4-02/03/05.
-- Ở World 3 nhũ băng treo, quả cầu tuyết, tuyết lở, cờ gió, gương tia sáng, hồ băng và mini game vẫn là hình cũ (nét phẳng) đặt trên nền V5.
+- World 4: mini game vẫn là hình cũ trên nền V5.
+- Ở World 3 nhũ băng treo, quả cầu tuyết, tuyết lở, hồ băng và mini game vẫn là hình cũ (nét phẳng) đặt trên nền V5.
 - W3-01 trời sáng: vài nhãn cũ màu xám nhạt trên trời (CHẮN, VÁCH BĂNG) hơi mờ — giống bản cũ. Ở World 2 vật phẩm pha lê, hộp, cửa chuyển khu, vết nứt và màn mini game vẫn là hình cũ.
 - Cột đèn nền của hang có lúc nằm sau cân/đối trọng (lớp nền, không va chạm) — có thể làm rối mắt.
 - Nhãn đặt ở lớp sau nhân vật (giống bản cũ) nên có lúc bị Gấu/Hổ che, ví dụ GẤU DẬM ⬇ trên bập bênh, ĐANG GIỮ trên nút.
@@ -354,7 +365,7 @@ Khu cắm trại: trang `?camp` World 1–4 × cuối màn / cuối World; trong
 
 ## Việc tiếp theo (chờ duyệt)
 
-Theo roadmap: vẽ nốt các vật cản còn hình cũ (xem Phase 8 "Chưa đổi"), quyết định bật V5 mặc định (cần renderer cho 17 loại obstacle + 15 kind bục).
+Theo roadmap: mini game, vật phẩm / hộp / cửa chuyển khu World 2 nếu cần, quyết định bật V5 mặc định (cần renderer cho 17 loại obstacle + 15 kind bục).
 
 ## Kết quả test (2026-12-19, máy dev Windows)
 
@@ -437,5 +448,14 @@ Phase 7b chỉ đổi `art-v5.js` / `art-v5.css` (giao diện, chỉ khi `?art=v
 | Bộ test | Kết quả |
 |---|---|
 | `node --test` toàn bộ trừ `replay` (có `online-replay`) | **Pass** — 857/857 (388 s) |
+| `python tests/integration.py` | **Pass** — 34/34 |
+| `node --test tests/replay.test.js` | **Not Tested** — không chạy lại (treo từ trước, không nạp file đồ hoạ) |
+
+### Phase 8b (2026-12-20)
+
+| Bộ test | Kết quả |
+|---|---|
+| `node --test` toàn bộ trừ `replay` (có `online-replay`) | 856/857 (388 s) — lỗi duy nhất: `online-world4.test.js` "bùn lầy qua mạng…" (`Hổ không nhận snapshot cùng tick`) |
+| `node --test tests/online-world4.test.js` chạy lại riêng 3 lần | **Pass** 3/3 mỗi lần — lỗi chập chờn do thời gian mạng (cùng kiểu Phase 7b); thay đổi chỉ ở file đồ hoạ, test không nạp file đồ hoạ |
 | `python tests/integration.py` | **Pass** — 34/34 |
 | `node --test tests/replay.test.js` | **Not Tested** — không chạy lại (treo từ trước, không nạp file đồ hoạ) |
