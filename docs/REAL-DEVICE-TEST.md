@@ -38,3 +38,15 @@ Cần server có thể truy cập từ Internet: deploy theo `docs/DEPLOY.md` (R
 1. Solo: giữ → lâu rồi nhấn ↑, nhấn Tab trong lúc đang giữ phím (nhân vật cũ phải dừng).
 2. Chơi cùng thiết bị: hai người cùng giữ phím (A/D và ←/→) và cùng nhảy.
 3. Mở Tạm dừng bằng Esc, rồi dùng Tab và Enter để Về cờ / Chơi lại. Focus phải nằm sẵn ở "Tiếp tục", và ở "Hủy" trong hộp xác nhận; Tab không được lọt ra ngoài hộp.
+
+## F. Graphics V5 mặc định (trước khi merge `feature/art-v5-default`)
+Mở link thường (không có `?art=`) trên **điện thoại thật** (một máy Android tầm trung, một iPhone nếu có). Bật `?debug=1` để xem thời gian vẽ.
+1. Trang chủ: cảnh V5 hiện ngay, không nháy giao diện cũ khi tải. Xoay dọc / ngang: hộp menu không che nhân vật, không tràn.
+2. Chơi một màn mỗi World (W1-01, W2-01, W3-04, W4-01) khoảng 1 phút: không giật, máy không nóng bất thường. Ghi "vẽ … ms (p95 …)" trên khung debug.
+3. Cài đặt → Đồ họa **Thấp**: vẫn đẹp, nhẹ hơn. Nếu máy yếu bị giật ở mức Tự động, ghi lại tên máy.
+4. Thắng một màn World → khu cắm trại: chuyển mượt, chữ bảng kết quả đọc được.
+5. Mini game (một biển vào bất kỳ): đọc được luật, không lẫn với nền.
+6. Online hai máy (PC + điện thoại): hai bên đều thấy V5; tạo phòng, mở link mời, chơi T01.
+7. Mở `?art=legacy`: về hình cũ hoàn toàn (trang chủ, sảnh, trong màn).
+8. Pin: chơi liên tục 10 phút, ghi % pin tụt (so với `?art=legacy` nếu có thời gian).
+Ghi kết quả từng mục là **Pass** hoặc **Not Tested**, kèm tên máy + trình duyệt.

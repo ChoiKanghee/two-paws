@@ -1,5 +1,5 @@
 /* Graphics V5 · Phase 7 (bản xem trước): Menu & UI theo mockup "Menu & UI" của Two-Paws-V5.
-   Chỉ nạp khi ?art=v5 (art-v5.js thêm thẻ link + class "v5" cho <html>). Chỉ đổi giao diện: nút, id, thứ tự Tab và logic giữ nguyên.
+   Nạp sẵn trong index.html; mọi luật nằm dưới html.v5 (art-v5.js thêm class khi bật V5, mặc định bật; ?art=legacy thì không có tác dụng). Chỉ đổi giao diện: nút, id, thứ tự Tab và logic giữ nguyên.
    Không đụng HUD trong màn và nút cảm ứng (.controls, .pad, .sbtn). */
 
 /* ---- Trang chủ: cảnh V5 phủ toàn màn hình, logo trái trên, hộp menu kem bên phải ---- */

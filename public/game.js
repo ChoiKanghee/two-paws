@@ -662,7 +662,7 @@ function drawBoxes(){
 function drawPassSigns(){
  (L.pass||[]).forEach((x,i)=>{if(!vis(x-40,x+40))return;const hit=psHit[i];line(x,ground-58,x,ground-4,'#8e775e',3);rr(x-34,ground-74,68,20,6,hit?'#cfe5c6':'#efe5cc');text(hit?'✓ QUA KHU':'CỬA KHU →',x,ground-60,10,'#557858','center');});
 }
-/* Graphics V5 (art-v5.js, chỉ khi ?art=v5): các bước vẽ dưới đây là hàm có tên để bản V5 thay từng phần. Bản cũ vẽ y hệt trước khi tách. */
+/* Graphics V5 (art-v5.js, mặc định; ?art=legacy để tắt): các bước vẽ dưới đây là hàm có tên để bản V5 thay từng phần. Bản cũ vẽ y hệt trước khi tách. */
 function drawBackdrop(o1,o2,T){
  if(T.cave||L.cave)drawCaveBack(o1,o2,L.cave==='ice');else if(T.snow)drawSnowBack(o1,o2,T);else{
  c.fillStyle=T.sky||'#e7efdf';c.fillRect(0,0,W,H);ell(790,80,38,38,T.sun||'#f7df9f');

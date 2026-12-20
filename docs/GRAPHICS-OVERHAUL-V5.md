@@ -13,16 +13,17 @@ node server.js
 
 | URL | Kết quả |
 |---|---|
-| `http://localhost:3000/` | Đồ hoạ hiện tại (V5 tắt) |
-| `http://localhost:3000/?art=legacy` | Đồ hoạ hiện tại |
-| `http://localhost:3000/?art=v5` | Nhân vật V5 ở mọi màn + bối cảnh V5 ở W1-01 |
-| `http://localhost:3000/?art=v5&debug=1` | Như trên + hitbox, vùng va chạm, vùng điểm hẹn/đích, thời gian vẽ |
+| `http://localhost:3000/` | **V5 (mặc định từ nhánh `feature/art-v5-default`)** |
+| `http://localhost:3000/?art=v5` | V5 (link cũ vẫn chạy) |
+| `http://localhost:3000/?art=legacy` | Đồ hoạ cũ |
+| `http://localhost:3000/?debug=1` | V5 + hitbox, vùng va chạm, vùng điểm hẹn/đích, thời gian vẽ |
 
 Lưu ý: `?debug=1` là cờ có sẵn của app.js nên cũng bật bảng Network Lab.
 
 ## Rollback
 
-- Tắt V5: bỏ `?art=v5` khỏi URL — không có code V5 nào chạy (art-v5.js dừng ngay ở dòng kiểm tra cờ).
+- Tắt V5 cho một người: mở `?art=legacy` — không có code V5 nào chạy (art-v5.js dừng ngay ở dòng kiểm tra cờ; `art-v5.css` vẫn nạp nhưng mọi luật nằm dưới `html.v5` nên không có tác dụng).
+- Tắt V5 cho mọi người: trong `public/art-v5.js` đổi `q.get('art') !== 'legacy'` thành `q.get('art') === 'v5'` (một dòng), hoặc revert commit bật mặc định.
 - Gỡ hẳn: xoá `<script src="art-v5.js">` trong `public/index.html` và dòng `'/art-v5.js'` trong `server.js`.
 - Hoặc revert commit của phase tương ứng. Phần refactor `game.js` cho ra ảnh giống hệt từng pixel (xem dưới) nên giữ lại cũng không sao.
 
@@ -423,6 +424,14 @@ Khu cắm trại: trang `?camp` World 1–4 × cuối màn / cuối World; trong
 - Nhũ băng trong hang tối W3-02: viền xanh đậm gần như lẫn vào nền (thân sáng vẫn rõ).
 - Nhãn đặt ở lớp sau nhân vật (giống bản cũ) nên có lúc bị Gấu/Hổ che, ví dụ GẤU DẬM ⬇ trên bập bênh, ĐANG GIỮ trên nút.
 - W1-05 khu cuối: bảng mã, đèn điểm hẹn và thông báo lưu nằm sát nhau (bố cục màn có sẵn, không đổi).
+
+## Bật mặc định (nhánh `feature/art-v5-default`, chờ thử máy thật)
+
+- Cờ: `ART.v5 = ?art !== 'legacy'` (trước: `?art === 'v5'`). Không có `location` (test Node) thì vẫn tắt.
+- `art-v5.css` nạp sẵn trong `<head>` của `index.html` thay vì art-v5.js thêm thẻ link lúc chạy → không nháy giao diện cũ khi tải trang. Đã kiểm: 0 luật nằm ngoài `html.v5`.
+- Link mời giữ `?art=` nếu người mời đang dùng `?art=legacy`.
+- Đo `draw()` trên link thường (desktop, Chrome trong app, 300 khung): T01 median 0,20 / p95 0,50 ms · W1-01 0,50 / 0,90 · W2-01 0,80 / 1,40 · W3-04 0,60 / 1,10 · W4-01 0,70 / 1,30.
+- **Chưa đo trên điện thoại.** Không merge trước khi chạy checklist "F. Graphics V5 mặc định" trong `docs/REAL-DEVICE-TEST.md`.
 
 ## Việc tiếp theo (chờ duyệt)
 
