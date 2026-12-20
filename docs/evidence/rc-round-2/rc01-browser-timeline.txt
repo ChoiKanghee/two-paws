@@ -1,0 +1,5 @@
+Trình duyệt (máy chủ local, tab Hổ đang chơi T01, ?debug). Cắt luồng thật; 2 EventSource tiếp theo giả kẹt CONNECTING (không bao giờ onerror), cái thứ 3 là thật.
+Mốc giây:trạng thái luồng (C=CONNECTING, O=OPEN, X=CLOSED, R=phòng sẵn sàng)
+1:C 2:C 3:C 4:C 5:C 6:C 7:C 8:C 9:C 10:C 11:C 12:C 13:C 14:C 15:C 16:C 17:C 18:OR
+EventSource tạo: 3 (2 kẹt bị watchdog thay ở ~9 s và ~18 s). resume lúc: 0, 3, 9, 18 s. Banner tắt khi có snapshot.
+Bản cũ (cbcbf35): cùng kịch bản không bao giờ thay luồng (xem rc01-rc04-connecting-before-after.txt).

@@ -483,7 +483,7 @@ function paintPlayer(dotId, textId, role) {
 }
 function syncHud(force) {
   if (hudIndex !== index) { hudIndex = index; lastMsg = ''; hintNow = ''; }
-  const key = [view, mode, index, won, checkpoint, online?.role, soloRole, roomReady, netSeen, netWeak, players.bear, players.tiger, players.tigerJoined, campKeyState()].join('|');
+  const key = [view, mode, index, won, checkpoint, online?.role, soloRole, roomReady, netSeen, netWeak, upWeak, players.bear, players.tiger, players.tigerJoined, campKeyState()].join('|');
   if (!force && key === hudKey) return;
   hudKey = key;
   if (won && view === 'game') saveWin(index);   // qua màn thì mở màn kế trong nhóm (mọi chế độ, trên thiết bị này)
@@ -507,9 +507,9 @@ function syncHud(force) {
   $('hud').classList.toggle('camp-won', camp);   // End Screen v3: "Chơi lại màn" đã ở CTA, không lặp ở HUD
   $('winNext').textContent = lastInGroup() ? 'Về Menu' : 'Đi tiếp thôi! →';
   const banner = $('netBanner');
-  banner.hidden = !(mode === 'online' && (!roomReady || netWeak));
+  banner.hidden = !(mode === 'online' && (!roomReady || netWeak || upWeak));
   if (!banner.hidden) {
-    $('bannerTitle').textContent = lostLong ? 'Chưa nối lại được · kiểm tra mạng (vẫn tự thử lại)' : roomReady && netWeak ? 'Mạng yếu · đang chờ dữ liệu…' : players.tigerJoined ? 'Mất kết nối · chờ nối lại…' : 'Chờ người chơi thứ hai…';
+    $('bannerTitle').textContent = lostLong ? 'Chưa nối lại được · kiểm tra mạng (vẫn tự thử lại)' : roomReady && netWeak ? 'Mạng yếu · đang chờ dữ liệu…' : roomReady && upWeak ? 'Mạng yếu · thao tác của bạn chưa gửi được…' : players.tigerJoined ? 'Mất kết nối · chờ nối lại…' : 'Chờ người chơi thứ hai…';
     paintPlayer('bnBearDot', 'bnBear', 'bear'); paintPlayer('bnTigerDot', 'bnTiger', 'tiger');
   }
 }
@@ -1215,15 +1215,22 @@ function sendInput(force = false) {
   if (predictor) predictor.note(f);
   postFrames();
 }
+// Chiều gửi (RC-06): frame chưa được xác nhận quá INPUT_MAX_AGE thì thôi gửi lại (giữ frame mới nhất = phím đang giữ); nhảy / kỹ năng quá EVENT_MAX_AGE
+// thì bỏ cờ (cả dự đoán cũng bỏ theo vì cùng object) — mất mạng chiều lên rồi có lại không phát lại nhảy / kỹ năng / di chuyển cũ. upSince: lúc bắt đầu chờ xác nhận mà chưa có POST nào thành công; quá UP_WARN thì báo trên banner.
+const INPUT_MAX_AGE = 1500, EVENT_MAX_AGE = 800, UP_WARN = 3000;
+let upSince = 0, upWeak = false;
 function postFrames() {
   if (!online || !unacked.length) return;
   if (inflight >= 3) { postQueued = true; return; }
-  const gen = requestGeneration, sent = unacked.slice(-32), t0 = performance.now();
-  inflight++; diag.d.posts++;
+  const t0 = performance.now(), last = unacked[unacked.length - 1];
+  unacked = unacked.filter((f) => f === last || t0 - f.t <= INPUT_MAX_AGE);
+  for (const f of unacked) if ((f.jump || f.skill) && t0 - f.t > EVENT_MAX_AGE) f.jump = f.skill = false;
+  const gen = requestGeneration, sent = unacked.slice(-32);
+  inflight++; diag.d.posts++; if (!upSince) upSince = t0;
   const data = { ...credential(), frames: sent.map(({ seq, held, jump, skill, rev }) => ({ seq, held, jump, skill, rev })) };
   new Promise((ok) => viaLink('up', ok)).then(() => api('input', data))
     .then((r) => new Promise((ok) => viaLink('down', () => ok(r))))
-    .then((r) => { if (gen !== requestGeneration) return; diag.rtt(performance.now() - t0); const upto = r.seq || 0; unacked = unacked.filter((f) => f.seq > upto); })
+    .then((r) => { if (gen !== requestGeneration) return; diag.rtt(performance.now() - t0); const upto = r.seq || 0; unacked = unacked.filter((f) => f.seq > upto); upSince = 0; if (upWeak) { upWeak = false; syncHud(true); } })
     .catch(() => { diag.d.postFail++; })
     .finally(() => { if (gen !== requestGeneration) return; inflight = Math.max(0, inflight - 1); if (postQueued || unacked.some((f) => !sent.includes(f))) { postQueued = false; postFrames(); } });
 }
@@ -1256,7 +1263,7 @@ function applyNetView(now) {
 }
 function connected(flag) {
   if (networkReady !== flag) {
-    releaseAll(); networkReady = flag; previousInput = ''; unacked = []; sentLog = []; net.reset(); if (predictor) predictor.clear();
+    releaseAll(); networkReady = flag; previousInput = ''; unacked = []; sentLog = []; net.reset(); if (predictor) predictor.clear(); upSince = 0; upWeak = false;
     if (flag) sendInput(true);
   }
 }
@@ -1286,8 +1293,10 @@ function renderLobby() {
 // Một đường khôi phục cho mỗi phòng (RC v0.6.0, BUG-05/06): EventSource báo lỗi, luồng đóng hẳn, hay luồng mở mà im lặng đều đi qua lost() + recover().
 // Mỗi lúc chỉ MỘT yêu cầu `resume`; lỗi tạm thời thì giãn dần 2 → 5 → 10 → 15 s; có snapshot hợp lệ thì về lại trạng thái bình thường.
 // Máy chủ gửi snapshot 60 Hz khi đủ người, 10 Hz khi chưa đủ (sảnh, chờ người, khu nghỉ đều có): im lặng > STALL_WARN là mạng yếu, > STALL_RECOVER là luồng treo.
+// lastSnapAt chỉ tiến khi có snapshot hợp lệ, khi mở luồng mới, hoặc khi quay lại tab — KHÔNG theo onopen (RC-04: luồng mở / lỗi liên tục mà không có dữ liệu
+// vẫn bị coi là treo). Watchdog tính cả CONNECTING (RC-01): kẹt kết nối lần đầu hay kẹt lúc trình duyệt tự nối lại đều bị cắt rồi đi đường khôi phục chung.
 const LOST_LONG = 45000, STALL_WARN = 3000, STALL_RECOVER = 8000;
-let lostSince = 0, lostLong = false, lastSnapAt = 0, netWeak = false;
+let lostSince = 0, lostLong = false, lastSnapAt = 0, netWeak = false, streamAt = 0;   // streamAt: lúc mở luồng hiện tại (chỉ để chẩn đoán ?debug)
 const rec = { busy: null, next: 0, tries: 0 };   // busy: AbortController của yêu cầu đang chạy; next: lúc sớm nhất được hỏi lại
 function recoverReset() { if (rec.busy) rec.busy.abort(); rec.busy = null; rec.next = 0; rec.tries = 0; }
 function recoverLater() { rec.next = performance.now() + RECOVER_WAIT[Math.min(rec.tries++, RECOVER_WAIT.length - 1)]; }
@@ -1314,18 +1323,19 @@ function recover() {
 setInterval(() => {
   if (!online) return;
   const t = performance.now();
-  if (stream && stream.readyState === 1 && !document.hidden) {   // tab nền: trình duyệt có thể dồn / hoãn sự kiện, không tính là treo
+  if (stream && stream.readyState !== 2 && !document.hidden) {   // tab nền: trình duyệt có thể dồn / hoãn sự kiện, không tính là treo
     const gap = t - lastSnapAt;
-    if (gap > STALL_RECOVER) { stream.close(); lost(); }   // luồng mở mà không còn snapshot hợp lệ (kể cả sau khi tự nối lại): cắt, đi đường khôi phục chung
+    if (gap > STALL_RECOVER) { stream.close(); lost(); rec.next = 0; }   // mở hoặc đang kết nối mà không có snapshot hợp lệ: cắt, hỏi resume ngay rồi mở luồng mới (openRoom đặt lại lastSnapAt → tối đa 1 lần / 8 s)
     else if (!lostSince && (gap > STALL_WARN) !== netWeak) { netWeak = !netWeak; syncHud(true); }
   }
+  if (!document.hidden && !!(networkReady && upSince && t - upSince > UP_WARN) !== upWeak) { upWeak = !upWeak; syncHud(true); }   // chiều gửi không được xác nhận (RC-06)
   if (!lostSince) return;
   if (!lostLong && t - lostSince > LOST_LONG) { lostLong = true; syncHud(true); if (view === 'lobby') setLobbyMsg(LOST_MSG); }
   recover();   // EventSource đang tự nối lại: hỏi `resume` để biết phòng còn không; luồng đóng hẳn: mở lại
 }, 1000);
 document.addEventListener('visibilitychange', () => {   // quay lại tab / ứng dụng: cho watchdog thời gian chờ snapshot mới; đang mất kết nối thì hỏi ngay
   if (document.hidden || !online) return;
-  lastSnapAt = Math.max(lastSnapAt, performance.now());
+  lastSnapAt = Math.max(lastSnapAt, performance.now()); if (upSince) upSince = performance.now();
   if (lostSince || !stream || stream.readyState === 2) { rec.next = 0; if (!lostSince) lost(); recover(); }
 });
 const LOST_MSG = 'Chưa nối lại được với máy chủ. Kiểm tra mạng — game vẫn tự thử lại; muốn dừng thì Rời phòng.';
@@ -1338,10 +1348,12 @@ function openRoom(info) {
   setLobbyMsg('');
   showView('lobby');
   if (stream) { stream.onmessage = stream.onerror = stream.onopen = null; stream.close(); }   // chỉ một EventSource cho phiên hiện tại
-  lastSnapAt = performance.now(); netWeak = false;
+  lastSnapAt = streamAt = performance.now(); netWeak = false;
   stream = new EventSource('/api/events?' + new URLSearchParams({ ...credential(), ...(deltaOn ? { d: '1' } : {}) }));
   stream.onmessage = (e) => {
-    const s = JSON.parse(e.data), gen = requestGeneration;
+    let s; try { s = JSON.parse(e.data); } catch { diag.d.badSnap = (diag.d.badSnap || 0) + 1; return; }   // dữ liệu hỏng: bỏ, không tính là đã nhận
+    if (!s || typeof s !== 'object') return;
+    const gen = requestGeneration;
     diag.bytes(e.data.length);
     s.game = snapDec.apply(s);   // delta → snapshot đầy đủ (ghép theo đúng thứ tự nhận, trước khi qua đường truyền giả lập)
     if (!s.game) return;
@@ -1365,7 +1377,6 @@ function openRoom(info) {
       syncHud();
     });
   };
-  stream.onopen = () => { lastSnapAt = performance.now(); };   // vừa (tự) nối lại: tính thời gian chờ snapshot từ lúc này
   stream.onerror = () => { lost(); recover(); };
   clearInterval(heartbeat);
   heartbeat = setInterval(() => sendInput(true), 500);
@@ -1491,7 +1502,7 @@ function exitRoom(notify = true, to = 'menu') {
   connected(false); requestGeneration++; inflight = 0; postQueued = false;
   if (stream) { stream.onmessage = stream.onerror = stream.onopen = null; stream.close(); }
   stream = null; clearInterval(heartbeat); recoverReset();
-  online = null; roomReady = false; mode = null; markerRole = null; lostSince = 0; lostLong = false; netWeak = false;
+  online = null; roomReady = false; mode = null; markerRole = null; lostSince = 0; lostLong = false; netWeak = false; upSince = 0; upWeak = false;
   try { sessionStorage.removeItem('twoPawsRoom'); } catch {}
   if (old && notify) api('leave', { code: old.code, token: old.token }).catch(() => {});
   index = 0; reset();
@@ -1499,7 +1510,8 @@ function exitRoom(notify = true, to = 'menu') {
 }
 async function command(action) {
   if (!online || !networkReady) return;
-  try { await api(action, credential()); } catch (e) { setStatus(e.message); }
+  const info = online, gen = requestGeneration;
+  try { await api(action, credential()); } catch (e) { if (online === info && gen === requestGeneration) setStatus(e.message); }   // lỗi của phòng / đời cũ không đè trạng thái mới (RC-08)
 }
 
 // =====================================================================
@@ -1628,6 +1640,7 @@ if (NETDBG) {
     pre.textContent = [
       `mode ${mode || '-'}${online ? ' · ' + online.role : ''} · ${view}${sim.on ? ' · SIM ' + sim.rtt + 'ms ±' + sim.jitter + ' loss ' + sim.loss * 100 + '%' : ''}`,
       `FPS ${d.fps} (min ${d.fpsMin}) · RTT ${d.rtt.toFixed(0)} ms (min ${d.rttMin === Infinity ? '-' : d.rttMin.toFixed(0)} max ${d.rttMax.toFixed(0)} jit ${d.rttJit.toFixed(0)}) · POST lỗi ${d.postFail}/${d.posts}`,
+      online ? (() => { const t = performance.now(), s = (x) => ((t - x) / 1000).toFixed(1) + ' s'; return `kết nối: SSE ${stream ? ['CONNECTING', 'OPEN', 'CLOSED'][stream.readyState] : '-'} · tuổi luồng ${stream ? s(streamAt) : '-'} · chờ snapshot ${s(lastSnapAt)} · khôi phục ${lostSince ? 'đang (' + s(lostSince) + ')' : 'không'} · lần ${rec.tries}${rec.busy ? ' · resume đang chạy' : ''} · chiều gửi ${upSince ? 'chờ ' + s(upSince) : 'ok'}${upWeak ? ' (báo yếu)' : ''}${d.badSnap ? ' · snapshot hỏng ' + d.badSnap : ''}`; })() : 'kết nối: -',
       `snapshot ${d.snapRate.toFixed(1)}/s · khoảng cách max ${d.snapGapMax.toFixed(0)} ms · tick ${env ? env.tick : '-'} · st ${env ? env.st.toFixed(0) : '-'} · rev ${env ? env.rev : '-'}`,
       `bộ đệm ${n.depth} · delay nội suy ${n.delay.toFixed(0)} ms · trễ hàng đợi p95 ${n.lateP95.toFixed(0)} ms · starve ${n.starve} · reset ${n.resets}`,
       `input→ack ${d.inputAck.toFixed(0)} ms · chờ xác nhận ${unacked.length} · ${predictOn ? 'DỰ ĐOÁN v2' : net.interp ? 'NỘI SUY' : 'THÔ (không nội suy)'}${predictFail ? ' (dự đoán lỗi, đã tắt: ' + predictFail + ')' : ''} · SSE ${(d.bps * 8 / 1000).toFixed(0)} kbit/s ${deltaOn ? 'delta' : 'đầy đủ'}`,
