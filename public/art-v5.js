@@ -826,6 +826,64 @@ if (ART.v5) (function () {
     pill(s.on ? 'GIÓ GIẬT' : 'LẶNG GIÓ', px, top - 12, '#fff6e0', s.on ? '#8a3b2b' : '#4f6b50', 11);
     if (q.cycle && s.t > 0) { const T = s.on ? q.cycle[0] : q.cycle[1]; rr(px - 20, top - 6 + 4, 40, 4, 2, '#d6e2e8'); rr(px - 20, top - 2, 40 * Math.min(1, s.t / T), 4, 2, s.on ? '#d9534f' : '#5f9a6a'); }
   };
+  // ---- Phase 10: vật phẩm, rương, hộp, vết nứt, biển cửa khu (mọi World có cảnh V5). Cùng vị trí / kích thước / trạng thái như bản cũ ----
+  const drawItem0 = drawItem;
+  drawItem = function (it, t) {
+    if (!envOf() || !['crystal', 'chest', 'piece'].includes(it.kind)) return drawItem0(it, t);
+    const [a, b] = ITEM_COL[it.kind], x = it.x, y = it.y + (it.kind === 'chest' ? 0 : Math.sin(t * 3 + it.x * .05) * 3);
+    if (it.kind === 'chest') {   // rương gỗ: thân cam, nắp nâu đậm, đai + khoá vàng; nhãn GẤU + HỔ trên nền kem
+      const r = itemRect(it); rr(r.x, r.y + 8, r.w, r.h - 8, 6, '#6b3a2c'); rr(r.x + 2, r.y + 10, r.w - 4, r.h - 13, 5, '#a65d3a');
+      for (const u of [.25, .75]) rr(r.x + r.w * u - 2, r.y + 9, 4, r.h - 10, 1, '#6b3a2c');
+      rr(r.x - 2, r.y, r.w + 4, 14, 6, '#6b3a2c'); rr(r.x, r.y + 1, r.w, 6, 4, '#eaa86a'); rr(x - 5, r.y + 9, 10, 11, 3, '#f6a43a'); oval(x, r.y + 15, 1.6, 2.2, '#6b3a2c');
+      pill('GẤU + HỔ', x, r.y - 6, '#fff6e0', '#8a4a1c', 11); return;
+    }
+    c.save(); c.globalAlpha = .2; oval(x, y, 19, 19, '#ffffff'); c.restore();   // vòng sáng như pha lê mockup
+    if (it.kind === 'crystal') {   // pha lê nhặt: viền xanh đậm, mặt trên sáng, vệt bóng
+      tri(x, y - 17, x + 12, y, x - 12, y, NAVY); tri(x - 12, y, x + 12, y, x, y + 15, NAVY);
+      tri(x, y - 14, x + 9, y, x - 9, y, a); tri(x - 9, y, x + 9, y, x, y + 12, b); line(x - 3, y - 9, x - 6, y - 2, '#ffffff', 2);
+    } else {   // mảnh ghép bí mật: thẻ vàng viền nâu, dấu ?
+      rr(x - 13, y - 13, 26, 26, 6, '#8a4a1c'); oval(x + 13, y, 6, 6, '#8a4a1c'); oval(x, y - 13, 6, 6, '#8a4a1c');
+      rr(x - 11, y - 11, 22, 22, 5, a); oval(x + 12, y, 4.5, 4.5, a); oval(x, y - 12, 4.5, 4.5, a); text('?', x, y + 6, 15, '#8a4a1c', 'center');
+    }
+    if (it.who === 'bear' || it.who === 'tiger') text(it.who === 'bear' ? '🐻' : '🐯', x + 13, y - 13, 11, '#526950', 'center');
+  };
+  function crate(q, bands) {   // hộp gỗ: khung nâu đậm, ván cam, nẹp chéo (hộp) hoặc đai ngang (thùng World 4)
+    rr(q.x, q.y, q.w, q.h, 5, '#6b3a2c'); rr(q.x + 3, q.y + 3, q.w - 6, q.h - 6, 3, '#c98a52'); rr(q.x + 3, q.y + 3, q.w - 6, 4, 2, '#eaa86a');
+    if (bands) { for (const u of [.2, .8]) rr(q.x, q.y + q.h * u - 3, q.w, 6, 2, '#6b3a2c'); rr(q.x + q.w / 2 - 8, q.y + q.h / 2 - 6, 16, 12, 3, '#f6a43a'); }
+    else { line(q.x + 7, q.y + 7, q.x + q.w - 7, q.y + q.h - 7, '#8a4a2c', 4); line(q.x + q.w - 7, q.y + 7, q.x + 7, q.y + q.h - 7, '#8a4a2c', 4); }
+    for (const [dx, dy] of [[5, 5], [q.w - 5, 5], [5, q.h - 5], [q.w - 5, q.h - 5]]) oval(q.x + dx, q.y + dy, 1.8, 1.8, '#3d241e');
+  }
+  const drawBoxes0 = drawBoxes;
+  drawBoxes = function () {
+    if (!envOf()) return drawBoxes0();
+    [boxObj, ...(typeof xb !== 'undefined' ? xb : [])].forEach((q, j) => {
+      if (!q) return; const sk = j > 0 && L.boxes && L.boxes[j - 1] && L.boxes[j - 1].skin;
+      if (sk === 'crystal') { iceBlock(q.x, q.y, q.w, q.h, 8, '#a9dbe8'); tri(q.x + q.w / 2, q.y + 8, q.x + q.w - 12, q.y + q.h / 2, q.x + 12, q.y + q.h / 2, '#e6f8fd'); tri(q.x + 12, q.y + q.h / 2, q.x + q.w - 12, q.y + q.h / 2, q.x + q.w / 2, q.y + q.h - 8, '#7fc3d6'); return; }
+      crate(q, sk === 'crate');
+    });
+  };
+  const drawCracks0 = drawCracks;
+  drawCracks = function (T) {
+    const E = envOf(); if (!E) return drawCracks0(T);
+    (L.cracks || []).forEach((q, i) => {
+      if (crkOn[i] || !vis(q.x, q.x + q.w)) return; const ic = !!T.snow;
+      if (ic) { iceV5(q.x, q.y, q.w, q.h, 4, '#bfe9f6'); } else { const [a, b, d] = E.stone || ['#5d566e', '#a59cb8', '#45405a']; rr(q.x, q.y, q.w, q.h, 4, d); rr(q.x, q.y, q.w, q.h - 2, 4, a); rr(q.x + 1, q.y, q.w - 2, 3, 2, b); }
+      const k = ic ? '#4f8ea2' : '#f4e7c8';   // vết nứt sáng trên đá tối (bản cũ: nâu trên vàng)
+      strokeP('M' + (q.x + q.w * .2) + ' ' + (q.y + 2) + ' L' + (q.x + q.w * .3) + ' ' + (q.y + q.h * .5) + ' L' + (q.x + q.w * .35) + ' ' + (q.y + q.h - 2), k, 2);
+      strokeP('M' + (q.x + q.w * .65) + ' ' + (q.y + 2) + ' L' + (q.x + q.w * .6) + ' ' + (q.y + q.h * .5) + ' L' + (q.x + q.w * .55) + ' ' + (q.y + q.h - 2), k, 2);
+      if (ic) pill('GẤU DẬM', q.x + q.w / 2, q.y - 8, '#fff6e0', '#476f7f', 11);
+    });
+  };
+  const drawPassSigns0 = drawPassSigns;
+  drawPassSigns = function () {   // biển cửa khu: cọc gỗ + bảng kem viền gỗ; đã qua: bảng xanh nhạt
+    if (!envOf()) return drawPassSigns0();
+    (L.pass || []).forEach((x, i) => {
+      if (!vis(x - 40, x + 40)) return; const hit = psHit[i];
+      rr(x - 3, ground - 58, 6, 56, 2, '#6b3a2c'); rr(x - 3, ground - 58, 2, 56, 1, '#a65d3a');
+      rr(x - 37, ground - 77, 74, 26, 8, FRAME); rr(x - 34, ground - 74, 68, 20, 6, hit ? '#d6ead0' : CARD);
+      text(hit ? '✓ QUA KHU' : 'CỬA KHU →', x, ground - 60, 10, hit ? '#3f7a52' : '#35594e', 'center');
+    });
+  };
   // mật mã gốc cây (code): cùng bố cục bản cũ; thẻ kem viền gỗ, chữ trên nền sáng
   const CARD = '#fff6e0', FRAME = '#8a5a3a';
   // ---- Phase 9: mini game (biển vào + đấu trường) theo mockup: thẻ kem viền gỗ, chữ trên nền kem, bảng nhớ thẻ xanh đậm,
