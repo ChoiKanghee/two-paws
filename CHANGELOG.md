@@ -2,6 +2,15 @@
 
 ## Chưa phát hành
 
+### v0.6.0: Graphics V5 mặc định + polish theo review v0.6.0
+
+- **Graphics V5 bật mặc định** (PR #28–#40, #44): nhân vật Pure Mochi, World 1–4, khu cắm trại, menu nền theo tiến độ, HUD, vật cản, mini game; từ World 1 bỏ nhãn chữ, dấu màu nối cơ cấu. `?art=legacy` quay về hình cũ. Báo cáo: `docs/GRAPHICS-OVERHAUL-V5.md`.
+- **Sảnh Online:** copy link mời (`?room=MÃ`), timeout 15 s cho lệnh, báo "chưa nối lại được" sau 45 s, tự mở lại luồng bị đóng (PR #41); màn chờ đánh thức máy chủ khi Render đang ngủ + Thử lại (PR #42).
+- **HUD gọn:** tên màn đầy đủ 3 s rồi chỉ còn mã màn, dòng phím mờ dần sau 6 s (PR #43); ô "Hồi sinh" chỉ hiện sau lần hồi sinh đầu tiên.
+- **Khung chơi:** lấp viền trống quanh khung bằng mép cảnh kéo dài + làm mờ (PR #45).
+- **Cảm giác chơi (V5):** hạt sáng khi nhặt đồ / tới điểm hẹn, nhìn nhau khi đứng gần, nghiêng khi đẩy hộp, rung nhẹ khi Gấu dậm (PR #46); cười khi gặp lại, tiếng bước chân nhỏ, viền nhũ băng sáng trong hang, bỏ dòng "ĐỨNG Ở ĐÀI ĐỂ ĐỌC".
+- Không đổi engine, luật màn, transport. Đối chiếu review: `docs/AUDIT-v0.6.0.md`. Thiết bị thật: Not Tested.
+
 ### World 4 · Đầm lầy ngập nước (W4-01 … W4-05)
 
 - **5 màn mới, 44 khu, 29 checkpoint** (dữ liệu `public/levels.js`, dựng từ mẫu khu dùng chung): bùn lầy, bè nổi chịu tải, van điều tiết, dòng chảy, giếng nâng bằng nước, đường chìm, cống nhiều tầng, dòng nước xiết, mưa lớn và nước dâng. Hoa sen (100 điểm, chia đều Gấu = Hổ), 3 kho báu.

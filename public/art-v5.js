@@ -76,6 +76,9 @@ if (ART.v5) (function () {
       const g = !!p.grounded || (p === tiger && riding), fx = p.x + p.w / 2, fy = p.y + p.h, o2 = p === bear ? tiger : bear, dx2 = o2.x + o2.w / 2 - fx;
       const near = !aim && g && !riding && !p.dead && !o2.dead && Math.abs(dx2) < 190 && Math.abs(o2.y + o2.h - fy) < 70;   // đứng yên gần bạn 0,7 s → quay sang nhìn bạn
       v.near = near ? (v.near || 0) + dt : 0;
+      if (Math.abs(dx2) > 450 || Math.abs(o2.y + o2.h - fy) > 220) v.farT = (v.farT || 0) + dt;   // gặp lại: tách xa > 3 s rồi lại gần → cười tít mắt 1,4 s
+      else if (Math.abs(dx2) < 190) { if (v.farT > 3 && !p.dead && !o2.dead) v.joy = 1.4; v.farT = 0; }
+      v.joy = Math.max(0, (v.joy || 0) - dt);
       const look = aim || (v.near > .7 ? .75 * Math.sign(dx2) : 0);
       v.gaze += (look - v.gaze) * (1 - Math.exp(-dt * (aim ? 16 : 9))); if (!look && Math.abs(v.gaze) < .02) v.gaze = 0;
       let push = 0;   // đẩy hộp: đang đi về phía hộp, hộp sát người và đang chạy cùng chiều
@@ -141,6 +144,7 @@ if (ART.v5) (function () {
     if (isBear && p.slam) { o.sy += .12; o.sx = .92; }
     if (T && p.dash > 0) { o.sx = 1.22; o.sy = .9; o.lift = 0; }
     if (v.spawn > 0) { const e = 1 - v.spawn / .65, s = 1.70158; o.alpha = Math.min(1, e * 2.2); o.pop = 1 + (s + 1) * Math.pow(e - 1, 3) + s * Math.pow(e - 1, 2); }
+    if (v.joy > 0 && o.eyes === 'open') { o.eyes = 'happy'; o.mouth = 'open'; }
     if (o.eyes === 'open' && t % 3.6 > 3.46) o.eyes = 'blink';
     o.sy = Math.max(.7, Math.min(1.25, o.sy));
     return o;
@@ -885,14 +889,15 @@ if (ART.v5) (function () {
   // ---- Phase 12: nhũ băng, cầu tuyết (World 3), nhãn bùn / hồ trên nền kem. Cùng trạng thái, vị trí, kích thước như bản cũ ----
   v5ob('icicle', (q, s, front) => {   // nhũ băng: viền xanh đậm, mặt sáng, nửa phải bóng, vệt sáng; gờ băng trên trần
     const w = q.w, x = q.x, len = q.len, body = q.step ? '#9fd4e6' : '#e6f7fc';
+    const edge = L.cave || worldOf(L).theme.cave ? '#7fd3ee' : NAVY;   // hang tối (W3-02): viền xanh sáng, viền đậm sẽ lẫn vào nền
     const spike = (cx, y, hw, l) => {
       c.save(); c.beginPath(); c.moveTo(cx - hw, y); c.lineTo(cx + hw, y); c.lineTo(cx, y + l); c.closePath(); c.fillStyle = body; c.fill();
-      c.lineJoin = 'round'; c.lineWidth = 2.5; c.strokeStyle = NAVY; c.stroke();
+      c.lineJoin = 'round'; c.lineWidth = 2.5; c.strokeStyle = edge; c.stroke();
       c.beginPath(); c.moveTo(cx + hw * .15, y + 1); c.lineTo(cx + hw - 1.5, y + 1); c.lineTo(cx, y + l - 3); c.closePath(); c.fillStyle = 'rgba(80,140,185,.32)'; c.fill(); c.restore();
       line(cx - hw * .45, y + 4, cx - hw * .08, y + l * .62, '#ffffff', 2);
     };
     if (!front) {
-      rr(x - w / 2 - 10, q.top - 12, w + 20, 14, 6, NAVY); rr(x - w / 2 - 8, q.top - 11, w + 16, 10, 5, '#e6f7fc');
+      rr(x - w / 2 - 10, q.top - 12, w + 20, 14, 6, edge); rr(x - w / 2 - 8, q.top - 11, w + 16, 10, 5, '#e6f7fc');
       if (s.ph === 1) { const ly = iceLand(q); c.save(); c.globalAlpha = .35 + .15 * Math.sin(performance.now() / 90); oval(x, ly, w * .65, 4.5, NAVY); c.restore(); }
       if (s.ph === 3) { iceV5(x - w / 2, s.y, w, len, 4, '#a9d6e4'); for (let yy = s.y + 18; yy < s.y + len - 6; yy += 22) line(x - w / 2 + 5, yy, x + w / 2 - 5, yy, '#6fa6c0', 2); }
       return;
@@ -1220,9 +1225,9 @@ if (ART.v5) (function () {
   function hudPills() {   // chữ HUD trên nền rừng tối: nền nhạt vừa khít chữ (như bản hang động)
     if (won || L === HERO_L) return; c.save();   // menu: không có chữ HUD
     const tw = (s, z) => { c.font = '700 ' + z + 'px system-ui'; return c.measureText(s).width; };
-    const sc = typeof scoredLevel === 'function' && scoredLevel(), zl = zoneLabel(), mo = typeof miniOn === 'function' && miniOn();
-    const lw = Math.max(tw(hudTitle(), 17), sc ? tw('🐻 0000   🐯 0000   ♥ Đội 0000', 14) : 0) + 24, rw = Math.max(tw('Hồi sinh: 00', 15), zl && !mo ? tw(zl, 13) : 0) + 24;
-    c.globalAlpha = .82; rr(12, 16, lw, sc ? 50 : 30, 12, '#fffaf0'); rr(960 - 12 - rw, 16, rw, zl && !mo ? 50 : 30, 12, '#fffaf0'); c.restore();
+    const sc = typeof scoredLevel === 'function' && scoredLevel(), hr = hudRight();
+    const lw = Math.max(tw(hudTitle(), 17), sc ? tw('🐻 0000   🐯 0000   ♥ Đội 0000', 14) : 0) + 24, rw = Math.max(0, ...hr.map(([s, z]) => tw(s, z))) + 24;
+    c.globalAlpha = .82; rr(12, 16, lw, sc ? 50 : 30, 12, '#fffaf0'); if (hr.length) rr(960 - 12 - rw, 16, rw, hr.length > 1 ? 50 : 30, 12, '#fffaf0'); c.restore();
   }
   const ft = new Float32Array(120); let fi = 0;
   function debugOverlay() {
@@ -1287,7 +1292,9 @@ if (ART.v5) (function () {
   pill = function (s, ...a) { const k = lblCut(s); if (k !== null) pill13(k, ...a); };
   badge = function (s, ...a) { const k = lblCut(s); if (k !== null) badge13(k, ...a); };
   const keepLbl = (fn) => function (...a) { lblKeep++; try { return fn.apply(this, a); } finally { lblKeep--; } };
-  drawSigns = keepLbl(drawSigns); drawPuzzles = keepLbl(drawPuzzles); drawMini = keepLbl(drawMini);
+  const signsKeep = keepLbl(drawSigns);   // biển / bảng mã giữ chữ (là nội dung câu đố); từ World 1 bỏ dòng hướng dẫn "ĐỨNG Ở ĐÀI ĐỂ ĐỌC" (bảng mờ "?" đã đủ)
+  drawSigns = function (...a) { if (!lblOff) return signsKeep.apply(this, a); hideLbl = /ĐỨNG Ở ĐÀI ĐỂ ĐỌC$/; try { return signsKeep.apply(this, a); } finally { hideLbl = null; } };
+  drawPuzzles = keepLbl(drawPuzzles); drawMini = keepLbl(drawMini);
   const scene13 = drawScene;
   drawScene = function () {
     lblOff = !!(envOf() && L && L.world >= 1);
