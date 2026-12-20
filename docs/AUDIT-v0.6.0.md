@@ -13,7 +13,7 @@
 | P0 · Cảm ứng | Có (code) · Cần máy thật | D-pad V1 mặc định; V2 rê ngang sau `?controlsLab=1`; thả nút khi ẩn tab / xoay màn hình. Chưa thử điện thoại thật. |
 | P1 · Canvas nét | Có | Bộ đệm theo DPR (có trần theo mức Đồ họa), ResizeObserver, xoay màn hình, toàn màn hình. |
 | P1 · Nền nhiều lớp, bản sắc World | Có (V5) | Trời / xa / giữa / gameplay / tiền cảnh, parallax, cache nền tĩnh, trang trí cố định. |
-| P1 · HUD gọn | Một phần | HUD V5 gọn; tên màn không tự thu gọn; dòng phím luôn hiện trên desktop. |
+| P1 · HUD gọn | Phần lớn có | HUD V5 gọn; tên màn hiện 3 s rồi chỉ còn mã màn; dòng phím mờ đi sau khi đã chơi (rê chuột để xem lại). |
 | P1 · Lấp khoảng trống viewport | Chưa | Màn rộng / cao vẫn có viền trống quanh khung chơi. |
 | P1 · Khởi động chậm (Render cold start) | Chưa | Server Node vừa phục vụ trang vừa chạy phòng → khi server ngủ, cả trang chờ. |
 | P2 · Hoạt ảnh nhân vật | Phần lớn có (V5) | Thở, chớp mắt, đuôi Hổ, chạy nảy, nén khi tiếp đất, ăn mừng, ngủ ở khu nghỉ. Chưa có tư thế đẩy hộp. |
@@ -52,7 +52,8 @@
 
 ### P1 · HUD (mục 7.1)
 - **Có:** HUD V5 gọn (nút Menu, tên World + vai, Gợi ý, Chơi lại), chấm trạng thái hai người khi Online, thông báo câu ngắn.
-- **Chưa:** tên màn trên khung chơi luôn hiện (review: hiện ~3 s rồi thu gọn); dòng hướng dẫn phím dưới khung luôn hiện trên desktop (review: tự ẩn sau khi đã thao tác, xem lại được); vài biểu tượng còn là emoji hệ thống.
+- **Đã làm (2026-12-20):** tên màn trên khung chơi hiện đủ "T01 / TÊN MÀN" 3 s khi vào màn, sau đó chỉ còn mã màn (`hudTitle()` trong `game.js`, dùng chung cho V5). Dòng phím dưới khung (desktop): 6 s sau lần bấm phím đầu thì mờ đi, rê chuột vào để xem lại; giữ chỗ nên khung chơi không nhảy cỡ; vào chơi lại thì hiện lại. Ảnh: `docs/evidence/hud/`.
+- **Chưa:** vài biểu tượng còn là emoji hệ thống; ô "Hồi sinh" luôn hiện.
 
 ### P1 · Viewport (mục 7.2)
 - **Chưa:** ở cửa sổ 1363×936 hoặc 1024×768 vẫn có viền trống trên / dưới khung chơi. Đề xuất: tô phần thừa bằng nền của màn (trời / đất kéo dài, làm mờ), không đổi tọa độ thế giới, không cắt câu đố.
@@ -103,7 +104,7 @@
 | 2 | ~~Sảnh: link mời (chỉ mã phòng) + timeout / "không thể khôi phục" cho kết nối~~ — đã làm, chờ commit | Code, nhỏ | Claude |
 | 3 | Cold start: màn chờ đánh thức server khi bấm Online + timeout `api()` | Code, nhỏ | Claude |
 | 4 | Viewport: lấp viền trống bằng nền màn | Code (vẽ) | Claude |
-| 5 | HUD: tên màn tự thu gọn sau ~3 s; dòng phím tự ẩn sau khi đã di chuyển | Code (UI) | Claude, duyệt preview |
+| 5 | ~~HUD: tên màn tự thu gọn sau ~3 s; dòng phím tự ẩn sau khi đã di chuyển~~ — đã làm | Code (UI) | Claude, duyệt preview |
 | 6 | Game feel + co-op: hạt khi nhặt đồ, nhìn nhau khi gần, tư thế đẩy hộp, rung màn nhẹ (tắt được) | Code (vẽ) | Claude, duyệt preview |
 | 7 | Tách file tĩnh sang host tĩnh miễn phí | Hạ tầng | Chủ dự án quyết định |
 | 8 | QR mã phòng | Tùy chọn | Quyết định có làm không |
