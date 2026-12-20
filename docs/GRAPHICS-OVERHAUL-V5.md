@@ -3,7 +3,7 @@
 Branch: `feature/graphics-overhaul-v5`. Phase 0–3 (cả World 1) đã merge vào `main` (PR #28, #29) và lên production, vẫn tắt mặc định (chỉ hiện với `?art=v5`). Phase 4–7 (World 2–4, khu cắm trại, menu) đã merge (PR #30–#34). Phase 7b (nền sảnh / hướng dẫn) đã push (commit 9b08017), PR do chủ dự án tạo.
 Phase 7c (HUD) và Phase 8 (vật cản World 3–4) đã merge (PR #36, fcb7672).
 Phase 8b đã merge (PR #37). Phase 9 (mini game) đã push (commit 5cabbd6).
-Phase 9 + 10 đã merge (PR #38). Phase 11 (sửa 5 lỗi nhỏ) đã push (commit cc69704). Phase 12 (đồ còn hình cũ World 3–4) đã commit (d342f06). Trạng thái: **Phase 13 — từ World 1 bỏ nhãn chữ trong màn, dấu màu nối cần gạt / nút với thứ nó điều khiển, bản xem trước đã được chủ dự án duyệt. Phase 12 + 13 đã commit, chưa push.**
+Phase 9 + 10 đã merge (PR #38). Phase 11 (sửa 5 lỗi nhỏ, cc69704) đã merge (PR #39). Phase 12 (đồ còn hình cũ World 3–4, d342f06) và Phase 13 (từ World 1 bỏ nhãn chữ trong màn, dấu màu nối cần gạt / nút với thứ nó điều khiển, 6d3fc16) đã merge (PR #40). Trạng thái: **Phase 0–13 đã merge, vẫn sau cờ `?art=v5`; chưa quyết định bật mặc định.**
 
 ## Cách chạy
 

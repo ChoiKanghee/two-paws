@@ -486,7 +486,7 @@ function syncHud(force) {
   const banner = $('netBanner');
   banner.hidden = !(mode === 'online' && !roomReady);
   if (!banner.hidden) {
-    $('bannerTitle').textContent = players.tigerJoined ? 'Mất kết nối · chờ nối lại…' : 'Chờ người chơi thứ hai…';
+    $('bannerTitle').textContent = lostLong ? 'Chưa nối lại được · kiểm tra mạng (vẫn tự thử lại)' : players.tigerJoined ? 'Mất kết nối · chờ nối lại…' : 'Chờ người chơi thứ hai…';
     paintPlayer('bnBearDot', 'bnBear', 'bear'); paintPlayer('bnTigerDot', 'bnTiger', 'tiger');
   }
 }
@@ -1148,10 +1148,13 @@ addEventListener('keydown', (e) => {
 // =====================================================================
 // Online
 // =====================================================================
+const API_TIMEOUT = 15000;   // POST lệnh (tạo / vào / nối lại / rời phòng, chơi lại…): quá 15 giây không trả lời thì báo lỗi, không treo nút
 async function api(path, data) {
   let r;
-  try { r = await fetch('/api/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }); }
-  catch { throw Error('Không kết nối được máy chủ.'); }
+  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), API_TIMEOUT);
+  try { r = await fetch('/api/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data), signal: ac.signal }); }
+  catch (e) { throw Error(e.name === 'AbortError' ? 'Máy chủ không trả lời. Kiểm tra mạng rồi thử lại.' : 'Không kết nối được máy chủ.'); }
+  finally { clearTimeout(tm); }
   let result = {};
   try { result = await r.json(); } catch {}
   if (!r.ok) throw Error(result.error || 'Lỗi kết nối');
@@ -1236,12 +1239,27 @@ function renderLobby() {
     }
     paintPlayer('stBearDot', 'stBear', 'bear'); paintPlayer('stTigerDot', 'stTiger', 'tiger');
     $('roomHint').textContent = online.role === 'bear'
-      ? 'Gửi mã cho người chơi thứ hai. Đủ hai người, game tự bắt đầu.'
+      ? 'Gửi mã hoặc link mời cho người chơi thứ hai. Đủ hai người, game tự bắt đầu.'
       : 'Đã vào phòng. Chờ hai bên kết nối xong, game tự bắt đầu.';
     $('leaveLobby').textContent = online.role === 'bear' ? 'Đóng phòng' : 'Rời phòng';
   }
 }
 
+// Mất kết nối lâu: EventSource tự thử lại; quá LOST_LONG thì nói rõ là chưa nối lại được (không để "Đang kết nối…" mãi).
+// Luồng bị đóng hẳn (server trả lỗi khi đang khởi động lại) thì EventSource không tự thử nữa: cứ 5 giây hỏi `resume` rồi mở lại phòng như khi tải lại trang.
+const LOST_LONG = 45000;
+let lostSince = 0, lostLong = false, lostTry = 0;
+setInterval(() => {
+  if (!online || !lostSince) return;
+  const t = performance.now();
+  if (!lostLong && t - lostSince > LOST_LONG) { lostLong = true; syncHud(true); if (view === 'lobby') setLobbyMsg(LOST_MSG); }
+  if (stream && stream.readyState === 2 && t - lostTry > 5000) {
+    lostTry = t; const info = online;
+    api('resume', credential()).then((r) => { if (online === info) { const s = lostSince, l = lostLong; openRoom(r); lostSince = s; lostLong = l; } })
+      .catch((e) => { if (online === info && e.message.includes('không tồn tại')) roomClosed(); });
+  }
+}, 1000);
+const LOST_MSG = 'Chưa nối lại được với máy chủ. Kiểm tra mạng — game vẫn tự thử lại; muốn dừng thì Rời phòng.';
 function openRoom(info) {
   online = info; mode = 'online'; markerRole = null; setSolo(false);
   requestGeneration++; sequence = Date.now() * 1000; netRev = 0; inflight = 0; postQueued = false; unacked = []; sentLog = []; net.reset(); snapDec.reset(); predictor = TwoPawsNet.createPredictor(info.role); pview = TwoPawsNet.createPredictView(info.role, net, predictor, predEng);
@@ -1259,7 +1277,7 @@ function openRoom(info) {
     viaLink('down', () => {
       if (gen !== requestGeneration || !online) return;
       const now = performance.now();
-      netSeen = true;
+      netSeen = true; lostSince = 0; lostLong = false;
       if (typeof s.rev === 'number' && s.rev !== netRev) { netRev = s.rev; unacked = unacked.filter((f) => f.rev >= netRev); if (predictor) predictor.drop(netRev); sentLog = sentLog.filter((f) => f.rev >= netRev); pendingJump = pendingSkill = false; }   // đời mới: bỏ input chưa xác nhận của đời cũ (nhảy/kỹ năng cũ không được áp vào màn vừa reset)
       players = s.players || players;
       roomReady = !!s.ready;
@@ -1276,6 +1294,7 @@ function openRoom(info) {
     });
   };
   stream.onerror = () => {
+    if (!lostSince) lostSince = performance.now();
     snapDec.reset();   // kết nối lại: chờ bản đầy đủ
     connected(false); roomReady = false; netSeen = false;
     if (view === 'lobby') renderLobby();
@@ -1334,7 +1353,7 @@ function exitRoom(notify = true, to = 'menu') {
   connected(false); requestGeneration++; inflight = 0; postQueued = false;
   if (stream) stream.close();
   stream = null; clearInterval(heartbeat);
-  online = null; roomReady = false; mode = null; markerRole = null;
+  online = null; roomReady = false; mode = null; markerRole = null; lostSince = 0; lostLong = false;
   try { sessionStorage.removeItem('twoPawsRoom'); } catch {}
   if (old && notify) api('leave', { code: old.code, token: old.token }).catch(() => {});
   index = 0; reset();
@@ -1380,8 +1399,19 @@ $('copyRoom').onclick = async () => {
   try { await navigator.clipboard.writeText(online.code); setLobbyMsg('Đã copy mã phòng.'); }
   catch { setLobbyMsg('Mã phòng: ' + online.code); }
 };
+// Link mời: chỉ chứa mã phòng (?room=), không chứa token. Mở link → sảnh với mã điền sẵn; người được mời tự bấm Tham gia.
+function inviteUrl() {
+  const u = new URL(location.pathname, location.origin);
+  if (QS.get('art')) u.searchParams.set('art', QS.get('art'));   // giữ chế độ đồ họa đang thử
+  u.searchParams.set('room', online.code);
+  return u.href;
+}
+$('copyLink').onclick = async () => {
+  try { await navigator.clipboard.writeText(inviteUrl()); setLobbyMsg('Đã copy link mời. Bạn kia mở link là thấy mã phòng điền sẵn.'); }
+  catch { setLobbyMsg('Link mời: ' + inviteUrl()); }
+};
 $('shareRoom').onclick = async () => {
-  try { await navigator.share({ title: 'Two Paws', text: 'Vào phòng Two Paws cùng mình! Mã phòng: ' + online.code, url: location.origin }); } catch {}
+  try { await navigator.share({ title: 'Two Paws', text: 'Vào phòng Two Paws cùng mình! Mã phòng: ' + online.code, url: inviteUrl() }); } catch {}
 };
 
 $('btnMenu').onclick = openPause;
@@ -1497,8 +1527,23 @@ function settleHero() { for (let i = 0; i < 120; i++) updateMotion(1 / 120); dra
 setTouchMode(coarsePointer());
 index = 0; reset();
 showView('menu');
-try {
-  const saved = JSON.parse(sessionStorage.getItem('twoPawsRoom'));
-  if (saved) api('resume', saved).then(openRoom).catch(() => sessionStorage.removeItem('twoPawsRoom'));
-} catch {}
+// Link mời (?room=): sảnh với mã điền sẵn (không tự vào phòng); bỏ ?room khỏi thanh địa chỉ để tải lại không mở lại.
+// Tab còn phòng đang chơi thì nối lại phòng đó trước; nối lại thất bại mới mở link mời.
+const inviteCode = (QS.get('room') || '').toUpperCase();
+if (QS.has('room')) { const u = new URL(location.href); u.searchParams.delete('room'); history.replaceState(null, '', u.pathname + u.search + u.hash); }
+function openInvite() {
+  const code = inviteCode;
+  if (!/^[A-HJ-NP-Z2-9]{6}$/.test(code)) return;
+  const open = () => {   // sau DOMContentLoaded: art-v5.js gắn nền sảnh vào showView lúc đó
+    if (online || view !== 'menu') return;
+    showView('lobby'); $('joinCode').value = code;
+    setLobbyMsg('Bạn được mời vào phòng ' + code + ' · bấm Tham gia để vào làm 🐯 Hổ.');
+    $('joinRoom').focus({ preventScroll: true });
+  };
+  if (document.readyState === 'loading') addEventListener('DOMContentLoaded', open, { once: true }); else open();
+}
+let saved = null;
+try { saved = JSON.parse(sessionStorage.getItem('twoPawsRoom')); } catch {}
+if (saved) api('resume', saved).then(openRoom).catch(() => { sessionStorage.removeItem('twoPawsRoom'); openInvite(); });
+else openInvite();
 requestAnimationFrame(loop);
