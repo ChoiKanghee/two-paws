@@ -74,6 +74,7 @@ h1,h2,h3,p{margin:0}
 .dot.on{background:#5fae6d}.dot.wait{background:#e3b357}.dot.off{background:#d28a80}
 .wake{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;background:#fff3d6;border-radius:16px;padding:12px}
 .wake[hidden]{display:none}
+.ic-row{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:4px}
 .wake-ico{font-size:28px;animation:wakeBob 1.6s ease-in-out infinite}
 .wake small{color:var(--soft)}
 @keyframes wakeBob{50%{transform:translateY(-4px)}}
