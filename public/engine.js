@@ -132,17 +132,20 @@ function baseFloors() {
 }
 function liveCracks() { return (L.cracks || []).filter((c, i) => !crkOn[i]); }
 function liveBridges() { return (L.bridges || []).filter((q, i) => br[i] && br[i].on); }   // đáp lên từ trên, không chặn ngang (như bục)
-// Sàn vừa mất (cầu thu, ván mục vỡ, sàn nứt vỡ): ai đang đứng trên nó mà TÂM nằm trên chỗ vừa mất, dưới tâm không còn mặt nào đỡ → dời vào khe để rơi
-// (không còn đứng nhờ 1 px mép). Khe hẹp hơn thân → vẫn đứng gác hai mép. Đứng ở mép lúc bình thường giữ nguyên luật cũ (chạm mép là đứng).
+// Sàn vừa mất (cầu thu, ván mục vỡ, sàn nứt vỡ): ai đang ĐỨNG trên nó (grounded — người đang nhảy / rơi / dash ngang qua thì không) mà TÂM nằm trên chỗ vừa mất,
+// dưới tâm không còn mặt nào đỡ → dời vào khe để rơi (không còn đứng nhờ 1 px mép). Khe hẹp hơn thân → vẫn đứng gác hai mép. Đứng ở mép lúc bình thường giữ nguyên
+// luật cũ (chạm mép là đứng). Gọi ở: cầu thu (sau physics của tick), ván mục vỡ (obUpdate, trước physics), sàn nứt vỡ (slamImpact, ngay khi vừa tiếp đất).
 function dropOff(q) {
   const qy = q.y, rest = [...floors(), ...(L.plat || []), ...liveCracks(), ...liveBridges(), ...solids(), ...boxAll(), ...obSurfaces()];
+  const blocked = (r) => solids().some((a) => overlap(r, a)) || boxAll().some((b) => overlap(r, b));
   for (const p of [bear, tiger]) {
     const fy = p.y + p.h, cx = p.x + p.w / 2;
-    if (p.dead || (p === tiger && riding) || Math.abs(fy - qy) > 1.5 || cx < q.x || cx > q.x + q.w || p.w > q.w) continue;
+    if (p.dead || !p.grounded || (p === tiger && riding) || Math.abs(fy - qy) > 1.5 || cx < q.x || cx > q.x + q.w || p.w > q.w) continue;
     if (p.x + p.w <= q.x || p.x >= q.x + q.w) continue;
     if (rest.some((r) => r !== q && Math.abs(r.y - fy) < 1.5 && cx >= r.x && cx <= r.x + r.w)) continue;   // dưới tâm còn sàn khác: vẫn đứng
     const x0 = p.x; p.x = Math.max(q.x, Math.min(q.x + q.w - p.w, p.x));
-    if (solids().some((a) => overlap(p, a)) || boxAll().some((b) => overlap(p, b))) p.x = x0;   // dời vào khe mà đụng tường / hộp: thôi
+    const rider = p === bear && riding && !tiger.dead ? { x: p.x + (p.w - tiger.w) / 2, y: p.y - tiger.h, w: tiger.w, h: tiger.h } : null;   // Hổ trên đầu đi theo Gấu ở tick sau
+    if (blocked(p) || (rider && blocked(rider))) p.x = x0;   // dời vào khe mà Gấu / Hổ được cõng đụng tường, cổng, hộp: thôi
     else { p.grounded = false; p.on = -1; }
   }
 }
