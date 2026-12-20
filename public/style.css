@@ -72,6 +72,12 @@ h1,h2,h3,p{margin:0}
 .player small{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--soft);font-weight:650}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#c9c9c0;flex:none;vertical-align:middle}
 .dot.on{background:#5fae6d}.dot.wait{background:#e3b357}.dot.off{background:#d28a80}
+.wake{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;background:#fff3d6;border-radius:16px;padding:12px}
+.wake[hidden]{display:none}
+.wake-ico{font-size:28px;animation:wakeBob 1.6s ease-in-out infinite}
+.wake small{color:var(--soft)}
+@keyframes wakeBob{50%{transform:translateY(-4px)}}
+@media (prefers-reduced-motion:reduce){.wake-ico{animation:none}}
 .msg{min-height:20px;margin:0;text-align:center;color:#8a5a4a;font-weight:600}
 .card-panel .muted{text-align:center}
 .guide{width:min(100%,640px)}

@@ -15,7 +15,7 @@
 | P1 · Nền nhiều lớp, bản sắc World | Có (V5) | Trời / xa / giữa / gameplay / tiền cảnh, parallax, cache nền tĩnh, trang trí cố định. |
 | P1 · HUD gọn | Một phần | HUD V5 gọn; tên màn không tự thu gọn; dòng phím luôn hiện trên desktop. |
 | P1 · Lấp khoảng trống viewport | Chưa | Màn rộng / cao vẫn có viền trống quanh khung chơi. |
-| P1 · Khởi động chậm (Render cold start) | Chưa | Server Node vừa phục vụ trang vừa chạy phòng → khi server ngủ, cả trang chờ. |
+| P1 · Khởi động chậm (Render cold start) | Một phần | Sảnh Online có màn chờ đánh thức máy chủ + Thử lại. Còn: lần mở trang đầu tiên lúc máy chủ ngủ vẫn chờ trắng (cần host tĩnh). |
 | P2 · Hoạt ảnh nhân vật | Phần lớn có (V5) | Thở, chớp mắt, đuôi Hổ, chạy nảy, nén khi tiếp đất, ăn mừng, ngủ ở khu nghỉ. Chưa có tư thế đẩy hộp. |
 | P2 · Cảm giác chơi | Một phần | Bụi tiếp đất / dậm / Dash, tia nhảy kép, hồi sinh. Chưa: tiếng bước chân, hạt khi nhặt đồ, rung màn (có tùy chọn tắt). |
 | P2 · Tương tác co-op | Một phần | Hổ trên đầu Gấu (tim), ăn mừng, khu cắm trại. Chưa: nhìn nhau khi đứng gần, phản ứng khi gặp lại. |
@@ -64,6 +64,8 @@
   2. Khi bấm Chơi Online: gọi `/healthz` để đánh thức server, hiện màn chờ kiểu Two Paws ("Đang gọi Hổ dậy…") có đếm thời gian; timeout + nút Thử lại.
   3. Thêm timeout cho `api()` và giới hạn thời gian "Đang kết nối…" trước khi báo lỗi rõ.
   Cần chủ dự án quyết định hosting (1) vì đổi cách deploy.
+- **Đã làm (2026-12-20):** (3) timeout `api()` + giới hạn "Đang kết nối…" (PR #41). (2) Vào sảnh Online (bấm Chơi Online hoặc mở link mời) → hỏi `/healthz`; chậm quá 0,8 s hiện ô "🐻💤 Đang gọi máy chủ dậy… N s", khoá Tạo / Tham gia tới khi máy chủ trả lời; quá 90 s → "Máy chủ chưa trả lời" + Thử lại. Máy chủ vừa trả lời thì 60 s sau không hỏi lại. Ảnh: `docs/evidence/lobby/wake-*.jpg`.
+- **Còn:** (1) — màn chờ chỉ giúp khi trang đã mở sẵn; mở trang lần đầu lúc máy chủ ngủ vẫn chờ trắng. Chưa thử trên Render thật.
 
 ### P2 · Hoạt ảnh nhân vật & tính cách (mục 6)
 - **Có (V5):** thở, chớp mắt, đuôi Hổ đung đưa theo chuyển động, chạy nảy, chuẩn bị nhảy / rơi, nén khi tiếp đất (Gấu dậm nén mạnh hơn), hồi sinh (tia sáng), ăn mừng khi thắng, ngủ gật ở khu nghỉ, nhìn theo hướng đi. Không đổi hitbox, không thêm độ trễ input.
@@ -79,12 +81,12 @@
 
 ### P2 · Menu & sảnh Online (mục 8)
 - **Có:** menu V5 nền theo tiến độ World; sảnh chọn World bắt đầu, vai rõ (🐻 tạo phòng / 🐯 tham gia), copy mã phòng, lỗi cụ thể từ server ("Không tìm thấy phòng.", "Phòng đã đủ 2 người.", "Phòng không tồn tại hoặc đã hết hạn.", "Thao tác quá nhanh…", "Server đang đầy."). Token chỉ nằm trong sessionStorage, không trong link.
-- **Đã làm (2026-12-20, chưa commit):** nút "Copy link mời" + nút Chia sẻ dùng link mời. Link chỉ chứa `?room=MÃ` (giữ `?art=` nếu đang thử), không chứa token. Mở link → sảnh, mã điền sẵn, người được mời tự bấm Tham gia; `?room` được xoá khỏi thanh địa chỉ. Tab đang có phòng thì nối lại phòng đó trước, thất bại mới mở link mời. Ảnh: `docs/evidence/lobby/`.
+- **Đã làm (2026-12-20, PR #41):** nút "Copy link mời" + nút Chia sẻ dùng link mời. Link chỉ chứa `?room=MÃ` (giữ `?art=` nếu đang thử), không chứa token. Mở link → sảnh, mã điền sẵn, người được mời tự bấm Tham gia; `?room` được xoá khỏi thanh địa chỉ. Tab đang có phòng thì nối lại phòng đó trước, thất bại mới mở link mời. Ảnh: `docs/evidence/lobby/`.
 - **Chưa:** mã **QR** (cần tự vẽ QR không thêm dependency lớn, hoặc bỏ), hoạt ảnh Gấu đợi Hổ / Hổ vào phòng.
 
 ### Kết nối (mục 8 "Connection")
 - **Có:** trạng thái đang kết nối / đã kết nối / mất kết nối / chờ nối lại; EventSource tự nối lại + `resume`; tải lại cùng tab vào lại đúng phòng, đúng vai; phòng đóng → hộp "Phòng đã đóng"; ẩn tab → thả nút.
-- **Đã làm (2026-12-20, chưa commit):** `api()` có timeout 15 s ("Máy chủ không trả lời. Kiểm tra mạng rồi thử lại."); mất luồng quá 45 s → banner "Chưa nối lại được · kiểm tra mạng (vẫn tự thử lại)"; luồng bị đóng hẳn (server trả lỗi khi đang dậy) → cứ 5 s hỏi `resume` rồi mở lại phòng; phòng không còn → hộp "Phòng đã đóng" như cũ.
+- **Đã làm (2026-12-20, PR #41):** `api()` có timeout 15 s ("Máy chủ không trả lời. Kiểm tra mạng rồi thử lại."); mất luồng quá 45 s → banner "Chưa nối lại được · kiểm tra mạng (vẫn tự thử lại)"; luồng bị đóng hẳn (server trả lỗi khi đang dậy) → cứ 5 s hỏi `resume` rồi mở lại phòng; phòng không còn → hộp "Phòng đã đóng" như cũ.
 - **Cần máy thật:** mục B của `docs/REAL-DEVICE-TEST.md` (tắt Wi-Fi, khoá màn hình, chuyển app).
 
 ### 7.4 · Gợi ý
@@ -100,8 +102,8 @@
 | # | Việc | Loại | Cần ai |
 |---|---|---|---|
 | 1 | Chạy `docs/REAL-DEVICE-TEST.md` mục A–D (2 máy, mạng thật, điện thoại) | Kiểm chứng P0 | Chủ dự án |
-| 2 | ~~Sảnh: link mời (chỉ mã phòng) + timeout / "không thể khôi phục" cho kết nối~~ — đã làm, chờ commit | Code, nhỏ | Claude |
-| 3 | Cold start: màn chờ đánh thức server khi bấm Online + timeout `api()` | Code, nhỏ | Claude |
+| 2 | ~~Sảnh: link mời (chỉ mã phòng) + timeout / "không thể khôi phục" cho kết nối~~ — đã merge (PR #41) | Code, nhỏ | Claude |
+| 3 | ~~Cold start: màn chờ đánh thức server khi bấm Online + timeout `api()`~~ — đã làm | Code, nhỏ | Claude |
 | 4 | Viewport: lấp viền trống bằng nền màn | Code (vẽ) | Claude |
 | 5 | HUD: tên màn tự thu gọn sau ~3 s; dòng phím tự ẩn sau khi đã di chuyển | Code (UI) | Claude, duyệt preview |
 | 6 | Game feel + co-op: hạt khi nhặt đồ, nhìn nhau khi gần, tư thế đẩy hộp, rung màn nhẹ (tắt được) | Code (vẽ) | Claude, duyệt preview |
