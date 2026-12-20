@@ -755,6 +755,77 @@ if (ART.v5) (function () {
     tank0(q, s, front);
     if (envOf() && !front && q.float) { const f = q.float, fx = f.x ?? q.x + 1, fw = f.w ?? q.w - 2; plank(fx, s.lv - 6, fw, 12); }   // bè nổi: cùng tấm ván mockup, đè đúng chỗ bản cũ
   };
+  // ---- Phase 8b: tia sáng / dòng nước, bánh xoay, sàn mục World 4, cờ gió. Chỉ lớp sau (front vẫn vẽ như bản cũ); vị trí, nhãn, trạng thái như cũ ----
+  const NAVY = '#2d3a5c';
+  const beam0 = OBD.beam;
+  OBD.beam = (q, s, front) => {
+    if (!envOf() || front) return beam0(q, s, front);
+    const t = performance.now() / 1000, [sx, sy] = q.src;
+    if (q.skin === 'flow') {   // World 4: ống xả gỗ-đá, ngã rẽ là van gỗ, đầu nhận là bánh xe nước (mockup W4-02)
+      rr(sx - 32, sy - 12, 32, 24, 6, '#45405a'); rr(sx - 32, sy - 12, 32, 6, 3, '#7d7896'); rr(sx - 6, sy - 16, 12, 32, 4, '#6b3a2c'); rr(sx - 6, sy - 16, 4, 32, 2, '#a65d3a');
+      pill('ỐNG XẢ', sx - 14, sy - 22, '#fff6e0', '#35594e', 10);
+      (q.mirrors || []).forEach(m => { const o = mirrorOri(m); oval(m.x, m.y, 16, 16, '#6b3a2c'); oval(m.x, m.y, 13, 13, '#e9d6b0'); line(m.x - 11, o ? m.y - 11 : m.y + 11, m.x + 11, o ? m.y + 11 : m.y - 11, '#6b3a2c', 6); oval(m.x, m.y, 3, 3, '#eaa86a'); });
+      (q.recv || []).forEach((r, j) => {
+        const lit = (s.lit >> j) & 1 || s.ok, a = lit ? t * 3 : 0;
+        c.save(); c.strokeStyle = '#8a4a2c'; c.lineWidth = 5; c.beginPath(); c.arc(r.x, r.y, 17, 0, Math.PI * 2); c.stroke(); c.restore();
+        for (let k = 0; k < 6; k++) { const b = a + k * Math.PI / 3; line(r.x, r.y, r.x + Math.cos(b) * 17, r.y + Math.sin(b) * 17, '#a65d3a', 3); }
+        oval(r.x, r.y, 6, 6, lit ? '#f6a43a' : '#c9b79a'); pill('BÁNH XE', r.x, r.y + 32, '#fff6e0', '#35594e', 10);
+      });
+      return;
+    }
+    const on = !q.on || cond(q.on);   // World 3: lồng đèn nguồn, gương là thanh băng viền xanh đậm, đầu nhận là pha lê
+    rr(sx - 14, sy - 14, 28, 28, 8, NAVY); rr(sx - 10, sy - 10, 20, 20, 6, on ? '#f6a43a' : '#8b8f99'); rr(sx - 5, sy - 7, 10, 14, 4, on ? '#fff1c2' : '#c4c8cf');
+    if (!on) text('🔒', sx, sy - 20, 12, '#eef6f9', 'center');
+    (q.mirrors || []).forEach(m => {
+      const o = mirrorOri(m), d = 14; c.save(); c.globalAlpha = .25; oval(m.x, m.y, 16, 16, '#ffffff'); c.restore();
+      line(m.x - d, o ? m.y - d : m.y + d, m.x + d, o ? m.y + d : m.y - d, NAVY, 8); line(m.x - d, o ? m.y - d : m.y + d, m.x + d, o ? m.y + d : m.y - d, '#eef8ff', 4); oval(m.x, m.y, 2.5, 2.5, NAVY);
+    });
+    (q.recv || []).forEach((r, j) => {
+      const lit = (s.lit >> j) & 1 || s.ok;
+      c.save(); c.globalAlpha = lit ? .35 + .15 * Math.sin(t * 5) : .18; oval(r.x, r.y, 22, 22, lit ? '#ffe28a' : '#ffffff'); c.restore();
+      tri(r.x, r.y - 17, r.x + 12, r.y, r.x - 12, r.y, NAVY); tri(r.x - 12, r.y, r.x + 12, r.y, r.x, r.y + 15, NAVY);
+      tri(r.x, r.y - 14, r.x + 9, r.y, r.x - 9, r.y, lit ? '#ffe07a' : '#c5ecf6'); tri(r.x - 9, r.y, r.x + 9, r.y, r.x, r.y + 12, lit ? '#e9b949' : '#86c7da');
+    });
+  };
+  const dial0 = OBD.dial;
+  OBD.dial = (q, s, front) => {
+    const E = envOf(); if (!E || front) return dial0(q, s, front);
+    const y = q.y ?? ground, cx = q.x + q.w / 2, n = q.n || 2, ok = s.v === (q.ok ?? 1), nm = q.names ? q.names[s.v] : 'NẤC ' + (s.v + 1);
+    const who = (q.who === 'tiger' ? '🐯' : q.who === 'bear' ? '🐻' : '') + ' BƯỚC LÊN ĐỂ XOAY';
+    if (L.world === 4) {   // van tay quay trên cọc gỗ (mockup W4-01: cần gạt núm cam)
+      rr(q.x, y - 7, q.w, 9, 4, '#6b3a2c'); rr(q.x + 1, y - 7, q.w - 2, 3, 2, '#eaa86a'); rr(cx - 3, y - 34, 6, 30, 2, '#6b3a2c');
+      const a0 = s.v * Math.PI / n; c.save(); c.strokeStyle = '#c0533b'; c.lineWidth = 4; c.beginPath(); c.arc(cx, y - 34, 17, 0, Math.PI * 2); c.stroke(); c.restore();
+      for (let k = 0; k < 4; k++) { const a = a0 + k * Math.PI / 2; line(cx, y - 34, cx + Math.cos(a) * 17, y - 34 + Math.sin(a) * 17, '#c0533b', 3); }
+      oval(cx, y - 34, 5, 5, '#f6a43a');
+    } else {   // World 3: đĩa băng kem viền xanh đậm, chấm nấc, kim
+      rr(q.x, y - 7, q.w, 9, 4, ok ? '#8fc6a0' : '#bfe9f6'); rr(q.x + 1, y - 7, q.w - 2, 3, 2, '#ffffff');
+      oval(cx, y - 34, 20, 20, ok ? '#5f9c74' : NAVY); oval(cx, y - 34, 17, 17, '#f4fbff');
+      for (let k = 0; k < n; k++) { const a = -Math.PI / 2 + k * Math.PI * 2 / n; oval(cx + Math.cos(a) * 12, y - 34 + Math.sin(a) * 12, 2.5, 2.5, k === s.v ? NAVY : '#a9c2cc'); }
+      const a = -Math.PI / 2 + s.v * Math.PI * 2 / n; line(cx, y - 34, cx + Math.cos(a) * 11, y - 34 + Math.sin(a) * 11, NAVY, 4);
+    }
+    pill(nm, cx, y - 60, '#fff6e0', ok && L.world !== 4 ? '#3f7a52' : '#35594e', 11);
+    text(who, cx, y + 24, 10, '#f4fbff', 'center');
+  };
+  const fragile0 = OBD.fragile;
+  OBD.fragile = (q, s, front) => {   // sàn mục World 4: tấm ván bạc màu có rêu (khác tấm ván cam chắc chắn)
+    if (!envOf() || !q.skin || L.world !== 4) return fragile0(q, s, front);
+    const p0 = window.plank; window.plank = (x, y, w, h) => { rr(x, y, w, h, Math.min(6, h / 2), '#5a4a3a'); rr(x, y, w, h - 3, Math.min(6, h / 2), '#8f7a5c'); rr(x + 2, y, w - 4, Math.min(4, h / 2), 2, '#b8a47e'); };
+    try { fragile0(q, s, front); } finally { window.plank = p0; }
+  };
+  const wind0 = OBD.wind;
+  OBD.wind = (q, s, front) => {   // cờ gió World 3: cột gỗ, cờ đỏ có sọc trắng; nhãn trên nhãn nền kem
+    if (!envOf() || front || q.skin !== 'flag') return wind0(q, s, front);
+    const now = performance.now() / 1000, d = Math.sign(q.fx) || 1, px = d < 0 ? q.x + q.w - 18 : q.x + 18, top = q.flagY ?? Math.min(ground - 150, q.y + q.h - 150), foot = q.poleTo ?? ground;
+    if (s.on) { c.save(); c.globalAlpha = .07; rr(q.x, q.y, q.w, q.h, 0, '#6aa0b0'); c.restore(); }
+    rr(px - 4, top, 8, foot - top, 3, '#6b3a2c'); rr(px - 4, top, 3, foot - top, 2, '#a65d3a'); oval(px, top, 6, 6, '#f6a43a');
+    c.fillStyle = s.on ? '#e0544a' : '#c98a86'; c.beginPath();
+    if (s.on) { const f = Math.sin(now * 12) * 5; c.moveTo(px, top + 4); c.quadraticCurveTo(px + d * 22, top + 4 + f, px + d * 46, top + 12); c.lineTo(px + d * 44, top + 26); c.quadraticCurveTo(px + d * 22, top + 28 - f, px, top + 30); }
+    else { c.moveTo(px, top + 4); c.lineTo(px + d * 10, top + 8); c.lineTo(px + d * 6, top + 44); c.lineTo(px, top + 40); }
+    c.closePath(); c.fill();
+    if (s.on) line(px + d * 4, top + 17, px + d * 40, top + 19 + Math.sin(now * 12) * 2, '#ffffff', 3); else line(px + d * 3, top + 12, px + d * 5, top + 34, '#ffffff', 2);
+    pill(s.on ? 'GIÓ GIẬT' : 'LẶNG GIÓ', px, top - 12, '#fff6e0', s.on ? '#8a3b2b' : '#4f6b50', 11);
+    if (q.cycle && s.t > 0) { const T = s.on ? q.cycle[0] : q.cycle[1]; rr(px - 20, top - 6 + 4, 40, 4, 2, '#d6e2e8'); rr(px - 20, top - 2, 40 * Math.min(1, s.t / T), 4, 2, s.on ? '#d9534f' : '#5f9a6a'); }
+  };
   // mật mã gốc cây (code): cùng bố cục bản cũ; thẻ kem viền gỗ, chữ trên nền sáng
   const CARD = '#fff6e0', FRAME = '#8a5a3a';
   function card(x, y, w, h, bg = CARD, frame = FRAME) { rr(x, y, w, h, 10, bg); c.strokeStyle = frame; c.lineWidth = 3; c.beginPath(); c.roundRect(x, y, w, h, 10); c.stroke(); }
