@@ -483,7 +483,7 @@ function paintPlayer(dotId, textId, role) {
 }
 function syncHud(force) {
   if (hudIndex !== index) { hudIndex = index; lastMsg = ''; hintNow = ''; }
-  const key = [view, mode, index, won, checkpoint, online?.role, soloRole, roomReady, netSeen, players.bear, players.tiger, players.tigerJoined, campKeyState()].join('|');
+  const key = [view, mode, index, won, checkpoint, online?.role, soloRole, roomReady, netSeen, netWeak, players.bear, players.tiger, players.tigerJoined, campKeyState()].join('|');
   if (!force && key === hudKey) return;
   hudKey = key;
   if (won && view === 'game') saveWin(index);   // qua màn thì mở màn kế trong nhóm (mọi chế độ, trên thiết bị này)
@@ -507,9 +507,9 @@ function syncHud(force) {
   $('hud').classList.toggle('camp-won', camp);   // End Screen v3: "Chơi lại màn" đã ở CTA, không lặp ở HUD
   $('winNext').textContent = lastInGroup() ? 'Về Menu' : 'Đi tiếp thôi! →';
   const banner = $('netBanner');
-  banner.hidden = !(mode === 'online' && !roomReady);
+  banner.hidden = !(mode === 'online' && (!roomReady || netWeak));
   if (!banner.hidden) {
-    $('bannerTitle').textContent = lostLong ? 'Chưa nối lại được · kiểm tra mạng (vẫn tự thử lại)' : players.tigerJoined ? 'Mất kết nối · chờ nối lại…' : 'Chờ người chơi thứ hai…';
+    $('bannerTitle').textContent = lostLong ? 'Chưa nối lại được · kiểm tra mạng (vẫn tự thử lại)' : roomReady && netWeak ? 'Mạng yếu · đang chờ dữ liệu…' : players.tigerJoined ? 'Mất kết nối · chờ nối lại…' : 'Chờ người chơi thứ hai…';
     paintPlayer('bnBearDot', 'bnBear', 'bear'); paintPlayer('bnTigerDot', 'bnTiger', 'tiger');
   }
 }
@@ -1282,20 +1282,51 @@ function renderLobby() {
   }
 }
 
-// Mất kết nối lâu: EventSource tự thử lại; quá LOST_LONG thì nói rõ là chưa nối lại được (không để "Đang kết nối…" mãi).
-// Luồng bị đóng hẳn (server trả lỗi khi đang khởi động lại) thì EventSource không tự thử nữa: cứ 5 giây hỏi `resume` rồi mở lại phòng như khi tải lại trang.
-const LOST_LONG = 45000;
-let lostSince = 0, lostLong = false, lostTry = 0;
+// Một đường khôi phục cho mỗi phòng (RC v0.6.0, BUG-05/06): EventSource báo lỗi, luồng đóng hẳn, hay luồng mở mà im lặng đều đi qua lost() + recover().
+// Mỗi lúc chỉ MỘT yêu cầu `resume`; lỗi tạm thời thì giãn dần 2 → 5 → 10 → 15 s; có snapshot hợp lệ thì về lại trạng thái bình thường.
+// Máy chủ gửi snapshot 60 Hz khi đủ người, 10 Hz khi chưa đủ (sảnh, chờ người, khu nghỉ đều có): im lặng > STALL_WARN là mạng yếu, > STALL_RECOVER là luồng treo.
+const LOST_LONG = 45000, STALL_WARN = 3000, STALL_RECOVER = 8000;
+let lostSince = 0, lostLong = false, lastSnapAt = 0, netWeak = false;
+const rec = { busy: null, next: 0, tries: 0 };   // busy: AbortController của yêu cầu đang chạy; next: lúc sớm nhất được hỏi lại
+function recoverReset() { if (rec.busy) rec.busy.abort(); rec.busy = null; rec.next = 0; rec.tries = 0; }
+function recoverLater() { rec.next = performance.now() + RECOVER_WAIT[Math.min(rec.tries++, RECOVER_WAIT.length - 1)]; }
+function lost() {
+  if (!lostSince) lostSince = performance.now();
+  snapDec.reset();   // kết nối lại: chờ bản đầy đủ
+  netWeak = false; connected(false); roomReady = false; netSeen = false;   // connected(false) thả mọi phím, xoá input chưa xác nhận: không kẹt phím / không chạy tiếp sau khi nối lại
+  if (view === 'lobby') renderLobby();
+  syncHud(true);
+}
+function recover() {
+  if (!online || rec.busy || performance.now() < rec.next) return;
+  const info = online, ac = rec.busy = new AbortController();
+  api('resume', credential(), { timeout: RESUME_TIMEOUT, signal: ac.signal }).then(roomFrom).then((r) => {
+    if (online !== info || rec.busy !== ac) return;   // đã rời / đã sang phòng khác / đã huỷ
+    rec.busy = null; recoverLater();
+    if (!stream || stream.readyState === 2) { const s = lostSince, l = lostLong; openRoom(r); lostSince = s; lostLong = l; }   // luồng đóng hẳn hoặc bị cắt vì treo: mở lại
+  }).catch((e) => {
+    if (online !== info || rec.busy !== ac) return;
+    rec.busy = null;
+    if (sessionGone(e)) roomClosed(); else recoverLater();
+  });
+}
 setInterval(() => {
-  if (!online || !lostSince) return;
+  if (!online) return;
   const t = performance.now();
-  if (!lostLong && t - lostSince > LOST_LONG) { lostLong = true; syncHud(true); if (view === 'lobby') setLobbyMsg(LOST_MSG); }
-  if (stream && stream.readyState === 2 && t - lostTry > 5000) {
-    lostTry = t; const info = online;
-    api('resume', credential(), { timeout: RESUME_TIMEOUT }).then(roomFrom).then((r) => { if (online === info) { const s = lostSince, l = lostLong; openRoom(r); lostSince = s; lostLong = l; } })
-      .catch((e) => { if (online === info && sessionGone(e)) roomClosed(); });
+  if (stream && stream.readyState === 1 && !document.hidden) {   // tab nền: trình duyệt có thể dồn / hoãn sự kiện, không tính là treo
+    const gap = t - lastSnapAt;
+    if (gap > STALL_RECOVER) { stream.close(); lost(); }   // luồng mở mà không còn snapshot hợp lệ (kể cả sau khi tự nối lại): cắt, đi đường khôi phục chung
+    else if (!lostSince && (gap > STALL_WARN) !== netWeak) { netWeak = !netWeak; syncHud(true); }
   }
+  if (!lostSince) return;
+  if (!lostLong && t - lostSince > LOST_LONG) { lostLong = true; syncHud(true); if (view === 'lobby') setLobbyMsg(LOST_MSG); }
+  recover();   // EventSource đang tự nối lại: hỏi `resume` để biết phòng còn không; luồng đóng hẳn: mở lại
 }, 1000);
+document.addEventListener('visibilitychange', () => {   // quay lại tab / ứng dụng: cho watchdog thời gian chờ snapshot mới; đang mất kết nối thì hỏi ngay
+  if (document.hidden || !online) return;
+  lastSnapAt = Math.max(lastSnapAt, performance.now());
+  if (lostSince || !stream || stream.readyState === 2) { rec.next = 0; if (!lostSince) lost(); recover(); }
+});
 const LOST_MSG = 'Chưa nối lại được với máy chủ. Kiểm tra mạng — game vẫn tự thử lại; muốn dừng thì Rời phòng.';
 function openRoom(info) {
   online = info; mode = 'online'; markerRole = null; setSolo(false);
@@ -1305,6 +1336,8 @@ function openRoom(info) {
   try { sessionStorage.setItem('twoPawsRoom', JSON.stringify(info)); } catch {}
   setLobbyMsg('');
   showView('lobby');
+  if (stream) { stream.onmessage = stream.onerror = stream.onopen = null; stream.close(); }   // chỉ một EventSource cho phiên hiện tại
+  lastSnapAt = performance.now(); netWeak = false;
   stream = new EventSource('/api/events?' + new URLSearchParams({ ...credential(), ...(deltaOn ? { d: '1' } : {}) }));
   stream.onmessage = (e) => {
     const s = JSON.parse(e.data), gen = requestGeneration;
@@ -1314,7 +1347,8 @@ function openRoom(info) {
     viaLink('down', () => {
       if (gen !== requestGeneration || !online) return;
       const now = performance.now();
-      netSeen = true; lostSince = 0; lostLong = false;
+      netSeen = true; lostSince = 0; lostLong = false; lastSnapAt = now; rec.tries = 0; rec.next = 0;
+      if (netWeak) { netWeak = false; syncHud(true); }
       if (typeof s.rev === 'number' && s.rev !== netRev) { netRev = s.rev; unacked = unacked.filter((f) => f.rev >= netRev); if (predictor) predictor.drop(netRev); sentLog = sentLog.filter((f) => f.rev >= netRev); pendingJump = pendingSkill = false; }   // đời mới: bỏ input chưa xác nhận của đời cũ (nhảy/kỹ năng cũ không được áp vào màn vừa reset)
       players = s.players || players;
       roomReady = !!s.ready;
@@ -1330,17 +1364,8 @@ function openRoom(info) {
       syncHud();
     });
   };
-  stream.onerror = () => {
-    if (!lostSince) lostSince = performance.now();
-    snapDec.reset();   // kết nối lại: chờ bản đầy đủ
-    connected(false); roomReady = false; netSeen = false;
-    if (view === 'lobby') renderLobby();
-    syncHud(true);
-    const info = online;   // phản hồi về muộn chỉ được tác động đúng phòng đã hỏi (đã rời / đã sang phòng khác thì bỏ qua)
-    api('resume', credential(), { timeout: RESUME_TIMEOUT }).catch((e) => {
-      if (online === info && sessionGone(e)) roomClosed();
-    });
-  };
+  stream.onopen = () => { lastSnapAt = performance.now(); };   // vừa (tự) nối lại: tính thời gian chờ snapshot từ lúc này
+  stream.onerror = () => { lost(); recover(); };
   clearInterval(heartbeat);
   heartbeat = setInterval(() => sendInput(true), 500);
 }
@@ -1391,18 +1416,34 @@ async function wakeServer() {
 }
 $('wakeRetry').onclick = () => wakeServer();
 // lobbyGen tăng khi rời sảnh / huỷ khôi phục: phản hồi tạo / vào phòng về muộn sau đó không được kéo người chơi vào lại phòng.
-let lobbyGen = 0;
+// Gửi lại an toàn (BUG-04): mỗi lần bấm tạo / vào phòng có một `rid` ngẫu nhiên; mất phản hồi (mạng, timeout, 5xx, phản hồi hỏng) thì tự gửi lại
+// tối đa 2 lần với CÙNG rid — máy chủ trả lại đúng chỗ đã cấp, không tạo phòng / chỗ thứ hai, không báo "phòng đã đủ" oan. Bấm lại cùng lựa chọn trong 5 phút cũng dùng lại rid đó.
+let lobbyGen = 0, entering = null;
+const newRid = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+const transient = (e) => e instanceof ApiError && (e.kind === 'network' || e.kind === 'timeout' || e.kind === 'invalid' || (e.kind === 'http' && e.status >= 500));
 async function enter(kind) {
   if (busy || waking || recovering) return;
-  const gen = lobbyGen;
+  const gen = lobbyGen, body = kind === 'join' ? { code: $('joinCode').value.trim().toUpperCase() } : { start: groupInfo(startGroup).start }, key = kind + JSON.stringify(body);
+  if (!entering || entering.key !== key || performance.now() - entering.at > 300000) entering = { key, rid: newRid(), at: performance.now() };
+  body.rid = entering.rid;
   busy = true; $('createRoom').disabled = $('joinRoom').disabled = true;
   setLobbyMsg('Đang kết nối…');
   try {
-    const r = roomFrom(await api(kind, kind === 'join' ? { code: $('joinCode').value.trim().toUpperCase() } : { start: groupInfo(startGroup).start }));
+    let r;
+    for (let n = 0; ; n++) {
+      try { r = roomFrom(await api(kind, body)); break; }
+      catch (e) {
+        if (gen !== lobbyGen || n >= 2 || !transient(e)) throw e;
+        setLobbyMsg('Mạng chập chờn · đang thử lại…');
+        await new Promise((ok) => setTimeout(ok, RECOVER_WAIT[n]));
+        if (gen !== lobbyGen) return;
+      }
+    }
+    entering = null;
     if (gen !== lobbyGen || online) { api('leave', r).catch(() => {}); return; }   // đã rời sảnh trong lúc chờ: trả lại chỗ, không mở phòng
     openRoom(r);
   }
-  catch (e) { if (gen === lobbyGen) setLobbyMsg(e.message); }
+  catch (e) { if (!transient(e)) entering = null; if (gen === lobbyGen) setLobbyMsg(e.message); }
   finally { busy = false; $('createRoom').disabled = $('joinRoom').disabled = false; }
 }
 // Phòng không còn nữa (người kia đã đóng phòng, phòng hết hạn hoặc máy chủ khởi động lại): báo bằng hộp thoại, bấm OK về Menu.
@@ -1423,9 +1464,9 @@ $('nOk').onclick = () => { $('notice').hidden = true; exitRoom(false, 'menu'); }
 function exitRoom(notify = true, to = 'menu') {
   const old = online;
   connected(false); requestGeneration++; inflight = 0; postQueued = false;
-  if (stream) stream.close();
-  stream = null; clearInterval(heartbeat);
-  online = null; roomReady = false; mode = null; markerRole = null; lostSince = 0; lostLong = false;
+  if (stream) { stream.onmessage = stream.onerror = stream.onopen = null; stream.close(); }
+  stream = null; clearInterval(heartbeat); recoverReset();
+  online = null; roomReady = false; mode = null; markerRole = null; lostSince = 0; lostLong = false; netWeak = false;
   try { sessionStorage.removeItem('twoPawsRoom'); } catch {}
   if (old && notify) api('leave', { code: old.code, token: old.token }).catch(() => {});
   index = 0; reset();
