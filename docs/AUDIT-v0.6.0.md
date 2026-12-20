@@ -1,0 +1,111 @@
+# Audit review v0.6.0 — đối chiếu với code hiện tại
+
+> Ngày 2026-12-20, trên `main` sau PR #40 (5d2c323). Nguồn: `docs/REVIEW-v0.6.0-TODO.md` (review của ChatGPT viết theo website v0.5.1).
+> Chỉ đọc code + tài liệu có sẵn, không chạy thử máy thật. Ký hiệu:
+> **Có** = đã có trong code · **Một phần** = có nhưng thiếu ý review muốn · **Chưa** = chưa có · **Cần máy thật** = code có, chưa kiểm chứng được.
+> Phần Graphics V5 chỉ hiện khi mở bằng `?art=v5`; link thường vẫn là bản cũ.
+
+## Tóm tắt
+
+| Nhóm | Trạng thái | Ghi chú ngắn |
+|---|---|---|
+| P0 · Độ mượt Online | Có (code) · Cần máy thật | Dự đoán v2 bật mặc định, nội suy, snapshot delta, jump buffer / coyote. Chưa có số đo trên hai máy thật. |
+| P0 · Cảm ứng | Có (code) · Cần máy thật | D-pad V1 mặc định; V2 rê ngang sau `?controlsLab=1`; thả nút khi ẩn tab / xoay màn hình. Chưa thử điện thoại thật. |
+| P1 · Canvas nét | Có | Bộ đệm theo DPR (có trần theo mức Đồ họa), ResizeObserver, xoay màn hình, toàn màn hình. |
+| P1 · Nền nhiều lớp, bản sắc World | Có (V5) | Trời / xa / giữa / gameplay / tiền cảnh, parallax, cache nền tĩnh, trang trí cố định. |
+| P1 · HUD gọn | Một phần | HUD V5 gọn; tên màn không tự thu gọn; dòng phím luôn hiện trên desktop. |
+| P1 · Lấp khoảng trống viewport | Chưa | Màn rộng / cao vẫn có viền trống quanh khung chơi. |
+| P1 · Khởi động chậm (Render cold start) | Chưa | Server Node vừa phục vụ trang vừa chạy phòng → khi server ngủ, cả trang chờ. |
+| P2 · Hoạt ảnh nhân vật | Phần lớn có (V5) | Thở, chớp mắt, đuôi Hổ, chạy nảy, nén khi tiếp đất, ăn mừng, ngủ ở khu nghỉ. Chưa có tư thế đẩy hộp. |
+| P2 · Cảm giác chơi | Một phần | Bụi tiếp đất / dậm / Dash, tia nhảy kép, hồi sinh. Chưa: tiếng bước chân, hạt khi nhặt đồ, rung màn (có tùy chọn tắt). |
+| P2 · Tương tác co-op | Một phần | Hổ trên đầu Gấu (tim), ăn mừng, khu cắm trại. Chưa: nhìn nhau khi đứng gần, phản ứng khi gặp lại. |
+| P2 · Sảnh Online | Phần lớn có | Copy mã, **copy link mời** (chỉ mã phòng, mở link → mã điền sẵn), lỗi rõ. Chưa: QR. |
+| P2 · Kết nối | Có (code) · Cần máy thật | Trạng thái kết nối, tự nối lại, vào lại phòng khi tải lại tab; **timeout 15 s cho lệnh**, **báo "chưa nối lại được" sau 45 s**, tự mở lại luồng bị đóng hẳn. |
+| 7.3 · Nhãn trong màn | Có (V5) | Phase 13: từ World 1 bỏ nhãn chữ, dấu màu nối cơ cấu; Tutorial giữ chữ. |
+| 7.4 · Gợi ý | Phần lớn có | Gợi ý theo khu, ẩn sau nút 💡 (nút sáng khi sang khu mới), không đè khung chơi. |
+| P3 · Ambient | Có (V5) | Đom đóm, bụi sáng, tuyết, mưa, giọt nước trong hang; tắt khi giảm chuyển động. |
+| 9 · Hiệu năng | Có (desktop) · Cần máy thật | `draw()` V5 median ≤ 1 ms trên desktop; hạt dùng pool cố định; mức Đồ họa thấp giảm hạt. Chưa đo mobile. |
+| 11 · Regression / playtest | Cần máy thật | 857 test node + 34 integration Pass; mục máy thật trong `docs/REAL-DEVICE-TEST.md` chưa có kết quả. |
+
+## Chi tiết theo mục review
+
+### P0 · Multiplayer smoothness (mục 9 "Smoothness")
+- **Có:** dự đoán v2 bật mặc định (`?predict=0` để tắt), nội suy (`?interp=0`), snapshot delta, ack + reconciliation (`public/netsync.js`, `public/app.js`), overlay `?debug` (RTT, jitter, tuổi snapshot). Benchmark trong `docs/PREDICTION-BENCH.md`, `docs/NETWORK-BENCH.md`, `docs/SMOOTHNESS-V2.md`.
+- **Cần máy thật:** review yêu cầu không kết luận mượt chỉ từ 2 tab cùng máy. Mục A–C của `docs/REAL-DEVICE-TEST.md` chưa có kết quả.
+- **Việc đề xuất:** không đổi code mạng khi chưa có số đo máy thật. Chủ dự án chạy mục A–C, gửi số RTT / jitter / cảm giác → mới quyết định.
+
+### P0 · Input responsiveness
+- **Có:** giữ nút, nhiều ngón (theo `pointerId`), thả hết nút khi ẩn tab / xoay màn hình / mất kết nối; jump buffer + coyote trong engine. V2 D-pad rê ngang (QA, `?controlsLab=1`).
+- **Cần máy thật:** đứng trên đầu, bệ di chuyển, băng, hồi sinh, chuyển màn trên điện thoại thật (`docs/MOBILE-CONTROLS-V2.md` ghi NOT TESTED máy thật).
+
+### P1 · Canvas sharpness
+- **Có:** `setRes` theo `devicePixelRatio` có trần (mức Đồ họa Tự động / Cao / Thấp), ResizeObserver, `orientationchange`, toàn màn hình (`docs/HIGH-DPI.md`). Zoom trình duyệt làm đổi DPR nên được tính theo.
+- **Còn:** kiểm lại zoom 125–200 %, toàn màn hình và xoay trên máy thật (review ghi "chỉ cần kiểm lại").
+
+### P1 · Environmental polish (mục 5.1, 5.2)
+- **Có (V5):** nhiều lớp + parallax, gradient, bóng mềm, trang trí cố định theo màn (không ngẫu nhiên mỗi khung), không nhầm với bục có va chạm (đã kiểm từng phase, xem `docs/GRAPHICS-OVERHAUL-V5.md`). Mỗi World có bản sắc riêng.
+- **Chưa (review gợi ý thêm):** dấu chân trên tuyết, tuyết bắn khi tiếp đất (hiện là bụi chung màu kem), băng phản chiếu.
+
+### Mục 5.3 · Vật tương tác rõ trạng thái
+- **Có (V5):** cần gạt / nút / công tắc / cầu / cổng có trạng thái chưa bật / đã bật (màu, sáng), hộp có vân gỗ + bóng, điểm hẹn sáng khi lưu. Phase 13 thêm dấu màu nối cơ cấu ↔ thứ nó điều khiển.
+- **Chưa:** cửa mở / đóng có hoạt ảnh trượt (hiện đổi trạng thái tức thì theo engine).
+
+### P1 · HUD (mục 7.1)
+- **Có:** HUD V5 gọn (nút Menu, tên World + vai, Gợi ý, Chơi lại), chấm trạng thái hai người khi Online, thông báo câu ngắn.
+- **Chưa:** tên màn trên khung chơi luôn hiện (review: hiện ~3 s rồi thu gọn); dòng hướng dẫn phím dưới khung luôn hiện trên desktop (review: tự ẩn sau khi đã thao tác, xem lại được); vài biểu tượng còn là emoji hệ thống.
+
+### P1 · Viewport (mục 7.2)
+- **Chưa:** ở cửa sổ 1363×936 hoặc 1024×768 vẫn có viền trống trên / dưới khung chơi. Đề xuất: tô phần thừa bằng nền của màn (trời / đất kéo dài, làm mờ), không đổi tọa độ thế giới, không cắt câu đố.
+
+### P1 · Startup / cold start (mục 10)
+- **Hiện trạng:** `server.js` phục vụ cả file tĩnh lẫn API; Render gói miễn phí ngủ khi không dùng → mở trang lúc server ngủ thì trình duyệt chờ trắng cho tới khi server dậy. `api()` không có timeout; EventSource tự thử lại vô hạn ("Đang kết nối…").
+- **Đề xuất (chỉ đề xuất, không tự deploy):**
+  1. Đưa `public/` lên một host tĩnh miễn phí (ví dụ GitHub Pages / Cloudflare Pages) → Solo / Chơi cùng thiết bị mở ngay, không phụ thuộc server.
+  2. Khi bấm Chơi Online: gọi `/healthz` để đánh thức server, hiện màn chờ kiểu Two Paws ("Đang gọi Hổ dậy…") có đếm thời gian; timeout + nút Thử lại.
+  3. Thêm timeout cho `api()` và giới hạn thời gian "Đang kết nối…" trước khi báo lỗi rõ.
+  Cần chủ dự án quyết định hosting (1) vì đổi cách deploy.
+
+### P2 · Hoạt ảnh nhân vật & tính cách (mục 6)
+- **Có (V5):** thở, chớp mắt, đuôi Hổ đung đưa theo chuyển động, chạy nảy, chuẩn bị nhảy / rơi, nén khi tiếp đất (Gấu dậm nén mạnh hơn), hồi sinh (tia sáng), ăn mừng khi thắng, ngủ gật ở khu nghỉ, nhìn theo hướng đi. Không đổi hitbox, không thêm độ trễ input.
+- **Chưa:** tư thế đẩy hộp, nhìn nhau khi đứng gần lâu, vui khi gặp lại sau khi tách xa.
+
+### P2 · Game feel
+- **Có (V5):** bụi tiếp đất, bụi dậm, bụi Dash, tia nhảy kép, bụi khi chết / tia khi hồi sinh. Âm thanh có trong `public/audio.js`.
+- **Chưa:** tiếng bước chân, hạt + âm khi nhặt đồ / tới điểm hẹn, rung màn rất nhẹ (cần tùy chọn tắt — đã có tùy chọn Chuyển động có thể dùng chung).
+
+### P2 · Tương tác co-op
+- **Có:** Hổ trên đầu Gấu + tim, ăn mừng chung, khu cắm trại sau khi thắng.
+- **Chưa:** nhìn nhau khi gần, tim nhỏ khi đứng cạnh lâu (có cooldown), phản ứng khi gặp lại.
+
+### P2 · Menu & sảnh Online (mục 8)
+- **Có:** menu V5 nền theo tiến độ World; sảnh chọn World bắt đầu, vai rõ (🐻 tạo phòng / 🐯 tham gia), copy mã phòng, lỗi cụ thể từ server ("Không tìm thấy phòng.", "Phòng đã đủ 2 người.", "Phòng không tồn tại hoặc đã hết hạn.", "Thao tác quá nhanh…", "Server đang đầy."). Token chỉ nằm trong sessionStorage, không trong link.
+- **Đã làm (2026-12-20, chưa commit):** nút "Copy link mời" + nút Chia sẻ dùng link mời. Link chỉ chứa `?room=MÃ` (giữ `?art=` nếu đang thử), không chứa token. Mở link → sảnh, mã điền sẵn, người được mời tự bấm Tham gia; `?room` được xoá khỏi thanh địa chỉ. Tab đang có phòng thì nối lại phòng đó trước, thất bại mới mở link mời. Ảnh: `docs/evidence/lobby/`.
+- **Chưa:** mã **QR** (cần tự vẽ QR không thêm dependency lớn, hoặc bỏ), hoạt ảnh Gấu đợi Hổ / Hổ vào phòng.
+
+### Kết nối (mục 8 "Connection")
+- **Có:** trạng thái đang kết nối / đã kết nối / mất kết nối / chờ nối lại; EventSource tự nối lại + `resume`; tải lại cùng tab vào lại đúng phòng, đúng vai; phòng đóng → hộp "Phòng đã đóng"; ẩn tab → thả nút.
+- **Đã làm (2026-12-20, chưa commit):** `api()` có timeout 15 s ("Máy chủ không trả lời. Kiểm tra mạng rồi thử lại."); mất luồng quá 45 s → banner "Chưa nối lại được · kiểm tra mạng (vẫn tự thử lại)"; luồng bị đóng hẳn (server trả lỗi khi đang dậy) → cứ 5 s hỏi `resume` rồi mở lại phòng; phòng không còn → hộp "Phòng đã đóng" như cũ.
+- **Cần máy thật:** mục B của `docs/REAL-DEVICE-TEST.md` (tắt Wi-Fi, khoá màn hình, chuyển app).
+
+### 7.4 · Gợi ý
+- **Có:** gợi ý theo từng khu (`L.hints`), ẩn sau nút 💡 và chỉ hiện khi bấm (không lộ lời giải lần đầu), nút sáng khi sang khu mới, đổi tên phím sang nút cảm ứng trên điện thoại, ô gợi ý không đè khung chơi ở màn dọc.
+- **Cần máy thật:** ô gợi ý không che nút cảm ứng ở mọi cỡ màn.
+
+### 9 · Performance budget
+- **Có:** cache nền tĩnh, pool hạt cố định (không tạo object mỗi khung cho hạt), mức Đồ họa Thấp giảm hạt / trang trí, tắt chuyển động khi bật giảm chuyển động. Số đo desktop trong `docs/GRAPHICS-OVERHAUL-V5.md`.
+- **Chưa đo:** FPS trên điện thoại thật; rò bộ nhớ khi chơi lại / đổi màn nhiều lần.
+
+## Đề xuất thứ tự làm
+
+| # | Việc | Loại | Cần ai |
+|---|---|---|---|
+| 1 | Chạy `docs/REAL-DEVICE-TEST.md` mục A–D (2 máy, mạng thật, điện thoại) | Kiểm chứng P0 | Chủ dự án |
+| 2 | ~~Sảnh: link mời (chỉ mã phòng) + timeout / "không thể khôi phục" cho kết nối~~ — đã làm, chờ commit | Code, nhỏ | Claude |
+| 3 | Cold start: màn chờ đánh thức server khi bấm Online + timeout `api()` | Code, nhỏ | Claude |
+| 4 | Viewport: lấp viền trống bằng nền màn | Code (vẽ) | Claude |
+| 5 | HUD: tên màn tự thu gọn sau ~3 s; dòng phím tự ẩn sau khi đã di chuyển | Code (UI) | Claude, duyệt preview |
+| 6 | Game feel + co-op: hạt khi nhặt đồ, nhìn nhau khi gần, tư thế đẩy hộp, rung màn nhẹ (tắt được) | Code (vẽ) | Claude, duyệt preview |
+| 7 | Tách file tĩnh sang host tĩnh miễn phí | Hạ tầng | Chủ dự án quyết định |
+| 8 | QR mã phòng | Tùy chọn | Quyết định có làm không |
+
+Ràng buộc giữ nguyên cho mọi việc: không đổi vật lý / va chạm / hình học màn, không đổi transport (SSE + POST), không dependency lớn, không tự deploy, test không chạy được ghi **NOT TESTED**.
