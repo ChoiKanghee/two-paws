@@ -119,7 +119,8 @@ th{background:#eef2e6}
 @keyframes pulse{50%{transform:scale(1.06)}}
 
 .play{flex:1;min-height:0;display:flex;flex-direction:column}
-.stagewrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:6px calc(8px + var(--sr)) 6px calc(8px + var(--sl))}
+.stagewrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:6px calc(8px + var(--sr)) 6px calc(8px + var(--sl));position:relative}
+.stagebg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.85;filter:blur(14px)}   /* lấp khoảng trống quanh khung chơi: mép cảnh kéo dài, độ phân giải thấp nên tự mờ */
 .stage{position:relative;width:100%;aspect-ratio:960/470}
 canvas#game{display:block;width:100%;height:100%;border-radius:16px;background:#e1eddc;box-shadow:0 5px 25px #354b3420}
 .stage{container-type:inline-size}

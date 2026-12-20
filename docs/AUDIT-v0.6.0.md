@@ -14,7 +14,7 @@
 | P1 · Canvas nét | Có | Bộ đệm theo DPR (có trần theo mức Đồ họa), ResizeObserver, xoay màn hình, toàn màn hình. |
 | P1 · Nền nhiều lớp, bản sắc World | Có (V5) | Trời / xa / giữa / gameplay / tiền cảnh, parallax, cache nền tĩnh, trang trí cố định. |
 | P1 · HUD gọn | Phần lớn có | HUD V5 gọn; tên màn hiện 3 s rồi chỉ còn mã màn; dòng phím mờ đi sau khi đã chơi (rê chuột để xem lại). |
-| P1 · Lấp khoảng trống viewport | Chưa | Màn rộng / cao vẫn có viền trống quanh khung chơi. |
+| P1 · Lấp khoảng trống viewport | Có (desktop) · Cần máy thật | Viền trống quanh khung chơi tô bằng mép cảnh kéo dài + làm mờ. |
 | P1 · Khởi động chậm (Render cold start) | Một phần | Sảnh Online có màn chờ đánh thức máy chủ + Thử lại. Còn: lần mở trang đầu tiên lúc máy chủ ngủ vẫn chờ trắng (cần host tĩnh). |
 | P2 · Hoạt ảnh nhân vật | Phần lớn có (V5) | Thở, chớp mắt, đuôi Hổ, chạy nảy, nén khi tiếp đất, ăn mừng, ngủ ở khu nghỉ. Chưa có tư thế đẩy hộp. |
 | P2 · Cảm giác chơi | Một phần | Bụi tiếp đất / dậm / Dash, tia nhảy kép, hồi sinh. Chưa: tiếng bước chân, hạt khi nhặt đồ, rung màn (có tùy chọn tắt). |
@@ -56,7 +56,8 @@
 - **Chưa:** vài biểu tượng còn là emoji hệ thống; ô "Hồi sinh" luôn hiện.
 
 ### P1 · Viewport (mục 7.2)
-- **Chưa:** ở cửa sổ 1363×936 hoặc 1024×768 vẫn có viền trống trên / dưới khung chơi. Đề xuất: tô phần thừa bằng nền của màn (trời / đất kéo dài, làm mờ), không đổi tọa độ thế giới, không cắt câu đố.
+- **Đã làm (2026-12-20):** canvas `#stageBg` sau khung chơi phủ vùng trống. Cứ 3 khung vẽ một lần ở 1/12 cỡ: giữa là cảnh thu nhỏ, trên / dưới kéo dài hàng mép trên / dưới, hai bên kéo dài cột mép trái / phải; CSS `blur(14px)` + hơi nhạt. Không đổi tọa độ, camera, va chạm; không che câu đố; không có viền thì không vẽ. Đã xem 1024×768, 1400×600, điện thoại dọc, V5 và `?art=legacy`. Vẽ tốn 0,0–0,1 ms (desktop). Ảnh: `docs/evidence/viewport/`.
+- **Cần máy thật:** chi phí làm mờ (GPU) trên điện thoại.
 
 ### P1 · Startup / cold start (mục 10)
 - **Hiện trạng:** `server.js` phục vụ cả file tĩnh lẫn API; Render gói miễn phí ngủ khi không dùng → mở trang lúc server ngủ thì trình duyệt chờ trắng cho tới khi server dậy. `api()` không có timeout; EventSource tự thử lại vô hạn ("Đang kết nối…").
@@ -105,7 +106,7 @@
 | 1 | Chạy `docs/REAL-DEVICE-TEST.md` mục A–D (2 máy, mạng thật, điện thoại) | Kiểm chứng P0 | Chủ dự án |
 | 2 | ~~Sảnh: link mời (chỉ mã phòng) + timeout / "không thể khôi phục" cho kết nối~~ — đã merge (PR #41) | Code, nhỏ | Claude |
 | 3 | ~~Cold start: màn chờ đánh thức server khi bấm Online + timeout `api()`~~ — đã làm | Code, nhỏ | Claude |
-| 4 | Viewport: lấp viền trống bằng nền màn | Code (vẽ) | Claude |
+| 4 | ~~Viewport: lấp viền trống bằng nền màn~~ — đã làm | Code (vẽ) | Claude |
 | 5 | ~~HUD: tên màn tự thu gọn sau ~3 s; dòng phím tự ẩn sau khi đã di chuyển~~ — đã làm | Code (UI) | Claude, duyệt preview |
 | 6 | Game feel + co-op: hạt khi nhặt đồ, nhìn nhau khi gần, tư thế đẩy hộp, rung màn nhẹ (tắt được) | Code (vẽ) | Claude, duyệt preview |
 | 7 | Tách file tĩnh sang host tĩnh miễn phí | Hạ tầng | Chủ dự án quyết định |
