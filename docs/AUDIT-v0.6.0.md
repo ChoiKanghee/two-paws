@@ -16,9 +16,9 @@
 | P1 · HUD gọn | Phần lớn có | HUD V5 gọn; tên màn hiện 3 s rồi chỉ còn mã màn; dòng phím mờ đi sau khi đã chơi (rê chuột để xem lại). |
 | P1 · Lấp khoảng trống viewport | Có (desktop) · Cần máy thật | Viền trống quanh khung chơi tô bằng mép cảnh kéo dài + làm mờ. |
 | P1 · Khởi động chậm (Render cold start) | Một phần | Sảnh Online có màn chờ đánh thức máy chủ + Thử lại. Còn: lần mở trang đầu tiên lúc máy chủ ngủ vẫn chờ trắng (cần host tĩnh). |
-| P2 · Hoạt ảnh nhân vật | Phần lớn có (V5) | Thở, chớp mắt, đuôi Hổ, chạy nảy, nén khi tiếp đất, ăn mừng, ngủ ở khu nghỉ. Chưa có tư thế đẩy hộp. |
-| P2 · Cảm giác chơi | Một phần | Bụi tiếp đất / dậm / Dash, tia nhảy kép, hồi sinh. Chưa: tiếng bước chân, hạt khi nhặt đồ, rung màn (có tùy chọn tắt). |
-| P2 · Tương tác co-op | Một phần | Hổ trên đầu Gấu (tim), ăn mừng, khu cắm trại. Chưa: nhìn nhau khi đứng gần, phản ứng khi gặp lại. |
+| P2 · Hoạt ảnh nhân vật | Có (V5) | Thở, chớp mắt, đuôi Hổ, chạy nảy, nén khi tiếp đất, ăn mừng, ngủ ở khu nghỉ, nghiêng người khi đẩy hộp. |
+| P2 · Cảm giác chơi | Phần lớn có (V5) | Bụi tiếp đất / dậm / Dash, tia nhảy kép, hồi sinh, hạt sáng khi nhặt đồ / tới điểm hẹn, rung nhẹ khi Gấu dậm (tắt được). Chưa: tiếng bước chân. |
+| P2 · Tương tác co-op | Phần lớn có (V5) | Hổ trên đầu Gấu (tim), ăn mừng, khu cắm trại, nhìn nhau khi đứng gần. Chưa: phản ứng khi gặp lại. |
 | P2 · Sảnh Online | Phần lớn có | Copy mã, **copy link mời** (chỉ mã phòng, mở link → mã điền sẵn), lỗi rõ. Chưa: QR. |
 | P2 · Kết nối | Có (code) · Cần máy thật | Trạng thái kết nối, tự nối lại, vào lại phòng khi tải lại tab; **timeout 15 s cho lệnh**, **báo "chưa nối lại được" sau 45 s**, tự mở lại luồng bị đóng hẳn. |
 | 7.3 · Nhãn trong màn | Có (V5) | Phase 13: từ World 1 bỏ nhãn chữ, dấu màu nối cơ cấu; Tutorial giữ chữ. |
@@ -71,15 +71,18 @@
 
 ### P2 · Hoạt ảnh nhân vật & tính cách (mục 6)
 - **Có (V5):** thở, chớp mắt, đuôi Hổ đung đưa theo chuyển động, chạy nảy, chuẩn bị nhảy / rơi, nén khi tiếp đất (Gấu dậm nén mạnh hơn), hồi sinh (tia sáng), ăn mừng khi thắng, ngủ gật ở khu nghỉ, nhìn theo hướng đi. Không đổi hitbox, không thêm độ trễ input.
-- **Chưa:** tư thế đẩy hộp, nhìn nhau khi đứng gần lâu, vui khi gặp lại sau khi tách xa.
+- **Đã làm (2026-12-20, V5):** nghiêng người ~7° về phía hộp khi đang đẩy (hộp sát người và đang chạy cùng chiều; hộp kẹt thì đứng thẳng lại), có giọt mồ hôi.
+- **Chưa:** vui khi gặp lại sau khi tách xa.
 
 ### P2 · Game feel
 - **Có (V5):** bụi tiếp đất, bụi dậm, bụi Dash, tia nhảy kép, bụi khi chết / tia khi hồi sinh. Âm thanh có trong `public/audio.js`.
-- **Chưa:** tiếng bước chân, hạt + âm khi nhặt đồ / tới điểm hẹn, rung màn rất nhẹ (cần tùy chọn tắt — đã có tùy chọn Chuyển động có thể dùng chung).
+- **Đã làm (2026-12-20, V5):** 20 hạt vàng khi nhặt đồ, chùm 22 hạt quanh cờ khi tới điểm hẹn (âm thanh đã có sẵn); rung dọc 3 px trong 0,22 s khi Gấu dậm, tắt khi tắt Chuyển động / máy bật giảm chuyển động. Ảnh: `docs/evidence/feel/`.
+- **Chưa:** tiếng bước chân.
 
 ### P2 · Tương tác co-op
 - **Có:** Hổ trên đầu Gấu + tim, ăn mừng chung, khu cắm trại sau khi thắng.
-- **Chưa:** nhìn nhau khi gần, tim nhỏ khi đứng cạnh lâu (có cooldown), phản ứng khi gặp lại.
+- **Đã làm (2026-12-20, V5):** đứng yên gần nhau (< 190 px) hơn 0,7 s thì quay mặt sang nhìn bạn.
+- **Chưa:** tim nhỏ khi đứng cạnh lâu (có cooldown), phản ứng khi gặp lại.
 
 ### P2 · Menu & sảnh Online (mục 8)
 - **Có:** menu V5 nền theo tiến độ World; sảnh chọn World bắt đầu, vai rõ (🐻 tạo phòng / 🐯 tham gia), copy mã phòng, lỗi cụ thể từ server ("Không tìm thấy phòng.", "Phòng đã đủ 2 người.", "Phòng không tồn tại hoặc đã hết hạn.", "Thao tác quá nhanh…", "Server đang đầy."). Token chỉ nằm trong sessionStorage, không trong link.
@@ -108,7 +111,7 @@
 | 3 | ~~Cold start: màn chờ đánh thức server khi bấm Online + timeout `api()`~~ — đã làm | Code, nhỏ | Claude |
 | 4 | ~~Viewport: lấp viền trống bằng nền màn~~ — đã làm | Code (vẽ) | Claude |
 | 5 | ~~HUD: tên màn tự thu gọn sau ~3 s; dòng phím tự ẩn sau khi đã di chuyển~~ — đã làm | Code (UI) | Claude, duyệt preview |
-| 6 | Game feel + co-op: hạt khi nhặt đồ, nhìn nhau khi gần, tư thế đẩy hộp, rung màn nhẹ (tắt được) | Code (vẽ) | Claude, duyệt preview |
+| 6 | ~~Game feel + co-op: hạt khi nhặt đồ, nhìn nhau khi gần, tư thế đẩy hộp, rung màn nhẹ (tắt được)~~ — đã làm | Code (vẽ) | Claude, duyệt preview |
 | 7 | Tách file tĩnh sang host tĩnh miễn phí | Hạ tầng | Chủ dự án quyết định |
 | 8 | QR mã phòng | Tùy chọn | Quyết định có làm không |
 

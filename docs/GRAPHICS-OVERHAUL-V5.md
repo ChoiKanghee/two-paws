@@ -433,6 +433,16 @@ Khu cắm trại: trang `?camp` World 1–4 × cuối màn / cuối World; trong
 - Đo `draw()` trên link thường (desktop, Chrome trong app, 300 khung): T01 median 0,20 / p95 0,50 ms · W1-01 0,50 / 0,90 · W2-01 0,80 / 1,40 · W3-04 0,60 / 1,10 · W4-01 0,70 / 1,30.
 - **Chưa đo trên điện thoại.** Không merge trước khi chạy checklist "F. Graphics V5 mặc định" trong `docs/REAL-DEVICE-TEST.md`.
 
+## Cảm giác chơi (nhánh `feature/game-feel`, duyệt 2026-12-20)
+
+Chỉ hình, chỉ đọc state (trong `updateMotion` của art-v5.js):
+- Nhặt đồ (`ledger.got` có id mới): 20 hạt vàng tại món đồ. Tới điểm hẹn (`cpHit[i]` chuyển sang true): 22 hạt quanh cờ. Vào / đổi màn không bắn hạt cho đồ đã có.
+- Đứng yên gần bạn (< 190 px ngang, < 70 px dọc) hơn 0,7 s: quay mặt nhìn bạn (`gaze` ±0,75). Đi là nhìn theo hướng đi như cũ.
+- Đẩy hộp (đang đi về phía hộp, hộp sát người, hộp chạy cùng chiều trong tick đó): nghiêng ~7° về phía hộp + giọt mồ hôi. Hộp kẹt thì hết nghiêng.
+- Gấu dậm chạm đất: rung dọc 3 px giảm dần trong 0,22 s (chỉ cảnh, không rung HUD). Tắt khi `campOpts.motion` tắt (Cài đặt hoặc giảm chuyển động).
+- QA: `window.__artV5.shake()` (thời gian rung còn lại), `window.__artV5.live()` (số hạt đang sống).
+- Đo `draw()` desktop: W1-02 0,40 / 0,80 ms · W2-01 0,70 / 1,30 · W4-01 0,70 / 1,20 (median / p95), không đổi; phần tính thêm < 0,001 ms.
+
 ## Việc tiếp theo (chờ duyệt)
 
 Theo roadmap: quyết định bật V5 mặc định. Vật cản, bục, vật phẩm và mini game World 1–4 đã có bản V5 (phần nước hồ băng giữ hình cũ vì đã hợp nền). Nên thử trên máy mobile thật trước khi bật, và giữ `?art=legacy` để quay về.
