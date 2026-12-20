@@ -819,7 +819,7 @@ if (ART.v5) (function () {
       for (let k = 0; k < n; k++) { const a = -Math.PI / 2 + k * Math.PI * 2 / n; oval(cx + Math.cos(a) * 12, y - 34 + Math.sin(a) * 12, 2.5, 2.5, k === s.v ? NAVY : '#a9c2cc'); }
       const a = -Math.PI / 2 + s.v * Math.PI * 2 / n; line(cx, y - 34, cx + Math.cos(a) * 11, y - 34 + Math.sin(a) * 11, NAVY, 4);
     }
-    pill(nm, cx, y - 60, '#fff6e0', ok && L.world !== 4 ? '#3f7a52' : '#35594e', 11);
+    lblKeep++; try { pill(nm, cx, y - 60, '#fff6e0', ok && L.world !== 4 ? '#3f7a52' : '#35594e', 11); } finally { lblKeep--; }   // nấc đang chọn là trạng thái (đối chiếu bảng mã), không phải nhãn gợi ý
     pill(who, cx, y + 24, '#fff6e0', '#35594e', 10);
   };
   const fragile0 = OBD.fragile;
@@ -1249,6 +1249,56 @@ if (ART.v5) (function () {
       if (v === 'lobby' || v === 'howto') { drawHero(bg.getContext('2d')); document.documentElement.style.setProperty('--v5bg', 'url(' + bg.toDataURL('image/jpeg', .85) + ')'); }
     };
   });
+
+  // ---- Phase 13: từ World 1 trở đi bỏ nhãn chữ trong màn (tên vật, cách làm, tên địa hình). Giữ: số / đếm / cảnh báo / thông báo câu thường,
+  // biểu tượng 🐻 🐯 ✓ →, bảng mã + ô nhập mã (nội dung câu đố), mini game, nấc của bánh xoay. Cần gạt / nút / công tắc dậm và thứ chúng điều khiển có chung một dấu màu. ----
+  var lblOff = false, lblKeep = 0;
+  const lblCut = (s) => {   // null = bỏ hẳn; chuỗi = vẽ (nguyên văn, hoặc chỉ còn biểu tượng khi bỏ chữ)
+    if (!lblOff || lblKeep || typeof s !== 'string') return s;
+    if (/[0-9!?⚠…]/.test(s) || /\p{Ll}/u.test(s)) return s;
+    const rest = s.split(/\s+/).filter((t) => !/\p{L}/u.test(t)).join(' ');
+    return rest.replace(/[+·\/\-:,.()=]/g, '').trim() ? rest : null;
+  };
+  const text13 = text, pill13 = pill, badge13 = badge;
+  text = function (s, ...a) { const k = lblCut(s); if (k !== null) text13(k, ...a); };
+  pill = function (s, ...a) { const k = lblCut(s); if (k !== null) pill13(k, ...a); };
+  badge = function (s, ...a) { const k = lblCut(s); if (k !== null) badge13(k, ...a); };
+  const keepLbl = (fn) => function (...a) { lblKeep++; try { return fn.apply(this, a); } finally { lblKeep--; } };
+  drawSigns = keepLbl(drawSigns); drawPuzzles = keepLbl(drawPuzzles); drawMini = keepLbl(drawMini);
+  const scene13 = drawScene;
+  drawScene = function () { lblOff = !!(envOf() && L && L.world >= 1); try { scene13(); } finally { lblOff = false; } };
+  const LINK_COL = ['#f29a3f', '#4fb3e0', '#e46fa8', '#9a78e6', '#ffd23f', '#5cc47a'];
+  let linkL = null, linkTgt = [], linkCtl = [];
+  function buildLinks() {   // nhóm theo biểu thức tín hiệu của màn (l = cần gạt, p = nút giữ, s = công tắc dậm); mỗi nhóm nối nhau một màu
+    linkL = L; linkTgt = []; linkCtl = [];
+    const ctl = {}, par = {}, find = (a) => (par[a] === a ? a : (par[a] = find(par[a]))), uni = (a, b) => { par[find(a)] = find(b); };
+    (L.levers || []).forEach((q, i) => { ctl['l' + i] = () => ({ x: q.x + 16, y: q.y < 20 ? q.y + 58 : q.y - 10 }); });
+    (L.pads || []).forEach((q, i) => { ctl['p' + i] = () => ({ x: q.x + q.w / 2, y: (q.y || ground) - 17 }); });
+    (L.slamPads || []).forEach((q, i) => { ctl['s' + i] = () => ({ x: q.x + q.w / 2, y: (q.y || ground) - 26 }); });
+    const toks = (...es) => [...new Set(es.filter((e) => typeof e === 'string').flatMap((e) => [...e.matchAll(/([lps])(\d+)/g)].map((m) => m[1] + m[2])))].filter((t) => ctl[t]);
+    const tg = [];
+    (L.walls || []).forEach((q) => { if (q.on) tg.push({ at: () => ({ x: q.x + q.w / 2, y: Math.max(q.y, ground - 140) + 16 }), t: toks(q.on) }); });   // cổng cao: dấu ở tầm mắt nhân vật
+    (L.bridges || []).forEach((q) => { const t = toks(q.show); tg.push({ at: () => ({ x: q.x + 12, y: q.y - 12 }), t }); if (q.w > 200) tg.push({ at: () => ({ x: q.x + q.w - 12, y: q.y - 12 }), t }); });
+    obCfg().forEach((q, i) => {
+      const t = toks(q.on, q.lock, q.toA, q.toB, q.down, q.stop, q.open, q.trigger, q.valve, q.drain, q.need, q.fill, q.fillNeed, q.reset, q.trig);
+      if (t.length) tg.push({ at: () => { const st = obs[i] || {}, x = typeof st.x === 'number' ? st.x : (q.x ?? (q.a ? q.a[0] : 0)), y = typeof st.y === 'number' ? st.y : (q.y ?? q.top ?? (q.a ? q.a[1] : ground)); return { x: x + (q.type === 'icicle' ? 0 : (q.w || 0) / 2), y: q.type === 'icicle' ? q.top - 5 : y - 14 }; }, t });   // nhũ băng: x là tâm, dấu trên gờ trần
+    });
+    tg.forEach((g, k) => { if (!g.t.length) return; const id = 'T' + k; par[id] = id; for (const t of g.t) { par[t] = par[t] || t; uni(t, id); } });
+    const roots = [...new Set(tg.flatMap((g, k) => (g.t.length ? [find('T' + k)] : [])))];
+    const minX = (r) => Math.min(...tg.filter((g, k) => g.t.length && find('T' + k) === r).map((g) => g.at().x));
+    roots.sort((a, b) => minX(a) - minX(b));
+    const col = (r) => LINK_COL[roots.indexOf(r) % LINK_COL.length];
+    tg.forEach((g, k) => { if (g.t.length) linkTgt.push({ at: g.at, col: col(find('T' + k)) }); });
+    for (const t of Object.keys(ctl)) if (par[t]) linkCtl.push({ at: ctl[t], col: col(find(t)) });
+  }
+  function linkDot(x, y, col) { oval(x, y, 7.5, 7.5, NAVY); oval(x, y, 5.5, 5.5, col); oval(x - 1.8, y - 2, 1.8, 1.4, '#ffffffb0'); }
+  const pass13 = drawPassSigns;
+  drawPassSigns = function () {   // lớp thế giới, sau hộp / điểm hẹn, trước nhân vật
+    pass13();
+    if (!lblOff) return;
+    if (linkL !== L) buildLinks();
+    for (const g of linkCtl.concat(linkTgt)) { const p = g.at(); if (vis(p.x - 10, p.x + 10)) linkDot(p.x, p.y, g.col); }
+  };
 
   const baseDraw = draw;
   draw = function () { const a = performance.now(); baseDraw(); ft[fi++ % ft.length] = performance.now() - a; };
