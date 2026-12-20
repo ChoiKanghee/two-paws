@@ -1,0 +1,11 @@
+Trình duyệt (máy chủ local, feature/rc-pending-entry-recovery). Không có token / rid trong ghi chép này.
+
+RC-02 · tạo phòng, máy chủ đã tạo nhưng mất cả 3 phản hồi (fetch giả lập: request tới máy chủ, phản hồi bị bỏ)
+  trước tải lại: số phòng 1 → 2 (máy chủ đã tạo); trang báo "Chưa kết nối được máy chủ. Vui lòng thử lại."; sessionStorage còn lần chờ kind=create
+  tải lại trang: tự vào sảnh, đánh thức máy chủ, gửi lại cùng rid → vào phòng làm Gấu (ảnh rc02-create-reload-recovered.jpg)
+  sau: số phòng vẫn 2 (không có phòng thừa); lần chờ đã xoá; phiên phòng đã lưu
+
+RC-05 · Duplicate Tab (tab 3 nhận bản sao sessionStorage của tab 1 đang chơi Hổ, rồi tải trang)
+  30 s sau: tab 3 OPEN, sẵn sàng, 0 lỗi luồng; tab 1 đã ngắt, hiện "Phòng đang mở ở tab khác" (ảnh rc05-duplicate-tab-after.jpg), vẫn giữ phiên
+  tab 1 bấm "Chơi ở tab này" → tab 1 chơi tiếp (OPEN, 10 s ổn định); tab 3 chuyển sang hộp "Phòng đang mở ở tab khác", 0 lỗi luồng
+  trước sửa (rc05-duplicate-tab-before.txt): hai tab đá nhau mỗi ~5 s

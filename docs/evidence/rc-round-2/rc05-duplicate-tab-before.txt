@@ -1,0 +1,5 @@
+RC-05 · trước sửa (app.js của feature/rc-network-recovery-v2, máy chủ local). Tab 1 = Hổ đang chơi; tab 2 nhận bản sao sessionStorage (như Duplicate Tab) rồi tải trang.
+Trong 30 s sau đó:
+  tab 2: EventSource open 5, error 5 · cuối: OPEN, phòng sẵn sàng
+  tab 1: EventSource open 6, error 7 · cuối: CONNECTING, phòng chưa sẵn sàng
+→ Hai tab đá nhau mỗi ~5 s (máy chủ đóng luồng cũ khi cùng slot mở luồng mới; trình duyệt tự nối lại). Token chuyển giữa 2 tab qua bộ nhớ trình duyệt, không đi qua log.
