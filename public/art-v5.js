@@ -826,8 +826,127 @@ if (ART.v5) (function () {
     pill(s.on ? 'GIÓ GIẬT' : 'LẶNG GIÓ', px, top - 12, '#fff6e0', s.on ? '#8a3b2b' : '#4f6b50', 11);
     if (q.cycle && s.t > 0) { const T = s.on ? q.cycle[0] : q.cycle[1]; rr(px - 20, top - 6 + 4, 40, 4, 2, '#d6e2e8'); rr(px - 20, top - 2, 40 * Math.min(1, s.t / T), 4, 2, s.on ? '#d9534f' : '#5f9a6a'); }
   };
+  // ---- Phase 10: vật phẩm, rương, hộp, vết nứt, biển cửa khu (mọi World có cảnh V5). Cùng vị trí / kích thước / trạng thái như bản cũ ----
+  const drawItem0 = drawItem;
+  drawItem = function (it, t) {
+    if (!envOf() || !['crystal', 'chest', 'piece'].includes(it.kind)) return drawItem0(it, t);
+    const [a, b] = ITEM_COL[it.kind], x = it.x, y = it.y + (it.kind === 'chest' ? 0 : Math.sin(t * 3 + it.x * .05) * 3);
+    if (it.kind === 'chest') {   // rương gỗ: thân cam, nắp nâu đậm, đai + khoá vàng; nhãn GẤU + HỔ trên nền kem
+      const r = itemRect(it); rr(r.x, r.y + 8, r.w, r.h - 8, 6, '#6b3a2c'); rr(r.x + 2, r.y + 10, r.w - 4, r.h - 13, 5, '#a65d3a');
+      for (const u of [.25, .75]) rr(r.x + r.w * u - 2, r.y + 9, 4, r.h - 10, 1, '#6b3a2c');
+      rr(r.x - 2, r.y, r.w + 4, 14, 6, '#6b3a2c'); rr(r.x, r.y + 1, r.w, 6, 4, '#eaa86a'); rr(x - 5, r.y + 9, 10, 11, 3, '#f6a43a'); oval(x, r.y + 15, 1.6, 2.2, '#6b3a2c');
+      pill('GẤU + HỔ', x, r.y - 6, '#fff6e0', '#8a4a1c', 11); return;
+    }
+    c.save(); c.globalAlpha = .2; oval(x, y, 19, 19, '#ffffff'); c.restore();   // vòng sáng như pha lê mockup
+    if (it.kind === 'crystal') {   // pha lê nhặt: viền xanh đậm, mặt trên sáng, vệt bóng
+      tri(x, y - 17, x + 12, y, x - 12, y, NAVY); tri(x - 12, y, x + 12, y, x, y + 15, NAVY);
+      tri(x, y - 14, x + 9, y, x - 9, y, a); tri(x - 9, y, x + 9, y, x, y + 12, b); line(x - 3, y - 9, x - 6, y - 2, '#ffffff', 2);
+    } else {   // mảnh ghép bí mật: thẻ vàng viền nâu, dấu ?
+      rr(x - 13, y - 13, 26, 26, 6, '#8a4a1c'); oval(x + 13, y, 6, 6, '#8a4a1c'); oval(x, y - 13, 6, 6, '#8a4a1c');
+      rr(x - 11, y - 11, 22, 22, 5, a); oval(x + 12, y, 4.5, 4.5, a); oval(x, y - 12, 4.5, 4.5, a); text('?', x, y + 6, 15, '#8a4a1c', 'center');
+    }
+    if (it.who === 'bear' || it.who === 'tiger') text(it.who === 'bear' ? '🐻' : '🐯', x + 13, y - 13, 11, '#526950', 'center');
+  };
+  function crate(q, bands) {   // hộp gỗ: khung nâu đậm, ván cam, nẹp chéo (hộp) hoặc đai ngang (thùng World 4)
+    rr(q.x, q.y, q.w, q.h, 5, '#6b3a2c'); rr(q.x + 3, q.y + 3, q.w - 6, q.h - 6, 3, '#c98a52'); rr(q.x + 3, q.y + 3, q.w - 6, 4, 2, '#eaa86a');
+    if (bands) { for (const u of [.2, .8]) rr(q.x, q.y + q.h * u - 3, q.w, 6, 2, '#6b3a2c'); rr(q.x + q.w / 2 - 8, q.y + q.h / 2 - 6, 16, 12, 3, '#f6a43a'); }
+    else { line(q.x + 7, q.y + 7, q.x + q.w - 7, q.y + q.h - 7, '#8a4a2c', 4); line(q.x + q.w - 7, q.y + 7, q.x + 7, q.y + q.h - 7, '#8a4a2c', 4); }
+    for (const [dx, dy] of [[5, 5], [q.w - 5, 5], [5, q.h - 5], [q.w - 5, q.h - 5]]) oval(q.x + dx, q.y + dy, 1.8, 1.8, '#3d241e');
+  }
+  const drawBoxes0 = drawBoxes;
+  drawBoxes = function () {
+    if (!envOf()) return drawBoxes0();
+    [boxObj, ...(typeof xb !== 'undefined' ? xb : [])].forEach((q, j) => {
+      if (!q) return; const sk = j > 0 && L.boxes && L.boxes[j - 1] && L.boxes[j - 1].skin;
+      if (sk === 'crystal') { iceBlock(q.x, q.y, q.w, q.h, 8, '#a9dbe8'); tri(q.x + q.w / 2, q.y + 8, q.x + q.w - 12, q.y + q.h / 2, q.x + 12, q.y + q.h / 2, '#e6f8fd'); tri(q.x + 12, q.y + q.h / 2, q.x + q.w - 12, q.y + q.h / 2, q.x + q.w / 2, q.y + q.h - 8, '#7fc3d6'); return; }
+      crate(q, sk === 'crate');
+    });
+  };
+  const drawCracks0 = drawCracks;
+  drawCracks = function (T) {
+    const E = envOf(); if (!E) return drawCracks0(T);
+    (L.cracks || []).forEach((q, i) => {
+      if (crkOn[i] || !vis(q.x, q.x + q.w)) return; const ic = !!T.snow;
+      if (ic) { iceV5(q.x, q.y, q.w, q.h, 4, '#bfe9f6'); } else { const [a, b, d] = E.stone || ['#5d566e', '#a59cb8', '#45405a']; rr(q.x, q.y, q.w, q.h, 4, d); rr(q.x, q.y, q.w, q.h - 2, 4, a); rr(q.x + 1, q.y, q.w - 2, 3, 2, b); }
+      const k = ic ? '#4f8ea2' : '#f4e7c8';   // vết nứt sáng trên đá tối (bản cũ: nâu trên vàng)
+      strokeP('M' + (q.x + q.w * .2) + ' ' + (q.y + 2) + ' L' + (q.x + q.w * .3) + ' ' + (q.y + q.h * .5) + ' L' + (q.x + q.w * .35) + ' ' + (q.y + q.h - 2), k, 2);
+      strokeP('M' + (q.x + q.w * .65) + ' ' + (q.y + 2) + ' L' + (q.x + q.w * .6) + ' ' + (q.y + q.h * .5) + ' L' + (q.x + q.w * .55) + ' ' + (q.y + q.h - 2), k, 2);
+      if (ic) pill('GẤU DẬM', q.x + q.w / 2, q.y - 8, '#fff6e0', '#476f7f', 11);
+    });
+  };
+  const drawPassSigns0 = drawPassSigns;
+  drawPassSigns = function () {   // biển cửa khu: cọc gỗ + bảng kem viền gỗ; đã qua: bảng xanh nhạt
+    if (!envOf()) return drawPassSigns0();
+    (L.pass || []).forEach((x, i) => {
+      if (!vis(x - 40, x + 40)) return; const hit = psHit[i];
+      rr(x - 3, ground - 58, 6, 56, 2, '#6b3a2c'); rr(x - 3, ground - 58, 2, 56, 1, '#a65d3a');
+      rr(x - 37, ground - 77, 74, 26, 8, FRAME); rr(x - 34, ground - 74, 68, 20, 6, hit ? '#d6ead0' : CARD);
+      text(hit ? '✓ QUA KHU' : 'CỬA KHU →', x, ground - 60, 10, hit ? '#3f7a52' : '#35594e', 'center');
+    });
+  };
   // mật mã gốc cây (code): cùng bố cục bản cũ; thẻ kem viền gỗ, chữ trên nền sáng
   const CARD = '#fff6e0', FRAME = '#8a5a3a';
+  // ---- Phase 9: mini game (biển vào + đấu trường) theo mockup: thẻ kem viền gỗ, chữ trên nền kem, bảng nhớ thẻ xanh đậm,
+  // ô vàng, cờ cam cột kem, ô băng có mép trắng. Cùng vị trí, cùng dữ liệu (mn / ledger) như bản cũ; chỉ đổi cách vẽ ----
+  const drawMiniOne0 = drawMiniOne, MINK = '#35594e', GOLD = '#ffcf5c';
+  const lab = (s, x, y, fg = MINK, z = 11) => pill(s, x, y, '#fff6e0', fg, z);
+  function bench(x) { rr(x + 4, ground - 14, 52, 6, 3, '#a65d3a'); rr(x + 8, ground - 8, 4, 8, 1, '#6b3a2c'); rr(x + 48, ground - 8, 4, 8, 1, '#6b3a2c'); }
+  drawMiniOne = function (m, j) {
+    const E = envOf(); if (!E) return drawMiniOne0(m, j);
+    const t = performance.now() / 1000, done = ledger.minis && ledger.minis[L.mini.id], cx = m.x + m.w / 2, K = m.type || 'coin', KT = miniKey(m), act = miniCfg() === m, other = done && L.mini.alts && done.v !== j;
+    // biển vào: cột gỗ + thẻ kem viền gỗ, ô vào màu vàng (mockup)
+    rr(m.x, ground - 6, m.w, 8, 4, done ? '#c9c2a8' : GOLD); rr(cx - 4, 236, 8, ground - 242, 3, '#6b3a2c'); rr(cx - 4, 236, 3, ground - 242, 2, '#a65d3a');
+    rr(cx - 114, 148, 228, 90, 15, FRAME); rr(cx - 110, 152, 220, 82, 12, CARD);
+    text(MINI_T[KT], cx, 178, 17, '#8a4a1c', 'center');
+    if (other) { text('✓ Đã chơi ván bên cạnh', cx, 202, 13, '#3f7a52', 'center'); text('Thưởng chỉ một lần mỗi khu', cx, 222, 12, MINK, 'center'); }
+    else if (done) { text('✓ Đã chơi ván này', cx, 202, 13, '#3f7a52', 'center'); text(K === 'coin' ? '🐻 ' + done.b + ' · 🐯 ' + done.t + (KT === 'flake' ? ' bông' : ' xu') : K === 'memory' ? '🐻 ' + (done.b ? 'đúng' : 'sai') + ' · 🐯 ' + (done.t ? 'đúng' : 'sai') : K === 'race' ? '🐻 ' + done.b + ' chặng · 🐯 ' + done.t + ' chặng' : '🐻 ' + done.b + ' giây · 🐯 ' + done.t + ' giây', cx, 222, 13, MINK, 'center'); }
+    else { text((m.time ?? 30) + ' giây · không bắt buộc', cx, 202, 12, MINK, 'center'); text(L.mini.alts ? 'Chọn một trong hai ván' : 'Cả hai đứng ở đây để vào', cx, 222, 12, MINK, 'center'); }
+    if (act && mn.ph === 'ready') ring(cx, 128, 14, 1 - mn.t / 1, '#f6a43a');
+    const A = m.arena;
+    lab('ĐẤU TRƯỜNG ' + MINI_T[KT].replace(/^\S+ /, ''), A + 480, 120, '#8a4a1c', 15);
+    if (K === 'memory') {   // bảng nhớ: thẻ xanh đậm, ký hiệu trong vòng sáng (mockup W2-02)
+      const show = act && mn.ph === 'count', n = m.seq.length, w = n * 50 + 16, x0 = A + 480 - w / 2;
+      for (let k = 0; k < n; k++) { const sx = x0 + 8 + k * 50; rr(sx, 138, 44, 50, 9, '#24304a'); oval(sx + 22, 163, 16, 16, '#ffffff22'); if (show) sym(m.seq[k], sx + 22, 163, 12, '#24304a'); else text('?', sx + 22, 171, 20, '#8d9bc0', 'center'); }
+      for (const [pads, r] of [[m.padsB, 'b'], [m.padsT, 't']]) pads.forEach((p, k) => { const px = A + p.x + p.w / 2, y = p.y ?? ground, on = act && mn['q' + r] === k; rr(px - 15, y - 45, 30, 30, 8, '#24304a'); sym(p.sym, px, y - 30, 10, '#24304a'); rr(A + p.x, y - 4, p.w, 4, 2, on ? GOLD : '#ffcf5c66'); });
+      lab('🐻 Gấu nhập bên trái', A + 240, 230, '#8a6544', 12); lab('🐯 Hổ nhập bên phải', A + 720, 230, '#b06a1a', 12);
+    }
+    if (K === 'survival') {
+      const run = act && mn.wp !== undefined, lanes = m.waves[(run ? mn.wv : 0) % m.waves.length], f = run && mn.wp === 2 ? 1 - mn.wt / (m.fall ?? .45) : 0, snow = m.skin === 'snow';
+      for (const side of [m.lanesB, m.lanesT]) side.forEach(([x, w], n) => {
+        const on = run && lanes.includes(n); rr(A + x + 3, ground - 4, w - 6, 5, 2, on && mn.wp ? '#e8806a' : '#fff6e0aa');
+        if (on && mn.wp === 1 && blinkOn(150)) pill('!', A + x + w / 2, 150, '#f6d27b', '#8a3b2b', 18);
+        if (on && mn.wp === 2) { const y = 60 + f * (ground - 90), lx = A + x + w / 2;
+          if (m.skin === 'flood') { rr(A + x + 4, y - 14, w - 8, 28, 12, '#5fb4c4'); rr(A + x + 4, y - 14, w - 8, 8, 4, '#bfe9f0'); }
+          else if (snow) { oval(lx, y, 18, 18, NAVY); oval(lx, y, 16, 16, '#f4fbff'); oval(lx - 5, y - 6, 5, 3, '#ffffff'); }
+          else { const [a, b] = E.stone || ['#5d566e', '#a59cb8']; oval(lx, y, 17, 15, NAVY); oval(lx, y, 15, 13, a); oval(lx - 4, y - 5, 6, 3, b); } }
+      });
+      for (const b of m.bench) { bench(A + b); lab('GHẾ CHỜ', A + b + 30, ground - 22, MINK, 10); }
+    }
+    if (K === 'race') for (const [x0, who] of [[20, '🐻'], [510, '🐯']]) {
+      const fx = A + x0 + 415, sx = A + x0 + 35, lx = A + x0 - 20;
+      for (const z of m.zones || []) { const zx = lx + z.x, zy = (trAt(zx + z.w / 2) || { y: ground }).y, up = z.k > 1;
+        if (up) { rr(zx, zy - 6, z.w, 6, 3, 'rgba(255,207,92,.85)'); for (let x = zx + 8; x < zx + z.w - 8; x += 22) { line(x, zy - 22, x + 9, zy - 15, '#fff1c2', 3); line(x + 9, zy - 15, x, zy - 8, '#fff1c2', 3); } lab(m.skin === 'raft' ? 'NƯỚC XIẾT' : 'TĂNG TỐC', zx + z.w / 2, zy - 28, '#8a4a1c', 10); }
+        else { for (let x = zx; x < zx + z.w; x += 16) oval(x + 8, zy - 3, 11, 7, m.skin === 'raft' ? '#6f9a86' : '#ffffff'); lab(m.skin === 'raft' ? 'NƯỚC ĐỌNG' : 'TUYẾT DÀY', zx + z.w / 2, zy - 18, '#476f7f', 10); } }
+      rr(fx - 2, ground - 92, 4, 88, 2, '#fff1d6'); c.fillStyle = '#f47c50'; c.beginPath(); c.moveTo(fx + 2, ground - 92); c.lineTo(fx + 30, ground - 83); c.lineTo(fx + 2, ground - 72); c.fill(); lab('CỜ', fx, ground - 100, MINK, 10);   // cờ cam cột kem (mockup)
+      const sy = (trAt(sx) || { y: ground }).y; for (let k = 0; k < 6; k++) rr(sx - 3, sy - 4, 6, 4, 1, k % 2 ? NAVY : '#fff'); dashLine(sx, sy - 2, sx, sy - 60, '#fff6e0', 2); lab('XUẤT PHÁT', sx, sy - 66, MINK, 10);
+      const n = act ? mn[x0 < 500 ? 'sb' : 'st'] : 0, L2 = (m.oneway ? 1 : 2) * (m.laps || 2);
+      if (act && (mn.ph === 'run' || mn.ph === 'count')) lab(who + ' ' + Math.min(n, L2) + '/' + L2 + (n < L2 ? (m.oneway || n % 2 === 0 ? ' → tới cờ' : ' ← về vạch') : ' ✓'), A + x0 + 225, 200, MINK, 13);
+    }
+    if (K === 'floor') {   // ô băng nổi: thân xanh băng mép trắng; sắp vỡ nhấp nháy đỏ cam + dấu ! (mockup W3-03)
+      const el = act && mn.ph === 'run' ? (m.time ?? 30) - mn.t : -1, warn = m.warn ?? 1.2;
+      for (let k = 0; k < 5; k++) for (const o of [120, 490]) {
+        const x = A + o + 70 * k, gone = el >= 0 && floorGone(m, k), soon = el >= 0 && !gone && m.sched.some(([q, a]) => q === k && el + 1e-9 >= a - warn && el < a);
+        if (gone) continue; const hot = soon && blinkOn(120);
+        rr(x + 2, ground, 66, 12, 4, hot ? '#c4553c' : '#5fa8bf'); rr(x + 2, ground, 66, 9, 4, hot ? '#f47c62' : '#a9e4ea'); rr(x + 5, ground, 60, 3, 2, '#ffffff');
+        if (soon) pill('!', x + 35, ground - 12, '#f6d27b', '#8a3b2b', 14);
+      }
+      for (const b of m.bench) { bench(A + b); lab('GHẾ CHỜ', A + b + 30, ground - 22, MINK, 10); }
+    }
+    const ex = m.exit ? [[m.exit.x, m.exit.w]] : m.exits || [];
+    for (const [x, w] of ex) { const X0 = A + x; rr(X0, ground - 6, w, 8, 4, '#e8806a'); lab('THOÁT', X0 + w / 2, ground - 16, '#8a3b2b', 11); if (ex.length === 1) text('cả hai đứng 1 giây', X0 + w / 2, ground + 24, 11, '#fff5de', 'center'); if (act && mn.ph === 'run' && mn.hold > 0) ring(X0 + w / 2, ground - 46, 12, mn.hold / 1, '#c46a4f'); }
+    if (ex.length > 1) text('THOÁT: mỗi người đứng ô của mình 1 giây', A + 480, ground + 24, 11, '#fff5de', 'center');
+    if (act && mn.ph === 'run' && K === 'coin') { const el = (m.time ?? 30) - mn.t; m.coins.forEach((q, i) => { if (mn.got[i] === '.' && el + 1e-9 >= (q[2] || 0)) drawItem({ kind: m.skin === 'flake' ? (q[4] > 1 ? 'flakeBig' : 'flake') : m.skin === 'lotus' ? 'lotus' : 'coin', x: A + q[0], y: q[1], who: q[3] }, t); }); }
+  };
   function card(x, y, w, h, bg = CARD, frame = FRAME) { rr(x, y, w, h, 10, bg); c.strokeStyle = frame; c.lineWidth = 3; c.beginPath(); c.roundRect(x, y, w, h, 10); c.stroke(); }
   const basePz = drawPuzzle;
   drawPuzzle = function (q, s) {
