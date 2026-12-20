@@ -74,3 +74,51 @@ Các thay đổi của đợt ổn định RC v0.6.0 (`docs/RC-STABILIZATION-v0.
 | RD-13 | Điện thoại bật "Giảm chuyển động" của hệ điều hành | Mở trang, Sảnh, một màn; rồi đổi Cài đặt › Chuyển động = Đầy đủ | Theo máy: tĩnh; Đầy đủ: có hiệu ứng; lưu sau khi tải lại | — | NOT TESTED / REQUIRES REAL DEVICE | — | — |
 | RD-14 | Android tầm trung, `?debug=1` | Ở Sảnh 5 phút (lửa trại động); chơi một màn có viền nền mờ (xoay dọc) 5 phút | Không giật, máy không nóng bất thường; ghi "vẽ … ms (p95 …)" và % pin tụt | — | NOT TESTED / REQUIRES REAL DEVICE | — | — |
 | RD-15 | Loa / tai nghe thật | Gấu cõng Hổ đi; đứng yên trên bệ chạy; chạy trên đất | Chỉ Gấu kêu bước khi cõng; đứng yên trên bệ không kêu; chạy có tiếng đều | — | NOT TESTED / REQUIRES REAL DEVICE | — | — |
+
+## H. RC v0.6.0 Round 2 — ca bổ sung RD-16 … RD-30
+
+Bổ sung cho mục G (RD-01 … RD-15 giữ nguyên) sau `docs/RC-STABILIZATION-ROUND-2-v0.6.0.md`. Chi tiết sửa đổi xem tài liệu đó. Không chụp token / rid. `?debug=1` có dòng "kết nối" (trạng thái SSE, tuổi luồng, chờ snapshot, khôi phục, chiều gửi) — chụp dòng đó làm bằng chứng.
+
+### Mức bằng chứng (ghi rõ ở cột Notes)
+
+| Mức | Ý nghĩa | Có tính là PASS cho máy thật? |
+|---|---|---|
+| A · Automated local test | `npm test` / node test với đồng hồ, mạng, luồng giả | Không |
+| B · Browser simulation | Trình duyệt máy bàn + máy chủ local, giả lập lỗi bằng JS / `?netsim` | Không |
+| C · Mobile viewport simulation | Chrome DevTools thu nhỏ màn hình | **Không** |
+| D · Real physical device | Điện thoại / máy tính bảng thật | Có (phần giao diện, cảm ứng, vòng đời app) |
+| E · Real mobile network | 4G / 5G thật, đổi Wi-Fi ↔ 4G thật | Có (phần mạng) |
+| F · Render deployment | https://two-paws.onrender.com/ (cold start, proxy thật) | Có (phần triển khai) |
+
+### Ma trận thiết bị (mỗi cặp chạy ít nhất các ca P1)
+
+| # | Máy 1 | Máy 2 | Ghi chú |
+|---|---|---|---|
+| M1 | PC Chrome | Android Chrome | |
+| M2 | PC Chrome | iPhone Safari | |
+| M3 | Android Chrome | iPhone Safari | |
+| M4 | Android Chrome | Android Chrome | |
+| M5 | PC Chrome | Zalo / Messenger in-app browser | mở bằng link mời |
+| M6 | Hai thiết bị bất kỳ | — | hai mạng khác nhau (ví dụ Wi-Fi nhà + 4G) |
+
+### Các ca
+
+Cột trống điền khi chạy. Status mặc định: **NOT TESTED / REQUIRES REAL DEVICE**. Cột "Tự động tương đương" chỉ để tham khảo, **không** thay kết quả máy thật.
+
+| ID | Priority | Scenario | Preconditions | Steps | Expected Result | Actual Result | Device / OS | Browser | Network | Status | Evidence | Notes (tự động tương đương) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| RD-16 | P1 | SSE CONNECTING quá 10 s nhưng API vẫn hoạt động | Hai máy đang chơi; mạng làm luồng treo (proxy / Wi-Fi công cộng chặn stream) | Chơi tới khi `?debug` báo "SSE CONNECTING" > 8 s | ≤ ~10 s: luồng được thay, chơi tiếp; không quá 1 luồng; không hỏi resume dồn | — | — | — | — | NOT TESTED / REQUIRES REAL DEVICE | — | A: `network-recovery.test.js` RC-01; B: `rc01-browser-timeline.txt` |
+| RD-17 | P1 | Reload sau khi máy chủ cấp chỗ join nhưng mất phản hồi | PC tạo phòng | Điện thoại nhập mã, bấm Tham gia rồi bật chế độ máy bay ngay; tải lại trang; tắt chế độ máy bay | Tự vào lại đúng phòng làm Hổ; không báo "Phòng đã đủ" | — | — | — | — | NOT TESTED / REQUIRES REAL DEVICE | — | A: `pending-entry.test.js` (máy chủ thật) |
+| RD-18 | P1 | Reload sau khi máy chủ tạo phòng nhưng mất phản hồi | Điện thoại ở sảnh | Bấm Tạo phòng rồi bật chế độ máy bay ngay; tải lại; tắt chế độ máy bay | Nhận lại đúng phòng vừa tạo; không có phòng thừa | — | — | — | — | NOT TESTED / REQUIRES REAL DEVICE | — | A + B: `rc02-create-reload-recovered.jpg` |
+| RD-19 | P1 | Chuyển Wi-Fi ↔ 4G liên tục 5 lần | Hai máy đang chơi | Đổi mạng 5 lần, mỗi lần cách ~20 s | Mỗi lần tự nối lại ≤ 15 s; không kẹt phím; không tải lại trang | — | — | — | — | NOT TESTED / REQUIRES REAL DEVICE | — | — |
+| RD-20 | P1 | SSE hoạt động nhưng POST input thất bại | Hai máy đang chơi; mạng chặn chiều gửi (khó tạo — có thể dùng Wi-Fi rất yếu) | Giữ di chuyển + nhảy liên tục khi chiều gửi hỏng; rồi mạng tốt lại | > 3 s: banner "thao tác của bạn chưa gửi được"; mạng về: không nhảy / chạy "ma" | — | — | — | — | NOT TESTED / REQUIRES REAL DEVICE | — | A: RC-06; B: `rc06-upstream-banner.jpg` |
+| RD-21 | P1 | Gấu rời phòng khi Hổ đang mất mạng | Hai máy đang chơi | Hổ bật chế độ máy bay; Gấu bấm Đóng phòng; Hổ tắt chế độ máy bay | Hổ nhận "Phòng đã đóng", về Menu; không thử lại mãi | — | — | — | — | NOT TESTED / REQUIRES REAL DEVICE | — | A: 404 → roomClosed |
+| RD-22 | P1 | Máy chủ khởi động lại khi hai người đang chơi | Bản Render; hai máy đang chơi | Redeploy / restart dịch vụ | Cả hai nhận "Phòng đã đóng" (phòng mất cùng máy chủ); tạo phòng mới được | — | — | — | — | NOT TESTED / REQUIRES REAL DEVICE | — | — |
+| RD-23 | P1 | Khoá điện thoại khi đang giữ di chuyển và nhảy | Hai máy đang chơi | Giữ nút phải + nhảy, khoá màn hình 30 s, mở lại | Nhân vật không chạy tiếp sau khi mở; không nhảy "ma" | — | — | — | — | NOT TESTED / REQUIRES REAL DEVICE | — | — |
+| RD-24 | P1 | Mất kết nối trong mini game dưới và trên 5 giây | Hai máy trong mini game | Một máy mất mạng 3 s; lần sau 8 s | < 5 s: ván tiếp tục; > 5 s: ván huỷ theo luật, về đường chính; không treo | — | — | — | — | NOT TESTED / REQUIRES REAL DEVICE | — | — |
+| RD-25 | P1 | W3-01 cầu thu khi Gấu cõng Hổ, Online hai máy | Hai máy, W3-01 khu "Quả cầu tuyết" | Gấu cõng Hổ đứng trên cầu gỗ (tâm trên rãnh); người khác xoay nút sang RÃNH HỞ (hoặc Hổ nhảy xuống xoay) | Cầu nhấp nháy rồi mất; Gấu (và Hổ trên đầu) rơi xuống rãnh; hai máy thấy giống nhau | — | — | — | — | NOT TESTED / REQUIRES REAL DEVICE | — | A: `physics-edge.test.js` ca 3 + parity |
+| RD-26 | P2 | Duplicate Tab khi đang chơi | Máy đang chơi trong trình duyệt | Nhân bản tab; đợi 30 s; ở tab cũ bấm "Chơi ở tab này" | Tab mới chơi ổn định; tab cũ báo "Phòng đang mở ở tab khác"; bấm thì đổi chiều; không đá nhau | — | — | — | — | NOT TESTED / REQUIRES REAL DEVICE | — | B: `rc05-duplicate-tab-after.jpg` |
+| RD-27 | P2 | Mất mạng ở khu nghỉ khi một người đã Ready | Thắng màn, khu nghỉ; Gấu đã Ready | Hổ mất mạng 10 s rồi có lại; bấm Ready | Trạng thái Ready của Gấu giữ đúng; sang màn khi cả hai Ready | — | — | — | — | NOT TESTED / REQUIRES REAL DEVICE | — | — |
+| RD-28 | P2 | Xoay màn hình khi đang giữ nút cảm ứng | Điện thoại, nút cảm ứng | Giữ nút phải, xoay ngang ↔ dọc | Không kẹt phím sau khi xoay; nút đúng chỗ | — | — | — | — | NOT TESTED / REQUIRES REAL DEVICE | — | — |
+| RD-29 | P2 | Online liên tục 30–45 phút trên điện thoại | Hai máy | Chơi liên tục | Không giật dần, không rò bộ nhớ (thấy rõ), pin / nhiệt chấp nhận được; ghi FPS + RTT từ `?debug` | — | — | — | — | NOT TESTED / REQUIRES REAL DEVICE | — | B: soak 2 phút ở Round 1 |
+| RD-30 | P2 | Chơi lại 10 lần xen kẽ mất mạng | Hai máy, một màn | Bấm Chơi lại 10 lần; xen giữa tắt / bật mạng | Mỗi lần màn reset đúng ở cả hai máy; không còn hiệu ứng / input cũ | — | — | — | — | NOT TESTED / REQUIRES REAL DEVICE | — | — |
