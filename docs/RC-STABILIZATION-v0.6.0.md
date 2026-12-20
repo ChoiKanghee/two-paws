@@ -33,7 +33,7 @@
 | BUG-06 | High | Phát hiện mất kết nối chỉ dựa vào `onerror` | Watchdog theo snapshot hợp lệ cuối: > 3 s banner "Mạng yếu", > 8 s cắt luồng + khôi phục; bỏ qua khi tab nền; `onopen` / quay lại tab đặt lại thời gian chờ | `feature/rc-join-reconnect` | 4 ca + trình duyệt | Fixed |
 | BUG-07 | Medium | Enter bỏ qua trạng thái cold start | Một trạng thái chung `netAvail` (idle / checking / ready / failed) + `canEnter()` cho nút, Enter và mọi đường gọi; rời sảnh huỷ request đánh thức + hẹn giờ ngay | `feature/rc-coldstart-invite` | 6 ca + trình duyệt | Fixed |
 | Invite | Low | Link mời mang `?art=` | `inviteUrl()` chỉ còn `?room=MÃ` | `feature/rc-coldstart-invite` | trình duyệt | Fixed |
-| Gate | Medium | Hình cổng trễ hơn va chạm khi đóng | — | PR 4 | — | Confirmed |
+| Gate | Medium | Hình cổng trễ hơn va chạm khi đóng | Đóng = vẽ đủ ngay khung hình kế; mở = trượt 0,3 s; giảm chuyển động = tức thì | `feature/rc-visual-consistency` | `tests/visual-consistency.test.js` | Fixed |
 
 ## PR 1 — Khôi phục phiên + độ tin cậy API (`feature/rc-session-recovery`)
 
@@ -131,6 +131,33 @@ Thay đổi: `public/app.js`, `public/index.html` (hộp chọn phòng), `public
 | Cold start thật trên Render (máy chủ ngủ ~1 phút) | Production | Not tested (không deploy trong RC) |
 | Mở link mời từ Zalo / Messenger trên điện thoại | Máy thật | Not tested |
 
+## PR 4 — Đồng bộ hình ảnh với luật game (`feature/rc-visual-consistency`, nối tiếp PR 3)
+
+Thay đổi: `public/art-v5.js`, `public/audio.js`, `public/app.js`, `public/index.html`, `public/style.css` (1 giá trị). Chỉ phần hình / tiếng / cài đặt: không đổi engine, va chạm, màn chơi, server.
+
+- **Cổng:** trước đây khi đóng, va chạm chặn ngay nhưng hình trồi lên trong 0,2 s (có lúc thấy hở mà không qua được). Giờ đóng = hình đủ ngay; mở = chìm 0,3 s (lúc này va chạm đã mở, hình chỉ chậm hơn chứ không chặn nhầm); giảm chuyển động = tức thì.
+- **Reset hiệu ứng:** `resetMotion` (được engine gọi khi chơi lại / sang màn ở Solo / Local, và client Online gọi khi đổi màn) giờ xoá luôn: thời gian đứng cạnh / chờ tim, rung, dấu chân, hạt đang bay, trạng thái cổng, vị trí hộp lần trước, mốc vật phẩm / checkpoint; biểu cảm nằm trong `p.motion` nên dựng lại cùng lúc. Online chơi lại **cùng màn** không có sự kiện riêng ở client → nhận ra qua dấu hiệu chỉ reset mới có: số vật phẩm đã nhặt giảm, checkpoint từ mở thành chưa mở, hoặc số lần chết giảm. Không reset theo từng snapshot (test 120 khung liên tiếp không reset).
+  - Giới hạn: chơi lại ngay lúc chưa nhặt gì, chưa qua checkpoint, chưa chết → không có dấu hiệu, hiệu ứng cũ (vd dấu chân) tự tắt sau ≤ 5 s. Chấp nhận.
+- **Cài đặt › Chuyển động:** Theo máy (mặc định, theo `prefers-reduced-motion`) / Đầy đủ / Giảm; lưu chung với tùy chọn hiển thị trên thiết bị. Áp cho hiệu ứng trong game, cổng, khu nghỉ, nhân vật ở Menu (Menu trước đây đọc thẳng hệ điều hành). Hoạt hình CSS của giao diện (nút, hộp chờ) vẫn theo hệ điều hành.
+- **Sảnh / Hướng dẫn có lửa trại và đom đóm động (quyết định của chủ dự án, "cách 1"):** trước đây nền là ảnh tĩnh hoàn toàn. Giờ ảnh nền vẫn chụp một lần, nhưng không có lửa / đom đóm; một canvas trong suốt phía dưới nội dung vẽ lại riêng lửa + đom đóm ~30 hình / giây, đặt khớp ảnh nền (ngang: cover 28% 100%; dọc: cao 50% ở 26% 0), độ phân giải tối đa 1,5×. Chỉ chạy khi đang ở Sảnh / Hướng dẫn, tab đang mở, không giảm chuyển động; rời trang → gỡ canvas, dừng hẳn. Giảm chuyển động → ảnh tĩnh có sẵn lửa như cũ. Giới hạn: đổi Chuyển động trong lúc đang ở sảnh chỉ áp dụng ở lần mở sảnh sau.
+- **Tiếng bước chân:** đã kiểm các trường hợp: màn mới / chơi lại / hồi sinh (đã có: đồng bộ, không phát), nhảy / rơi (đặt lại nhịp), dịch chuyển tức thời (bỏ qua). Sửa 2 lỗi tìm thấy: (1) Hổ ngồi trên đầu Gấu vẫn kêu bước khi Gấu đi (engine đặt `tiger.grounded = bear.grounded` lúc cõng); (2) đứng yên trên bệ đang chạy vẫn kêu bước — giờ trừ độ dời của bệ.
+
+### Kiểm tra PR 4
+
+| Ca | Cách chạy | Kết quả |
+|---|---|---|
+| Cổng đóng khi đang mở → khung kế tiếp vẽ đủ; mở xong trong 0,25–0,35 s; giảm chuyển động tức thì | `tests/visual-consistency.test.js` (chạy đúng đoạn mã cổng với stub) | Pass |
+| `resetMotion` xoá tim / dấu chân / hạt / trạng thái cổng; Online chơi lại cùng màn (3 dấu hiệu) → reset; snapshot thường → không; vào màn không bắn hạt cho đồ đã có | như trên | Pass |
+| Bước chân: đi bộ có tiếng; Hổ được cõng không kêu; đứng yên trên bệ chạy không kêu, tự đi trên bệ có | như trên (chạy đúng `watch()` của audio.js) | Pass |
+| Cài đặt › Chuyển động: Theo máy / Đầy đủ / Giảm áp vào `campOpts.motion`, lưu `localStorage` | như trên + trình duyệt | Pass (10/10 ca của tệp) |
+| Hộp Cài đặt ở bề ngang 375 px (nhãn không xuống dòng) | Trình duyệt (giả lập kích thước, không phải máy thật) | Pass. Ảnh: `pr4-settings-motion-375.jpg` |
+| Nhìn cổng mở / đóng trong game | Trình duyệt | Not tested (tab nền không vẽ khung hình; không chiếm tab đang dùng) |
+| Sảnh: lửa + đom đóm động, đúng vị trí trên ảnh nền (ngang 1234 × 889 và dọc 375 × 812), dưới thẻ sảnh | Trình duyệt | Pass. Ảnh: `pr4-lobby-live-fire.jpg`, `pr4-lobby-live-fire-375.jpg` (375 là giả lập kích thước, không phải máy thật) |
+| Lửa thật sự đổi giữa các khung; rời sảnh → gỡ canvas, dừng vòng vẽ; vào lại → gắn lại; Hướng dẫn cũng có | Trình duyệt | Pass |
+| Chuyển động = Giảm → không có lớp động, ảnh tĩnh vẫn có lửa | Trình duyệt | Pass |
+| Chi phí vẽ lớp động / pin trên điện thoại yếu | Máy thật | Not tested (chưa đo) |
+| Cảm nhận tiếng bước chân trên loa / tai nghe thật | Máy thật | Not tested |
+
 ## Còn lại
 
-PR 4 (cổng, reset hiệu ứng, Chuyển động trong Cài đặt, bước chân), PR 5 (`replay.test.js`, regression, hiệu năng), checklist máy thật.
+PR 5 (`replay.test.js`, regression, hiệu năng), checklist máy thật.

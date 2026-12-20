@@ -325,7 +325,7 @@ function showView(v) {
   view = v;
   for (const s of VIEWS) $('screen-' + s).hidden = s !== v;
   if (v !== 'game') { paused = false; $('pause').hidden = true; }
-  if (v === 'menu') { paintMenuProgress(); heroPose(); if (reduceMotion.matches) settleHero(); }
+  if (v === 'menu') { paintMenuProgress(); heroPose(); if (!campOpts.motion) settleHero(); }
   if (v === 'lobby') renderLobby();
   if (v !== 'game') setHintOpen(false);
   if (v === 'game') { lastMsg = ''; hintNow = ''; applyLayout(); syncHud(true); fit(); requestAnimationFrame(fit); }
@@ -355,8 +355,8 @@ let keyhintT = 0;
 
 // Canvas luôn vừa khít khung còn lại, giữ tỉ lệ 960:470.
 const VIEW_KEY = 'twopaws.view.v1', ZOOM_K = 1.6;
-const viewOpts = { zoom: true };
-try { const v = JSON.parse(localStorage.getItem(VIEW_KEY)); if (v && typeof v.zoom === 'boolean') viewOpts.zoom = v.zoom; } catch {}
+const viewOpts = { zoom: true, motion: 'auto' };   // motion: auto (theo hệ điều hành) · on · off
+try { const v = JSON.parse(localStorage.getItem(VIEW_KEY)); if (v && typeof v.zoom === 'boolean') viewOpts.zoom = v.zoom; if (v && ['auto', 'on', 'off'].includes(v.motion)) viewOpts.motion = v.motion; } catch {}
 let zoomS = 0, zoomW0 = 0, panX = 0, panLast = ['', ''];
 function portraitZoom(W0, H0) { return viewOpts.zoom && view === 'game' && !campOn && innerHeight > innerWidth && W0 < 700 && H0 > (W0 / 960) * 470 * 1.15; }
 function panZoom(snap) {   // lia khung: giữ nhân vật đang điều khiển (Chơi cùng thiết bị: điểm giữa hai bạn) ở giữa
@@ -690,8 +690,9 @@ $('rsMenu').onclick = () => $('pLeave').onclick();
 let campOn = false, campHide = false, campDetail = false, runMs = 0, campNet = null, campLocal = { bear: false, tiger: false }, campBusy = false, campW = null;
 const CAMP_KEYS = new Set(['Enter', 'NumpadEnter', 'Space', 'KeyS', 'ArrowDown']);
 const campRM = matchMedia('(prefers-reduced-motion: reduce)');
-campOpts.lights = true; campOpts.motion = !campRM.matches;
-if (campRM.addEventListener) campRM.addEventListener('change', () => { campOpts.motion = !campRM.matches; });
+campOpts.lights = true;
+const applyMotion = () => { campOpts.motion = viewOpts.motion === 'auto' ? !campRM.matches : viewOpts.motion === 'on'; };   // Cài đặt › Chuyển động
+applyMotion(); if (campRM.addEventListener) campRM.addEventListener('change', applyMotion);
 function freshRun() { runMs = 0; campLocal = { bear: false, tiger: false }; }
 function fmtTime(ms) {
   const t = Math.round(ms / 1000), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, s2 = t % 60, p2 = (n) => String(n).padStart(2, '0');
@@ -1513,13 +1514,14 @@ $('mFs').onclick = toggleFullscreen;
 // ---- Cài đặt âm lượng (Phase 6): mở từ Menu chính và menu Tạm dừng; lưu trên thiết bị (audio.js) ----
 let settingsFrom = null;
 function showVol() { const v = Sound.get(); for (const [k, id] of [['music', 'stMusic'], ['sfx', 'stSfx']]) { $(id).value = v[k]; $(id + 'V').textContent = v[k] ? v[k] + '%' : 'Tắt'; } }
-function openSettings() { Sound.unlock(); settingsFrom = document.activeElement; showVol(); $('stZoom').checked = viewOpts.zoom; $('stGfx').value = gfxMode; $('settings').hidden = false; $('stMusic').focus(); }
+function openSettings() { Sound.unlock(); settingsFrom = document.activeElement; showVol(); $('stZoom').checked = viewOpts.zoom; $('stMotion').value = viewOpts.motion; $('stGfx').value = gfxMode; $('settings').hidden = false; $('stMusic').focus(); }
 function closeSettings() { $('settings').hidden = true; if (settingsFrom && settingsFrom.focus) settingsFrom.focus({ preventScroll: true }); settingsFrom = null; }
 for (const [k, id] of [['music', 'stMusic'], ['sfx', 'stSfx']]) $(id).oninput = () => { Sound.set(k, +$(id).value); showVol(); };
 $('stSfx').onchange = () => Sound.sfx('item');
 $('stTest').onclick = () => { Sound.unlock(); Sound.sfx('solve'); };
 $('stDone').onclick = closeSettings;
 $('stGfx').onchange = () => setGfx($('stGfx').value);   // đổi ngay, không tải lại; chỉ máy này (không gửi lên server)
+$('stMotion').onchange = () => { viewOpts.motion = $('stMotion').value; try { localStorage.setItem(VIEW_KEY, JSON.stringify(viewOpts)); } catch {} applyMotion(); };
 $('stZoom').onchange = () => { viewOpts.zoom = $('stZoom').checked; try { localStorage.setItem(VIEW_KEY, JSON.stringify(viewOpts)); } catch {} fit(); };
 $('mSettings').onclick = openSettings;
 $('pSettings').onclick = openSettings;
@@ -1592,7 +1594,7 @@ function loop(t) {
     updateSkillUi();
     syncHud();
   } else if (campLab) { drawCampScene(campLab.ctx, { n: campLab.n, final: campLab.final, t: campOpts.motion ? t / 1000 : CAMP_STILL_T, lights: campOpts.lights, loot: campOpts.loot });
-  } else if (view === 'menu' && !reduceMotion.matches) {   // nhân vật ở Menu thở/nảy nhẹ; tắt khi người dùng chọn giảm chuyển động
+  } else if (view === 'menu' && campOpts.motion) {   // nhân vật ở Menu thở/nảy nhẹ; tắt khi người dùng chọn giảm chuyển động
     acc += dt;
     while (acc >= 1 / 120) { updateMotion(1 / 120); acc -= 1 / 120; }
     drawHero(heroCtx, 640, 400);
@@ -1662,7 +1664,6 @@ if (CAMP_LAB) {
 }
 // ---- Menu: cảnh nền và nhân vật của game ----
 const heroCtx = $('heroCanvas').getContext('2d');
-const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 function settleHero() { for (let i = 0; i < 120; i++) updateMotion(1 / 120); drawHero(heroCtx, 640, 400); }
 
 // ---- khởi động ----
