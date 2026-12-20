@@ -36,7 +36,7 @@ if (ART.v5) (function () {
   const POOL = Array.from({ length: 200 }, () => ({ on: false }));
   let pT = 0, pIdx = -1;
   function emit(kind, x, y, n, o = {}) {
-    n = Math.round(n * (lowFx() ? .45 : 1));
+    n = Math.max(1, Math.round(n * (lowFx() ? .45 : 1)));   // mức thấp: ít hạt hơn nhưng không mất hẳn hiệu ứng 1 hạt (tim)
     for (const p of POOL) {
       if (n <= 0) break; if (p.on) continue; n--;
       const a = (o.a ?? -Math.PI / 2) + (Math.random() - .5) * (o.spread ?? Math.PI), sp = (o.v ?? 60) * (.5 + Math.random() * .7);
@@ -61,7 +61,7 @@ if (ART.v5) (function () {
   // ---------- CharacterAnimator: trạng thái hiển thị suy ra từ state thật (vị trí, grounded, vy, slam, dash, aj, dead, riding) ----------
   const baseUpdate = updateMotion;
   // Cảm giác chơi (chỉ hình, chỉ đọc state): hạt sáng khi nhặt đồ / tới điểm hẹn, nhìn nhau khi đứng gần, nghiêng người khi đẩy hộp, rung nhẹ khi Gấu dậm
-  let boxPrev = [], fxL = null, fxGotN = 0, fxGot = new Set(), fxCp = [], shakeT = 0;
+  let boxPrev = [], fxL = null, fxGotN = 0, fxGot = new Set(), fxCp = [], shakeT = 0, hugT = 0, hugCd = 0, prints = [], printL = null;
   updateMotion = function (dt) {
     baseUpdate(dt);
     const bx = typeof boxAll === 'function' ? boxAll() : [], bmv = bx.map((q, i) => q.x - (boxPrev[i] === undefined ? q.x : boxPrev[i]));
@@ -70,7 +70,7 @@ if (ART.v5) (function () {
       const m = p.motion; if (!m) continue;
       const v = m.v5 || (m.v5 = { t: p === tiger ? .6 : 0, px: p.x, vx: 0, gaze: 0, run: 0, dead: !!p.dead, spawn: 0, wasG: true, landT: 9, landA: 0, fallT: 0, vy: 0, aj: p.aj | 0, slam: false, ride: riding, dash: false });
       v.t += dt;
-      const raw = (p.x - v.px) / dt; v.px = p.x;
+      const raw = (p.x - v.px) / dt, step = Math.abs(p.x - v.px); v.px = p.x;
       v.vx += ((Math.abs(raw) > 1500 ? 0 : raw) - v.vx) * (1 - Math.exp(-dt * 18));   // dịch chuyển tức thời (hồi sinh, đổi màn) không tính là chạy
       const aim = Math.abs(v.vx) > 30 ? Math.sign(v.vx) : 0;   // đứng yên → nhìn thẳng (không giữ hướng cũ)
       const g = !!p.grounded || (p === tiger && riding), fx = p.x + p.w / 2, fy = p.y + p.h, o2 = p === bear ? tiger : bear, dx2 = o2.x + o2.w / 2 - fx;
@@ -95,7 +95,9 @@ if (ART.v5) (function () {
       if (g && !v.wasG && !p.dead) {   // tiếp đất: nén rồi đàn hồi; Gấu dậm: nén mạnh + bụi
         v.landT = 0; v.landA = v.slam ? .24 : Math.min(.16, .06 + Math.max(0, v.vy) / 4500);
         if (v.slam && motionOn()) shakeT = .22;
-        if (!(p === tiger && riding)) emit('dust', fx, fy, v.slam ? 16 : 4, { a: -Math.PI / 2, spread: Math.PI * .9, v: v.slam ? 130 : 50, g: 70, life: .45, r: v.slam ? 5 : 3.2, dx: p.w * .9, col: '#f6ead2' });
+        const snowy = (envOf() || {}).kind === 'snow';   // World 3: bụi tuyết trắng + bông tuyết bắn lên
+        if (!(p === tiger && riding)) emit('dust', fx, fy, v.slam ? 16 : 4, { a: -Math.PI / 2, spread: Math.PI * .9, v: v.slam ? 130 : 50, g: 70, life: .45, r: v.slam ? 5 : 3.2, dx: p.w * .9, col: snowy ? '#ffffff' : '#f6ead2' });
+        if (snowy && !(p === tiger && riding)) emit('spark', fx, fy - 2, v.slam ? 12 : 5, { a: -Math.PI / 2, spread: Math.PI * .8, v: v.slam ? 170 : 110, g: 320, life: .55, r: 1.6, dx: p.w * .6, col: '#ffffff' });
       }
       if (p === bear && riding && !v.ride) { v.landT = 0; v.landA = .11; }   // Hổ đáp lên đầu: Gấu lún nhẹ (chỉ hình)
       v.ride = riding; v.wasG = g; v.vy = p.vy || 0; v.landT += dt;
@@ -106,7 +108,15 @@ if (ART.v5) (function () {
       const dash = p === tiger && p.dash > 0;
       if (dash && !v.dash) emit('dust', fx, fy - 6, 6, { a: v.vx < 0 ? 0 : Math.PI, spread: .9, v: 90, life: .35, r: 3.5, col: '#fff7ea' });
       v.dash = dash;
+      if (g && !riding && !p.dead && step < 40 && Math.abs(fy - ground) < 3 && (envOf() || {}).kind === 'snow') {   // dấu chân trên tuyết (chỉ nền đất chính)
+        v.stepD = (v.stepD || 0) + step;
+        if (v.stepD > (p === bear ? 34 : 26)) { v.stepD = 0; v.foot = !v.foot; prints.push({ x: fx + (v.foot ? 1 : -1) * p.w * .12, y: v.foot ? 2.5 : 5, w: p === bear ? 7.5 : 5.5, t: now() }); if (prints.length > 48) prints.shift(); }
+      }
     }
+    if (printL !== L) { printL = L; prints.length = 0; }
+    const bn = bear.motion && bear.motion.v5, tn = tiger.motion && tiger.motion.v5;   // đứng cạnh nhau lâu (> 4 s): một trái tim nhỏ, chờ 15 s mới hiện lại
+    hugCd = Math.max(0, hugCd - dt); hugT = bn && tn && bn.near > 0 && tn.near > 0 ? hugT + dt : 0;
+    if (hugT > 4 && !hugCd) { hugT = 0; hugCd = 15; const a = bear.x + bear.w / 2, b = tiger.x + tiger.w / 2; emit('heart', (a + b) / 2, Math.min(bear.y, tiger.y) - 14, 1, { a: -Math.PI / 2, spread: .25, v: 34, life: 1.6, r: 9, col: '#ff7584' }); }
     const got = ledger && ledger.got ? Object.keys(ledger.got) : [];
     if (fxL !== L) { fxL = L; fxGot = new Set(got); fxGotN = got.length; fxCp = cpHit.slice(); return; }   // đổi màn / vào màn: không bắn hạt cho đồ đã có
     if (got.length !== fxGotN) {
@@ -498,6 +508,13 @@ if (ART.v5) (function () {
     }
     for (const f of floors()) if (vis(f.x, f.x + f.w)) groundStrip(f.x, f.w, E);
   };
+  const groundV5 = drawGround;
+  drawGround = function (T) {   // dấu chân trên tuyết: vẽ sau nền, trước nhân vật; mờ dần trong 5 s
+    groundV5.call(this, T); if (!prints.length) return;
+    const t = now(); c.save();
+    for (const q of prints) { const k = 1 - (t - q.t) / 5; if (k <= 0) continue; c.globalAlpha = .75 * k; oval(q.x, ground + q.y, q.w, q.w * .45, '#6f9cba'); }
+    c.restore(); while (prints.length && t - prints[0].t > 5) prints.shift();
+  };
   function grassCap(x, y, w, E) {   // viền cỏ trên mặt đứng được: màu sáng nhất của cảnh để đọc rõ chỗ đáp
     const G = E.ground; rr(x, y, w, 9, 4, G.grass);
     for (let k = x + 6; k < x + w - 3; k += 12) oval(k, y + 8, 6, 2.5 + ((k * 7) % 5) * .6, G.grass);
@@ -567,7 +584,17 @@ if (ART.v5) (function () {
       if (q.kind !== 'bank' && q.kind !== 'mound') return baseWall(q, T);
       // bờ đất / gò: cùng kiểu vách đất V5 bên dưới (đỉnh cỏ, thân đất)
     }
-    if (q.on) { if (cond(q.on)) gateV5(q); return; }   // cổng: đóng = cổng gỗ; mở = không vẽ (như bản cũ)
+    if (q.on) {   // cổng: đóng = cổng gỗ; khi mở trượt chìm xuống trong 0,35 s, khi đóng trồi lên 0,2 s (chỉ hình: va chạm vẫn theo engine, đổi tức thì)
+      const shut = cond(q.on), t = now(); let g = gateK.get(q);
+      if (!g) gateK.set(q, g = { k: shut ? 0 : 1, t });
+      const d = Math.min(.1, t - g.t); g.t = t;
+      g.k = !motionOn() ? (shut ? 0 : 1) : shut ? Math.max(0, g.k - d / .2) : Math.min(1, g.k + d / .35);
+      if (g.k >= 1) return;
+      if (!g.k) return gateV5(q);
+      const top = Math.max(q.y, -10), vh = q.y + q.h - top, e = g.k * g.k * (3 - 2 * g.k);   // cắt theo phần thấy trên màn: cổng cao vượt mép trên không lộ phần trên khi chìm
+      c.save(); c.beginPath(); c.rect(q.x - 8, top, q.w + 16, vh); c.clip(); c.translate(0, vh * e); gateV5(q); c.restore();
+      return;
+    }
     if (q.y <= 0) {   // trần thấp: khối đất treo, rễ nằm TRONG khối (không thò xuống chỗ đi)
       c.save(); c.translate(q.x, 0); rr(0, -8, q.w, q.y + q.h + 8, 10, lg('ceil' + E.kind, 0, 312, E.roofMass));
       for (let x = 18; x < q.w - 10; x += 34) strokeP('M' + x + ' 20 q' + (x % 3 ? 10 : -10) + ' ' + (q.y + q.h) * .4 + ' 0 ' + (q.y + q.h - 30), E.vein, 3);
@@ -579,6 +606,7 @@ if (ART.v5) (function () {
     for (const [x, y, r] of [[.25, .45, 6], [.7, .62, 8], [.45, .82, 5]]) oval(q.w * x, q.h * y, r, r * .7, E.spot);
     c.restore(); grassCap(q.x, q.y, q.w, E);
   };
+  const gateK = new WeakMap();
   function gateV5(q) {
     c.save(); c.translate(q.x, q.y); rr(0, 0, q.w, q.h, 5, '#6d4429'); rr(3, 0, q.w / 2 - 4, q.h, 3, '#83532f'); rr(q.w / 2 + 1, 0, q.w / 2 - 4, q.h, 3, '#7a4c2c');
     for (let y = q.h - 40; y > 10; y -= 70) { rr(-2, y, q.w + 4, 8, 3, '#3f342f'); oval(5, y + 4, 1.6, 1.6, '#b9a58f'); oval(q.w - 5, y + 4, 1.6, 1.6, '#b9a58f'); }
@@ -1337,5 +1365,5 @@ if (ART.v5) (function () {
 
   const baseDraw = draw;
   draw = function () { const a = performance.now(); baseDraw(); ft[fi++ % ft.length] = performance.now() - a; };
-  window.__artV5 = { shake: () => shakeT, live: () => POOL.filter((q) => q.on).length, stats() { const a = [...ft].filter((x) => x > 0).sort((x, y) => x - y); return { n: a.length, med: a[a.length >> 1], p95: a[Math.floor(a.length * .95)], caches: [...caches.values()].map((e) => e.cv.width + 'x' + e.cv.height) }; } };
+  window.__artV5 = { shake: () => shakeT, live: () => POOL.filter((q) => q.on).length, prints: () => prints.length, stats() { const a = [...ft].filter((x) => x > 0).sort((x, y) => x - y); return { n: a.length, med: a[a.length >> 1], p95: a[Math.floor(a.length * .95)], caches: [...caches.values()].map((e) => e.cv.width + 'x' + e.cv.height) }; } };
 })();

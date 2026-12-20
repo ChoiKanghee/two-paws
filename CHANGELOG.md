@@ -2,6 +2,10 @@
 
 ## Chưa phát hành
 
+### Sau v0.6.0
+
+- **V5:** tim nhỏ khi Gấu và Hổ đứng cạnh nhau lâu; cổng chìm / trồi khi mở / đóng; World 3 có dấu chân trên tuyết và tuyết bắn khi tiếp đất. Chỉ phần vẽ, không đổi engine.
+
 ### v0.6.0: Graphics V5 mặc định + polish theo review v0.6.0
 
 - **Graphics V5 bật mặc định** (PR #28–#40, #44): nhân vật Pure Mochi, World 1–4, khu cắm trại, menu nền theo tiến độ, HUD, vật cản, mini game; từ World 1 bỏ nhãn chữ, dấu màu nối cơ cấu. `?art=legacy` quay về hình cũ. Báo cáo: `docs/GRAPHICS-OVERHAUL-V5.md`.

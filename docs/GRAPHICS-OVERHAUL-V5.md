@@ -451,6 +451,14 @@ Chỉ hình, chỉ đọc state (trong `updateMotion` của art-v5.js):
 - Tiếng bước chân (`audio.js`, cả hình cũ): rất nhỏ, chỉ khi chạy trên đất.
 - Ảnh: `docs/evidence/polish/`. Đã đo bằng trình duyệt: số tiếng bước chân theo quãng chạy (Gấu 3 tiếng / 222 px, Hổ 4 tiếng / 240 px, đứng yên và trên không 0). Tai nghe thật: Not Tested.
 
+## Tính năng nhỏ (nhánh `feature/small-features`, duyệt 2026-12-20)
+
+- Tim nhỏ: đứng yên cạnh nhau hơn 4 s → một trái tim bay lên giữa hai nhân vật; chờ 15 s mới hiện lại.
+- Cổng trượt: mở thì chìm xuống trong 0,35 s, đóng thì trồi lên trong 0,2 s (chỉ hình, va chạm vẫn theo engine, đổi tức thì). Cổng cao vượt mép trên được cắt theo phần thấy trên màn. Tắt Chuyển động: đổi ngay như cũ.
+- World 3: dấu chân trên nền tuyết (Gấu to, Hổ nhỏ, mờ dần trong 5 s, tối đa 48 dấu); bụi tiếp đất màu trắng + bông tuyết bắn lên.
+- Mức Đồ họa thấp: hiệu ứng 1 hạt (tim) không còn bị làm tròn thành 0.
+- QA: `window.__artV5.prints()`. Ảnh: `docs/evidence/features/`.
+
 ## Việc tiếp theo (chờ duyệt)
 
 Theo roadmap: quyết định bật V5 mặc định. Vật cản, bục, vật phẩm và mini game World 1–4 đã có bản V5 (phần nước hồ băng giữ hình cũ vì đã hợp nền). Nên thử trên máy mobile thật trước khi bật, và giữ `?art=legacy` để quay về.
