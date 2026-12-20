@@ -50,3 +50,27 @@ Mở link thường (không có `?art=`) trên **điện thoại thật** (một
 7. Mở `?art=legacy`: về hình cũ hoàn toàn (trang chủ, sảnh, trong màn).
 8. Pin: chơi liên tục 10 phút, ghi % pin tụt (so với `?art=legacy` nếu có thời gian).
 Ghi kết quả từng mục là **Pass** hoặc **Not Tested**, kèm tên máy + trình duyệt.
+
+## G. RC v0.6.0 — ma trận thử trên máy thật (15 ca)
+
+Các thay đổi của đợt ổn định RC v0.6.0 (`docs/RC-STABILIZATION-v0.6.0.md`, PR 1–4) đã thử bằng unit test và trình duyệt máy bàn (giả lập mạng / kích thước), **chưa** thử trên điện thoại và mạng thật. Giả lập DevTools không tính là Pass cho mục này. Không chụp token (cột `token` trong `sessionStorage`, URL `/api/events?…`) vào ảnh / tài liệu.
+
+Điền khi chạy: **Actual** (thấy gì), **Status** (PASS / FAIL / NOT TESTED), **Evidence** (tên ảnh / video trong `docs/evidence/rc-stabilization/`), **Device** (máy · hệ điều hành · trình duyệt · mạng).
+
+| ID | Preconditions | Steps | Expected | Actual | Status | Evidence | Device |
+|---|---|---|---|---|---|---|---|
+| RD-01 | Hai máy trong một phòng, đang chơi | Điện thoại tải lại trang (cùng tab) | Vào lại đúng phòng, đúng vai; không mất phòng | — | NOT TESTED / REQUIRES REAL DEVICE | — | — |
+| RD-02 | Như RD-01 | Tắt Wi-Fi điện thoại 10 s rồi bật lại | Banner mất kết nối; tự nối lại không cần tải trang; không còn phím bị giữ | — | NOT TESTED / REQUIRES REAL DEVICE | — | — |
+| RD-03 | Như RD-01, điện thoại có 4G | Đang chơi, tắt Wi-Fi để chuyển sang 4G (và ngược lại) | Tự nối lại trong ≤ 15 s; chỉ một luồng kết nối; chơi tiếp được | — | NOT TESTED / REQUIRES REAL DEVICE | — | — |
+| RD-04 | Như RD-01 | Khoá màn hình điện thoại 30 s rồi mở | Không báo mạng yếu nhầm lúc khoá; mở lại thì hồi phục ngay | — | NOT TESTED / REQUIRES REAL DEVICE | — | — |
+| RD-05 | Như RD-01 | Chuyển sang app khác 60 s rồi quay lại | Như RD-04; không có cú nhảy / chạy "ma" | — | NOT TESTED / REQUIRES REAL DEVICE | — | — |
+| RD-06 | Như RD-01, sóng yếu thật (xa router / thang máy) | Chơi 2 phút ở chỗ sóng yếu | > 3 s không có dữ liệu: banner "Mạng yếu"; > 8 s: tự nối lại; không kẹt | — | NOT TESTED / REQUIRES REAL DEVICE | — | — |
+| RD-07 | PC đã tạo phòng | Điện thoại nhập mã, bấm Tham gia rồi bật chế độ máy bay ngay, 3 s sau tắt | Vào được phòng làm Hổ (gửi lại an toàn), không báo "Phòng đã đủ" | — | NOT TESTED / REQUIRES REAL DEVICE | — | — |
+| RD-08 | Bản deploy trên Render đã ngủ (≥ 15 phút không ai chơi) | Mở trang → Chơi Online; thử Enter trong ô mã khi còn chờ; bấm ← Menu giữa chừng | Hộp "Đang gọi máy chủ dậy…" đếm giây; nút và Enter không gửi gì khi chưa sẵn sàng; ← Menu huỷ chờ | — | NOT TESTED / REQUIRES REAL DEVICE | — | — |
+| RD-09 | Phòng đã tạo | Gửi link mời qua Zalo / Messenger, mở trên điện thoại (trình duyệt trong app) | Link chỉ có `?room=MÃ`; mở thẳng sảnh, điền sẵn mã | — | NOT TESTED / REQUIRES REAL DEVICE | — | — |
+| RD-10 | Điện thoại đang trong phòng A (chưa rời) | Mở link mời phòng B trong cùng tab | Hỏi "Bạn muốn vào phòng nào?"; Tiếp tục A / Vào B đều đúng | — | NOT TESTED / REQUIRES REAL DEVICE | — | — |
+| RD-11 | Phòng đã đủ hai người | Máy thứ ba nhập mã | "Phòng đã đủ hai người. Hãy xin mã phòng mới." | — | NOT TESTED / REQUIRES REAL DEVICE | — | — |
+| RD-12 | W1-01, Online hai máy | Gấu dậm công tắc mở / đóng cổng nhiều lần; bật Cài đặt › Chuyển động = Giảm rồi thử lại | Cổng đóng là hiện đủ ngay (không thấy hở mà bị chặn); mở trượt ~0,3 s; Giảm = tức thì | — | NOT TESTED / REQUIRES REAL DEVICE | — | — |
+| RD-13 | Điện thoại bật "Giảm chuyển động" của hệ điều hành | Mở trang, Sảnh, một màn; rồi đổi Cài đặt › Chuyển động = Đầy đủ | Theo máy: tĩnh; Đầy đủ: có hiệu ứng; lưu sau khi tải lại | — | NOT TESTED / REQUIRES REAL DEVICE | — | — |
+| RD-14 | Android tầm trung, `?debug=1` | Ở Sảnh 5 phút (lửa trại động); chơi một màn có viền nền mờ (xoay dọc) 5 phút | Không giật, máy không nóng bất thường; ghi "vẽ … ms (p95 …)" và % pin tụt | — | NOT TESTED / REQUIRES REAL DEVICE | — | — |
+| RD-15 | Loa / tai nghe thật | Gấu cõng Hổ đi; đứng yên trên bệ chạy; chạy trên đất | Chỉ Gấu kêu bước khi cõng; đứng yên trên bệ không kêu; chạy có tiếng đều | — | NOT TESTED / REQUIRES REAL DEVICE | — | — |
