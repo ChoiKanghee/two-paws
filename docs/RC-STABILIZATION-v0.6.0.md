@@ -28,9 +28,9 @@
 | BUG-01 | High | Xoá phiên khi resume lỗi bất kể nguyên nhân | `resumeSaved()`: 200 → vào lại; 403/404 → xoá + báo (điền sẵn link mời phòng khác nếu có); mạng / timeout / 5xx / phản hồi hỏng → giữ token, thử lại 2 → 5 → 10 → 15 s; "← Menu" huỷ (= rời phòng cũ). Lỗi tạm thời không mở lời mời phòng khác | `feature/rc-session-recovery` | `tests/session-recovery.test.js` (6 ca resume) + trình duyệt | Fixed |
 | BUG-02 | High | Callback async không gắn danh tính phòng / sảnh | `onerror`, vòng thử lại: chỉ đóng phòng khi `online === info` và lỗi 403/404. `enter()`: `lobbyGen` tăng khi rời sảnh; phản hồi muộn → gửi `leave`, không mở phòng | `feature/rc-session-recovery` | test + trình duyệt | Fixed |
 | BUG-03 | High | Timeout không bao thân phản hồi; JSON hỏng = thành công | `api()`: timeout bao `fetch` + `text()`; `ApiError{kind: http/network/timeout/invalid/abort, status}`; `sessionGone()` theo status; `roomFrom()` kiểm tra mã / vai / token trước khi mở phòng; bỏ mọi `message.includes` | `feature/rc-session-recovery` | 8 ca `api()` | Fixed |
-| BUG-04 | High | Join / create không idempotent | — | PR 2 | — | Confirmed |
-| BUG-05 | High | Nhiều đường resume song song | — | PR 2 | — | Confirmed |
-| BUG-06 | High | Không có watchdog snapshot | — | PR 2 | — | Confirmed |
+| BUG-04 | High | Join / create cấp chỗ ngay, không nhận ra yêu cầu gửi lại | Option A: `rid` 128 bit mỗi lần bấm; server nhớ rid của chỗ Gấu / Hổ (10 phút), gửi lại cùng rid → cùng token; client tự gửi lại tối đa 2 lần khi lỗi tạm thời | `feature/rc-join-reconnect` | `tests/online-rid.test.js` (6 ca, server thật) + `enter()` (4 ca) + trình duyệt | Fixed |
+| BUG-05 | High | `onerror` và vòng 5 s mỗi nơi tự gọi `resume` | Một đường `lost()` + `recover()`: một yêu cầu tại một thời điểm, giãn 2 → 5 → 10 → 15 s, huỷ khi rời phòng; một EventSource (đóng luồng cũ trước khi mở) | `feature/rc-join-reconnect` | 5 ca + trình duyệt | Fixed |
+| BUG-06 | High | Phát hiện mất kết nối chỉ dựa vào `onerror` | Watchdog theo snapshot hợp lệ cuối: > 3 s banner "Mạng yếu", > 8 s cắt luồng + khôi phục; bỏ qua khi tab nền; `onopen` / quay lại tab đặt lại thời gian chờ | `feature/rc-join-reconnect` | 4 ca + trình duyệt | Fixed |
 | BUG-07 | Medium | Enter bỏ qua trạng thái cold start | — | PR 3 | — | Confirmed |
 | Gate | Medium | Hình cổng trễ hơn va chạm khi đóng | — | PR 4 | — | Confirmed |
 
@@ -57,6 +57,46 @@ Thay đổi: chỉ `public/app.js` (client). Không đổi server, giao thức, 
 | Unhandled promise rejection | Console | Pass: không có (chỉ 404 mạng của phòng giả trong test) |
 | Mất mạng thật (tắt Wi-Fi / 4G) rồi tải lại | Máy thật | Not tested — mục B của `docs/REAL-DEVICE-TEST.md` |
 
+## PR 2 — Join gửi lại an toàn + vòng đời nối lại (`feature/rc-join-reconnect`, nối tiếp PR 1)
+
+### BUG-04: chọn Option A (idempotent bằng `rid`)
+
+- Client: mỗi lần bấm Tạo / Tham gia sinh `rid` (16 byte `crypto.getRandomValues`), gửi trong thân POST. Lỗi tạm thời (mạng, timeout, 5xx, phản hồi hỏng) → tự gửi lại tối đa 2 lần (2 s, 5 s) với **cùng rid**; bấm lại cùng lựa chọn trong 5 phút cũng dùng lại rid. 4xx (409 phòng đủ, 404, 429) → không gửi lại.
+- Server: `create` có rid đã biết (≤ 10 phút) và phòng còn, chỗ Gấu còn đúng rid → trả lại phòng đó (kiểm tra trước giới hạn tạo phòng nên gửi lại không bị tính thêm). `join` khi phòng đã có Hổ: rid khớp (so sánh hằng thời gian) → trả lại token Hổ; khác / không có → 409 như cũ.
+- Vì sao không chọn Option B (giữ chỗ tạm cho Hổ chưa nối SSE): B vẫn trả 409 cho chính người vừa mất phản hồi trong thời gian giữ chỗ và phải đoán thời gian thu hồi; A sửa đúng gốc (nhận ra yêu cầu gửi lại) mà không đổi vòng đời chỗ.
+- Trade-off: rid nằm trong thân POST (không vào URL / log truy cập); ai có rid lấy lại được token của lần bấm đó (rid ngang hàng bí mật với token, chỉ máy đó biết). Mã phòng thôi không lấy được token. Client cũ không gửi rid → hành vi cũ. Giới hạn tạo phòng / IP và rate limit giữ nguyên.
+- Create thành công mà mất phản hồi: gửi lại cùng rid nhận lại đúng phòng (không tạo phòng mồ côi thứ hai).
+- Chưa làm: lưu rid qua tải lại trang (tải lại giữa lúc đang chờ tạo / vào phòng → lần bấm mới, rid mới).
+
+### BUG-05 / BUG-06
+
+- `lost()` (đánh dấu mất kết nối, thả phím, xoá input chưa xác nhận) + `recover()` (một `resume` tại một thời điểm, giãn dần, bỏ phản hồi muộn của phòng khác, 403/404 → Phòng đã đóng) dùng chung cho `onerror`, luồng đóng hẳn, luồng treo, quay lại tab.
+- Watchdog 1 s: snapshot hợp lệ cuối > 3 s → banner "Mạng yếu · đang chờ dữ liệu…"; > 8 s → đóng luồng, khôi phục, mở lại. Máy chủ gửi snapshot 60 Hz khi đủ người và 10 Hz khi chưa đủ (sảnh, chờ người, khu nghỉ đều có tin) nên các màn đó không báo nhầm. Tab nền không tính; `onopen` và quay lại tab đặt lại thời gian chờ.
+- Ngưỡng: 3 s / 8 s / 45 s (giữ banner "chưa nối lại được"). Không có ngưỡng 15 s riêng: từ 8 s đã ở trạng thái "Mất kết nối · chờ nối lại…".
+- Input cũ sau nối lại: `openRoom` đặt lại `sequence` / `netRev` / input chưa xác nhận như trước; máy chủ bỏ frame `rev` cũ (đã có).
+
+### Kiểm tra PR 2
+
+| Ca | Cách chạy | Kết quả |
+|---|---|---|
+| create cùng rid ×2 → 1 phòng, cùng token; không rid / rid sai dạng → như cũ | `tests/online-rid.test.js` (server thật) | Pass |
+| join cùng rid ×2 → cùng token; rid khác / chỉ mã phòng → 409; token nhận lại dùng được `resume` | như trên | Pass |
+| Hổ rời phòng → rid cũ không chiếm lại chỗ người mới | như trên | Pass |
+| Gửi lại create không bị chặn bởi giới hạn 5 phòng / IP; phòng thứ 6 vẫn 429 | như trên | Pass |
+| Mỗi chỗ một luồng SSE (mở luồng mới đóng luồng cũ) | như trên | Pass |
+| `enter()`: mất phản hồi 2 lần → cùng rid 3 lần, mở phòng 1 lần; 409 không gửi lại; rời sảnh khi chờ | `tests/session-recovery.test.js` | Pass |
+| `recover()`: 5 lần onerror → 1 yêu cầu; giãn 2/5/10/15 s; 404 đúng phòng → đóng; phản hồi muộn sau khi rời / đổi phòng → bỏ qua; luồng đóng + 200 → mở lại 1 lần; CONNECTING + 200 → không mở luồng thứ hai | như trên | Pass |
+| Watchdog: 3 s / 8 s; mất kết nối mà luồng OPEN im lặng → vẫn mở lại; tab nền không tính; quay lại tab khi luồng đóng → khôi phục ngay | như trên | Pass (27/27 ca của tệp) |
+| Hổ vào phòng, phản hồi join đầu tiên bị đánh rơi (máy chủ đã cấp chỗ) | Trình duyệt, 2 tab, máy chủ local | Pass: tự gửi lại cùng rid, vào làm Hổ, không 409 |
+| Chặn snapshot trong khi luồng mở | Trình duyệt | Pass: ~4 s banner "Mạng yếu", ~9 s cắt luồng + mở đúng 1 luồng mới, phòng sẵn sàng lại. Ảnh: `pr2-weak-network-banner.jpg` |
+| 5 lần `onerror` liên tiếp | Trình duyệt | Pass: 3 `resume` trong 9 s (0 / 2 / 7 s), không mở luồng dư, tự hồi phục |
+| Giữ phím D lúc mất kết nối | Trình duyệt | Pass: sau khi nối lại phím đã thả, Gấu đứng yên |
+| Mạng thật chập chờn, đổi Wi-Fi ↔ 4G, khoá màn hình | Máy thật | Not tested |
+
+## Rủi ro ghi nhận thêm
+
+- Tutorial (T01–T08) và Lab chưa có cảnh V5 (chỉ nhân vật V5): người chơi mới gặp Tutorial đầu tiên thấy hình khác phần còn lại. Ngoài phạm vi RC (không thêm đồ họa), để chủ dự án quyết định sau.
+
 ## Còn lại
 
-PR 2 (join idempotent, một đường khôi phục, watchdog snapshot), PR 3 (cold start + link mời), PR 4 (cổng, reset hiệu ứng, Chuyển động trong Cài đặt, bước chân), PR 5 (`replay.test.js`, regression, hiệu năng), checklist máy thật.
+PR 3 (cold start + link mời), PR 4 (cổng, reset hiệu ứng, Chuyển động trong Cài đặt, bước chân), PR 5 (`replay.test.js`, regression, hiệu năng), checklist máy thật.
