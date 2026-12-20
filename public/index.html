@@ -41,6 +41,12 @@
     <div id="lobbyForm" class="card-panel">
       <h2>Rủ bạn đi chơi!</h2>
       <p class="sub">Tạo phòng hoặc nhập mã của bạn đồng hành.</p>
+      <div class="wake" id="wakeBox" role="status" hidden>
+        <span class="wake-ico" aria-hidden="true">🐻💤</span>
+        <b id="wakeTitle">Đang gọi máy chủ dậy…</b>
+        <small id="wakeText">Máy chủ ngủ khi lâu không ai chơi. Lần đầu có thể mất tới 1 phút.</small>
+        <button class="btn small" id="wakeRetry" type="button" hidden>Thử lại</button>
+      </div>
       <div class="seg" id="startSeg" role="radiogroup" aria-label="Bắt đầu từ">
         <button class="seg-b on" type="button" role="radio" aria-checked="true" data-group="tutorial">Tutorial</button>
         <button class="seg-b" type="button" role="radio" aria-checked="false" data-group="adventure">World 1</button>

@@ -1325,8 +1325,35 @@ for (const b of document.querySelectorAll('#startSeg .seg-b')) {
     for (const o of document.querySelectorAll('#startSeg .seg-b')) { const on = o === b; o.classList.toggle('on', on); o.setAttribute('aria-checked', on); }
   };
 }
+// Cold start: máy chủ (Render gói miễn phí) ngủ khi lâu không ai chơi. Vào sảnh thì hỏi /healthz trước;
+// chậm quá 0,8 s mới hiện ô "Đang gọi máy chủ dậy…" có đếm giây; quá WAKE_MAX thì báo lỗi + Thử lại. Tạo / vào phòng khoá tới khi máy chủ trả lời.
+const WAKE_MAX = 90000;
+let waking = 0, awakeAt = -Infinity;
+async function wakeServer() {
+  if (waking || performance.now() - awakeAt < 60000) return;
+  const id = waking = performance.now();
+  const lock = (v) => { $('createRoom').disabled = $('joinRoom').disabled = v; };
+  const paint = () => { $('wakeTitle').textContent = 'Đang gọi máy chủ dậy… ' + Math.round((performance.now() - id) / 1000) + ' s'; };
+  lock(true); $('wakeRetry').hidden = true; $('wakeText').textContent = 'Máy chủ ngủ khi lâu không ai chơi. Lần đầu có thể mất tới 1 phút.';
+  const show = setTimeout(() => { if (waking === id) { $('wakeBox').hidden = false; paint(); } }, 800), tick = setInterval(paint, 1000);
+  let ok = false;
+  while (!ok && waking === id && performance.now() - id < WAKE_MAX) {
+    const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 8000);
+    try { ok = (await fetch('/healthz', { cache: 'no-store', signal: ac.signal })).ok; } catch {}
+    clearTimeout(tm);
+    if (!ok && waking === id) await new Promise((r) => setTimeout(r, 2000));
+  }
+  clearTimeout(show); clearInterval(tick);
+  if (waking !== id) return;   // rời sảnh giữa chừng
+  waking = 0; lock(false);
+  if (ok) { awakeAt = performance.now(); $('wakeBox').hidden = true; return; }
+  $('wakeBox').hidden = false; $('wakeTitle').textContent = 'Máy chủ chưa trả lời';
+  $('wakeText').textContent = 'Kiểm tra mạng rồi bấm Thử lại. Chơi một mình / cùng thiết bị vẫn chơi được.';
+  $('wakeRetry').hidden = false; lock(true);
+}
+$('wakeRetry').onclick = () => wakeServer();
 async function enter(kind) {
-  if (busy) return;
+  if (busy || waking) return;
   busy = true; $('createRoom').disabled = $('joinRoom').disabled = true;
   setLobbyMsg('Đang kết nối…');
   try { openRoom(await api(kind, kind === 'join' ? { code: $('joinCode').value.trim().toUpperCase() } : { start: groupInfo(startGroup).start })); }
@@ -1367,7 +1394,7 @@ async function command(action) {
 // =====================================================================
 // Nối nút
 // =====================================================================
-$('mOnline').onclick = () => { setLobbyMsg(''); showView('lobby'); };
+$('mOnline').onclick = () => { setLobbyMsg(''); showView('lobby'); wakeServer(); };
 $('mSolo').onclick = () => openPicker('solo');
 $('mLocal').onclick = () => openPicker('local');
 $('mHowto').onclick = () => showView('howto');
@@ -1390,7 +1417,7 @@ addEventListener('keydown', (e) => { if (!$('settings').hidden && e.code === 'Es
 for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => Sound.unlock(), { capture: true, passive: true });
 $('pFs').onclick = toggleFullscreen;
 
-$('lobbyBack').onclick = () => { if (online) exitRoom(true, 'menu'); else showView('menu'); };
+$('lobbyBack').onclick = () => { waking = 0; $('wakeBox').hidden = true; $('createRoom').disabled = $('joinRoom').disabled = false; if (online) exitRoom(true, 'menu'); else showView('menu'); };
 $('createRoom').onclick = () => enter('create');
 $('joinRoom').onclick = () => enter('join');
 $('joinCode').addEventListener('keydown', (e) => { if (e.key === 'Enter') enter('join'); });
@@ -1536,7 +1563,7 @@ function openInvite() {
   if (!/^[A-HJ-NP-Z2-9]{6}$/.test(code)) return;
   const open = () => {   // sau DOMContentLoaded: art-v5.js gắn nền sảnh vào showView lúc đó
     if (online || view !== 'menu') return;
-    showView('lobby'); $('joinCode').value = code;
+    showView('lobby'); wakeServer(); $('joinCode').value = code;
     setLobbyMsg('Bạn được mời vào phòng ' + code + ' · bấm Tham gia để vào làm 🐯 Hổ.');
     $('joinRoom').focus({ preventScroll: true });
   };
