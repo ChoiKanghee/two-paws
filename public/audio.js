@@ -167,7 +167,7 @@ const Sound = (() => {
   const cnt = (a) => (a ? a.reduce((n, v) => n + (v ? 1 : 0), 0) : 0);
   function grab() {
     const mud = !!(L.mud && L.mud.length && typeof mudAt === 'function');
-    const pl = (p) => ({ x: p.x, vy: p.vy, g: p.grounded, dead: p.dead, aj: p.aj, dash: p.dash, slam: p.slam, mud: mud && !!mudAt(p) });
+    const pl = (p) => { const o = p.on >= 0 && obs[p.on >> 3]; return { x: p.x, vy: p.vy, g: p.grounded && !(p === tiger && riding), on: p.on, ox: o && typeof o.x === 'number' ? o.x : 0, dead: p.dead, aj: p.aj, dash: p.dash, slam: p.slam, mud: mud && !!mudAt(p) }; };   // Hổ ngồi trên đầu Gấu: không tính là đi bộ
     return {
       index, won, deathCount, b: pl(bear), t: pl(tiger), cp: cnt(cpHit), ps: cnt(psHit),
       got: ledger && ledger.got ? Object.keys(ledger.got).length : 0, sc: ledger ? ledger.score.bear + ledger.score.tiger + ledger.score.team : 0,
@@ -183,7 +183,7 @@ const Sound = (() => {
     const N = grab(), O = P; P = N;
     if (!O || O.index !== N.index || N.deathCount < O.deathCount || (O.won && !N.won)) { stepD.b = stepD.t = 0; return; }   // màn mới / chơi lại: đồng bộ, không phát
     for (const [k, big] of [['b', true], ['t', false]]) {
-      const a = O[k], b = N[k], dx = Math.abs(b.x - a.x);
+      const a = O[k], b = N[k], dx = Math.abs(b.x - a.x - (a.on >= 0 && a.on === b.on ? b.ox - a.ox : 0));   // đứng trên bệ chạy: trừ độ dời của bệ (không phải tự bước)
       if (a.g && b.g && !b.dead && !N.won && dx < 40) { stepD[k] += dx; if (stepD[k] > (big ? 74 : 56)) { stepD[k] = 0; sfx(big ? 'stepB' : 'stepT'); } }   // chạy trên đất: mỗi ~1 sải chân một tiếng (bỏ qua dịch chuyển tức thời)
       else if (!b.g) stepD[k] = 0;
       if (!a.dead && b.dead) { sfx(N.wet ? 'splash' : 'die'); continue; }

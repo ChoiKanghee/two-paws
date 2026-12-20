@@ -61,8 +61,15 @@ if (ART.v5) (function () {
   // ---------- CharacterAnimator: trạng thái hiển thị suy ra từ state thật (vị trí, grounded, vy, slam, dash, aj, dead, riding) ----------
   const baseUpdate = updateMotion;
   // Cảm giác chơi (chỉ hình, chỉ đọc state): hạt sáng khi nhặt đồ / tới điểm hẹn, nhìn nhau khi đứng gần, nghiêng người khi đẩy hộp, rung nhẹ khi Gấu dậm
-  let boxPrev = [], fxL = null, fxGotN = 0, fxGot = new Set(), fxCp = [], shakeT = 0, hugT = 0, hugCd = 0, prints = [], printL = null;
+  let boxPrev = [], fxL = null, fxGotN = 0, fxGot = new Set(), fxCp = [], fxDeaths = 0, shakeT = 0, hugT = 0, hugCd = 0, prints = [], printL = null;
+  // Đổi màn / chơi lại: xoá mọi trạng thái hiệu ứng (biểu cảm nằm trong p.motion do resetMotion gốc dựng lại). Không gọi theo từng snapshot.
+  function fxReset() { boxPrev = []; fxL = null; shakeT = hugT = hugCd = 0; prints.length = 0; gateK = new WeakMap(); for (const q of POOL) q.on = false; }
+  const baseReset = resetMotion;
+  resetMotion = function () { baseReset(); fxReset(); };
   updateMotion = function (dt) {
+    // Online: chơi lại cùng màn không có sự kiện riêng ở client → nhận ra qua dấu hiệu chỉ reset mới có (vật phẩm / checkpoint / số lần chết giảm)
+    if (fxL === L && ((ledger && ledger.got ? Object.keys(ledger.got).length : 0) < fxGotN || deathCount < fxDeaths || cpHit.some((h, i) => !h && fxCp[i]))) resetMotion();
+    fxDeaths = deathCount;
     baseUpdate(dt);
     const bx = typeof boxAll === 'function' ? boxAll() : [], bmv = bx.map((q, i) => q.x - (boxPrev[i] === undefined ? q.x : boxPrev[i]));
     boxPrev = bx.map((q) => q.x); shakeT = Math.max(0, shakeT - dt);
@@ -387,7 +394,7 @@ if (ART.v5) (function () {
       c.save(); c.globalAlpha = .32; for (let k = 0; k < 14; k++) { const x = ((k * 137 - camX * .6 + (live ? t * 8 : 0)) % 1000 + 1000) % 1000 - 30; line(x, y0 + 8 + (k * 13) % 38, x + 20 + (k * 7) % 22, y0 + 8 + (k * 13) % 38, k % 3 ? '#dbffff' : '#ffeeac', 2); } c.restore();
     }
     // bụi sáng + đom đóm trôi nhẹ (sau lưng gameplay; tắt chuyển động khi giảm chuyển động)
-    const n = lowFx() ? 12 : E.flies.length, sh = camX * .3;
+    const n = heroFx === 1 ? 0 : lowFx() ? 12 : E.flies.length, sh = camX * .3;   // ảnh nền tĩnh của sảnh: đom đóm do lớp động vẽ
     for (let i = 0; i < n; i++) {
       const [fx, fy] = E.flies[i], x = (((fx * .96 + (live ? S(t * .4 + i) * 18 : 0) - sh) % 1000) + 1000) % 1000 - 20, y = 63 + fy * .96 + (live ? C(t * .5 + i * 1.7) * 10 : 0);
       c.globalAlpha = live ? .55 + .45 * S(t * 2 + i * 2.3) : 1; glowDot(x, y);
@@ -409,7 +416,7 @@ if (ART.v5) (function () {
     const t = now(), live = motionOn();
     c.fillStyle = lg('sky' + E.id, 0, 400, E.sky); c.fillRect(0, 0, 960, 470);
     blitTiled(cached('far', 960, 470, 1.25, MK(() => { c.fillStyle = E.rock; for (const dx of [-1000, 0, 1000]) for (const [x, h] of E.tri) { c.beginPath(); c.moveTo(x + dx, 500); c.lineTo(x + dx + 46, 500 - h); c.lineTo(x + dx + 91, 500); c.fill(); } })), camX * .12, .34);   // măng đá xa
-    const n = lowFx() ? 10 : E.flies.length, sh = camX * .3;   // bụi sáng lơ lửng
+    const n = heroFx === 1 ? 0 : lowFx() ? 10 : E.flies.length, sh = camX * .3;   // bụi sáng lơ lửng
     for (let i = 0; i < n; i++) {
       const [fx, fy] = E.flies[i], x = (((fx * .96 + (live ? S(t * .4 + i) * 14 : 0) - sh) % 1000) + 1000) % 1000 - 20, y = 63 + fy * .96 + (live ? C(t * .5 + i * 1.7) * 8 : 0);
       c.globalAlpha = live ? .5 + .5 * S(t * 2 + i * 2.3) : 1; glowDot(x, y);
@@ -453,7 +460,7 @@ if (ART.v5) (function () {
     blitTiled(cached('tree', 960, 470, 1.5, MK(() => { for (const dx of [-1000, 0, 1000]) for (const [x, y] of E.trees) for (let k = 0; k < 3; k++) {   // thông phủ tuyết: 3 tầng
       const X = x + dx, Y = y + k * 28; c.fillStyle = E.rock; c.beginPath(); c.moveTo(X, Y); c.lineTo(X + 32, Y + 63); c.lineTo(X - 32, Y + 63); c.fill();
       c.fillStyle = '#e6f7ff'; c.beginPath(); c.moveTo(X, Y); c.lineTo(X + 18, Y + 35); c.lineTo(X - 18, Y + 35); c.fill(); } })), camX * .3);
-    const n = lowFx() ? 10 : E.flies.length, sh = camX * .3;
+    const n = heroFx === 1 ? 0 : lowFx() ? 10 : E.flies.length, sh = camX * .3;
     for (let i = 0; i < n; i++) {
       const [fx, fy] = E.flies[i], x = (((fx * .96 + (live ? S(t * .4 + i) * 14 : 0) - sh) % 1000) + 1000) % 1000 - 20, y = 63 + fy * .96 + (live ? C(t * .5 + i * 1.7) * 8 : 0);
       c.globalAlpha = live ? .45 + .4 * S(t * 2 + i * 2.3) : .8; glowDot(x, y);
@@ -584,11 +591,11 @@ if (ART.v5) (function () {
       if (q.kind !== 'bank' && q.kind !== 'mound') return baseWall(q, T);
       // bờ đất / gò: cùng kiểu vách đất V5 bên dưới (đỉnh cỏ, thân đất)
     }
-    if (q.on) {   // cổng: đóng = cổng gỗ; khi mở trượt chìm xuống trong 0,35 s, khi đóng trồi lên 0,2 s (chỉ hình: va chạm vẫn theo engine, đổi tức thì)
+    if (q.on) {   // cổng: đóng = hiện đủ ngay (khớp va chạm, không có lúc hình hở mà đã chặn); mở = trượt chìm 0,3 s; giảm chuyển động = tức thì
       const shut = cond(q.on), t = now(); let g = gateK.get(q);
       if (!g) gateK.set(q, g = { k: shut ? 0 : 1, t });
       const d = Math.min(.1, t - g.t); g.t = t;
-      g.k = !motionOn() ? (shut ? 0 : 1) : shut ? Math.max(0, g.k - d / .2) : Math.min(1, g.k + d / .35);
+      g.k = shut ? 0 : !motionOn() ? 1 : Math.min(1, g.k + d / .3);
       if (g.k >= 1) return;
       if (!g.k) return gateV5(q);
       const top = Math.max(q.y, -10), vh = q.y + q.h - top, e = g.k * g.k * (3 - 2 * g.k);   // cắt theo phần thấy trên màn: cổng cao vượt mép trên không lộ phần trên khi chìm
@@ -606,7 +613,7 @@ if (ART.v5) (function () {
     for (const [x, y, r] of [[.25, .45, 6], [.7, .62, 8], [.45, .82, 5]]) oval(q.w * x, q.h * y, r, r * .7, E.spot);
     c.restore(); grassCap(q.x, q.y, q.w, E);
   };
-  const gateK = new WeakMap();
+  let gateK = new WeakMap();
   function gateV5(q) {
     c.save(); c.translate(q.x, q.y); rr(0, 0, q.w, q.h, 5, '#6d4429'); rr(3, 0, q.w / 2 - 4, q.h, 3, '#83532f'); rr(q.w / 2 + 1, 0, q.w / 2 - 4, q.h, 3, '#7a4c2c');
     for (let y = q.h - 40; y > 10; y -= 70) { rr(-2, y, q.w + 4, 8, 3, '#3f342f'); oval(5, y + 4, 1.6, 1.6, '#b9a58f'); oval(q.w - 5, y + 4, 1.6, 1.6, '#b9a58f'); }
@@ -1226,6 +1233,7 @@ if (ART.v5) (function () {
   // ---------- CampfireRenderer: lửa trại W1 (lều, đèn treo); ngọn lửa động dùng lại drawCampfire cũ (theo state thật) ----------
   // Lều (World 1, 3) hoặc mái che (World 2, 4) tại gốc toạ độ = mép trái vùng lửa trại; lit = đèn treo sáng. Dùng cho lửa trại trong màn và khu cắm trại.
   let heroDrawing = false;   // đang vẽ cảnh trang chủ (drawHero)
+  let heroFx = 0;   // 1: chụp ảnh nền sảnh không có lửa / đom đóm (lớp động vẽ riêng)
   function shelter(E, lit) {
     if (E.camp === 'pavilion') {   // World 2 (mockup end): mái che gỗ, hai đèn treo; Hổ ngồi dưới mái
       for (const px of [64, 206]) { rr(px - 4, -116, 8, 116, 3, '#6d4429'); rr(px - 4, -116, 3, 116, 2, '#8b5a34'); }
@@ -1244,7 +1252,7 @@ if (ART.v5) (function () {
     if (ready || won) glowAt(-46, -50, 34, '#ffe08a');
     oval(-46, -50, 7, 9, ready || won ? '#ffe9a0' : '#c9b48e'); rr(-51, -61, 10, 4, 2, '#513637');
     c.restore();
-    baseFire(false);
+    if (heroFx !== 1) baseFire(false);
     if (label && !won) { const k = cpHit.filter(Boolean).length; pill(!ready ? 'Điểm hẹn ' + k + '/' + cpHit.length : n === 1 ? 'Đang chờ bạn… 1/2' : 'Lửa trại ' + n + '/2', g + FIRE_OFF, ground - 128); }
   };
 
@@ -1296,13 +1304,47 @@ if (ART.v5) (function () {
     try { ctx.save(); ctx.scale(k, k); drawScene(); ctx.restore(); }
     finally { c = oc; L = oL; cpHit = oh; delete HERO_L.id; delete HERO_L.goal; heroDrawing = false; }
   };
-  // Sảnh Online và Hướng dẫn: nền là ảnh tĩnh của chính cảnh trang chủ (vẽ một lần mỗi lần mở, không vẽ lại mỗi khung hình).
+  // Sảnh Online và Hướng dẫn: nền là ảnh tĩnh của chính cảnh trang chủ (vẽ một lần mỗi lần mở). Lửa trại + đom đóm là lớp động nhỏ phía trên
+  // (canvas trong suốt, ~30 hình / giây, chỉ khi đang ở sảnh / hướng dẫn, tab đang mở và không giảm chuyển động); giảm chuyển động → ảnh tĩnh có sẵn lửa.
+  function heroFxFrame(ctx, scr) {
+    const W = scr.clientWidth, H = scr.clientHeight, pr = Math.min(1.5, window.devicePixelRatio || 1);
+    if (ctx.canvas.width !== Math.round(W * pr) || ctx.canvas.height !== Math.round(H * pr)) { ctx.canvas.width = Math.round(W * pr); ctx.canvas.height = Math.round(H * pr); }
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+    // cùng cách đặt ảnh nền trong art-v5.css: ngang = cover ở 28% 100%; dọc = cao 50% ở 26% 0
+    const port = H > W, s = port ? H * .5 / 705 : Math.max(W / 1440, H / 705), dw = 1440 * s, dh = 705 * s, ox = (W - dw) * (port ? .26 : .28), oy = port ? 0 : H - dh;
+    const oc = c, oL = L, oh = cpHit, k = s * 1.5 * pr; c = ctx; L = HERO_L; cpHit = []; HERO_L.id = heroLevelId(); HERO_L.goal = 370; heroDrawing = true;
+    try {
+      ctx.setTransform(k, 0, 0, k, ox * pr, oy * pr);
+      const E = envOf(), t = now();
+      if (E && E.flies) for (let i = 0, n = lowFx() ? 10 : E.flies.length; i < n; i++) {
+        const [fx, fy] = E.flies[i], x = fx * .96 + S(t * .4 + i) * 16 - 20, y = 63 + fy * .96 + C(t * .5 + i * 1.7) * 9;
+        c.globalAlpha = .55 + .45 * S(t * 2 + i * 2.3); glowDot(x, y);
+      }
+      c.globalAlpha = 1; baseFire(false);
+    } finally { c = oc; L = oL; cpHit = oh; delete HERO_L.id; delete HERO_L.goal; heroDrawing = false; }
+  }
   if (typeof document !== 'undefined') document.addEventListener('DOMContentLoaded', () => {
     if (typeof showView !== 'function') return;
     const baseShow = showView, bg = document.createElement('canvas'); bg.width = 1440; bg.height = 705;
+    const fx = document.createElement('canvas'), fctx = fx.getContext('2d'); fx.className = 'hero-fx'; fx.setAttribute('aria-hidden', 'true');
+    let run = 0, last = 0;
+    const tick = (ts) => {
+      const scr = fx.parentElement;
+      if (!scr || scr.hidden || (v5View !== 'lobby' && v5View !== 'howto') || !motionOn()) { run = 0; fx.remove(); return; }   // rời sảnh / tắt chuyển động: dừng hẳn
+      run = requestAnimationFrame(tick);
+      if (document.hidden || ts - last < 32) return;   // tab nền: trình duyệt tự dừng rAF; ~30 hình / giây là đủ cho lửa
+      last = ts; heroFxFrame(fctx, scr);
+    };
+    let v5View = '';
     window.showView = function (v) {
-      baseShow(v);
-      if (v === 'lobby' || v === 'howto') { drawHero(bg.getContext('2d')); document.documentElement.style.setProperty('--v5bg', 'url(' + bg.toDataURL('image/jpeg', .85) + ')'); }
+      baseShow(v); v5View = v;
+      if (v === 'lobby' || v === 'howto') {
+        const live = motionOn(); heroFx = live ? 1 : 0;
+        try { drawHero(bg.getContext('2d')); } finally { heroFx = 0; }
+        document.documentElement.style.setProperty('--v5bg', 'url(' + bg.toDataURL('image/jpeg', .85) + ')');
+        const scr = document.getElementById('screen-' + v);
+        if (live && scr) { scr.prepend(fx); last = 0; if (!run) run = requestAnimationFrame(tick); }
+      }
     };
   });
 
