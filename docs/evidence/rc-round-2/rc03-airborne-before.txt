@@ -1,0 +1,1 @@
+trước sửa (cbcbf35) · trước: [3800,400,-77.5]  sau 1 tick: [3830,399,-60,false]

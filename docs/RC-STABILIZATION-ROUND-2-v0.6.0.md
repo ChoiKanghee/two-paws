@@ -39,3 +39,25 @@ Chỉ sửa `public/app.js` (client). Không đổi giao thức, máy chủ, eng
 | Mạng di động / máy thật | | Not tested (RD-16, RD-20) |
 
 Ghi chú: khi chiều gửi có lại, frame giữ phím trong 1,5 s cuối vẫn được áp (thử: Hổ nhích 8 px) — đó là phím người chơi thật sự giữ trong 1,5 s đó.
+
+## PR 2 — Pending join / create recovery + Duplicate Tab (`feature/rc-pending-entry-recovery`, nối tiếp PR 1)
+
+Chỉ sửa `public/app.js`. Máy chủ, xác thực, giao thức giữ nguyên.
+
+- **RC-02:** lần tạo / vào phòng chưa xong lưu trong `sessionStorage['twoPawsEnter']` **trước** khi gửi lần đầu: `{v:1, kind, body:{code} | {start}, rid, at: Date.now()}`. Không lưu token; không dùng localStorage / URL / log.
+  - Kiểm tra dạng chặt (`validPending`): sai dạng / hỏng / thừa trường → xoá, không đoán.
+  - Hạn 9 phút (máy chủ nhớ rid 10 phút). Hết hạn → bỏ, **không** tự tạo / vào phòng mới.
+  - Mở trang: phiên đã xác nhận (`twoPawsRoom`) được ưu tiên, lần chờ bị bỏ. Không có phiên mà còn lần chờ → vào sảnh, đánh thức máy chủ, gửi lại đúng loại + mã / màn bắt đầu + rid (`enter(kind, resume)`).
+  - Có link mời phòng khác → hỏi "Tiếp tục … / Vào phòng B". Chọn B → gửi lại lần cũ (cùng rid) để nhận chỗ rồi rời ngay, không để phòng / chỗ mồ côi.
+  - Thành công: `openRoom` lưu phòng trước, rồi mới xoá lần chờ (tải lại giữa chừng vẫn còn một trong hai). Lỗi không tạm thời (404 / 409 …) → xoá. Lỗi tạm thời → giữ. Huỷ (← Menu) → xoá. Xoá theo rid nên phản hồi cũ không xoá lần mới.
+  - sessionStorage bị chặn → vẫn chơi được, chỉ không nhớ qua tải lại (như trước).
+- **RC-05:** tab vừa mở luồng gửi "claim" `{t, id tab, code, role}` qua `BroadcastChannel('two-paws-tabs')` (không token / rid). Tab khác cùng phòng + vai ngắt hẳn (không báo rời phòng, giữ phiên) và hỏi "Chơi ở tab này / Về Menu". Chọn "Chơi ở tab này" → nối lại → tab kia nhường. Chỉ phối hợp tab trên cùng trình duyệt, không dùng để xác thực.
+  - Giới hạn: hai trình duyệt / hai máy khác nhau không thể có chung token (token chỉ nằm trong sessionStorage của tab), nên chỉ cần xử lý trong một trình duyệt. Trình duyệt không có BroadcastChannel (rất cũ): như trước sửa.
+
+| Ca | Cách chạy | Kết quả |
+|---|---|---|
+| `tests/pending-entry.test.js` (19 ca): lưu trước khi gửi, không token; mất phản hồi rồi tải lại cùng rid; tải lại nhiều lần; 409 / 404 xoá; 7 dạng hỏng; phản hồi cũ; huỷ; sessionStorage bị chặn; hết hạn (join / create); máy chủ chưa trả lời; link mời phòng khác / cùng phòng; phiên đã xác nhận được ưu tiên; **máy chủ thật**: join mất phản hồi → tải lại → đúng chỗ Hổ, người chỉ có mã (có / không rid) → 409; create mất phản hồi → tải lại → đúng phòng, không phòng thừa; RC-05: claim không mang token, nhường đúng phòng + vai, bỏ qua khác vai / khác phòng / chính mình | node | Pass 19/19 |
+| Trình duyệt: tạo phòng mất 3 phản hồi → tải lại | local | Nhận lại đúng phòng, số phòng không tăng thêm — Pass. Ảnh `rc02-create-reload-recovered.jpg` |
+| Trình duyệt: Duplicate Tab (bản sao sessionStorage) 30 s | local, 2 tab | Trước: đá nhau mỗi ~5 s. Sau: tab mới ổn định, tab cũ hỏi; "Chơi ở tab này" đổi chiều đúng — Pass. Ảnh `rc05-duplicate-tab-after.jpg`, ghi chép `rc02-rc05-browser.txt` |
+| Máy chủ khởi động lại khi đang chờ | suy luận từ code | rid mất cùng máy chủ: join → 404 "Phòng đã đóng" (phòng cũng mất); create → tạo phòng mới (đúng, phòng cũ không còn). Chưa chạy thực tế — Not tested |
+| Máy thật / in-app browser Zalo / Messenger | | Not tested (RD-17, RD-18, RD-26) |

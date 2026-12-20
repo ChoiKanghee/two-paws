@@ -1349,6 +1349,7 @@ function openRoom(info) {
   showView('lobby');
   if (stream) { stream.onmessage = stream.onerror = stream.onopen = null; stream.close(); }   // chỉ một EventSource cho phiên hiện tại
   lastSnapAt = streamAt = performance.now(); netWeak = false;
+  claimTab();
   stream = new EventSource('/api/events?' + new URLSearchParams({ ...credential(), ...(deltaOn ? { d: '1' } : {}) }));
   stream.onmessage = (e) => {
     let s; try { s = JSON.parse(e.data); } catch { diag.d.badSnap = (diag.d.badSnap || 0) + 1; return; }   // dữ liệu hỏng: bỏ, không tính là đã nhận
@@ -1454,14 +1455,34 @@ function enterMsg(e, kind) {
   if (kind === 'join' && e.kind === 'http' && e.status === 409) return 'Phòng đã đủ hai người. Hãy xin mã phòng mới.';
   return e.message;
 }
+// RC-02: lần tạo / vào phòng chưa xong được lưu trong sessionStorage (chỉ tab này, mất khi đóng tab; không bao giờ localStorage / URL / log) TRƯỚC khi gửi,
+// để tải lại trang vẫn gửi lại đúng loại thao tác + mã phòng / màn bắt đầu + rid → máy chủ trả lại đúng chỗ đã cấp, không báo "phòng đã đủ", không tạo phòng thừa.
+// Hết hạn trước máy chủ (rid nhớ 10 phút) để không biến thành một lần tạo / vào mới ngoài ý muốn.
+const PENDING_KEY = 'twoPawsEnter', PENDING_TTL = 9 * 60 * 1000;
+const validPending = (p) => !!p && typeof p === 'object' && p.v === 1 && /^[0-9a-f]{32}$/.test(p.rid) && Number.isFinite(p.at) && !!p.body && typeof p.body === 'object'
+  && (p.kind === 'join' ? ROOM_CODE.test(p.body.code) && Object.keys(p.body).length === 1 : p.kind === 'create' && Number.isInteger(p.body.start) && p.body.start >= 0 && Object.keys(p.body).length === 1);
+function pendingSave(kind, body, e) { try { sessionStorage.setItem(PENDING_KEY, JSON.stringify({ v: 1, kind, body, rid: e.rid, at: e.at })); } catch {} }
+function pendingLoad() {
+  let raw = null, p = null; try { raw = sessionStorage.getItem(PENDING_KEY); } catch { return null; }
+  if (raw === null) return null;
+  try { p = JSON.parse(raw); } catch {}
+  if (!validPending(p)) { pendingClear(); return null; }   // hỏng / sai dạng: bỏ, không đoán
+  return p;
+}
+function pendingClear(rid) {   // có rid: chỉ xoá nếu bản đang lưu là của đúng lần đó (phản hồi cũ không xoá lần mới)
+  try { if (!rid || (JSON.parse(sessionStorage.getItem(PENDING_KEY)) || {}).rid === rid) sessionStorage.removeItem(PENDING_KEY); } catch {}
+}
 const newRid = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
 const transient = (e) => e instanceof ApiError && (e.kind === 'network' || e.kind === 'timeout' || e.kind === 'invalid' || (e.kind === 'http' && e.status >= 500));
-async function enter(kind) {
+async function enter(kind, resume = null) {   // resume: lần đang chờ đọc lại sau khi tải trang (cùng loại thao tác, cùng body, cùng rid)
   if (!canEnter()) return;
-  if (kind === 'join' && !ROOM_CODE.test($('joinCode').value.trim().toUpperCase())) { setLobbyMsg('Mã phòng gồm 6 ký tự (chữ in hoa và số, không có I, O, 0, 1).'); return; }
-  const gen = lobbyGen, body = kind === 'join' ? { code: $('joinCode').value.trim().toUpperCase() } : { start: groupInfo(startGroup).start }, key = kind + JSON.stringify(body);
-  if (!entering || entering.key !== key || performance.now() - entering.at > 300000) entering = { key, rid: newRid(), at: performance.now() };
-  body.rid = entering.rid;
+  if (!resume && kind === 'join' && !ROOM_CODE.test($('joinCode').value.trim().toUpperCase())) { setLobbyMsg('Mã phòng gồm 6 ký tự (chữ in hoa và số, không có I, O, 0, 1).'); return; }
+  const gen = lobbyGen, body = resume ? { ...resume.body } : kind === 'join' ? { code: $('joinCode').value.trim().toUpperCase() } : { start: groupInfo(startGroup).start }, key = kind + JSON.stringify(body);
+  if (resume) entering = { key, rid: resume.rid, at: resume.at };
+  else if (!entering || entering.key !== key || Date.now() - entering.at > 300000) entering = { key, rid: newRid(), at: Date.now() };
+  const rid = entering.rid;
+  pendingSave(kind, { ...body }, entering);   // lưu trước khi gửi lần đầu
+  body.rid = rid;
   busy = true; lobbyLock();
   setLobbyMsg('Đang kết nối…');
   try {
@@ -1476,10 +1497,10 @@ async function enter(kind) {
       }
     }
     entering = null; awakeAt = performance.now(); netAvail = 'ready';
-    if (gen !== lobbyGen || online) { api('leave', r).catch(() => {}); return; }   // đã rời sảnh trong lúc chờ: trả lại chỗ, không mở phòng
-    openRoom(r);
+    if (gen !== lobbyGen || online) { pendingClear(rid); api('leave', r).catch(() => {}); return; }   // đã rời sảnh trong lúc chờ: trả lại chỗ, không mở phòng
+    openRoom(r); pendingClear(rid);   // openRoom lưu phòng trước, rồi mới xoá lần đang chờ: tải lại giữa chừng vẫn còn một trong hai
   }
-  catch (e) { if (!transient(e)) entering = null; if (gen === lobbyGen) setLobbyMsg(enterMsg(e, kind)); }
+  catch (e) { if (!transient(e)) { entering = null; pendingClear(rid); } if (gen === lobbyGen) setLobbyMsg(enterMsg(e, kind)); }   // lỗi tạm thời: giữ để thử lại / tải lại
   finally { busy = false; lobbyLock(); }
 }
 // Phòng không còn nữa (người kia đã đóng phòng, phòng hết hạn hoặc máy chủ khởi động lại): báo bằng hộp thoại, bấm OK về Menu.
@@ -1497,13 +1518,30 @@ function roomClosed() {
   $('nOk').focus();
 }
 $('nOk').onclick = () => { $('notice').hidden = true; exitRoom(false, 'menu'); };
-function exitRoom(notify = true, to = 'menu') {
+// RC-05: Duplicate Tab sao chép sessionStorage → hai tab cùng phiên, mỗi lần một tab tự nối lại thì máy chủ đóng luồng của tab kia (đá nhau mãi).
+// Tab vừa mở luồng báo "claim" (chỉ mã phòng + vai, KHÔNG token / rid) qua BroadcastChannel; tab cũ cùng phòng + vai dừng hẳn (không báo rời phòng, giữ phiên)
+// và hỏi người chơi. Chỉ để phối hợp các tab trên cùng trình duyệt — không dùng để xác thực. Trình duyệt không có BroadcastChannel: như cũ.
+const tabId = newRid().slice(0, 12);
+let tabBus = null;
+try {
+  tabBus = new BroadcastChannel('two-paws-tabs');
+  tabBus.onmessage = (e) => { const m = e.data; if (m && m.t === 'claim' && m.id !== tabId && online && m.code === online.code && m.role === online.role) yieldTab(); };
+} catch {}
+function claimTab() { try { if (tabBus && online) tabBus.postMessage({ t: 'claim', id: tabId, code: online.code, role: online.role }); } catch {} }
+function yieldTab() {
+  const info = online;
+  exitRoom(false, 'menu', true);   // ngắt luồng + khôi phục + input; giữ phiên trong tab này để người chơi chọn lại
+  askChoice('Phòng ' + info.code + ' đang được chơi ở một tab khác của trình duyệt này. Tab này đã tạm ngắt để hai tab không giành kết nối.',
+    'Chơi ở tab này', () => resumeSaved(info), 'Về Menu', () => { forgetRoom(); showView('menu'); });
+  $('icTitle').textContent = 'Phòng đang mở ở tab khác';
+}
+function exitRoom(notify = true, to = 'menu', keep = false) {   // keep: giữ phiên đã lưu (tab nhường cho tab khác)
   const old = online;
   connected(false); requestGeneration++; inflight = 0; postQueued = false;
   if (stream) { stream.onmessage = stream.onerror = stream.onopen = null; stream.close(); }
   stream = null; clearInterval(heartbeat); recoverReset();
   online = null; roomReady = false; mode = null; markerRole = null; lostSince = 0; lostLong = false; netWeak = false; upSince = 0; upWeak = false;
-  try { sessionStorage.removeItem('twoPawsRoom'); } catch {}
+  if (!keep) try { sessionStorage.removeItem('twoPawsRoom'); } catch {}
   if (old && notify) api('leave', { code: old.code, token: old.token }).catch(() => {});
   index = 0; reset();
   showView(to);
@@ -1542,7 +1580,7 @@ for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => Sound.un
 $('pFs').onclick = toggleFullscreen;
 
 $('lobbyBack').onclick = () => {
-  lobbyGen++; stopWake(); setLobbyMsg('');
+  lobbyGen++; stopWake(); setLobbyMsg(''); pendingClear();   // người chơi huỷ: tải trang không tự vào lại (bấm lại trong 5 phút vẫn dùng lại rid trong bộ nhớ)
   if (choosing) { choosing = false; $('inviteChoice').hidden = true; lobbyLock(); showView('menu'); return; }   // chưa chọn: giữ nguyên phòng cũ (không xoá), về Menu
   if (recovering) { cancelRecover(); lobbyLock(); showView('menu'); openInvite(); return; }   // huỷ khôi phục phòng cũ = rời phòng đó; có link mời đang chờ thì mở
   if (online) exitRoom(true, 'menu'); else showView('menu');
@@ -1735,20 +1773,45 @@ function cancelRecover() {
   api('leave', cur.info).catch(() => {});   // báo rời nếu mạng đã có lại; không được thì phòng tự hết hạn phía máy chủ
 }
 // Tab còn phòng chưa rời + link mời phòng KHÁC: hỏi người chơi (tiếp tục phòng cũ / vào phòng mới), không âm thầm bỏ lời mời hay xoá phiên.
-function askInvite(s) {
+function askChoice(text, keepLabel, onKeep, openLabel, onOpen) {
   choosing = true; showView('lobby'); lobbyLock();
   const done = () => { choosing = false; $('inviteChoice').hidden = true; lobbyLock(); };
-  $('icText').textContent = 'Bạn vẫn còn phòng ' + s.code + ' (chưa rời). Link mời vào phòng ' + inviteCode + '.';
-  $('icKeep').textContent = 'Tiếp tục phòng ' + s.code; $('icOpen').textContent = 'Vào phòng ' + inviteCode;
-  $('icKeep').onclick = () => { done(); resumeSaved(s); };
-  $('icOpen').onclick = () => { done(); forgetRoom(); api('leave', s).catch(() => {}); showView('menu'); openInvite(); };   // chọn lời mời = rời phòng cũ
+  $('icTitle').textContent = 'Bạn muốn vào phòng nào?'; $('icText').textContent = text; $('icKeep').textContent = keepLabel; $('icOpen').textContent = openLabel;
+  $('icKeep').onclick = () => { done(); onKeep(); };
+  $('icOpen').onclick = () => { done(); onOpen(); };
   $('inviteChoice').hidden = false; $('icKeep').focus({ preventScroll: true });
+}
+function askInvite(s) {
+  askChoice('Bạn vẫn còn phòng ' + s.code + ' (chưa rời). Link mời vào phòng ' + inviteCode + '.', 'Tiếp tục phòng ' + s.code, () => resumeSaved(s),
+    'Vào phòng ' + inviteCode, () => { forgetRoom(); api('leave', s).catch(() => {}); showView('menu'); openInvite(); });   // chọn lời mời = rời phòng cũ
+}
+// RC-02: tải lại trang khi lần tạo / vào phòng chưa xong → gửi lại đúng lần đó (cùng rid) sau khi máy chủ thức. Hết hạn: bỏ, không tự tạo / vào mới.
+function resumePending(p) {
+  const age = Date.now() - p.at;
+  if (!(age >= -60000 && age < PENDING_TTL)) { pendingClear(); openInvite(); return; }
+  const go = async () => {
+    showView('lobby');
+    if (p.kind === 'join') $('joinCode').value = p.body.code;
+    else for (const b of document.querySelectorAll('#startSeg .seg-b')) if (!b.hidden && groupInfo(b.dataset.group).start === p.body.start) b.click();
+    setLobbyMsg(p.kind === 'join' ? 'Đang vào lại phòng ' + p.body.code + '…' : 'Đang tạo lại phòng…');
+    const gen = lobbyGen; await wakeServer();
+    if (gen === lobbyGen && netAvail === 'ready' && !online && view === 'lobby') enter(p.kind, p);
+  };
+  // Lời mời phòng khác: hỏi. Chọn lời mời → gửi lại lần cũ (cùng rid) để lấy chỗ rồi rời ngay, không để phòng / chỗ mồ côi.
+  if (inviteOk && (p.kind === 'create' || inviteCode !== p.body.code)) askChoice(
+    (p.kind === 'join' ? 'Bạn đang vào phòng ' + p.body.code + ' (chưa xong).' : 'Bạn đang tạo phòng (chưa xong).') + ' Link mời vào phòng ' + inviteCode + '.',
+    p.kind === 'join' ? 'Tiếp tục vào ' + p.body.code : 'Tiếp tục tạo phòng', go,
+    'Vào phòng ' + inviteCode, () => { pendingClear(); api(p.kind, { ...p.body, rid: p.rid }).then(roomFrom).then((r) => api('leave', r)).catch(() => {}); showView('menu'); openInvite(); });
+  else go();
 }
 let saved = null;
 try { saved = JSON.parse(sessionStorage.getItem('twoPawsRoom')); } catch {}
-if (validRoom(saved)) {
-  const s = roomFrom(saved), go = () => (inviteOk && inviteCode !== s.code ? askInvite(s) : resumeSaved(s));
-  if (document.readyState === 'loading') addEventListener('DOMContentLoaded', go, { once: true }); else go();
+const pending = pendingLoad();
+const whenReady = (fn) => { if (document.readyState === 'loading') addEventListener('DOMContentLoaded', fn, { once: true }); else fn(); };
+if (validRoom(saved)) {   // phiên đã xác nhận được ưu tiên; lần đang chờ (nếu còn) là thừa
+  if (pending) pendingClear();
+  const s = roomFrom(saved);
+  whenReady(() => (inviteOk && inviteCode !== s.code ? askInvite(s) : resumeSaved(s)));
 }
-else { if (saved) forgetRoom(); openInvite(); }
+else { if (saved) forgetRoom(); if (pending) whenReady(() => resumePending(pending)); else openInvite(); }
 requestAnimationFrame(loop);
