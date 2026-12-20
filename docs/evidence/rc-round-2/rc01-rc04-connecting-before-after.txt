@@ -1,0 +1,8 @@
+# trước (cbcbf35)
+RC-01a CONNECTING ngay từ đầu, 60 s            resume  0 · luồng mới 0
+RC-01b CONNECTING sau lost(), 60 s             resume  6 · luồng mới 0
+RC-04  open/error mỗi 5 s, không snapshot, 60 s resume  6 · luồng mới 0
+# sau (feature/rc-network-recovery-v2)
+RC-01a CONNECTING ngay từ đầu, 60 s            resume  8 · luồng mới 6
+RC-01b CONNECTING sau lost(), 60 s             resume  9 · luồng mới 6
+RC-04  open/error mỗi 5 s, không snapshot, 60 s resume  9 · luồng mới 6

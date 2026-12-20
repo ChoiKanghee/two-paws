@@ -149,7 +149,7 @@ const LOOP = part('const LOST_LONG', 'const LOST_MSG');
 function loopHarness(handler) {
   const base = makeApi(handler), calls = { api: 0, closed: 0, opened: [], close: 0, hud: 0 }, ticks = [], vis = [];
   let T = 1000; const performance = { now: () => T };
-  let online = { ...ROOM }, view = 'game', roomReady = true, netSeen = true;
+  let online = { ...ROOM }, view = 'game', roomReady = true, netSeen = true, networkReady = true, upSince = 0, upWeak = false;   // chiều gửi (RC-06) thử riêng ở network-recovery.test.js
   const stream = { readyState: 1, close() { this.readyState = 2; calls.close++; } };
   const RECOVER_WAIT = [2000, 5000, 10000, 15000], LOST_MSG = 'x';
   const api = (p, d, o) => { calls.api++; return base.api(p, d, o); };
