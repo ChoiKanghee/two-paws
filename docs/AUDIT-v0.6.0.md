@@ -18,7 +18,7 @@
 | P1 · Khởi động chậm (Render cold start) | Một phần | Sảnh Online có màn chờ đánh thức máy chủ + Thử lại. Còn: lần mở trang đầu tiên lúc máy chủ ngủ vẫn chờ trắng (cần host tĩnh). |
 | P2 · Hoạt ảnh nhân vật | Có (V5) | Thở, chớp mắt, đuôi Hổ, chạy nảy, nén khi tiếp đất, ăn mừng, ngủ ở khu nghỉ, nghiêng người khi đẩy hộp. |
 | P2 · Cảm giác chơi | Có (V5) | Bụi tiếp đất / dậm / Dash, tia nhảy kép, hồi sinh, hạt sáng khi nhặt đồ / tới điểm hẹn, rung nhẹ khi Gấu dậm (tắt được), tiếng bước chân nhỏ. |
-| P2 · Tương tác co-op | Phần lớn có (V5) | Hổ trên đầu Gấu (tim), ăn mừng, khu cắm trại, nhìn nhau khi đứng gần, cười khi gặp lại. Chưa: tim nhỏ khi đứng cạnh lâu. |
+| P2 · Tương tác co-op | Có (V5) | Hổ trên đầu Gấu (tim), ăn mừng, khu cắm trại, nhìn nhau khi đứng gần, cười khi gặp lại, tim nhỏ khi đứng cạnh lâu. |
 | P2 · Sảnh Online | Phần lớn có | Copy mã, **copy link mời** (chỉ mã phòng, mở link → mã điền sẵn), lỗi rõ. Chưa: QR. |
 | P2 · Kết nối | Có (code) · Cần máy thật | Trạng thái kết nối, tự nối lại, vào lại phòng khi tải lại tab; **timeout 15 s cho lệnh**, **báo "chưa nối lại được" sau 45 s**, tự mở lại luồng bị đóng hẳn. |
 | 7.3 · Nhãn trong màn | Có (V5) | Phase 13: từ World 1 bỏ nhãn chữ, dấu màu nối cơ cấu; Tutorial giữ chữ. |
@@ -44,11 +44,12 @@
 
 ### P1 · Environmental polish (mục 5.1, 5.2)
 - **Có (V5):** nhiều lớp + parallax, gradient, bóng mềm, trang trí cố định theo màn (không ngẫu nhiên mỗi khung), không nhầm với bục có va chạm (đã kiểm từng phase, xem `docs/GRAPHICS-OVERHAUL-V5.md`). Mỗi World có bản sắc riêng.
-- **Chưa (review gợi ý thêm):** dấu chân trên tuyết, tuyết bắn khi tiếp đất (hiện là bụi chung màu kem), băng phản chiếu.
+- **Đã làm (2026-12-20, V5):** World 3: dấu chân trên nền tuyết (mờ dần trong 5 s), bụi tiếp đất màu trắng + bông tuyết bắn lên.
+- **Chưa (review gợi ý thêm):** băng phản chiếu.
 
 ### Mục 5.3 · Vật tương tác rõ trạng thái
 - **Có (V5):** cần gạt / nút / công tắc / cầu / cổng có trạng thái chưa bật / đã bật (màu, sáng), hộp có vân gỗ + bóng, điểm hẹn sáng khi lưu. Phase 13 thêm dấu màu nối cơ cấu ↔ thứ nó điều khiển.
-- **Chưa:** cửa mở / đóng có hoạt ảnh trượt (hiện đổi trạng thái tức thì theo engine).
+- **Đã làm (2026-12-20, V5):** cổng chìm xuống khi mở (0,35 s), trồi lên khi đóng (0,2 s); chỉ hình, va chạm vẫn đổi tức thì theo engine; tắt khi tắt Chuyển động.
 
 ### P1 · HUD (mục 7.1)
 - **Có:** HUD V5 gọn (nút Menu, tên World + vai, Gợi ý, Chơi lại), chấm trạng thái hai người khi Online, thông báo câu ngắn.
@@ -84,7 +85,7 @@
 - **Có:** Hổ trên đầu Gấu + tim, ăn mừng chung, khu cắm trại sau khi thắng.
 - **Đã làm (2026-12-20, V5):** đứng yên gần nhau (< 190 px) hơn 0,7 s thì quay mặt sang nhìn bạn.
 - **Đã làm:** cười khi gặp lại (xem Hoạt ảnh nhân vật).
-- **Chưa:** tim nhỏ khi đứng cạnh lâu (có cooldown).
+- **Đã làm (2026-12-20, V5):** đứng yên cạnh nhau hơn 4 s → một trái tim nhỏ bay lên, chờ 15 s mới hiện lại.
 
 ### P2 · Menu & sảnh Online (mục 8)
 - **Có:** menu V5 nền theo tiến độ World; sảnh chọn World bắt đầu, vai rõ (🐻 tạo phòng / 🐯 tham gia), copy mã phòng, lỗi cụ thể từ server ("Không tìm thấy phòng.", "Phòng đã đủ 2 người.", "Phòng không tồn tại hoặc đã hết hạn.", "Thao tác quá nhanh…", "Server đang đầy."). Token chỉ nằm trong sessionStorage, không trong link.
