@@ -1171,18 +1171,32 @@ addEventListener('keydown', (e) => {
 // =====================================================================
 // Online
 // =====================================================================
-const API_TIMEOUT = 15000;   // POST lệnh (tạo / vào / nối lại / rời phòng, chơi lại…): quá 15 giây không trả lời thì báo lỗi, không treo nút
-async function api(path, data) {
-  let r;
-  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), API_TIMEOUT);
-  try { r = await fetch('/api/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data), signal: ac.signal }); }
-  catch (e) { throw Error(e.name === 'AbortError' ? 'Máy chủ không trả lời. Kiểm tra mạng rồi thử lại.' : 'Không kết nối được máy chủ.'); }
-  finally { clearTimeout(tm); }
-  let result = {};
-  try { result = await r.json(); } catch {}
-  if (!r.ok) throw Error(result.error || 'Lỗi kết nối');
-  return result;
+const API_TIMEOUT = 15000, RESUME_TIMEOUT = 9000;   // POST lệnh (tạo / vào / rời phòng, chơi lại…): 15 s; hỏi nối lại phòng: 9 s (thử lại theo nhịp riêng)
+// Lỗi API có loại để xử lý bằng logic, không dò chữ trong thông báo: http (có status) · network · timeout · invalid (phản hồi hỏng) · abort (chủ động hủy).
+class ApiError extends Error { constructor(kind, message, status = 0) { super(message); this.kind = kind; this.status = status; } }
+// Phiên chắc chắn không còn (phòng không tồn tại / token sai) → xoá phiên. Mạng, timeout, 5xx, phản hồi hỏng: giữ token để thử lại.
+const sessionGone = (e) => e instanceof ApiError && e.kind === 'http' && (e.status === 403 || e.status === 404);
+async function api(path, data, opt = {}) {
+  const ac = new AbortController(), outer = opt.signal;
+  let timedOut = false;
+  const tm = setTimeout(() => { timedOut = true; ac.abort(); }, opt.timeout || API_TIMEOUT), stop = () => ac.abort();
+  if (outer) { if (outer.aborted) ac.abort(); else outer.addEventListener('abort', stop, { once: true }); }
+  const fail = () => timedOut ? new ApiError('timeout', 'Máy chủ không trả lời. Kiểm tra mạng rồi thử lại.')
+    : ac.signal.aborted ? new ApiError('abort', 'Đã hủy.') : new ApiError('network', 'Không kết nối được máy chủ.');
+  try {
+    let r, text;
+    try { r = await fetch('/api/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data), signal: ac.signal }); text = await r.text(); }
+    catch { throw fail(); }   // timeout bao cả phần đọc thân phản hồi (headers về rồi mà body treo vẫn hết giờ)
+    let result = null;
+    try { result = text ? JSON.parse(text) : null; } catch {}
+    if (!r.ok) throw new ApiError('http', (result && typeof result.error === 'string' && result.error) || 'Lỗi kết nối (' + r.status + ').', r.status);
+    if (!result || typeof result !== 'object') throw new ApiError('invalid', 'Máy chủ trả lời không hợp lệ. Thử lại sau.');
+    return result;
+  } finally { clearTimeout(tm); if (outer) outer.removeEventListener('abort', stop); }
 }
+// Phản hồi tạo / vào / nối lại phòng phải đủ mã, vai, token đúng dạng trước khi mở phòng.
+const validRoom = (x) => !!x && typeof x.code === 'string' && /^[A-HJ-NP-Z2-9]{6}$/.test(x.code) && (x.role === 'bear' || x.role === 'tiger') && typeof x.token === 'string' && /^[0-9a-f]{48}$/.test(x.token);
+function roomFrom(x) { if (!validRoom(x)) throw new ApiError('invalid', 'Máy chủ trả lời không hợp lệ. Thử lại sau.'); return { code: x.code, role: x.role, token: x.token }; }
 const credential = () => ({ code: online.code, token: online.token });
 
 // Input gửi dạng frame {seq, held, jump, skill}: mỗi lần đổi phím / nhảy / kỹ năng là MỘT frame riêng (không gộp hai lần nhấn nhảy), tối đa 3 POST cùng bay;
@@ -1278,8 +1292,8 @@ setInterval(() => {
   if (!lostLong && t - lostSince > LOST_LONG) { lostLong = true; syncHud(true); if (view === 'lobby') setLobbyMsg(LOST_MSG); }
   if (stream && stream.readyState === 2 && t - lostTry > 5000) {
     lostTry = t; const info = online;
-    api('resume', credential()).then((r) => { if (online === info) { const s = lostSince, l = lostLong; openRoom(r); lostSince = s; lostLong = l; } })
-      .catch((e) => { if (online === info && e.message.includes('không tồn tại')) roomClosed(); });
+    api('resume', credential(), { timeout: RESUME_TIMEOUT }).then(roomFrom).then((r) => { if (online === info) { const s = lostSince, l = lostLong; openRoom(r); lostSince = s; lostLong = l; } })
+      .catch((e) => { if (online === info && sessionGone(e)) roomClosed(); });
   }
 }, 1000);
 const LOST_MSG = 'Chưa nối lại được với máy chủ. Kiểm tra mạng — game vẫn tự thử lại; muốn dừng thì Rời phòng.';
@@ -1322,8 +1336,9 @@ function openRoom(info) {
     connected(false); roomReady = false; netSeen = false;
     if (view === 'lobby') renderLobby();
     syncHud(true);
-    api('resume', credential()).catch((e) => {
-      if (online && e.message.includes('không tồn tại')) roomClosed();
+    const info = online;   // phản hồi về muộn chỉ được tác động đúng phòng đã hỏi (đã rời / đã sang phòng khác thì bỏ qua)
+    api('resume', credential(), { timeout: RESUME_TIMEOUT }).catch((e) => {
+      if (online === info && sessionGone(e)) roomClosed();
     });
   };
   clearInterval(heartbeat);
@@ -1375,12 +1390,19 @@ async function wakeServer() {
   $('wakeRetry').hidden = false; lock(true);
 }
 $('wakeRetry').onclick = () => wakeServer();
+// lobbyGen tăng khi rời sảnh / huỷ khôi phục: phản hồi tạo / vào phòng về muộn sau đó không được kéo người chơi vào lại phòng.
+let lobbyGen = 0;
 async function enter(kind) {
-  if (busy || waking) return;
+  if (busy || waking || recovering) return;
+  const gen = lobbyGen;
   busy = true; $('createRoom').disabled = $('joinRoom').disabled = true;
   setLobbyMsg('Đang kết nối…');
-  try { openRoom(await api(kind, kind === 'join' ? { code: $('joinCode').value.trim().toUpperCase() } : { start: groupInfo(startGroup).start })); }
-  catch (e) { setLobbyMsg(e.message); }
+  try {
+    const r = roomFrom(await api(kind, kind === 'join' ? { code: $('joinCode').value.trim().toUpperCase() } : { start: groupInfo(startGroup).start }));
+    if (gen !== lobbyGen || online) { api('leave', r).catch(() => {}); return; }   // đã rời sảnh trong lúc chờ: trả lại chỗ, không mở phòng
+    openRoom(r);
+  }
+  catch (e) { if (gen === lobbyGen) setLobbyMsg(e.message); }
   finally { busy = false; $('createRoom').disabled = $('joinRoom').disabled = false; }
 }
 // Phòng không còn nữa (người kia đã đóng phòng, phòng hết hạn hoặc máy chủ khởi động lại): báo bằng hộp thoại, bấm OK về Menu.
@@ -1440,7 +1462,11 @@ addEventListener('keydown', (e) => { if (!$('settings').hidden && e.code === 'Es
 for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => Sound.unlock(), { capture: true, passive: true });
 $('pFs').onclick = toggleFullscreen;
 
-$('lobbyBack').onclick = () => { waking = 0; $('wakeBox').hidden = true; $('createRoom').disabled = $('joinRoom').disabled = false; if (online) exitRoom(true, 'menu'); else showView('menu'); };
+$('lobbyBack').onclick = () => {
+  lobbyGen++; waking = 0; setLobbyMsg(''); $('wakeBox').hidden = true; $('createRoom').disabled = $('joinRoom').disabled = false;
+  if (recovering) { cancelRecover(); showView('menu'); openInvite(); return; }   // huỷ khôi phục phòng cũ = rời phòng đó; có link mời đang chờ thì mở
+  if (online) exitRoom(true, 'menu'); else showView('menu');
+};
 $('createRoom').onclick = () => enter('create');
 $('joinRoom').onclick = () => enter('join');
 $('joinCode').addEventListener('keydown', (e) => { if (e.key === 'Enter') enter('join'); });
@@ -1593,8 +1619,41 @@ function openInvite() {
   };
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', open, { once: true }); else open();
 }
+// Khôi phục phòng khi tải lại trang. 200 → vào lại phòng. 403/404 → phiên hết: xoá, báo, mở link mời nếu có.
+// Mạng / timeout / 5xx / phản hồi hỏng → GIỮ token, thử lại sau 2 → 5 → 10 → 15 s; người chơi bấm "← Menu" để huỷ (= rời phòng cũ).
+// Đang có link mời phòng khác: không mở lời mời khi chỉ lỗi tạm thời (huỷ khôi phục hoặc phiên hết mới mở).
+const RECOVER_WAIT = [2000, 5000, 10000, 15000];
+let recovering = null;
+function forgetRoom() { try { sessionStorage.removeItem('twoPawsRoom'); } catch {} }
+function resumeSaved(info, tries = 0) {
+  const ac = new AbortController(), cur = recovering = { info, ac, timer: 0 };
+  if (view !== 'lobby') showView('lobby');
+  $('createRoom').disabled = $('joinRoom').disabled = true;
+  setLobbyMsg(tries ? 'Đang thử khôi phục phòng ' + info.code + ' (lần ' + (tries + 1) + ')…' : 'Đang khôi phục phòng ' + info.code + '…');
+  api('resume', info, { timeout: RESUME_TIMEOUT, signal: ac.signal }).then(roomFrom).then((r) => {
+    if (recovering !== cur) return;
+    recovering = null; awakeAt = performance.now(); $('createRoom').disabled = $('joinRoom').disabled = false; openRoom(r);
+  }).catch((e) => {
+    if (recovering !== cur) return;   // đã huỷ / đã có lần thử mới
+    if (sessionGone(e)) {   // máy chủ đã trả lời (đang thức): ở lại sảnh, báo rõ; có link mời phòng khác thì điền sẵn mã
+      recovering = null; forgetRoom(); awakeAt = performance.now(); $('createRoom').disabled = $('joinRoom').disabled = false;
+      const inv = /^[A-HJ-NP-Z2-9]{6}$/.test(inviteCode) && inviteCode !== info.code;
+      if (inv) $('joinCode').value = inviteCode;
+      setLobbyMsg('Phòng ' + info.code + ' đã đóng hoặc hết hạn.' + (inv ? ' Bạn được mời vào phòng ' + inviteCode + ' · bấm Tham gia để vào làm 🐯 Hổ.' : ''));
+      return;
+    }
+    const wait = RECOVER_WAIT[Math.min(tries, RECOVER_WAIT.length - 1)];
+    setLobbyMsg('Chưa nối được máy chủ để khôi phục phòng ' + info.code + ' · tự thử lại sau ' + wait / 1000 + ' s. Bấm ← Menu để huỷ và rời phòng này.');
+    cur.timer = setTimeout(() => { if (recovering === cur) resumeSaved(info, tries + 1); }, wait);
+  });
+}
+function cancelRecover() {
+  const cur = recovering; if (!cur) return;
+  recovering = null; cur.ac.abort(); clearTimeout(cur.timer); forgetRoom();
+  api('leave', cur.info).catch(() => {});   // báo rời nếu mạng đã có lại; không được thì phòng tự hết hạn phía máy chủ
+}
 let saved = null;
 try { saved = JSON.parse(sessionStorage.getItem('twoPawsRoom')); } catch {}
-if (saved) api('resume', saved).then(openRoom).catch(() => { sessionStorage.removeItem('twoPawsRoom'); openInvite(); });
-else openInvite();
+if (validRoom(saved)) { const s = roomFrom(saved); if (document.readyState === 'loading') addEventListener('DOMContentLoaded', () => resumeSaved(s), { once: true }); else resumeSaved(s); }
+else { if (saved) forgetRoom(); openInvite(); }
 requestAnimationFrame(loop);

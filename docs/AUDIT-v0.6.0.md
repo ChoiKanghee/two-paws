@@ -3,7 +3,8 @@
 > Ngày 2026-12-20, trên `main` sau PR #40 (5d2c323). Nguồn: `docs/REVIEW-v0.6.0-TODO.md` (review của ChatGPT viết theo website v0.5.1).
 > Chỉ đọc code + tài liệu có sẵn, không chạy thử máy thật. Ký hiệu:
 > **Có** = đã có trong code · **Một phần** = có nhưng thiếu ý review muốn · **Chưa** = chưa có · **Cần máy thật** = code có, chưa kiểm chứng được.
-> Phần Graphics V5 chỉ hiện khi mở bằng `?art=v5`; link thường vẫn là bản cũ.
+> Graphics V5 bật mặc định từ PR #44 (`?art=legacy` quay về bản cũ). `docs/REVIEW-v0.6.0-TODO.md` là ghi chú riêng của chủ dự án, không commit.
+> **Đợt ổn định RC (sau PR #48):** xem `docs/RC-STABILIZATION-v0.6.0.md` — kiểm chứng finding Online, sửa và test theo từng PR.
 
 ## Tóm tắt
 
