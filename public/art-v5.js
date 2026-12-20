@@ -609,7 +609,9 @@ if (ART.v5) (function () {
   const baseWater = drawWater, WATER0 = { ...WATER_C };
   // Nhãn cũ viết chữ sáng ngay dưới mép đất (BƯỚC LÊN ĐỂ XOAY, VỰC SÂU…): trên dải tuyết sáng của World 3 thì thêm viền tối cho đọc được.
   const baseText = text;
+  let hideLbl = null;   // nhãn cũ sẽ được vẽ lại trên nền kem (bùn, hồ): bỏ chữ gốc để không lộ dưới nền
   text = function (s, x, y, size = 18, col = '#526950', align = 'left') {
+    if (hideLbl && hideLbl.test(s)) return;
     const E = envOf();
     if (E && E.ground === SNOW_GROUND && y > ground + 6 && y < ground + 70 && typeof col === 'string' && col[0] === '#' && col.length >= 7 && parseInt(col.slice(1, 3), 16) + parseInt(col.slice(3, 5), 16) + parseInt(col.slice(5, 7), 16) > 600) {
       c.font = '700 ' + size + 'px system-ui'; c.textAlign = align; c.lineJoin = 'round'; c.lineWidth = Math.max(2.5, size * .3); c.strokeStyle = '#2d5f80'; c.strokeText(s, x, y);
@@ -818,7 +820,7 @@ if (ART.v5) (function () {
       const a = -Math.PI / 2 + s.v * Math.PI * 2 / n; line(cx, y - 34, cx + Math.cos(a) * 11, y - 34 + Math.sin(a) * 11, NAVY, 4);
     }
     pill(nm, cx, y - 60, '#fff6e0', ok && L.world !== 4 ? '#3f7a52' : '#35594e', 11);
-    text(who, cx, y + 24, 10, '#f4fbff', 'center');
+    pill(who, cx, y + 24, '#fff6e0', '#35594e', 10);
   };
   const fragile0 = OBD.fragile;
   OBD.fragile = (q, s, front) => {   // sàn mục World 4: tấm ván bạc màu có rêu (khác tấm ván cam chắc chắn)
@@ -828,6 +830,22 @@ if (ART.v5) (function () {
   };
   const wind0 = OBD.wind;
   OBD.wind = (q, s, front) => {   // cờ gió World 3: cột gỗ, cờ đỏ có sọc trắng; nhãn trên nhãn nền kem
+    if (envOf() && q.skin === 'current') {   // dòng nước xiết World 4: dải nước đậm hơn, vệt sóng trắng có bóng, mũi tên kem chỉ hướng; nhịp + vùng như bản cũ
+      const d = Math.sign(q.fx) || 1, now = performance.now() / 1000;
+      if (!front) {
+        c.save(); c.globalAlpha = s.on ? .28 : .12; rr(q.x, ground - 46, q.w, 46, 10, '#4f9fb3'); c.restore();
+        pill(s.on ? 'NƯỚC XIẾT' : 'NƯỚC ÊM', q.x + q.w / 2, ground - 58, '#fff6e0', s.on ? '#2f6470' : '#4f6b50', 11);
+        if (q.cycle && s.t > 0) { const T = s.on ? q.cycle[0] : q.cycle[1], cx = q.x + q.w / 2; rr(cx - 20, ground - 50, 40, 4, 2, '#d6e2e8'); rr(cx - 20, ground - 50, 40 * Math.min(1, s.t / T), 4, 2, s.on ? '#2f8aa0' : '#5f9a6a'); }
+        return;
+      }
+      if (!s.on) return;
+      for (let k = 0; k < 12; k++) {
+        const u = ((k * .137 + now * Math.abs(q.fx) / q.w * .9) % 1), x = d > 0 ? q.x + u * q.w : q.x + q.w - u * q.w, y = ground - 8 - ((k * 13) % 34);
+        line(x, y + 1.5, x - d * 28, y + 1.5, 'rgba(45,58,92,.3)', 4); line(x, y, x - d * 28, y, '#f4fdff', 3);
+        if (k % 4 === 0) { tri(x + d * 12, y, x + d * 2, y - 7, x + d * 2, y + 7, NAVY); tri(x + d * 9.5, y, x + d * 3.5, y - 4.5, x + d * 3.5, y + 4.5, '#fff6e0'); }
+      }
+      return;
+    }
     if (!envOf() || front || q.skin !== 'flag') return wind0(q, s, front);
     const now = performance.now() / 1000, d = Math.sign(q.fx) || 1, px = d < 0 ? q.x + q.w - 18 : q.x + 18, top = q.flagY ?? Math.min(ground - 150, q.y + q.h - 150), foot = q.poleTo ?? ground;
     if (s.on) { c.save(); c.globalAlpha = .07; rr(q.x, q.y, q.w, q.h, 0, '#6aa0b0'); c.restore(); }
@@ -840,10 +858,52 @@ if (ART.v5) (function () {
     pill(s.on ? 'GIÓ GIẬT' : 'LẶNG GIÓ', px, top - 12, '#fff6e0', s.on ? '#8a3b2b' : '#4f6b50', 11);
     if (q.cycle && s.t > 0) { const T = s.on ? q.cycle[0] : q.cycle[1]; rr(px - 20, top - 6 + 4, 40, 4, 2, '#d6e2e8'); rr(px - 20, top - 2, 40 * Math.min(1, s.t / T), 4, 2, s.on ? '#d9534f' : '#5f9a6a'); }
   };
+  // ---- Phase 12: nhũ băng, cầu tuyết (World 3), nhãn bùn / hồ trên nền kem. Cùng trạng thái, vị trí, kích thước như bản cũ ----
+  v5ob('icicle', (q, s, front) => {   // nhũ băng: viền xanh đậm, mặt sáng, nửa phải bóng, vệt sáng; gờ băng trên trần
+    const w = q.w, x = q.x, len = q.len, body = q.step ? '#9fd4e6' : '#e6f7fc';
+    const spike = (cx, y, hw, l) => {
+      c.save(); c.beginPath(); c.moveTo(cx - hw, y); c.lineTo(cx + hw, y); c.lineTo(cx, y + l); c.closePath(); c.fillStyle = body; c.fill();
+      c.lineJoin = 'round'; c.lineWidth = 2.5; c.strokeStyle = NAVY; c.stroke();
+      c.beginPath(); c.moveTo(cx + hw * .15, y + 1); c.lineTo(cx + hw - 1.5, y + 1); c.lineTo(cx, y + l - 3); c.closePath(); c.fillStyle = 'rgba(80,140,185,.32)'; c.fill(); c.restore();
+      line(cx - hw * .45, y + 4, cx - hw * .08, y + l * .62, '#ffffff', 2);
+    };
+    if (!front) {
+      rr(x - w / 2 - 10, q.top - 12, w + 20, 14, 6, NAVY); rr(x - w / 2 - 8, q.top - 11, w + 16, 10, 5, '#e6f7fc');
+      if (s.ph === 1) { const ly = iceLand(q); c.save(); c.globalAlpha = .35 + .15 * Math.sin(performance.now() / 90); oval(x, ly, w * .65, 4.5, NAVY); c.restore(); }
+      if (s.ph === 3) { iceV5(x - w / 2, s.y, w, len, 4, '#a9d6e4'); for (let yy = s.y + 18; yy < s.y + len - 6; yy += 22) line(x - w / 2 + 5, yy, x + w / 2 - 5, yy, '#6fa6c0', 2); }
+      return;
+    }
+    if (s.ph <= 2) {
+      const sh = s.ph === 1 ? Math.sin(performance.now() / 25) * 2 : 0, y = s.ph === 2 ? s.y : q.top; spike(x + sh, y, w / 2, len);
+      if (q.step && s.ph === 0) pill('BẬC', x, y + len + 18, '#fff6e0', NAVY, 10);
+      if (s.ph === 1 && blinkOn(120)) badge('!', x, y + len + 20, '#f6d27b', '#7a4a1c');
+    } else if (s.ph === 5) { const k = 1 - s.t / (q.regrow ?? 2.5); if (k > .05) spike(x, q.top, w / 2 * k, len * k); }
+    else OB0.icicle(q, s, front);   // vỡ tan: mảnh băng như bản cũ
+  });
+  v5ob('snowball', (q, s, front) => {   // cầu tuyết: viền xanh đậm, bóng nửa dưới, đốm lăn theo quãng đường; nhãn ĐẨY trên nền kem
+    if (front || s.ph === 2) return;
+    const r = q.r, cx = s.x + r, cy = s.y + r, a = (s.x - q.x) / r;
+    oval(cx, s.y + 2 * r + 1, r * .85, 3.5, 'rgba(45,58,92,.18)'); oval(cx, cy, r + 2, r + 2, NAVY); oval(cx, cy, r, r, '#ffffff');
+    c.save(); c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.clip(); oval(cx + r * .35, cy + r * .45, r * .95, r * .8, '#d8eaf2'); c.restore();
+    for (let k = 0; k < 3; k++) { const b = a + k * 2.1; oval(cx + Math.cos(b) * r * .5, cy + Math.sin(b) * r * .5, r * .15, r * .11, '#c4dbe6'); }
+    oval(cx - r * .38, cy - r * .42, r * .24, r * .15, '#ffffff');
+    if (!s.vx && !s.out) pill('🐻 ĐẨY', cx, s.y - 10, '#fff6e0', NAVY, 11);
+  });
+  const baseMud = drawMud, baseLakes = drawLakes;
+  drawMud = function () {
+    if (!envOf()) return baseMud();
+    hideLbl = /^BÙN LẦY$/; try { baseMud(); } finally { hideLbl = null; }
+    for (const m of L.mud || []) if (m.w >= 140 && vis(m.x, m.x + m.w)) pill('BÙN LẦY', m.x + m.w / 2, ground + 30, '#fff6e0', '#5a4633', 12);
+  };
+  drawLakes = function () {
+    if (!envOf()) return baseLakes();
+    hideLbl = /^(HỒ BĂNG LẠNH|NƯỚC ĐẦM SÂU)$/; try { baseLakes(); } finally { hideLbl = null; }
+    for (const q of L.lakes || []) if (q.w >= 110 && vis(q.x, q.x + q.w)) pill(L.world === 4 ? 'NƯỚC ĐẦM SÂU' : 'HỒ BĂNG LẠNH', q.x + q.w / 2, ground + 58, '#fff6e0', '#2f6470', 12);
+  };
   // ---- Phase 10: vật phẩm, rương, hộp, vết nứt, biển cửa khu (mọi World có cảnh V5). Cùng vị trí / kích thước / trạng thái như bản cũ ----
   const drawItem0 = drawItem;
   drawItem = function (it, t) {
-    if (!envOf() || !['crystal', 'chest', 'piece'].includes(it.kind)) return drawItem0(it, t);
+    if (!envOf() || !['crystal', 'chest', 'piece', 'coin', 'flake', 'flakeBig', 'lotus'].includes(it.kind)) return drawItem0(it, t);
     const [a, b] = ITEM_COL[it.kind], x = it.x, y = it.y + (it.kind === 'chest' ? 0 : Math.sin(t * 3 + it.x * .05) * 3);
     if (it.kind === 'chest') {   // rương gỗ: thân cam, nắp nâu đậm, đai + khoá vàng; nhãn GẤU + HỔ trên nền kem
       const r = itemRect(it); rr(r.x, r.y + 8, r.w, r.h - 8, 6, '#6b3a2c'); rr(r.x + 2, r.y + 10, r.w - 4, r.h - 13, 5, '#a65d3a');
@@ -855,6 +915,14 @@ if (ART.v5) (function () {
     if (it.kind === 'crystal') {   // pha lê nhặt: viền xanh đậm, mặt trên sáng, vệt bóng
       tri(x, y - 17, x + 12, y, x - 12, y, NAVY); tri(x - 12, y, x + 12, y, x, y + 15, NAVY);
       tri(x, y - 14, x + 9, y, x - 9, y, a); tri(x - 9, y, x + 9, y, x, y + 12, b); line(x - 3, y - 9, x - 6, y - 2, '#ffffff', 2);
+    } else if (it.kind === 'coin') {   // xu: viền nâu, mặt vàng, lõi cam, ✦
+      oval(x, y, 12.5, 12.5, '#8a4a1c'); oval(x, y, 11, 11, '#ffcf5c'); oval(x, y, 7, 7, '#f0a63a'); text('✦', x, y + 5, 11, '#fff6d6', 'center');
+    } else if (it.kind === 'flake' || it.kind === 'flakeBig') {   // bông tuyết: đĩa kem viền xanh đậm, bông xanh
+      const r = it.kind === 'flake' ? 10 : 14; oval(x, y, r + 4, r + 4, NAVY); oval(x, y, r + 2.5, r + 2.5, '#f4fbff'); flakeIcon(x, y, r, '#3f8fb5');
+    } else if (it.kind === 'lotus') {   // hoa sen: lá xanh viền đậm, cánh hồng viền mận, nhuỵ vàng
+      oval(x, y + 8, 15, 5.5, '#35594e'); oval(x, y + 7, 13.5, 4.3, '#6fae78');
+      for (const [dx, dy, r] of [[-7, 1, .6], [7, 1, -.6], [0, -3, 0]]) { c.save(); c.translate(x + dx, y + dy); c.rotate(r); c.beginPath(); c.ellipse(0, 0, 5, 10, 0, 0, Math.PI * 2); c.fillStyle = '#f6b3c8'; c.fill(); c.lineWidth = 2; c.strokeStyle = '#a8466a'; c.stroke(); c.restore(); }
+      oval(x, y + 2, 4, 3, '#ffd66b');
     } else {   // mảnh ghép bí mật: thẻ vàng viền nâu, dấu ?
       rr(x - 13, y - 13, 26, 26, 6, '#8a4a1c'); oval(x + 13, y, 6, 6, '#8a4a1c'); oval(x, y - 13, 6, 6, '#8a4a1c');
       rr(x - 11, y - 11, 22, 22, 5, a); oval(x + 12, y, 4.5, 4.5, a); oval(x, y - 12, 4.5, 4.5, a); text('?', x, y + 6, 15, '#8a4a1c', 'center');
