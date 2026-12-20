@@ -61,3 +61,22 @@ Chỉ sửa `public/app.js`. Máy chủ, xác thực, giao thức giữ nguyên.
 | Trình duyệt: Duplicate Tab (bản sao sessionStorage) 30 s | local, 2 tab | Trước: đá nhau mỗi ~5 s. Sau: tab mới ổn định, tab cũ hỏi; "Chơi ở tab này" đổi chiều đúng — Pass. Ảnh `rc05-duplicate-tab-after.jpg`, ghi chép `rc02-rc05-browser.txt` |
 | Máy chủ khởi động lại khi đang chờ | suy luận từ code | rid mất cùng máy chủ: join → 404 "Phòng đã đóng" (phòng cũng mất); create → tạo phòng mới (đúng, phòng cũ không còn). Chưa chạy thực tế — Not tested |
 | Máy thật / in-app browser Zalo / Messenger | | Not tested (RD-17, RD-18, RD-26) |
+
+## PR 3 — Physics edge cases + engine parity (`feature/rc-physics-edge-cases`, nối tiếp PR 2)
+
+- **RC-03** (`public/engine.js`, `dropOff`): chỉ áp cho người đang **đứng** (`grounded`).
+  - Thứ tự đã rà: ván mục vỡ chạy trong `obUpdate` **trước** physics (grounded của tick trước); sàn nứt vỡ trong `slamImpact`, gọi ngay sau khi physics đặt `grounded = true`; cầu thu chạy **sau** physics của tick. Nên người đứng yên luôn có `grounded = true`, còn người đang nhảy / rơi / dash thì không.
+  - Thêm: nếu Gấu đang cõng Hổ, kiểm tra cả chỗ Hổ sẽ tới (trên đầu Gấu ở vị trí mới). Đụng tường / cổng / hộp thì không dời.
+  - Luật đứng mép 1 px lúc bình thường, nhảy, coyote, dash, Ground Slam: không đổi.
+- **RC-07:** `tests/physics-edge.test.js` có parity hành vi thật: engine server (`game-core`) và client (vm, như trình duyệt) chạy song song cùng màn, seed, input, bước 1/120 s. So **toàn bộ snapshot từng tick**, khớp tuyệt đối, không dung sai — vì cùng một file engine nên phải giống từng bit. Snapshot gồm x, y, vy, grounded, riding, cầu, ván mục (`ob`), sàn nứt, số lần chết, checkpoint …
+
+| Ca | Kết quả |
+|---|---|
+| Setup reviewer (Gấu đang bay lên, cầu thu) | Trước: x 3800 → 3830. Sau: x giữ 3800 (`rc03-airborne-before.txt` / `-after.txt`) — Pass |
+| 18 tình huống (`tests/physics-edge.test.js`). Màn thật: 1–6, 8, 9. Fixture dựng riêng (ghi rõ trong tên ca): 7, 10–18 | Pass 18/18 |
+| Chạy 18 tình huống trên engine cũ | 4 ca Fail đúng chỗ lỗi (4 nhảy lên, 5 rơi sát mặt cầu, 6 dash sát mặt cầu, 16 cõng Hổ dưới trần thấp); 14 ca còn lại Pass như cũ |
+| Parity: 2 kịch bản fixture (cầu thu → rơi → chết → hồi sinh; nhảy đúng lúc cầu thu) + 5 màn thật × 3.000 tick input ngẫu nhiên có seed (W3-01, W1-03, W2-04, W3-03, W4-02) | Pass 7/7, 0 tick lệch |
+| `tests/ledge-drop.test.js` | Pass 8/8 |
+| `replay.test.js` (sau khi đổi engine) | xem mục Final regression |
+
+Chưa sửa (ngoài phạm vi, ghi nhận): Ground Slam làm vỡ ván mục (`obSlam`) không gọi `dropOff`. Người dậm có tâm trên ván mà mép còn trên nền vẫn đứng nhờ 1 px như trước Round 1. Chưa thấy màn nào cần điều này; đổi thì phải hỏi chủ dự án.
