@@ -404,6 +404,25 @@ function fitStage() {
   st.style.width = Math.floor(960 * s) + 'px';
   st.style.height = Math.floor(470 * s) + 'px';
 }
+// ---- Lấp viền: khoảng trống quanh khung chơi (cửa sổ cao hoặc rộng hơn 960:470) tô bằng mép cảnh kéo dài ra.
+// Vẽ vào canvas nhỏ (1/12 cỡ khung) nên phóng lên tự mờ; 3 khung vẽ một lần. Chỉ là hình nền: tọa độ, camera, va chạm không đổi; không che câu đố.
+let bgTick = 0;
+function paintStageBg() {
+  if (++bgTick % 3) return;
+  const bg = $('stageBg'), cv = $('game'), wrap = $('stagewrap');
+  const wr = wrap.getBoundingClientRect(), r = cv.getBoundingClientRect();
+  const f = 1 / 12, W = Math.max(1, Math.round(wr.width * f)), H = Math.max(1, Math.round(wr.height * f));
+  if (bg.width !== W || bg.height !== H) { bg.width = W; bg.height = H; }
+  const g = bg.getContext('2d'), x = (r.left - wr.left) * f, y = (r.top - wr.top) * f, w = r.width * f, h = r.height * f;
+  if (!cv.width || w < 1 || (x < .5 && y < .5 && x + w > W - .5 && y + h > H - .5)) return;   // không có viền: khỏi vẽ
+  const sx = cv.width / 960, sy = cv.height / 470, e = 6;   // dải mép 6 đơn vị logic (dưới các ô chữ HUD, bắt đầu ở y 16)
+  g.clearRect(0, 0, W, H);
+  if (x > 0) g.drawImage(cv, 0, 0, e * sx, cv.height, 0, y, x + .5, h);                      // trái
+  if (x + w < W) g.drawImage(cv, cv.width - e * sx, 0, e * sx, cv.height, x + w - .5, y, W - x - w + .5, h);   // phải
+  g.drawImage(cv, x, y, w, h);
+  if (y > 0) g.drawImage(bg, 0, Math.ceil(y), W, 1, 0, 0, W, Math.ceil(y));                                    // trên: kéo dài hàng trên cùng (cả góc)
+  if (y + h < H) g.drawImage(bg, 0, Math.floor(y + h) - 1, W, 1, 0, Math.floor(y + h), W, H - Math.floor(y + h));   // dưới
+}
 // ---- High-DPI: bộ đệm #game = cỡ hiển thị × DPR (có trần DPR và trần tổng điểm ảnh); tọa độ logic vẫn 960×470 (game.js draw() setTransform).
 // Chỉ đổi độ nét khi vẽ, không đụng engine / camera / mạng. Chỉ tính lại khi đổi cỡ, không trong vòng lặp.
 const GFX_KEY = 'twopaws.gfx.v1', GFX_LEVELS = ['low', 'medium', 'high', 'ultra'];
@@ -1476,6 +1495,7 @@ function loop(t) {
     while (acc >= 1 / 120) { if (simulate) { if (!won) runMs += 1000 / 120; step(1 / 120); } updateMotion(1 / 120); acc -= 1 / 120; }
     draw();
     panZoom(false);
+    paintStageBg();
     Sound.music(L.world || 1); Sound.duck(paused ? .45 : won ? .3 : 1); Sound.camp(won && campOn && !paused ? campTheme(L.world).ambience : null); Sound.tempo(mn && mn.ph === 'run' ? 1.15 : 1); Sound.watch();
     paintThumb();
     updateSkillUi();
