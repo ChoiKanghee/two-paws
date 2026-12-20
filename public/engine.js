@@ -132,6 +132,20 @@ function baseFloors() {
 }
 function liveCracks() { return (L.cracks || []).filter((c, i) => !crkOn[i]); }
 function liveBridges() { return (L.bridges || []).filter((q, i) => br[i] && br[i].on); }   // đáp lên từ trên, không chặn ngang (như bục)
+// Sàn vừa mất (cầu thu, ván mục vỡ, sàn nứt vỡ): ai đang đứng trên nó mà TÂM nằm trên chỗ vừa mất, dưới tâm không còn mặt nào đỡ → dời vào khe để rơi
+// (không còn đứng nhờ 1 px mép). Khe hẹp hơn thân → vẫn đứng gác hai mép. Đứng ở mép lúc bình thường giữ nguyên luật cũ (chạm mép là đứng).
+function dropOff(q) {
+  const qy = q.y, rest = [...floors(), ...(L.plat || []), ...liveCracks(), ...liveBridges(), ...solids(), ...boxAll(), ...obSurfaces()];
+  for (const p of [bear, tiger]) {
+    const fy = p.y + p.h, cx = p.x + p.w / 2;
+    if (p.dead || (p === tiger && riding) || Math.abs(fy - qy) > 1.5 || cx < q.x || cx > q.x + q.w || p.w > q.w) continue;
+    if (p.x + p.w <= q.x || p.x >= q.x + q.w) continue;
+    if (rest.some((r) => r !== q && Math.abs(r.y - fy) < 1.5 && cx >= r.x && cx <= r.x + r.w)) continue;   // dưới tâm còn sàn khác: vẫn đứng
+    const x0 = p.x; p.x = Math.max(q.x, Math.min(q.x + q.w - p.w, p.x));
+    if (solids().some((a) => overlap(p, a)) || boxAll().some((b) => overlap(p, b))) p.x = x0;   // dời vào khe mà đụng tường / hộp: thôi
+    else { p.grounded = false; p.on = -1; }
+  }
+}
 function moveX(p, dx, stick) {
   if (!dx) return;
   const x0 = p.x, [lo, hi] = viewWin();
@@ -203,7 +217,7 @@ function slamImpact(p) {
   p.slam = false;
   const fy = p.y + p.h, cx = p.x + p.w / 2;
   slamAt = { x: cx, y: fy, t: .5 };
-  (L.cracks || []).forEach((c, i) => { if (!crkOn[i] && Math.abs(c.y - fy) < 1.5 && p.x + p.w > c.x && p.x < c.x + c.w) { crkOn[i] = true; notice = 'Sàn nứt vỡ rồi!'; noticeTime = 1.5; } });
+  (L.cracks || []).forEach((c, i) => { if (!crkOn[i] && Math.abs(c.y - fy) < 1.5 && p.x + p.w > c.x && p.x < c.x + c.w) { crkOn[i] = true; notice = 'Sàn nứt vỡ rồi!'; noticeTime = 1.5; dropOff(c); } });
   (L.slamPads || []).forEach((q, i) => { if (!swOn[i] && Math.abs((q.y === undefined ? ground : q.y) - fy) < 1.5 && cx >= q.x && cx <= q.x + q.w) { swOn[i] = true; notice = 'Công tắc dậm đã bật!'; noticeTime = 1.5; } });
   if (L.launch && !tiger.dead && !riding && tiger.grounded && Math.abs(tiger.y + tiger.h - fy) < 3 && Math.abs(tiger.x + tiger.w / 2 - cx) < 130) {
     tiger.vy = -tiger.jump * LAUNCH_K; tiger.grounded = false; tiger.coyote = 0; tiger.jumpBuffer = 0; tiger.aj = 0;
@@ -819,7 +833,7 @@ OB.fragile = {
       if (c.box) for (const b of boxAll()) if (Math.abs(b.y + b.h - c.y) < 1.5 && b.x + b.w > c.x && b.x < c.x + c.w) r += 1 / c.box;
       if (c.safe) r = 0;
       if (r) s.k = Math.min(1, s.k + r * dt);
-      if (s.k >= 1) { if (c.sink && onTop(bear, c)) kill(bear, c.sinkMsg || 'Ván chìm xuống nước!'); fragileBreak(s); }   // sink (World 4): ván sai chìm cùng Gấu, không rơi xuống tầng dưới
+      if (s.k >= 1) { if (c.sink && onTop(bear, c)) kill(bear, c.sinkMsg || 'Ván chìm xuống nước!'); fragileBreak(s); dropOff({ x: c.x, y: c.y, w: c.w }); }   // sink (World 4): ván sai chìm cùng Gấu, không rơi xuống tầng dưới
     } else if (s.ph === 1) { if ((s.t -= dt) <= 0) { s.ph = 2; s.t = c.regrow ?? 4; } }
     else if (c.regrow !== 0 && (s.t = Math.max(0, s.t - dt)) <= 0) {
       const box = { x: c.x, y: c.y - 2, w: c.w, h: (c.h || 16) + 2 };
@@ -1380,7 +1394,7 @@ function step(dt) {
   (L.bridges || []).forEach((q, i) => {
     const b = br[i], show = cond(q.show);
     if (show) { b.on = true; b.warn = 0; }
-    else if (b.on) { if (b.warn === 0) b.warn = BRIDGE_WARN; else { b.warn -= dt; if (b.warn <= 0) { b.on = false; b.warn = 0; } } }
+    else if (b.on) { if (b.warn === 0) b.warn = BRIDGE_WARN; else { b.warn -= dt; if (b.warn <= 0) { b.on = false; b.warn = 0; dropOff(q); } } }
   });
   // checkpoint: cả hai cùng trong vùng cờ, Gấu đứng trên đất
   cpList().forEach((cx, i) => {
