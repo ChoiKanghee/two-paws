@@ -33,6 +33,8 @@
 | BUG-06 | High | Phát hiện mất kết nối chỉ dựa vào `onerror` | Watchdog theo snapshot hợp lệ cuối: > 3 s banner "Mạng yếu", > 8 s cắt luồng + khôi phục; bỏ qua khi tab nền; `onopen` / quay lại tab đặt lại thời gian chờ | `feature/rc-join-reconnect` | 4 ca + trình duyệt | Fixed |
 | BUG-07 | Medium | Enter bỏ qua trạng thái cold start | Một trạng thái chung `netAvail` (idle / checking / ready / failed) + `canEnter()` cho nút, Enter và mọi đường gọi; rời sảnh huỷ request đánh thức + hẹn giờ ngay | `feature/rc-coldstart-invite` | 6 ca + trình duyệt | Fixed |
 | Invite | Low | Link mời mang `?art=` | `inviteUrl()` chỉ còn `?room=MÃ` | `feature/rc-coldstart-invite` | trình duyệt | Fixed |
+| Replay | Medium | `replay.test.js` "treo" | Không treo: 601 ca mô phỏng đầy đủ mất ~27 phút; `node --test` chỉ in khi xong cả tệp; các lần trước bị cắt ở 900 s | `feature/rc-test-perf` | chạy đủ 601/601 | Explained (chưa tăng tốc) |
+| LEDGE | High | Nhân vật đứng được khi chỉ 1 px chạm mép → cầu W3-01 tắt mà Gấu không rơi (chủ dự án phát hiện khi thử) | Chưa sửa: đổi luật vật lý, ngoài phạm vi RC, chờ chủ dự án chọn cách | — | tái hiện bằng engine | Confirmed |
 | Gate | Medium | Hình cổng trễ hơn va chạm khi đóng | Đóng = vẽ đủ ngay khung hình kế; mở = trượt 0,3 s; giảm chuyển động = tức thì | `feature/rc-visual-consistency` | `tests/visual-consistency.test.js` | Fixed |
 
 ## PR 1 — Khôi phục phiên + độ tin cậy API (`feature/rc-session-recovery`)
@@ -158,6 +160,84 @@ Thay đổi: `public/art-v5.js`, `public/audio.js`, `public/app.js`, `public/ind
 | Chi phí vẽ lớp động / pin trên điện thoại yếu | Máy thật | Not tested (chưa đo) |
 | Cảm nhận tiếng bước chân trên loa / tai nghe thật | Máy thật | Not tested |
 
-## Còn lại
+## PR 5 — Test, hiệu năng, checklist máy thật (`feature/rc-test-perf`, nối tiếp PR 4)
 
-PR 5 (`replay.test.js`, regression, hiệu năng), checklist máy thật.
+Thay đổi: `package.json` (thêm 3 tệp test mới của RC vào `npm test`), tài liệu. Không đổi mã game.
+
+### `replay.test.js` (không xoá, không skip, không tăng timeout)
+
+- Gắn tệp preload chỉ để điều tra (ghi thời gian `describe` / `it`, không sửa tệp test): đăng ký 601 ca mất 84 ms → không treo lúc nạp.
+- Chạy đủ (giới hạn ngoài 60 phút): **601/601 Pass, 1.618 s (~27 phút)**. Chậm nhất: "không vòng chết" W4-05 37,8 s, W4-03 32,7 s, W4-02 26,6 s, W4-01 26,4 s; "ô băng mọi biến thể" 22,3 s; ca giải đố W2 / W3 / W4 mỗi ca ~3–4 s.
+- Nguyên nhân "treo": tệp mô phỏng đầy đủ mọi biến thể × mọi chế độ bằng engine server + client song song; `node --test` chỉ in kết quả khi xong cả tệp, nên trong 900 s (giới hạn các lần trước) không thấy gì. Không có vòng lặp vô hạn.
+- Đề xuất (chưa làm, cần chủ dự án duyệt): tách tệp theo World (`replay-w1` … `replay-w4`, phần danh mục / seed riêng) để `node --test` chạy song song nhiều tiến trình — ước tính còn ~8–10 phút; nội dung từng ca giữ nguyên.
+
+### Hiệu năng (máy bàn, Chrome trong app, 1234 × 889, DPR 1 — không phải điện thoại)
+
+| Đo | Kết quả |
+|---|---|
+| Nền mờ quanh khung chơi (`#stageBg`, CSS `blur(14px)`), W1-01, Gấu chạy 5 s | Bật blur: trung bình 16,53 ms / khung, p95 17,3 ms; tắt blur: 16,67 ms, p95 17,1 ms → không khác biệt đo được (đều 60 hình / giây) |
+| `paintStageBg()` (JS) | ~0,10 ms mỗi lần gọi (vẽ thật 1 / 3 khung, canvas 103 × 67) |
+| Điện thoại tầm trung | Not tested — chi phí GPU của blur chỉ đo được trên máy thật (RD-14) |
+
+Không đổi gì ở blur: chưa có số đo cho thấy nó gây chậm.
+
+### Memory soak (máy bàn)
+
+W3-01 Solo, 2 phút: Gấu chạy qua lại, nhảy ngẫu nhiên, chơi lại màn 10 lần. Heap JS 4,9–6,8 MB dao động theo chu kỳ dọn rác, không tăng dần; số node DOM giữ 424; dấu chân ≤ 5, hạt không dồn. Pass cho 2 phút trên máy bàn; soak dài (30 phút) và trên điện thoại: Not tested.
+
+### Checklist máy thật
+
+`docs/REAL-DEVICE-TEST.md` mục G: 15 ca RD-01 … RD-15 (khôi phục, mất mạng, Wi-Fi ↔ 4G, khoá màn hình, mạng yếu, gửi lại join, cold start Render, link mời qua Zalo / Messenger, phòng cũ + link mới, phòng đủ, cổng, Chuyển động, hiệu năng sảnh / blur, tiếng bước chân). Tất cả **NOT TESTED / REQUIRES REAL DEVICE**.
+
+### Kiểm tra PR 5
+
+| Ca | Kết quả |
+|---|---|
+| `node --test` toàn bộ trừ `replay.test.js` | Pass — 908/908 (sau PR 4; PR 5 không đổi mã) |
+| `node --test tests/replay.test.js` | Pass — 601/601 (1.618 s) |
+| `python tests/integration.py` | Pass — 34/34 |
+
+## Báo cáo cuối
+
+### A. Tóm tắt
+
+Kiểm chứng 7 finding Online + 3 finding khác trên code baseline: tất cả đúng. Đã sửa BUG-01 … BUG-07, link mời, cổng (PR 1–4), mỗi PR có test hồi quy và ảnh. `replay.test.js` không treo (chạy đủ 601/601 trong ~27 phút). Trong lúc thử, chủ dự án phát hiện thêm lỗi luật đứng ở mép (LEDGE): chưa sửa vì là thay đổi vật lý ngoài phạm vi RC. Chưa thử trên điện thoại và mạng thật.
+
+### B. Finding matrix
+
+Xem bảng "Finding matrix" ở đầu tài liệu (BUG-01 … BUG-07, Invite, Gate: **Fixed**; Replay: **Explained**; LEDGE: **Confirmed**, chưa sửa).
+
+### C. Kết quả test
+
+| Bộ | Kết quả |
+|---|---|
+| Node (trừ replay), cuối PR 4 | 908/908 Pass |
+| `replay.test.js` | 601/601 Pass (1.618 s) |
+| Integration | 34/34 Pass |
+| Trình duyệt máy bàn (máy chủ local, 2 tab) | Pass các ca ghi ở từng PR |
+| Máy thật / mạng thật / Render | Not tested (15 ca trong `REAL-DEVICE-TEST.md` mục G) |
+
+### D. Trước / sau
+
+| Tình huống | Trước | Sau |
+|---|---|---|
+| Tải lại trang lúc mạng chập chờn | Mất phiên, phải xin mã mới | Giữ phiên, tự thử lại 2 → 5 → 10 → 15 s |
+| Mất phản hồi khi vào phòng | Bấm lại → "Phòng đã đủ 2 người" | Tự gửi lại cùng `rid` → vào được |
+| Mạng mất mà luồng không báo lỗi | Đứng im, không báo gì | 3 s: "Mạng yếu"; 8 s: tự nối lại |
+| Máy chủ đang thức dậy | Enter vẫn gửi `join` | Nút và Enter cùng bị khoá tới khi sẵn sàng |
+| Link mời | Mang `?art=` | Chỉ `?room=MÃ` |
+| Cổng đóng | Hình trồi 0,2 s sau khi đã chặn | Hiện đủ ngay |
+| Sảnh | Ảnh tĩnh hoàn toàn | Lửa trại + đom đóm động (quyết định của chủ dự án) |
+
+### E. Rủi ro còn lại
+
+1. **LEDGE (High):** đứng được khi 1 px chạm mép — cầu / sàn biến mất mà nhân vật vẫn đứng. Chờ chủ dự án chọn: chỉ khi sàn biến mất, hay đổi luật đứng toàn game.
+2. Token trong URL SSE có thể vào log truy cập của Render / proxy (xem PR 3).
+3. Chưa thử máy thật: mạng di động, khoá màn hình, trình duyệt trong app Zalo / Messenger, pin / nhiệt khi có lửa trại động và nền mờ.
+4. Online chơi lại cùng màn khi chưa nhặt gì / chưa qua checkpoint / chưa chết: hiệu ứng cũ tự tắt sau ≤ 5 s (PR 4).
+5. Tutorial và Lab chưa có cảnh V5.
+6. `replay.test.js` ~27 phút: dễ bị bỏ qua khi chạy hằng ngày (đề xuất tách tệp).
+
+### F. Khuyến nghị phát hành
+
+**READY FOR REAL-DEVICE TEST.** Chưa đủ để gọi là RELEASE CANDIDATE: còn LEDGE (lỗi luật chơi chủ dự án thấy được ngay khi chơi) và chưa có kết quả máy thật. Sau khi sửa LEDGE và chạy RD-01 … RD-15 trên ít nhất một Android + một iPhone, đánh giá lại.
