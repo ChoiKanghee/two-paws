@@ -149,6 +149,7 @@ addEventListener('keydown', (e) => {
   if (e.repeat || kbHeld.has(e.code)) return;
   const k = spaceJump ? ROLES[activeRole()].keys[2] : mapKey(e.code);
   kbHeld.set(e.code, k);
+  if (!keyhintT && view === 'game') keyhintT = setTimeout(() => $('keyhint').classList.add('dim'), 6000);
   if (isSkillKey(k)) fireSkill(k); else down(k, e.code);
 });
 addEventListener('keyup', (e) => {
@@ -347,7 +348,10 @@ function applyLayout() {
     solo: 'A W D hoặc ← ↑ →   ·   Phím cách: nhảy   ·   S hoặc ↓: kỹ năng   ·   Tab: đổi nhân vật',
   }[mode] || '';
   $('keyhint').textContent = hint;
+  $('keyhint').classList.remove('dim'); clearTimeout(keyhintT); keyhintT = 0;
 }
+// Dòng phím dưới khung chơi: hiện khi vào chơi; người chơi bấm phím di chuyển lần đầu thì 6 giây sau mờ đi (rê chuột vào để xem lại)
+let keyhintT = 0;
 
 // Canvas luôn vừa khít khung còn lại, giữ tỉ lệ 960:470.
 const VIEW_KEY = 'twopaws.view.v1', ZOOM_K = 1.6;

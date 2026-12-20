@@ -134,7 +134,8 @@ canvas#game{display:block;width:100%;height:100%;border-radius:16px;background:#
 .plist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .plist li{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:6px 12px;font-weight:700}
 .plist em{margin-left:auto;font-style:normal;font-weight:600;color:var(--soft);font-size:13px}
-.keyhint{flex:none;margin:0;padding:8px 12px calc(8px + var(--sb));text-align:center;font-size:13px;font-weight:650;color:var(--soft);background:var(--bg);border-top:1px solid var(--line)}
+.keyhint{flex:none;margin:0;padding:8px 12px calc(8px + var(--sb));text-align:center;font-size:13px;font-weight:650;color:var(--soft);background:var(--bg);border-top:1px solid var(--line);transition:opacity .6s}
+.keyhint.dim{opacity:0}.keyhint.dim:hover{opacity:1}   /* đã chơi được một lúc: mờ hẳn, rê chuột vào để xem lại; giữ chỗ để khung chơi không nhảy cỡ */
 .rotate{display:none;padding:5px;text-align:center;font-size:12px;background:#e5ebdc;color:#516751}
 
 /* ---- thanh nút cảm ứng: nằm dưới canvas, không đè lên màn chơi ---- */

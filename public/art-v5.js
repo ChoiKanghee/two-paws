@@ -1197,7 +1197,7 @@ if (ART.v5) (function () {
     if (won || L === HERO_L) return; c.save();   // menu: không có chữ HUD
     const tw = (s, z) => { c.font = '700 ' + z + 'px system-ui'; return c.measureText(s).width; };
     const sc = typeof scoredLevel === 'function' && scoredLevel(), zl = zoneLabel(), mo = typeof miniOn === 'function' && miniOn();
-    const lw = Math.max(tw((L.id || '') + ' / ' + L.name.toUpperCase(), 17), sc ? tw('🐻 0000   🐯 0000   ♥ Đội 0000', 14) : 0) + 24, rw = Math.max(tw('Hồi sinh: 00', 15), zl && !mo ? tw(zl, 13) : 0) + 24;
+    const lw = Math.max(tw(hudTitle(), 17), sc ? tw('🐻 0000   🐯 0000   ♥ Đội 0000', 14) : 0) + 24, rw = Math.max(tw('Hồi sinh: 00', 15), zl && !mo ? tw(zl, 13) : 0) + 24;
     c.globalAlpha = .82; rr(12, 16, lw, sc ? 50 : 30, 12, '#fffaf0'); rr(960 - 12 - rw, 16, rw, zl && !mo ? 50 : 30, 12, '#fffaf0'); c.restore();
   }
   const ft = new Float32Array(120); let fi = 0;
