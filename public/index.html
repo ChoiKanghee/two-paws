@@ -48,6 +48,11 @@
         <small id="wakeText">Máy chủ ngủ khi lâu không ai chơi. Lần đầu có thể mất tới 1 phút.</small>
         <button class="btn small" id="wakeRetry" type="button" hidden>Thử lại</button>
       </div>
+      <div class="wake" id="inviteChoice" role="group" aria-labelledby="icTitle" hidden>
+        <b id="icTitle">Bạn muốn vào phòng nào?</b>
+        <small id="icText"></small>
+        <div class="ic-row"><button class="btn small" id="icKeep" type="button"></button><button class="btn small primary" id="icOpen" type="button"></button></div>
+      </div>
       <div class="seg" id="startSeg" role="radiogroup" aria-label="Bắt đầu từ">
         <button class="seg-b on" type="button" role="radio" aria-checked="true" data-group="tutorial">Tutorial</button>
         <button class="seg-b" type="button" role="radio" aria-checked="false" data-group="adventure">World 1</button>

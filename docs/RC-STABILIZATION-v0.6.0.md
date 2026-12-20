@@ -31,7 +31,8 @@
 | BUG-04 | High | Join / create cấp chỗ ngay, không nhận ra yêu cầu gửi lại | Option A: `rid` 128 bit mỗi lần bấm; server nhớ rid của chỗ Gấu / Hổ (10 phút), gửi lại cùng rid → cùng token; client tự gửi lại tối đa 2 lần khi lỗi tạm thời | `feature/rc-join-reconnect` | `tests/online-rid.test.js` (6 ca, server thật) + `enter()` (4 ca) + trình duyệt | Fixed |
 | BUG-05 | High | `onerror` và vòng 5 s mỗi nơi tự gọi `resume` | Một đường `lost()` + `recover()`: một yêu cầu tại một thời điểm, giãn 2 → 5 → 10 → 15 s, huỷ khi rời phòng; một EventSource (đóng luồng cũ trước khi mở) | `feature/rc-join-reconnect` | 5 ca + trình duyệt | Fixed |
 | BUG-06 | High | Phát hiện mất kết nối chỉ dựa vào `onerror` | Watchdog theo snapshot hợp lệ cuối: > 3 s banner "Mạng yếu", > 8 s cắt luồng + khôi phục; bỏ qua khi tab nền; `onopen` / quay lại tab đặt lại thời gian chờ | `feature/rc-join-reconnect` | 4 ca + trình duyệt | Fixed |
-| BUG-07 | Medium | Enter bỏ qua trạng thái cold start | — | PR 3 | — | Confirmed |
+| BUG-07 | Medium | Enter bỏ qua trạng thái cold start | Một trạng thái chung `netAvail` (idle / checking / ready / failed) + `canEnter()` cho nút, Enter và mọi đường gọi; rời sảnh huỷ request đánh thức + hẹn giờ ngay | `feature/rc-coldstart-invite` | 6 ca + trình duyệt | Fixed |
+| Invite | Low | Link mời mang `?art=` | `inviteUrl()` chỉ còn `?room=MÃ` | `feature/rc-coldstart-invite` | trình duyệt | Fixed |
 | Gate | Medium | Hình cổng trễ hơn va chạm khi đóng | — | PR 4 | — | Confirmed |
 
 ## PR 1 — Khôi phục phiên + độ tin cậy API (`feature/rc-session-recovery`)
@@ -97,6 +98,39 @@ Thay đổi: chỉ `public/app.js` (client). Không đổi server, giao thức, 
 
 - Tutorial (T01–T08) và Lab chưa có cảnh V5 (chỉ nhân vật V5): người chơi mới gặp Tutorial đầu tiên thấy hình khác phần còn lại. Ngoài phạm vi RC (không thêm đồ họa), để chủ dự án quyết định sau.
 
+## PR 3 — Cold start + link mời (`feature/rc-coldstart-invite`, nối tiếp PR 2)
+
+Thay đổi: `public/app.js`, `public/index.html` (hộp chọn phòng), `public/style.css` (1 dòng). Không đổi server, giao thức, engine.
+
+- **Trạng thái chung (BUG-07):** `netAvail` = `idle` (chưa hỏi) / `checking` (đang đánh thức) / `ready` / `failed`. `canEnter()` chặn khi đang kiểm tra, máy chủ chưa trả lời, đang tạo / vào phòng, đang khôi phục hoặc đang chọn phòng; nút và Enter trong ô mã cùng qua `enter()` → cùng điều kiện. Nút khoá / mở theo `lobbyLock()` duy nhất. Tạo / vào / khôi phục phòng thành công cũng tính là máy chủ đã thức.
+- **Đánh thức máy chủ:** mỗi lần hỏi `/healthz` ≤ 8 s, tổng ≤ 90 s (lần cuối bị cắt theo thời gian còn lại), rồi `failed` + "Thử lại". Rời sảnh → `stopWake()` huỷ request đang chờ + hẹn giờ ngay; kết quả cũ về muộn không đổi trạng thái lần mới.
+- **Link mời:** chỉ `?room=MÃ` (không token, không `art` / cờ khác). Link sai dạng → mở sảnh, báo "Link mời không hợp lệ…", không điền mã, không tự vào phòng. Mã nhập sai dạng → báo, không gọi máy chủ.
+- **Thông báo:** 404 khi vào phòng → "Phòng này đã đóng hoặc hết hạn."; 409 → "Phòng đã đủ hai người. Hãy xin mã phòng mới."; mạng / timeout / 5xx → "Chưa kết nối được máy chủ. Vui lòng thử lại."
+- **Phòng cũ + link mời phòng khác:** hỏi "Bạn muốn vào phòng nào?" (Tiếp tục phòng cũ / Vào phòng mới). Tiếp tục → khôi phục như PR 1. Vào phòng mới → rời phòng cũ (`leave`), xoá phiên, mở lời mời. ← Menu khi chưa chọn → giữ phiên cũ (không xoá). Link mời trùng phòng đang có → khôi phục luôn, không hỏi.
+
+### Rà soát bảo mật
+
+| Mục | Hiện trạng | Kết luận |
+|---|---|---|
+| Lấy token bằng mã phòng | `join` khi đã đủ người → 409; `rid` (PR 2) không suy ra được từ mã phòng | Không lấy được |
+| Token trong link mời | Link chỉ có `?room=` | Không có |
+| Token trong URL `/api/events?code=&token=` (EventSource không gửi được header) | Máy chủ không ghi log request; `Referrer-Policy: no-referrer`, `Cache-Control: no-store`; token hết khi phòng hết hạn (30 phút) | **Rủi ro còn lại:** log truy cập của nền tảng / proxy (Render) có thể ghi cả query. Bỏ hẳn cần đổi giao thức (vé SSE dùng một lần qua POST) — không làm trong RC, ghi để quyết định sau |
+| Token trong tài liệu / ảnh / test | Ảnh không có token; test dùng token giả | Không có |
+
+### Kiểm tra PR 3
+
+| Ca | Cách chạy | Kết quả |
+|---|---|---|
+| Đang kiểm tra / máy chủ chưa trả lời / đang chọn phòng → nút và Enter không gửi gì; sẵn sàng → vào được | `tests/session-recovery.test.js` | Pass |
+| Mã sai dạng → không gọi máy chủ; 404 / 409 / mất mạng → thông báo mới | như trên | Pass |
+| Đánh thức: trả lời ngay → ready, không hỏi lại trong 60 s; rời sảnh → huỷ request + hẹn giờ, kết quả cũ không đổi lần mới; không trả lời → ≤ 90 s, mỗi lần ≤ 8 s, rồi failed + Thử lại | như trên (đồng hồ giả) | Pass (33/33 ca của tệp) |
+| `/healthz` treo: nút khoá, Enter không gửi `join`; ← Menu → request bị huỷ, hộp chờ ẩn, trạng thái về idle | Trình duyệt, máy chủ local | Pass |
+| Link `?room=abc!1` → báo link không hợp lệ, ô mã trống | Trình duyệt | Pass |
+| Link mời tạo ra khi đang ở `?art=legacy` → chỉ `/?room=MÃ` | Trình duyệt | Pass |
+| Có phòng U6SKYS + mở link phòng khác → hộp chọn, nút tạo / vào khoá; Tiếp tục → vào lại U6SKYS; Vào phòng mới → `leave` phòng cũ, xoá phiên, điền mã mời; phòng mời không tồn tại → "Phòng này đã đóng hoặc hết hạn." | Trình duyệt | Pass. Ảnh: `pr3-invite-choice.jpg` |
+| Cold start thật trên Render (máy chủ ngủ ~1 phút) | Production | Not tested (không deploy trong RC) |
+| Mở link mời từ Zalo / Messenger trên điện thoại | Máy thật | Not tested |
+
 ## Còn lại
 
-PR 3 (cold start + link mời), PR 4 (cổng, reset hiệu ứng, Chuyển động trong Cài đặt, bước chân), PR 5 (`replay.test.js`, regression, hiệu năng), checklist máy thật.
+PR 4 (cổng, reset hiệu ứng, Chuyển động trong Cài đặt, bước chân), PR 5 (`replay.test.js`, regression, hiệu năng), checklist máy thật.

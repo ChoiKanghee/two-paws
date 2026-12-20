@@ -79,7 +79,8 @@ describe('api(): lỗi có loại, timeout bao cả thân phản hồi', () => {
 function recoverHarness(handler, { invite = '' } = {}) {
   const base = makeApi(handler), timers = [], calls = { open: [], leave: 0 }, store = new Map([['twoPawsRoom', JSON.stringify(ROOM)]]);
   const els = {}; const $ = (id) => (els[id] ||= { disabled: false, value: '', textContent: '', hidden: true });
-  let view = 'menu', awakeAt = -Infinity, msg = '';
+  let view = 'menu', awakeAt = -Infinity, msg = '', netAvail = 'idle';
+  let self = null; const lobbyLock = () => { $('createRoom').disabled = $('joinRoom').disabled = !!(self && self.recovering); };   // như canEnter() khi chỉ xét khôi phục
   const showView = (v) => { view = v; }, setLobbyMsg = (t) => { msg = t; $('lobbyMsg').textContent = t; };
   const sessionStorage = { removeItem: (k) => store.delete(k) };
   const inviteCode = invite;
@@ -87,7 +88,7 @@ function recoverHarness(handler, { invite = '' } = {}) {
   const api = (p, d, o) => { if (p === 'leave') { calls.leave++; return Promise.resolve({ ok: true }); } return base.api(p, d, o); };
   const { ApiError, sessionGone, roomFrom, RESUME_TIMEOUT } = base;
   const openRoom = (r) => calls.open.push(r);
-  const fns = eval(RECOVER + ';({ resumeSaved, cancelRecover, get recovering() { return recovering; } })');
+  const fns = self = eval(RECOVER + ';({ resumeSaved, cancelRecover, get recovering() { return recovering; } })');
   const flush = () => new Promise((r) => globalThis.setTimeout(r, 15));
   return { ...fns, timers, calls, store, $, flush, get view() { return view; }, get msg() { return msg; } };
 }
@@ -232,13 +233,13 @@ const ENTER = part('// Gửi lại an toàn (BUG-04)', '// Phòng không còn n�
 function enterHarness(handler) {
   const base = makeApi(handler), bodies = [], calls = { open: [], leave: 0 };
   const els = {}; const $ = (id) => (els[id] ||= { disabled: false, value: 'QWE789' });
-  let busy = false, waking = 0, recovering = null, online = null, msg = '';
+  let busy = false, recovering = null, online = null, msg = '', awakeAt = 0;
   const RECOVER_WAIT = [5, 5, 5], startGroup = 'tutorial', groupInfo = () => ({ start: 0 }), setLobbyMsg = (t) => { msg = t; };
   const api = (p, d, o) => { if (p === 'leave') { calls.leave++; return Promise.resolve({}); } bodies.push(JSON.parse(JSON.stringify(d))); return base.api(p, d, o); };
   const { ApiError, roomFrom } = base;
   const openRoom = (r) => calls.open.push(r);
-  const fns = eval(ENTER + ';({ enter, leaveLobby: () => { lobbyGen++; } })');
-  return { ...fns, bodies, calls, get msg() { return msg; } };
+  const fns = eval(ENTER + ';({ enter, leaveLobby: () => { lobbyGen++; }, setAvail: (v) => { netAvail = v; }, setChoosing: (v) => { choosing = v; }, canEnter })');
+  return Object.assign(fns, { bodies, calls, $, msg: () => msg });
 }
 describe('enter(): gửi lại an toàn bằng rid (BUG-04)', () => {
   it('mất phản hồi 2 lần rồi được → cùng rid cả 3 lần, mở phòng 1 lần', async () => {
@@ -250,7 +251,7 @@ describe('enter(): gửi lại an toàn bằng rid (BUG-04)', () => {
   });
   it('409 phòng đã đủ → không gửi lại; bấm lại dùng rid mới', async () => {
     const h = enterHarness(() => res(409, { error: 'Phòng đã đủ 2 người.' }));
-    await h.enter('join'); assert.equal(h.bodies.length, 1); assert.equal(h.msg, 'Phòng đã đủ 2 người.');
+    await h.enter('join'); assert.equal(h.bodies.length, 1); assert.equal(h.msg(), 'Phòng đã đủ hai người. Hãy xin mã phòng mới.');
     await h.enter('join'); assert.notEqual(h.bodies[1].rid, h.bodies[0].rid);
   });
   it('hết lượt gửi lại vì mạng → bấm lại cùng lựa chọn dùng lại rid cũ', async () => {
@@ -262,5 +263,76 @@ describe('enter(): gửi lại an toàn bằng rid (BUG-04)', () => {
     let finish; const h = enterHarness(() => new Promise((ok) => { finish = ok; }));
     const p = h.enter('create'); await new Promise((r) => setTimeout(r, 5)); h.leaveLobby(); finish(res(200, ROOM)); await p;
     assert.equal(h.calls.open.length, 0); assert.equal(h.calls.leave, 1);
+  });
+});
+
+describe('Cold start + vào phòng: một trạng thái chung (BUG-07)', () => {
+  it('đang kiểm tra / máy chủ chưa trả lời / đang chọn lời mời → enter() (nút hay Enter) không gửi gì', async () => {
+    for (const st of ['checking', 'failed']) {
+      const h = enterHarness(() => res(200, ROOM)); h.setAvail(st);
+      await h.enter('join'); await h.enter('create');
+      assert.equal(h.bodies.length, 0, st); assert.equal(h.canEnter(), false);
+    }
+    const h = enterHarness(() => res(200, ROOM)); h.setChoosing(true); await h.enter('join'); assert.equal(h.bodies.length, 0);
+    const ok = enterHarness(() => res(200, ROOM)); ok.setAvail('ready'); await ok.enter('join'); assert.equal(ok.calls.open.length, 1);
+  });
+  it('Enter trong ô mã gọi enter("join") (cùng điều kiện)', () => {
+    assert.match(src, /\$\('joinCode'\)\.addEventListener\('keydown', \(e\) => \{ if \(e\.key === 'Enter'\) enter\('join'\); \}\);/);
+  });
+  it('mã sai dạng → báo, không gọi máy chủ; 404 / 409 / mất mạng → thông báo rõ', async () => {
+    const bad = enterHarness(() => res(200, ROOM)); bad.$('joinCode').value = 'abc';
+    await bad.enter('join'); assert.equal(bad.bodies.length, 0); assert.match(bad.msg(), /6 ký tự/);
+    const gone = enterHarness(() => res(404, { error: 'Không tìm thấy phòng.' })); await gone.enter('join');
+    assert.equal(gone.msg(), 'Phòng này đã đóng hoặc hết hạn.');
+    const off = enterHarness(() => Promise.reject(new TypeError('offline'))); await off.enter('join');
+    assert.equal(off.msg(), 'Chưa kết nối được máy chủ. Vui lòng thử lại.');
+  });
+});
+
+// wakeServer / stopWake với fetch + hẹn giờ + đồng hồ giả
+const WAKE = part('const WAKE_MAX', "$('wakeRetry').onclick");
+function wakeHarness() {
+  const timers = [], fetches = [], els = {};
+  const $ = (id) => (els[id] ||= { hidden: true, textContent: '', disabled: false });
+  let T = 0, netAvail = 'idle', locks = 0;
+  const performance = { now: () => T };
+  const setTimeout = (fn, ms) => timers.push({ fn, ms, on: true }), clearTimeout = (id) => { if (timers[id - 1]) timers[id - 1].on = false; };
+  const setInterval = setTimeout, clearInterval = clearTimeout, lobbyLock = () => { locks++; };
+  const fetch = (u, o) => new Promise((ok, no) => { const f = { ok, no, signal: o.signal }; fetches.push(f); o.signal.addEventListener('abort', () => no(new Error('abort'))); });
+  const fns = eval(WAKE + ';({ wakeServer, stopWake, get wake() { return wake; }, setAwake: (v) => { awakeAt = v; } })');
+  const fire = (ms) => { const t = timers.filter((x) => x.on && x.ms === ms).at(-1); assert.ok(t, 'không có hẹn giờ ' + ms); t.on = false; t.fn(); };
+  return Object.assign(fns, { timers, fetches, $, fire, setT: (v) => { T = v; }, now: () => T, avail: () => netAvail, live: () => timers.filter((x) => x.on).length, flush: () => new Promise((r) => globalThis.setTimeout(r, 5)) });
+}
+describe('wakeServer: vòng đời đánh thức máy chủ', () => {
+  it('trả lời ngay → ready, ẩn hộp chờ, xoá hẹn giờ; trong 60 s không hỏi lại', async () => {
+    const h = wakeHarness(), p = h.wakeServer();
+    assert.equal(h.avail(), 'checking');
+    h.fetches[0].ok({ ok: true }); await p;
+    assert.equal(h.avail(), 'ready'); assert.equal(h.$('wakeBox').hidden, true); assert.equal(h.live(), 0);
+    h.setT(30000); await h.wakeServer(); assert.equal(h.fetches.length, 1);
+  });
+  it('rời sảnh giữa chừng → huỷ request + hẹn giờ ngay; request cũ về muộn không mở khoá sảnh mới', async () => {
+    const h = wakeHarness(), p1 = h.wakeServer();
+    h.stopWake();
+    assert.equal(h.fetches[0].signal.aborted, true); assert.equal(h.avail(), 'idle'); assert.equal(h.$('wakeBox').hidden, true);
+    await p1; assert.equal(h.live(), 0, 'không còn hẹn giờ sau khi huỷ');
+    const p2 = h.wakeServer(); assert.equal(h.avail(), 'checking');
+    h.fetches[0].ok({ ok: true }); await h.flush();
+    assert.equal(h.avail(), 'checking', 'phản hồi của lần cũ không được đổi trạng thái lần mới');
+    h.fetches[1].ok({ ok: true }); await p2; assert.equal(h.avail(), 'ready');
+  });
+  it('không trả lời → tổng ≤ 90 s, lần hỏi cuối giới hạn theo thời gian còn lại, rồi failed + Thử lại', async () => {
+    const h = wakeHarness(), p = h.wakeServer(), tries = [];
+    for (let i = 0; i < 40 && h.wake; i++) {
+      const tm = h.timers.filter((x) => x.on && x.ms !== 800 && x.ms !== 1000).at(-1); tries.push(tm.ms);
+      h.setT(h.now() + tm.ms); h.fetches.at(-1).no(new Error('timeout')); await h.flush();
+      if (!h.wake) break;
+      const gap = h.timers.filter((x) => x.on && x.ms !== 800 && x.ms !== 1000).at(-1); h.setT(h.now() + gap.ms); gap.on = false; gap.fn(); await h.flush();
+    }
+    await p;
+    assert.equal(h.avail(), 'failed'); assert.equal(h.$('wakeRetry').hidden, false); assert.equal(h.$('wakeTitle').textContent, 'Máy chủ chưa trả lời');
+    assert.ok(h.now() <= 90000, 'tổng thời gian ' + h.now());
+    assert.ok(tries.every((ms) => ms <= 8000), 'mỗi lần hỏi ≤ 8 s: ' + tries);
+    assert.equal(h.live(), 0, 'không còn hẹn giờ');
   });
 });
