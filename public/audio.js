@@ -66,6 +66,8 @@ const Sound = (() => {
     jumpT: (t) => tone(sBus, 392, t, .12, { type: 'triangle', slide: 1.9, vol: .18 }),
     dj: (t) => tone(sBus, 587, t, .11, { type: 'triangle', slide: 1.6, vol: .16 }),
     land: (t) => noise(sBus, t, .09, { type: 'lowpass', f: 420, vol: .22 }),
+    stepB: (t) => noise(sBus, t, .05, { type: 'lowpass', f: 260, vol: .07 }),   // bước chân: rất nhỏ, Gấu trầm hơn Hổ
+    stepT: (t) => noise(sBus, t, .035, { type: 'lowpass', f: 560, vol: .05 }),
     slam: (t) => { tone(sBus, 110, t, .32, { slide: .45, vol: .45 }); noise(sBus, t, .22, { type: 'lowpass', f: 380, vol: .3 }); },
     dash: (t) => noise(sBus, t, .16, { f: 900, to: 3200, q: 2, vol: .16 }),
     die: (t) => { tone(sBus, 392, t, .42, { type: 'square', slide: .35, vol: .07 }); noise(sBus, t + .05, .3, { type: 'lowpass', f: 700, vol: .12 }); },
@@ -161,10 +163,11 @@ const Sound = (() => {
 
   // ---- theo dõi trạng thái engine → hiệu ứng ----
   let P = null;
+  const stepD = { b: 0, t: 0 };
   const cnt = (a) => (a ? a.reduce((n, v) => n + (v ? 1 : 0), 0) : 0);
   function grab() {
     const mud = !!(L.mud && L.mud.length && typeof mudAt === 'function');
-    const pl = (p) => ({ vy: p.vy, g: p.grounded, dead: p.dead, aj: p.aj, dash: p.dash, slam: p.slam, mud: mud && !!mudAt(p) });
+    const pl = (p) => ({ x: p.x, vy: p.vy, g: p.grounded, dead: p.dead, aj: p.aj, dash: p.dash, slam: p.slam, mud: mud && !!mudAt(p) });
     return {
       index, won, deathCount, b: pl(bear), t: pl(tiger), cp: cnt(cpHit), ps: cnt(psHit),
       got: ledger && ledger.got ? Object.keys(ledger.got).length : 0, sc: ledger ? ledger.score.bear + ledger.score.tiger + ledger.score.team : 0,
@@ -178,9 +181,11 @@ const Sound = (() => {
   function watch() {
     if (!ac || ac.state !== 'running') { P = null; return; }
     const N = grab(), O = P; P = N;
-    if (!O || O.index !== N.index || N.deathCount < O.deathCount || (O.won && !N.won)) return;   // màn mới / chơi lại: đồng bộ, không phát
+    if (!O || O.index !== N.index || N.deathCount < O.deathCount || (O.won && !N.won)) { stepD.b = stepD.t = 0; return; }   // màn mới / chơi lại: đồng bộ, không phát
     for (const [k, big] of [['b', true], ['t', false]]) {
-      const a = O[k], b = N[k];
+      const a = O[k], b = N[k], dx = Math.abs(b.x - a.x);
+      if (a.g && b.g && !b.dead && !N.won && dx < 40) { stepD[k] += dx; if (stepD[k] > (big ? 74 : 56)) { stepD[k] = 0; sfx(big ? 'stepB' : 'stepT'); } }   // chạy trên đất: mỗi ~1 sải chân một tiếng (bỏ qua dịch chuyển tức thời)
+      else if (!b.g) stepD[k] = 0;
       if (!a.dead && b.dead) { sfx(N.wet ? 'splash' : 'die'); continue; }
       if (b.dead) continue;
       if (b.vy < -150 && a.g && !b.g) sfx(big ? 'jumpB' : 'jumpT');

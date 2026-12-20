@@ -17,8 +17,8 @@
 | P1 · Lấp khoảng trống viewport | Có (desktop) · Cần máy thật | Viền trống quanh khung chơi tô bằng mép cảnh kéo dài + làm mờ. |
 | P1 · Khởi động chậm (Render cold start) | Một phần | Sảnh Online có màn chờ đánh thức máy chủ + Thử lại. Còn: lần mở trang đầu tiên lúc máy chủ ngủ vẫn chờ trắng (cần host tĩnh). |
 | P2 · Hoạt ảnh nhân vật | Có (V5) | Thở, chớp mắt, đuôi Hổ, chạy nảy, nén khi tiếp đất, ăn mừng, ngủ ở khu nghỉ, nghiêng người khi đẩy hộp. |
-| P2 · Cảm giác chơi | Phần lớn có (V5) | Bụi tiếp đất / dậm / Dash, tia nhảy kép, hồi sinh, hạt sáng khi nhặt đồ / tới điểm hẹn, rung nhẹ khi Gấu dậm (tắt được). Chưa: tiếng bước chân. |
-| P2 · Tương tác co-op | Phần lớn có (V5) | Hổ trên đầu Gấu (tim), ăn mừng, khu cắm trại, nhìn nhau khi đứng gần. Chưa: phản ứng khi gặp lại. |
+| P2 · Cảm giác chơi | Có (V5) | Bụi tiếp đất / dậm / Dash, tia nhảy kép, hồi sinh, hạt sáng khi nhặt đồ / tới điểm hẹn, rung nhẹ khi Gấu dậm (tắt được), tiếng bước chân nhỏ. |
+| P2 · Tương tác co-op | Phần lớn có (V5) | Hổ trên đầu Gấu (tim), ăn mừng, khu cắm trại, nhìn nhau khi đứng gần, cười khi gặp lại. Chưa: tim nhỏ khi đứng cạnh lâu. |
 | P2 · Sảnh Online | Phần lớn có | Copy mã, **copy link mời** (chỉ mã phòng, mở link → mã điền sẵn), lỗi rõ. Chưa: QR. |
 | P2 · Kết nối | Có (code) · Cần máy thật | Trạng thái kết nối, tự nối lại, vào lại phòng khi tải lại tab; **timeout 15 s cho lệnh**, **báo "chưa nối lại được" sau 45 s**, tự mở lại luồng bị đóng hẳn. |
 | 7.3 · Nhãn trong màn | Có (V5) | Phase 13: từ World 1 bỏ nhãn chữ, dấu màu nối cơ cấu; Tutorial giữ chữ. |
@@ -53,7 +53,8 @@
 ### P1 · HUD (mục 7.1)
 - **Có:** HUD V5 gọn (nút Menu, tên World + vai, Gợi ý, Chơi lại), chấm trạng thái hai người khi Online, thông báo câu ngắn.
 - **Đã làm (2026-12-20):** tên màn trên khung chơi hiện đủ "T01 / TÊN MÀN" 3 s khi vào màn, sau đó chỉ còn mã màn (`hudTitle()` trong `game.js`, dùng chung cho V5). Dòng phím dưới khung (desktop): 6 s sau lần bấm phím đầu thì mờ đi, rê chuột vào để xem lại; giữ chỗ nên khung chơi không nhảy cỡ; vào chơi lại thì hiện lại. Ảnh: `docs/evidence/hud/`.
-- **Chưa:** vài biểu tượng còn là emoji hệ thống; ô "Hồi sinh" luôn hiện.
+- **Đã làm (2026-12-20, v0.6.0):** ô "Hồi sinh" chỉ hiện sau lần hồi sinh đầu tiên (`hudRight()` trong `game.js`, dùng chung V5 và hình cũ).
+- **Chưa:** vài biểu tượng còn là emoji hệ thống.
 
 ### P1 · Viewport (mục 7.2)
 - **Đã làm (2026-12-20):** canvas `#stageBg` sau khung chơi phủ vùng trống. Cứ 3 khung vẽ một lần ở 1/12 cỡ: giữa là cảnh thu nhỏ, trên / dưới kéo dài hàng mép trên / dưới, hai bên kéo dài cột mép trái / phải; CSS `blur(14px)` + hơi nhạt. Không đổi tọa độ, camera, va chạm; không che câu đố; không có viền thì không vẽ. Đã xem 1024×768, 1400×600, điện thoại dọc, V5 và `?art=legacy`. Vẽ tốn 0,0–0,1 ms (desktop). Ảnh: `docs/evidence/viewport/`.
@@ -72,17 +73,18 @@
 ### P2 · Hoạt ảnh nhân vật & tính cách (mục 6)
 - **Có (V5):** thở, chớp mắt, đuôi Hổ đung đưa theo chuyển động, chạy nảy, chuẩn bị nhảy / rơi, nén khi tiếp đất (Gấu dậm nén mạnh hơn), hồi sinh (tia sáng), ăn mừng khi thắng, ngủ gật ở khu nghỉ, nhìn theo hướng đi. Không đổi hitbox, không thêm độ trễ input.
 - **Đã làm (2026-12-20, V5):** nghiêng người ~7° về phía hộp khi đang đẩy (hộp sát người và đang chạy cùng chiều; hộp kẹt thì đứng thẳng lại), có giọt mồ hôi.
-- **Chưa:** vui khi gặp lại sau khi tách xa.
+- **Đã làm (2026-12-20, V5):** tách xa (> 450 px hoặc lệch tầng > 220 px) hơn 3 s rồi lại gần (< 190 px): cả hai cười tít mắt 1,4 s.
 
 ### P2 · Game feel
 - **Có (V5):** bụi tiếp đất, bụi dậm, bụi Dash, tia nhảy kép, bụi khi chết / tia khi hồi sinh. Âm thanh có trong `public/audio.js`.
 - **Đã làm (2026-12-20, V5):** 20 hạt vàng khi nhặt đồ, chùm 22 hạt quanh cờ khi tới điểm hẹn (âm thanh đã có sẵn); rung dọc 3 px trong 0,22 s khi Gấu dậm, tắt khi tắt Chuyển động / máy bật giảm chuyển động. Ảnh: `docs/evidence/feel/`.
-- **Chưa:** tiếng bước chân.
+- **Đã làm (2026-12-20, v0.6.0):** tiếng bước chân rất nhỏ khi chạy trên đất (Gấu trầm, Hổ cao), khoảng một sải chân một tiếng, theo âm lượng hiệu ứng; có cả ở hình cũ (`audio.js`).
 
 ### P2 · Tương tác co-op
 - **Có:** Hổ trên đầu Gấu + tim, ăn mừng chung, khu cắm trại sau khi thắng.
 - **Đã làm (2026-12-20, V5):** đứng yên gần nhau (< 190 px) hơn 0,7 s thì quay mặt sang nhìn bạn.
-- **Chưa:** tim nhỏ khi đứng cạnh lâu (có cooldown), phản ứng khi gặp lại.
+- **Đã làm:** cười khi gặp lại (xem Hoạt ảnh nhân vật).
+- **Chưa:** tim nhỏ khi đứng cạnh lâu (có cooldown).
 
 ### P2 · Menu & sảnh Online (mục 8)
 - **Có:** menu V5 nền theo tiến độ World; sảnh chọn World bắt đầu, vai rõ (🐻 tạo phòng / 🐯 tham gia), copy mã phòng, lỗi cụ thể từ server ("Không tìm thấy phòng.", "Phòng đã đủ 2 người.", "Phòng không tồn tại hoặc đã hết hạn.", "Thao tác quá nhanh…", "Server đang đầy."). Token chỉ nằm trong sessionStorage, không trong link.

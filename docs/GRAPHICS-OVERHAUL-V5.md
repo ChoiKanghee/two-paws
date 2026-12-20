@@ -417,11 +417,10 @@ Khu cắm trại: trang `?camp` World 1–4 × cuối màn / cuối World; trong
 
 ## Known issues
 
-- Phase 13: dòng hướng dẫn dưới bảng mã ("🐻 ĐỨNG Ở ĐÀI ĐỂ ĐỌC") còn chữ vì nằm chung phần bảng mã. Dấu màu chỉ nối cần gạt / nút / công tắc dậm; cân → cổng, bánh xoay → cầu không có dấu. Nhóm có nhiều hơn 6 liên kết trong một màn thì màu lặp lại. Độ khó khi mất nhãn chưa được thử bằng người chơi thật.
+- Phase 13: dấu màu chỉ nối cần gạt / nút / công tắc dậm; cân → cổng, bánh xoay → cầu không có dấu. Nhóm có nhiều hơn 6 liên kết trong một màn thì màu lặp lại. Độ khó khi mất nhãn chưa được thử bằng người chơi thật.
 
 - `?debug=1` mở cả Network Lab (cờ cũ của app.js).
 - Khu cắm trại World 4: võng, cầu gỗ trên nước và hoa súng kiểu cũ không còn (mockup vẽ đầm bằng bố cục rừng). World 5–8 vẫn cảnh cũ.
-- Nhũ băng trong hang tối W3-02: viền xanh đậm gần như lẫn vào nền (thân sáng vẫn rõ).
 - Nhãn đặt ở lớp sau nhân vật (giống bản cũ) nên có lúc bị Gấu/Hổ che, ví dụ GẤU DẬM ⬇ trên bập bênh, ĐANG GIỮ trên nút.
 - W1-05 khu cuối: bảng mã, đèn điểm hẹn và thông báo lưu nằm sát nhau (bố cục màn có sẵn, không đổi).
 
@@ -442,6 +441,15 @@ Chỉ hình, chỉ đọc state (trong `updateMotion` của art-v5.js):
 - Gấu dậm chạm đất: rung dọc 3 px giảm dần trong 0,22 s (chỉ cảnh, không rung HUD). Tắt khi `campOpts.motion` tắt (Cài đặt hoặc giảm chuyển động).
 - QA: `window.__artV5.shake()` (thời gian rung còn lại), `window.__artV5.live()` (số hạt đang sống).
 - Đo `draw()` desktop: W1-02 0,40 / 0,80 ms · W2-01 0,70 / 1,30 · W4-01 0,70 / 1,20 (median / p95), không đổi; phần tính thêm < 0,001 ms.
+
+## Việc nhỏ còn sót (nhánh `feature/small-polish`, v0.6.0, duyệt 2026-12-20)
+
+- Ô "Hồi sinh" trên HUD chỉ hiện sau lần hồi sinh đầu tiên; tên khu lên dòng trên khi chưa có ô Hồi sinh (`hudRight()` trong `game.js`, cả hình cũ).
+- Từ World 1 (V5) bỏ dòng "ĐỨNG Ở ĐÀI ĐỂ ĐỌC" dưới bảng chưa mở: bảng mờ với dấu "?" đã đủ. Tutorial và `?art=legacy` giữ chữ.
+- Nhũ băng trong hang tối (W3-02): viền xanh sáng `#7fd3ee` thay viền xanh đậm.
+- Cười khi gặp lại: tách xa hơn 3 s rồi lại gần thì cả hai cười tít mắt 1,4 s.
+- Tiếng bước chân (`audio.js`, cả hình cũ): rất nhỏ, chỉ khi chạy trên đất.
+- Ảnh: `docs/evidence/polish/`. Đã đo bằng trình duyệt: số tiếng bước chân theo quãng chạy (Gấu 3 tiếng / 222 px, Hổ 4 tiếng / 240 px, đứng yên và trên không 0). Tai nghe thật: Not Tested.
 
 ## Việc tiếp theo (chờ duyệt)
 
