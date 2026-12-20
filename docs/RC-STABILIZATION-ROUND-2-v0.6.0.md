@@ -1,6 +1,10 @@
 # RC v0.6.0 — Stabilization Round 2
 
-Baseline: `cbcbf35` (main sau PR #49–#54). HEAD lúc bắt đầu = `cbcbf35` (không có commit mới hơn, không finding nào đã được sửa trước).
+## Tóm tắt
+
+Kiểm chứng 8 finding của review độc lập trên `cbcbf35`: cả 8 đúng, RC-06 đúng một phần (không có "chạy ma" vô hạn vì máy chủ tự thả phím sau 1,8 s; phát lại nhảy cũ thì có). Đã sửa cả 8 trong 3 PR code + 1 PR tài liệu. Không đổi giao thức SSE + POST, không đổi máy chủ, không đổi xác thực, không thêm thư viện, không tăng version. Luật đứng mép 1 px giữ nguyên. Máy thật / mạng thật / Render: **chưa thử** (RD-01 … RD-30).
+
+Baseline: `cbcbf35` (main sau PR #49–#54). HEAD lúc bắt đầu = `cbcbf35` (không có commit mới hơn, không finding nào đã được sửa trước). Commit cuối: nhánh `feature/rc-real-device-validation` (xem mục Final regression).
 Các nhánh nối tiếp nhau (stacked): `feature/rc-network-recovery-v2` → `feature/rc-pending-entry-recovery` → `feature/rc-physics-edge-cases` → `feature/rc-real-device-validation`. Merge theo đúng thứ tự.
 Bằng chứng: `docs/evidence/rc-round-2/`. Không có token / rid trong bằng chứng.
 
@@ -80,3 +84,46 @@ Chỉ sửa `public/app.js`. Máy chủ, xác thực, giao thức giữ nguyên.
 | `replay.test.js` (sau khi đổi engine) | xem mục Final regression |
 
 Chưa sửa (ngoài phạm vi, ghi nhận): Ground Slam làm vỡ ván mục (`obSlam`) không gọi `dropOff`. Người dậm có tâm trên ván mà mép còn trên nền vẫn đứng nhờ 1 px như trước Round 1. Chưa thấy màn nào cần điều này; đổi thì phải hỏi chủ dự án.
+
+## PR 4 — Checklist máy thật (`feature/rc-real-device-validation`, nối tiếp PR 3)
+
+`docs/REAL-DEVICE-TEST.md` mục H: RD-16 … RD-30 (P1 / P2), ma trận 6 cặp thiết bị, bảng mức bằng chứng A–F. Tất cả NOT TESTED / REQUIRES REAL DEVICE. RD-01 … RD-15 giữ nguyên.
+
+## Final regression (bản cuối `20087d1`, code giống PR 3)
+
+| # | Bộ | Kết quả |
+|---|---|---|
+| 1 | Toàn bộ node test (trừ replay), chạy một mình | Pass — 977/977, 0 skipped (baseline 908 + 8 ledge-drop; thêm 17 network-recovery, 22 pending-entry, 25 physics-edge …) |
+| 2 | `tests/ledge-drop.test.js` | Pass 8/8 (nằm trong #1) |
+| 3 | Regression mới RC-01 … RC-08 | Pass (network-recovery 17, pending-entry 22, physics-edge 25 — nằm trong #1) |
+| 4 | `replay.test.js` (sau khi đổi engine, bản PR 3) | Pass — 601/601, 1.480 s |
+| 5 | Integration | Pass — 34/34 |
+| 6 | Trình duyệt local hai tab Online | Pass (các ca ở PR 1, PR 2) |
+| 7 | Dự đoán ON / OFF (đi phải / trái 0,8 s, Hổ) | Pass — server x +196 / −192 (OFF), +194 / −192 (ON); không còn input chờ, không báo chiều gửi |
+| 8 | Graphics V5 mặc định + `?art=legacy` | Pass — V5 (`class="v5"`) ở tab Gấu; tải lại tab Hổ với `?art=legacy`: vào lại phòng, vẽ legacy, 0 lỗi console |
+| 9 | Giả lập phục hồi mạng | Pass — RC-01 (2 luồng kẹt → chơi lại ở 18 s), RC-06 (banner ở giây 4, không phát lại nhảy) |
+| 10 | Giả lập gửi lại join / create | Pass — RC-02 (tải lại → đúng phòng, không phòng thừa) |
+| 11 | Nền / quay lại tab | Unit test Pass (tab nền không tính; quay lại có 8 s mới). Trình duyệt: Not tested — khung trình duyệt dùng để thử không tạo trạng thái tab nền thật (không có `visibilitychange`) |
+| 12 | Online liên tục (tab Hổ, input ngẫu nhiên 0,4 s / lần, 178 s) | Pass — 0 lần thay luồng, 0 lần banner, 0 / 775 POST lỗi, heap 4,0–7,6 MB không tăng dần. FPS thấp (4) vì khung trình duyệt bị che, không phải số đo hiệu năng |
+
+Ghi chú: một lần chạy toàn bộ trên bản PR 2 (song song với replay) có 1 ca Fail: `online-world3` "Hổ không nhận snapshot cùng tick". Ca này chỉ chờ 200 ms để client thứ hai nhận cùng tick; nó dùng client SSE thô nói chuyện với `server.js` (không chạy `app.js`), và PR 2 không đổi `server.js` / engine. Chạy riêng 3 lần trên bản cuối: Pass 3/3; chạy toàn bộ một mình (#1): Pass. Kết luận: nhạy với tải máy, không phải lỗi mới. Có thể nới thời gian chờ ở một PR riêng nếu muốn.
+
+## Rủi ro còn lại
+
+1. Chưa thử máy thật, mạng di động thật, Render thật (RD-01 … RD-30).
+2. Token vẫn nằm trong URL SSE (`/api/events?…`) — có thể vào log của proxy. Sửa phải đổi giao thức (ngoài phạm vi).
+3. RC-05 chỉ phối hợp trong một trình duyệt (BroadcastChannel). Hai trình duyệt khác nhau không thể có chung token, nên không cần. Trình duyệt quá cũ không có BroadcastChannel: như trước.
+4. RC-06: phím giữ trong 1,5 s cuối trước khi chiều gửi có lại vẫn được áp (thử: Hổ nhích 8 px). Nhảy / kỹ năng quá 0,8 s bị bỏ — trên mạng rất chậm (> 0,8 s) mà gói đầu bị mất thì cú nhảy đó mất thay vì đến trễ.
+5. RC-01: luồng kẹt mãi (proxy xấu) → thay luồng + 1 resume mỗi ~8–9 s. Không bão, nhưng có tải đều.
+6. Ground Slam làm vỡ ván mục không gọi `dropOff` (xem PR 3). Đứng mép 1 px lúc bình thường giữ nguyên theo quyết định.
+7. `online-world2/3/4` có assertion chờ 200 ms, nhạy khi máy bận.
+8. Tutorial / Lab chưa có cảnh V5 (từ Round 1).
+
+## Trạng thái checklist máy thật
+
+RD-01 … RD-30: **0 / 30 đã chạy** — tất cả NOT TESTED / REQUIRES REAL DEVICE. Các ca có "tự động tương đương" ghi ở cột Notes, không thay kết quả máy thật.
+
+## Khuyến nghị
+
+- Real-device testing: **GO**.
+- Public release v0.6.0 Stable: **NO-GO** cho tới khi chạy ít nhất các ca P1 (RD-16 … RD-25 + RD-01 … RD-11) trên M1 + M2 (PC + Android, PC + iPhone) và không có FAIL nghiêm trọng.
