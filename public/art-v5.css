@@ -28,6 +28,10 @@ html.v5 #screen-lobby .crumb,html.v5 #screen-howto .crumb,html.v5 #screen-lobby 
 @media (min-width:900px) and (orientation:landscape){
   html.v5 #screen-lobby .lobby-body{align-items:flex-end;padding-right:clamp(16px,5vw,80px)}
 }
+@media (orientation:landscape) and (max-height:460px) and (min-width:600px) and (max-width:899px){   /* mobile ngang: thẻ sảnh sang phải, chừa chỗ cho Gấu / Hổ bên trái */
+  html.v5 #screen-lobby .lobby-body{align-items:flex-end;padding-right:12px}
+  html.v5 #screen-lobby .lobby-body>*{max-width:min(460px,62vw)}
+}
 @media (orientation:portrait){html.v5 #screen-lobby,html.v5 #screen-howto{background-size:auto 50%;background-position:26% 0}html.v5 #screen-lobby .lobby-body{justify-content:flex-end}}   /* thẻ sảnh ở nửa dưới, không che Gấu / Hổ */
 
 /* ---- Thẻ hộp thoại (tạm dừng, kết quả, xác nhận, cài đặt, chọn màn) và thẻ sảnh / hướng dẫn: nền kem, nút chính xanh, nút phụ vàng ---- */
