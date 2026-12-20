@@ -4,7 +4,7 @@
 
 ### Sau v0.6.0
 
-- **Ổn định RC v0.6.0** (`docs/RC-STABILIZATION-v0.6.0.md`, không nâng version): khôi phục phòng khi tải lại không còn mất phiên vì lỗi mạng tạm thời; tạo / vào phòng gửi lại an toàn (không báo "phòng đã đủ" nhầm); một đường nối lại duy nhất + báo "Mạng yếu" khi luồng im lặng; chờ máy chủ thức khoá cả phím Enter; link mời chỉ `?room=MÃ`, thông báo lỗi rõ hơn, hỏi khi còn phòng cũ mà mở link phòng khác; cổng đóng hiện ngay; Cài đặt › Chuyển động; sửa tiếng bước chân khi cõng / đứng trên bệ; lửa trại + đom đóm động ở Sảnh và Hướng dẫn.
+- **Ổn định RC v0.6.0** (`docs/RC-STABILIZATION-v0.6.0.md`, không nâng version): khôi phục phòng khi tải lại không còn mất phiên vì lỗi mạng tạm thời; tạo / vào phòng gửi lại an toàn (không báo "phòng đã đủ" nhầm); một đường nối lại duy nhất + báo "Mạng yếu" khi luồng im lặng; chờ máy chủ thức khoá cả phím Enter; link mời chỉ `?room=MÃ`, thông báo lỗi rõ hơn, hỏi khi còn phòng cũ mà mở link phòng khác; cổng đóng hiện ngay; Cài đặt › Chuyển động; sửa tiếng bước chân khi cõng / đứng trên bệ; lửa trại + đom đóm động ở Sảnh và Hướng dẫn. Luật chơi: cầu thu / ván mục vỡ / sàn nứt vỡ dưới tâm nhân vật thì nhân vật rơi (trước đây còn đứng được nhờ 1 px mép).
 - **V5:** tim nhỏ khi Gấu và Hổ đứng cạnh nhau lâu; cổng chìm / trồi khi mở / đóng; World 3 có dấu chân trên tuyết và tuyết bắn khi tiếp đất. Chỉ phần vẽ, không đổi engine.
 
 ### v0.6.0: Graphics V5 mặc định + polish theo review v0.6.0

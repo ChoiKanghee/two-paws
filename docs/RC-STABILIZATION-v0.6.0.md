@@ -34,7 +34,7 @@
 | BUG-07 | Medium | Enter bỏ qua trạng thái cold start | Một trạng thái chung `netAvail` (idle / checking / ready / failed) + `canEnter()` cho nút, Enter và mọi đường gọi; rời sảnh huỷ request đánh thức + hẹn giờ ngay | `feature/rc-coldstart-invite` | 6 ca + trình duyệt | Fixed |
 | Invite | Low | Link mời mang `?art=` | `inviteUrl()` chỉ còn `?room=MÃ` | `feature/rc-coldstart-invite` | trình duyệt | Fixed |
 | Replay | Medium | `replay.test.js` "treo" | Không treo: 601 ca mô phỏng đầy đủ mất ~27 phút; `node --test` chỉ in khi xong cả tệp; các lần trước bị cắt ở 900 s | `feature/rc-test-perf` | chạy đủ 601/601 | Explained (chưa tăng tốc) |
-| LEDGE | High | Nhân vật đứng được khi chỉ 1 px chạm mép → cầu W3-01 tắt mà Gấu không rơi (chủ dự án phát hiện khi thử) | Chưa sửa: đổi luật vật lý, ngoài phạm vi RC, chờ chủ dự án chọn cách | — | tái hiện bằng engine | Confirmed |
+| LEDGE | High | Nhân vật đứng được khi chỉ 1 px chạm mép → cầu W3-01 tắt mà Gấu không rơi (chủ dự án phát hiện khi thử) | Chủ dự án chọn "chỉ khi sàn mất": `dropOff()` trong `engine.js` khi cầu thu / ván mục vỡ / sàn nứt vỡ → ai có tâm trên chỗ vừa mất thì dời vào khe để rơi | `feature/rc-ledge-drop` | `tests/ledge-drop.test.js` (8 ca) + trình duyệt | Fixed |
 | Gate | Medium | Hình cổng trễ hơn va chạm khi đóng | Đóng = vẽ đủ ngay khung hình kế; mở = trượt 0,3 s; giảm chuyển động = tức thì | `feature/rc-visual-consistency` | `tests/visual-consistency.test.js` | Fixed |
 
 ## PR 1 — Khôi phục phiên + độ tin cậy API (`feature/rc-session-recovery`)
@@ -197,15 +197,38 @@ W3-01 Solo, 2 phút: Gấu chạy qua lại, nhảy ngẫu nhiên, chơi lại m
 | `node --test tests/replay.test.js` | Pass — 601/601 (1.618 s) |
 | `python tests/integration.py` | Pass — 34/34 |
 
+## LEDGE — Sàn mất dưới chân thì rơi (`feature/rc-ledge-drop`, nối tiếp PR 5)
+
+Quyết định của chủ dự án (2026-12-20): chỉ đổi luật **lúc sàn biến mất**, không đổi luật đứng mép toàn game. Thay đổi luật chơi nên nằm trong `public/engine.js` (server và client dùng chung).
+
+- Trước: engine đỡ nhân vật nếu thân chạm bất kỳ mặt nào, dù 1 px. Rãnh W3-01 rộng 70, Gấu rộng 62 → cầu gỗ thu mà Gấu vẫn đứng ở 28 / 30 vị trí thử (chỉ rơi khi lọt hẳn trong khe 8 px).
+- Sau: `dropOff(q)` chạy đúng lúc sàn `q` mất (cầu hết nhấp nháy, ván mục vỡ, sàn nứt bị dậm vỡ). Nhân vật đang đứng trên `q` có **tâm** nằm trên `q`, dưới tâm không còn mặt khác → dời vào khe (nằm trong bề ngang của `q`) rồi rơi theo trọng lực bình thường. Không dời nếu khe hẹp hơn thân (đứng gác hai mép), nếu dời vào đụng tường / hộp, hoặc là Hổ đang được cõng (rơi cùng Gấu).
+- Đứng ở mép lúc bình thường (không có sàn nào mất) giữ nguyên luật cũ.
+- Ảnh hưởng: 20 màn có cầu / ván mục / sàn nứt. Đứng sai chỗ khi cầu băng qua hồ thu → rơi xuống nước (đúng luật, có 0,3 s nhấp nháy báo trước như cũ).
+- Dời ngang tối đa ~nửa thân trong một khung hình (thấy như trượt khỏi mép).
+
+| Ca | Cách chạy | Kết quả |
+|---|---|---|
+| Rãnh W3-01: 30 vị trí, bước 4 px — tâm trên rãnh → rơi (19 / 19), tâm trên đất → đứng (11 / 11) | engine client (Node) | Pass |
+| Cầu còn: không dời; đứng mép rãnh trống (không có sàn mất): vẫn đứng; khe hẹp hơn thân: đứng; Hổ được cõng rơi cùng Gấu | `tests/ledge-drop.test.js` | Pass |
+| Ván băng mục W3-01 (x 2750) vỡ, tâm trên ván, mép chạm nền → rơi xuống hồ | như trên | Pass (8 / 8) |
+| Hổ bước lên nút xoay → cầu nhấp nháy rồi mất → Gấu rơi xuống đáy rãnh, nhặt bông tuyết dưới rãnh | Trình duyệt (Solo) | Pass. Ảnh: `ledge-w3-01-bear-falls.jpg` |
+| Toàn bộ test node (trừ replay) | | Pass — 908/908 (+ 8 ca mới chạy riêng) |
+| Integration | | Pass — 34/34 |
+| `replay.test.js` (giải mọi biến thể bằng input thật, có luật mới) | | Pass — 601/601 (1.619 s) |
+| Online hai máy thật | | Not tested |
+
+Ghi chú: khối tối có bông tuyết trong ảnh của chủ dự án là vật phẩm bông tuyết của Gấu đặt dưới rãnh, không phải bục đỡ.
+
 ## Báo cáo cuối
 
 ### A. Tóm tắt
 
-Kiểm chứng 7 finding Online + 3 finding khác trên code baseline: tất cả đúng. Đã sửa BUG-01 … BUG-07, link mời, cổng (PR 1–4), mỗi PR có test hồi quy và ảnh. `replay.test.js` không treo (chạy đủ 601/601 trong ~27 phút). Trong lúc thử, chủ dự án phát hiện thêm lỗi luật đứng ở mép (LEDGE): chưa sửa vì là thay đổi vật lý ngoài phạm vi RC. Chưa thử trên điện thoại và mạng thật.
+Kiểm chứng 7 finding Online + 3 finding khác trên code baseline: tất cả đúng. Đã sửa BUG-01 … BUG-07, link mời, cổng (PR 1–4), mỗi PR có test hồi quy và ảnh. `replay.test.js` không treo (chạy đủ 601/601 trong ~27 phút). Trong lúc thử, chủ dự án phát hiện thêm lỗi luật đứng ở mép (LEDGE) và chọn cách sửa "chỉ khi sàn mất": đã sửa trên nhánh riêng. Chưa thử trên điện thoại và mạng thật.
 
 ### B. Finding matrix
 
-Xem bảng "Finding matrix" ở đầu tài liệu (BUG-01 … BUG-07, Invite, Gate: **Fixed**; Replay: **Explained**; LEDGE: **Confirmed**, chưa sửa).
+Xem bảng "Finding matrix" ở đầu tài liệu (BUG-01 … BUG-07, Invite, Gate, LEDGE: **Fixed**; Replay: **Explained**).
 
 ### C. Kết quả test
 
@@ -231,7 +254,7 @@ Xem bảng "Finding matrix" ở đầu tài liệu (BUG-01 … BUG-07, Invite, G
 
 ### E. Rủi ro còn lại
 
-1. **LEDGE (High):** đứng được khi 1 px chạm mép — cầu / sàn biến mất mà nhân vật vẫn đứng. Chờ chủ dự án chọn: chỉ khi sàn biến mất, hay đổi luật đứng toàn game.
+1. **LEDGE:** đã sửa theo lựa chọn "chỉ khi sàn mất". Còn lại: đứng mép lúc bình thường vẫn chỉ cần 1 px (giữ luật cũ theo quyết định); tường có điều kiện (`walls.on`) tắt khi có người đứng trên đỉnh chưa áp luật này (chưa thấy màn nào cần).
 2. Token trong URL SSE có thể vào log truy cập của Render / proxy (xem PR 3).
 3. Chưa thử máy thật: mạng di động, khoá màn hình, trình duyệt trong app Zalo / Messenger, pin / nhiệt khi có lửa trại động và nền mờ.
 4. Online chơi lại cùng màn khi chưa nhặt gì / chưa qua checkpoint / chưa chết: hiệu ứng cũ tự tắt sau ≤ 5 s (PR 4).
@@ -240,4 +263,4 @@ Xem bảng "Finding matrix" ở đầu tài liệu (BUG-01 … BUG-07, Invite, G
 
 ### F. Khuyến nghị phát hành
 
-**READY FOR REAL-DEVICE TEST.** Chưa đủ để gọi là RELEASE CANDIDATE: còn LEDGE (lỗi luật chơi chủ dự án thấy được ngay khi chơi) và chưa có kết quả máy thật. Sau khi sửa LEDGE và chạy RD-01 … RD-15 trên ít nhất một Android + một iPhone, đánh giá lại.
+**READY FOR REAL-DEVICE TEST.** Chưa đủ để gọi là RELEASE CANDIDATE vì chưa có kết quả máy thật. Sau khi chạy RD-01 … RD-15 trên ít nhất một Android + một iPhone (thêm: đứng trên cầu khi cầu thu ở W3-01, Online hai máy), đánh giá lại.
