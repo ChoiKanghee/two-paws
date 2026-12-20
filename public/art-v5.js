@@ -1,14 +1,14 @@
 'use strict';
 /* Two Paws · Graphics Overhaul V5 — chỉ phần VẼ. Báo cáo: docs/GRAPHICS-OVERHAUL-V5.md
-   Bật: ?art=v5 (QA: ?art=v5&debug=1). URL thường hoặc ?art=legacy: file này không làm gì, game vẽ như cũ.
+   Mặc định BẬT (URL thường hoặc ?art=v5; QA: ?debug=1). ?art=legacy: file này không làm gì, game vẽ như cũ.
    Nguyên tắc: chỉ ĐỌC state (bear, tiger, cpHit, br, padOn…; Online là snapshot của server), không ghi vào state game.
    Vật lý, hitbox, luật, mạng, điều khiển, tiến trình không đổi. Gắn vào game.js bằng cách thay các hàm vẽ có tên
    (animal, drawBackdrop, drawGround, drawPlat, drawWall, drawCheckpoint, drawCampfire…); hàm cũ vẫn được gọi khi màn chưa có bản V5.
    Nhân vật: port trực tiếp hàm pet() của mockup Characters-V5.html (Pure Mochi, độ tròn 100 %). Nền World 1 (W1-01…W1-05), World 2, World 3 và World 4 (đủ 20 màn): số đo + màu lấy từ Atlas-V5. Khu cắm trại World 1–4 theo cảnh "end" của Atlas-V5. */
 const ART = (() => {
   const q = typeof location === 'undefined' ? null : new URLSearchParams(location.search);
-  const v5 = !!q && q.get('art') === 'v5';
-  return { v5, debug: v5 && q.get('debug') === '1' };
+  const v5 = !!q && q.get('art') !== 'legacy';   // không có location (test Node): tắt, game.js vẽ bản cũ
+  return { v5, debug: v5 && q.get('debug') === '1' };   // ?debug=1 = khung QA của V5 (khác ?debug của mạng)
 })();
 if (ART.v5) (function () {
   const PI2 = Math.PI * 2, S = Math.sin, C = Math.cos, now = () => performance.now() / 1000;
@@ -1220,8 +1220,7 @@ if (ART.v5) (function () {
   // ---------- Menu V5 (Phase 7, bản xem trước): trang chủ theo mockup "Menu & UI" — cảnh V5 (theo tiến độ) phủ toàn màn hình, Gấu cõng Hổ bên trái
   // cạnh lửa trại, hộp menu kem bên phải. Chỉ đổi phần vẽ + CSS (art-v5.css); nút, id và logic của app.js giữ nguyên. ----------
   if (typeof document !== 'undefined') {
-    document.documentElement.classList.add('v5');
-    document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'art-v5.css' }));
+    document.documentElement.classList.add('v5');   // art-v5.css nạp sẵn trong <head> (mọi luật nằm dưới html.v5), không nháy giao diện cũ
     const hc = document.getElementById('heroCanvas'); if (hc) { hc.width = 1440; hc.height = 705; }   // logic 960×470, nét ở màn hình lớn
   }
   const baseHeroPose = heroPose;
