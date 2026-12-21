@@ -1,6 +1,7 @@
 # Kuma & Tora · Mobile Landscape Experience
 
-Nhánh `feature/mobile-landscape-experience`, tách từ `main` @ `66b4630` (đã gồm PR #61 branding). Version giữ 0.6.0.
+Nhánh `feature/mobile-landscape-experience`, tách từ `main` @ `66b4630` (đã gồm PR #61 branding), đã merge qua PR #62. Version giữ 0.6.0.
+Đợt ổn định sau review độc lập: nhánh `fix/mobile-landscape-stabilization` (từ `main` @ `4220a81`) — xem **mục 11**; các mục 1–10 đã được cập nhật theo mã mới.
 
 Mockup tham chiếu: `Kuma-Tora-Landscape.html` (bản cuối trong `Kuma-Tora-Landscape-Final.zip`, trùng từng byte với file HTML gửi kèm). Production không nhúng mockup, không dùng iframe, không chép JS của mockup.
 
@@ -10,7 +11,7 @@ Mockup tham chiếu: `Kuma-Tora-Landscape.html` (bản cuối trong `Kuma-Tora-L
 
 | Trạng thái | Khi nào | Làm gì |
 |---|---|---|
-| `desktop` | không phải cảm ứng thô (`pointer: coarse`) và UA không phải điện thoại / máy tính bảng | thoát ngay: không listener, không hẹn giờ, không dựng DOM, không tải hình |
+| `desktop` | UA không phải điện thoại / máy tính bảng (Android, iPhone, iPad, iPod, Mobile), không phải iPadOS (UA Mac + `maxTouchPoints > 1`), và không phải `pointer: coarse` ngoài Windows / ChromeOS (màn cảm ứng Windows, laptop lai giữ desktop) | thoát ngay: không listener, không hẹn giờ, không dựng DOM, không tải hình |
 | `portrait-intro` | điện thoại mở dọc (hoặc đang ở Menu / Sảnh mà quay về dọc) | hiện hướng dẫn xoay, đếm 3 giây |
 | `native-landscape` | viewport rộng hơn cao | không xoay gì, dùng nguyên viewport |
 | `rotated-landscape` | hết 3 giây / bấm Chơi ngay mà máy vẫn dọc, hoặc đang chơi mà quay về dọc | xoay `<body>` 90° bằng CSS |
@@ -27,8 +28,9 @@ Chuyển trạng thái là một hàm thuần `nextState(state, ev, portrait, in
 - Chỉ một phần tử xoay: `<body>` (`html.kt-rot body{position:fixed;width:<cao>;height:<rộng>;transform:translateX(<rộng>) rotate(90deg)}`, gốc trên trái). Xoay theo chiều kim đồng hồ, khớp mũi tên hướng dẫn (máy quay ngược chiều kim đồng hồ → nội dung phải quay thuận để đứng thẳng). Mọi `.screen`/`.overlay` `position:fixed` tự bám theo body đã xoay. Không xoay từng component, không tạo thêm game.
 - **CSS transform không đổi kết quả `@media` và `vw`/`vh`.** Thay vì nhân đôi từng breakpoint, khi vào `rotated-landscape` orientation.js duyệt CSSOM của `style.css` và `art-v5.css`:
   - mỗi `@media` được tính lại theo kích thước **logic** (rộng = chiều cao máy, cao = chiều rộng máy) và đặt `mediaText` thành `all` / `not all`; tính năng không phụ thuộc hướng (`prefers-reduced-motion`…) vẫn hỏi trình duyệt;
-  - mọi giá trị `vw` ↔ `vh` (kể cả `dvh`/`svw`…) đổi chỗ.
-  - Khi rời CSS landscape, trả lại nguyên văn (đã kiểm: sau 10 vòng xoay, toàn bộ `cssText` trùng từng ký tự với lúc tải).
+  - mọi giá trị `vw` ↔ `vh` (kể cả `dvh`/`svw`/`lvh`…) đổi chỗ; bỏ qua chuỗi `"…"`/`'…'` và `url(…)`.
+  - Khi rời CSS landscape: `@media` nhận lại `mediaText` gốc; rule có `vw`/`vh` được đổi ngược trên nội dung hiện tại (phép đổi là nghịch đảo của chính nó) nên giữ mọi declaration, `!important` và không ghi đè thay đổi khác. `--kt-pw/lw/lh/ox/oy` được xóa. Đã kiểm trên CSSOM thật (Chromium): sau 20 vòng xoay `style.css` (334 rule) và `art-v5.css` (47 rule) trùng từng ký tự với bản parse sạch.
+  - Duyệt đệ quy mọi rule nhóm (`@supports`, `@layer`, `@container`, `@media` lồng nhau, CSS nesting). `@container` không cần đổi (đo kích thước layout, không bị transform ảnh hưởng). `@import` không được theo vào (CSS game không dùng).
   - `orientation.css` (đánh dấu `data-kt`) không bị đụng; file này chỉ dùng class, không dùng `@media` theo hướng hay `vw`/`vh`.
 - Container query (`cqw`) đã đúng sẵn vì đo theo kích thước layout thật.
 - Safe area: `--st/--sr/--sb/--sl` được ánh xạ lại khi xoay (mép trên logic = mép phải máy…).
@@ -50,12 +52,12 @@ Chỉ khi người chơi bấm nút: `requestFullscreen()` (hoặc `webkitReques
 
 ### Bàn phím ảo, thanh địa chỉ
 
-- Hướng máy chỉ được tính lại khi chiều rộng viewport đổi, hoặc khi không có ô nhập đang focus. Bàn phím / thanh địa chỉ chỉ đổi chiều cao → không bị coi là xoay máy, không đếm lại hướng dẫn.
-- Trong CSS landscape, khi có ô nhập đang focus, chiều rộng logic = `min(innerHeight, visualViewport.height)` để ô mã phòng và nút Tham gia nằm trong phần còn thấy (iOS không thu `innerHeight` khi mở bàn phím).
+- Hướng máy = so chiều rộng với **chiều cao lớn nhất đã thấy ở chiều rộng hiện tại** (đặt lại khi chiều rộng đổi). Bàn phím / thanh địa chỉ chỉ đổi chiều cao — kể cả lúc viewport chưa ổn định ngay sau blur (390×300 → 390×320 → 390×844) — nên không bao giờ bị coi là xoay máy. Xoay thật luôn đổi chiều rộng nên vẫn nhận ra, kể cả khi đang nhập; kích thước tạm giữa chừng (390×390) được sửa ở sự kiện resize kế tiếp.
+- Trong CSS landscape, khi có ô nhập đang focus (và `visualViewport.scale` ≈ 1, tức không phóng to bằng hai ngón), body bám đúng visual viewport: chiều rộng logic = `min(innerHeight, visualViewport.height)`, dời thêm `visualViewport.offsetLeft/offsetTop` (`--kt-ox/--kt-oy` trong `transform`). Cơ sở: theo đặc tả Visual Viewport, `offsetTop/Left` là khoảng cách visual viewport → layout viewport, còn `position:fixed` bám layout viewport; nên bù đúng một lần (khóa so sánh gồm cả offset → sự kiện `resize` + `scroll` lặp lại không cộng dồn). Đóng bàn phím / blur → offset về 0, chiều rộng logic về `innerHeight`. `visualViewport.width` = `innerWidth` ở scale 1 nên không dùng. **Chưa kiểm trên iPhone thật.**
 
 ### Tab nền
 
-Ẩn tab → xóa hẹn giờ đếm ngược. Hiện lại → kiểm hướng thật trước; nếu vẫn dọc ở hướng dẫn thì đếm lại 3 giây từ đầu. Hẹn giờ luôn được xóa trước khi đặt mới → không bao giờ có hai bộ đếm.
+Ẩn tab → xóa hẹn giờ đếm ngược; mọi `resize` / `orientationchange` trong lúc ẩn bị bỏ qua (không đổi trạng thái, không đếm ngược trong nền). Hiện lại → kiểm hướng thật trước; nếu vẫn dọc ở hướng dẫn thì đếm lại 3 giây từ đầu. Hẹn giờ luôn được xóa trước khi đặt mới → không bao giờ có hai bộ đếm. Nhịp kiểm đầu tiên chạy **sau** khi đặt hẹn giờ, nên nếu đã ở màn chơi (khôi phục phiên) thì cả interval lẫn timeout được dọn ngay. `orientationchange` (cả orientation.js lẫn app.js) gộp về một hẹn giờ 250 ms khi xoay liên tục.
 
 ## 2. Tọa độ cảm ứng
 
@@ -77,7 +79,7 @@ Chỉ khi người chơi bấm nút: `requestFullscreen()` (hoặc `webkitReques
 | `public/index.html` | `<link orientation.css data-kt>`, `<template id="rotTpl">`, `<script orientation.js>` trước các script khác |
 | `public/app.js` | 4 chỗ: V2 rê ngang, `paintStageBg`, `fitHint` dùng `ktPoint`/`ktRect`; `portraitZoom` tắt khi `kt-rot` |
 | `server.js` | `FILES` thêm 4 đường dẫn (2 file mã, 2 ảnh); `TYPES`, CSP giữ nguyên |
-| `tests/orientation.test.js` (mới) | 19 test |
+| `tests/orientation.test.js` (mới) | 19 test (đợt Stabilization: 29) |
 | `tests/controls-slide.test.js` | cấp `ktPoint/ktRect` thật, thêm ca CSS landscape |
 | `package.json` | thêm `tests/orientation.test.js` vào `npm test` |
 
@@ -159,10 +161,11 @@ Video: không quay được trong môi trường này (01 → 04 là các khung 
 - **Zalo / Messenger in-app**: thường không cho fullscreen; dự kiến dùng CSS landscape. Chưa kiểm.
 - Bàn phím chiếm hơn ~65 % chiều dọc (ví dụ 844 → 300) thì thẻ Sảnh phải cuộn để thấy nút Tham gia.
 - Cuộn bằng ngón tay trong màn đã xoay (Chọn màn, Hướng dẫn) dựa vào trình duyệt quy đổi cử chỉ theo transform — chưa kiểm trên máy thật.
-- Media query dạng range (`(width <= 700px)`) chưa được hiểu khi xoay (CSS hiện tại không dùng; có ghi chú `shortcut:` trong mã).
+- Media query khi xoay hiểu: `width`/`height`/`aspect-ratio` dạng `min-`/`max-`/bằng, dạng range (`(width <= 700px)`, `(400px < width < 900px)`, `(aspect-ratio > 2)`), `orientation`, `not`, `only`, danh sách bằng dấu phẩy, `@media` lồng nhau. **Chưa hiểu** (rơi về `matchMedia` vật lý): từ khóa `or`, `not (…)` lồng bên trong điều kiện, đơn vị khác `px`/`em`, `@import … media`. CSS hiện tại không dùng các dạng này (ghi chú `shortcut:` trong mã).
+- Cửa sổ chỉ kéo đổi chiều cao (tablet chia màn hình tự do) không đổi hướng cho tới khi chiều rộng đổi.
 - Nền hướng dẫn `rotate-bg.png` 336 KB giữ nguyên asset đã duyệt; chỉ tải khi điện thoại mở dọc.
 - Cài đặt "Phóng to khung chơi khi cầm điện thoại dọc" gần như không còn tác dụng trên điện thoại (màn chơi không còn ở dọc); giữ nguyên, chưa gỡ.
-- Máy tính bảng cảm ứng (iPad, tablet Android) được coi là di động: dọc thì có hướng dẫn và xoay CSS. Chưa kiểm trên máy thật.
+- Máy tính bảng cảm ứng (iPad, tablet Android) được coi là di động: dọc thì có hướng dẫn và xoay CSS. Windows / ChromeOS cảm ứng (kể cả tablet Windows) giữ desktop. Chưa kiểm trên máy thật.
 
 ## 8. Cần kiểm trên máy thật
 
@@ -188,3 +191,75 @@ Chạy ngày 2026-12-21 trên Windows 11, Node v26.14.0, Python 3.12.10, với m
 - **GO để review và kiểm trên máy thật** (merge vào `main` sau khi qua mục 8).
 - **NO-GO deploy production** cho tới khi chạy ít nhất: iPhone Safari (OR-01, 03, 10, 20, 28) và Android Chrome (OR-06, 08, 13, 29) trên máy thật. Mô phỏng Chromium không kiểm được bàn phím thật, fullscreen / khóa hướng thật, notch, cử chỉ cuộn trong giao diện đã xoay.
 - Desktop: không đổi (OR-26 so layout với `main`).
+
+## 11. Stabilization (sau review độc lập PR #62)
+
+Nhánh `fix/mobile-landscape-stabilization` từ `main` @ `4220a81`. Không đổi engine, vật lý, level, protocol, giao diện, animation hướng dẫn; không thêm dependency.
+File: `public/orientation.js`, `public/orientation.css` (một dòng `transform`), `public/app.js` (một dòng `orientationchange`), `tests/orientation.test.js` (+10 test), tài liệu này.
+
+### Từng finding
+
+| # | Finding | Review lại | Sửa | Trạng thái |
+|---|---|---|---|---|
+| 1 | Interval leak khi khôi phục game | **Đúng.** `restart()` gọi `tick()` trước khi đặt hẹn giờ; `tick()` → `check('skip')` → `enter()` → `stopClock()` (chưa có gì để xóa), rồi `restart()` mới đặt interval 120 ms + timeout 3 s → interval chạy mãi. Tái hiện: nền → khôi phục vào màn chơi → hiện lại: còn 2 hẹn giờ (`before-OR-31-33.txt`). | `tick()` chạy sau khi đặt hẹn giờ → `enter()` dọn cả hai. Thêm: `enter()` gọi `setRot()` trước `showIntro()` để một `enter` lồng (hướng dẫn tự bỏ qua) không bị lệnh ngoài gỡ xoay. | **FIXED** (U) |
+| 2 | Đóng bàn phím làm hiện lại intro | **Đúng**, tái hiện đúng 5 bước: `rotated → native → portrait-intro`. Nguyên nhân: sau blur, `editing()` = false nên 390×320 bị coi là ngang. | Hướng = chiều cao lớn nhất ở chiều rộng hiện tại (bỏ phụ thuộc focus). | **FIXED** (U + M) |
+| 3 | visualViewport iOS | **Đúng một phần**: height đã xử lý; offset và sự kiện `scroll` chưa. Input 20 px nên iOS không tự phóng khi focus. | Bù `offsetTop/Left` khi đang nhập và scale ≈ 1; nghe `visualViewport` `resize` + `scroll`; khóa gồm offset (không cộng dồn); đóng bàn phím về 0. | **PARTIAL** — U PASS; iPhone thật NOT TESTED |
+| 4 | Countdown khi tab hidden | **Đúng**: resize lúc ẩn → `portrait-intro` → đếm ngược trong nền. | `check()` bỏ qua khi `document.hidden`; `visibilitychange` kiểm hướng trước. | **FIXED** (U) |
+| 5 | Timeout khi xoay liên tục | **Đúng** nhưng vô hại (mỗi callback idempotent); 50 sự kiện = 50 hẹn giờ. | Gộp về một hẹn giờ ở orientation.js và app.js; `releaseAll()` vẫn gọi ngay mỗi sự kiện. | **FIXED** (U; app.js: review mã) |
+| 6 | CSSOM restore | **Một phần**: nguyên văn đã trả đúng (kiểm lại trên CSSOM thật), `!important` giữ; nhưng restore ghi đè bằng bản cũ và không xóa `--kt-*`. | Đổi ngược trên nội dung hiện tại; xóa `--kt-*`. | **FIXED** (U + S: CSSOM thật) |
+| 7 | Desktop cảm ứng | **Đúng**: `pointer: coarse` một mình bật chế độ di động (tablet Windows, màn cảm ứng không chuột). | Xem bảng trạng thái mục 1. | **FIXED** (U); thiết bị Windows cảm ứng thật NOT TESTED |
+| 8 | Scroll / safe area | Kiểm M: Hướng dẫn (766 > 390), Cài đặt (516 > 390), Chọn màn (485 > 390) đều `overflow-y:auto`, cuộn tới cuối được; không nút nào ngoài khung logic 844×390; gameplay 7 nút trong khung; body `position:fixed` 844×390. | Không cần sửa mã. | **PARTIAL** — cuộn bằng ngón tay thật, notch / home indicator, Results, World Complete: NOT TESTED |
+| 9 | Media query parser | CSS game không dùng range / aspect-ratio / `@import`. Thêm range + aspect-ratio vì rẻ (≈ 6 dòng) và OR-40 yêu cầu; phần chưa hỗ trợ ghi ở mục 7. | | **FIXED** (U + S) |
+| 10 | vw/vh trong URL / string | **Đúng**: `url("/1vw.png")` bị đổi thành `1vh.png`. | Bỏ qua chuỗi và `url()`. | **FIXED** (U + S) |
+
+### OR-31 → OR-40
+
+| Case | Kết quả | Đã chạy | Ghi chú |
+|---|---|---|---|
+| OR-31 Nền → khôi phục game → hiện lại, timer = 0 | PASS | U | trước sửa: 2 hẹn giờ; cả khi phiên Online khôi phục trước khi orientation.js chạy. Trình duyệt: NOT TESTED |
+| OR-32 Blur trước khi viewport phục hồi | PASS | U, M | U: đúng chuỗi 390×300 → blur → 390×320 → 390×844. M: 390×300 (focus ô mã) → blur → 390×844 giữ `rotated-landscape`; bước 390×320 không phát sự kiện resize trong mô phỏng |
+| OR-33 visualViewport.height đổi, innerHeight giữ | PASS | U | đã đúng trước sửa |
+| OR-34 visualViewport offset + scroll | PASS (U) | U | iPhone thật: NOT TESTED |
+| OR-35 Xoay trong nền | PASS | U | gồm mở link ở tab nền |
+| OR-36 50 lần orientationchange | PASS | U | 1 hẹn giờ thay vì 50 |
+| OR-37 CSSOM thật sau 20 vòng xoay | PASS | U, S | Chromium: `style.css` + `art-v5.css` + rule thử (`!important`, `url()`, chuỗi, `@supports › @media › @media`, `@layer`, `@container › @media (width <= 700px)`) trùng từng ký tự; `transform` = `matrix(0,1,-1,0,390,0)` (không offset thừa); `style` của `<html>` rỗng sau khi bỏ xoay |
+| OR-38 Giữ hai nút rồi xoay khi Online | PARTIAL | U, M (Solo) | M Solo: giữ → và ↑ (2 pointer cảm ứng), xoay ngang ↔ dọc: `.held` 2 → 0, cùng màn chơi, không hướng dẫn. Online 2 tab: NOT TESTED đợt này (đợt trước OR-16 PASS, orientation.js không đụng mạng) |
+| OR-39 Desktop Windows cảm ứng | PASS (U) | U, S | U: Windows / ChromeOS + `pointer: coarse` → desktop; iPadOS, Android "trang desktop" → di động. S: desktop 1024×768 `desktop`, không class, không style. Thiết bị thật NOT TESTED |
+| OR-40 Nested rules + range syntax | PASS | U, S | |
+
+### Evidence trước / sau (lỗi Major)
+
+`docs/evidence/mobile-landscape-stabilization/`:
+- `before-OR-31-33.txt` — mã `main` @ `4220a81`: OR-31 FAIL (`actual: 2, expected: 0` hẹn giờ), OR-32 FAIL (`[rotated-landscape, native-landscape, portrait-intro]`), OR-33 PASS.
+- `after-OR-31-33.txt` — mã nhánh này: cả ba PASS.
+
+### Regression bắt buộc
+
+| Yêu cầu | Kết quả |
+|---|---|
+| Dọc → hướng dẫn đúng 3 giây; xoay thật trước 3 giây vào ngay; hết 3 giây xoay CSS | PASS (U: OR-01/02/03 giữ nguyên; M: hướng dẫn hiện rồi `rotated-landscape` sau 3,3 s) |
+| Đang chơi không hiện lại hướng dẫn khi xoay; không reset level | PASS (U OR-09/10/11, M: cùng màn chơi sau 2 lần xoay) |
+| Không EventSource mới, không create/join/resume/leave do xoay | Không đổi mã mạng; orientation.js không gọi mạng. Kiểm Online lại: NOT TESTED đợt này |
+| Không kẹt input / nhảy ma / mất multi-touch | PASS (U OR-38, M Solo 2 pointer); cảm ứng thật NOT TESTED |
+| Desktop giữ nguyên | PASS (U OR-26/39, S 1024×768) |
+| Animation hướng dẫn | không đổi (`orientation.css` chỉ đổi dòng `transform` của body) |
+
+### `npm test` đợt này
+
+Chạy 2026-12-21/22 trên Windows 11, Node v26.14.0, Python 3.12.10, với mã nhánh này: `node --test` (42 file) **1608 / 1608 pass**, 0 fail (~26 phút); `python tests/integration.py` **38 / 38 PASS**; mã thoát 0.
+
+### Còn cần kiểm trên điện thoại thật
+
+1. **iPhone Safari**: nhập mã phòng trong CSS landscape — bàn phím mở / đóng, Safari tự cuộn (offset), ô mã + nút Tham gia luôn thấy, không lệch đôi (OR-20, OR-32, OR-34); notch / home indicator (OR-28).
+2. **Android Chrome**: bàn phím mở / đóng / nút Back ẩn bàn phím khi ô còn focus (OR-32, OR-33); fullscreen + khóa ngang (OR-06, OR-08).
+3. Cuộn bằng ngón tay khi CSS landscape: Hướng dẫn, Cài đặt, Chọn màn (mô phỏng chỉ kiểm được wheel / `scrollTop`).
+4. Nền → khôi phục phiên Online → quay lại (OR-31 trên máy thật).
+5. Windows tablet / laptop cảm ứng: giữ layout desktop (OR-39).
+6. Results, World Complete khi CSS landscape.
+7. Các mục còn lại của mục 8.
+
+### GO / NO-GO
+
+- **GO để review và merge vào `main`**: 3 lỗi Major (1, 2 tái hiện + sửa; 3 sửa phần có cơ sở), 7 Minor đã xử lý hoặc ghi rõ; unit + CSSOM thật + mô phỏng PASS.
+- **NO-GO deploy production** cho tới khi kiểm iPhone Safari (mục 1 ở trên) và Android Chrome (mục 2): phần bù `visualViewport.offset` chỉ có cơ sở đặc tả + unit test, chưa chạy trên Safari thật.
+

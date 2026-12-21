@@ -10,14 +10,14 @@ const O = require(FILE);
 
 function node(tag = 'DIV') {
   const cls = new Set(), kids = {};
-  return { tagName: tag, hidden: false, inert: false, style: { setProperty(k, v) { this[k] = v; } }, offsetWidth: 1, children: [],
+  return { tagName: tag, hidden: false, inert: false, style: { setProperty(k, v) { this[k] = v; }, removeProperty(k) { delete this[k]; } }, offsetWidth: 1, children: [],
     classList: { add: (c) => cls.add(c), remove: (c) => cls.delete(c), contains: (c) => cls.has(c), toggle: (c, on) => { (on ?? !cls.has(c)) ? cls.add(c) : cls.delete(c); } },
     querySelector(sel) { return (kids[sel] ||= node()); }, append(n) { this.children.push(n); }, focus() {}, hasAttribute: () => false };
 }
 // Môi trường giả: cửa sổ w×h, đồng hồ tay, stylesheet nhỏ giống style.css / art-v5.css.
-function boot({ w = 390, h = 844, mobile = true, motion, fs: fsMode } = {}) {
+function boot({ w = 390, h = 844, mobile = true, ua, coarse, touch = 0, motion, fs: fsMode, hidden = false, inGame = false } = {}) {
   let now = 0, seq = 0;
-  const timers = new Map(), listeners = {}, docListeners = {};
+  const timers = new Map(), listeners = {}, docListeners = {}, vvListeners = {};
   const add = (bag) => (t, f) => (bag[t] ||= []).push(f);
   const fire = (bag, t, e) => (bag[t] || []).forEach((f) => f(e));
   const media = (t, kids = []) => ({ media: { mediaText: t }, cssRules: kids });
@@ -26,20 +26,25 @@ function boot({ w = 390, h = 844, mobile = true, motion, fs: fsMode } = {}) {
   const rules = [media('(orientation: portrait)'), media('(max-width: 700px)'), media('(orientation: landscape) and (max-height: 600px)'),
     media('(prefers-reduced-motion: reduce)'), style('width: min(46vw, 79vh, 735px); top: calc(5vh + var(--st));'), style('color: red;'), media('(min-width: 761px)', [inner])];
   const own = { ownerNode: { hasAttribute: (a) => a === 'data-kt' }, cssRules: [media('(orientation: portrait)')] };
-  const game = node('SECTION'); game.hidden = true;
+  // OR-37 / OR-40: @supports / @layer / @container (không có .media) chứa @media lồng, !important, url() và chuỗi có "1vw"
+  const deep = style('height: 50vh !important; background: url("/1vw.png"); --pad: 2svh;'), str = style('content: "2vh"; width: 3vw;');
+  const nested = media('(min-width: 600px)', [media('(max-height: 500px)', [deep])]);
+  const extra = { ownerNode: { hasAttribute: () => false }, cssRules: [{ conditionText: 'display: grid', cssRules: [nested] }, { name: 'base', cssRules: [str] }, { containerName: 'card', conditionText: '(min-width: 1px)', cssRules: [media('(width <= 700px)')] }] };
+  const game = node('SECTION'); game.hidden = !inGame;
   const intro = node('SECTION'), menu = node('SECTION'), script = node('SCRIPT');
   const html = node('HTML'), calls = { release: 0, fs: 0, lock: 0 };
   if (fsMode) html.requestFullscreen = () => { calls.fs++; return fsMode === 'deny' ? Promise.reject(new Error('denied')) : Promise.resolve(); };
   const document = {
-    documentElement: html, hidden: false, activeElement: null, styleSheets: [{ ownerNode: { hasAttribute: () => false }, cssRules: rules }, own],
+    documentElement: html, hidden, activeElement: null, styleSheets: [{ ownerNode: { hasAttribute: () => false }, cssRules: rules }, own, extra],
     body: { children: [menu, script], append(n) { this.children.push(n); } },
     getElementById: (id) => (id === 'screen-game' ? game : id === 'rotTpl' ? { content: { firstElementChild: { cloneNode: () => intro } } } : null),
     createElement: () => node('I'), addEventListener: add(docListeners),
   };
   const ctx = {
-    document, navigator: { userAgent: mobile ? 'Mozilla/5.0 (Linux; Android 14) Mobile' : 'Mozilla/5.0 (Windows NT 10.0)' },
+    document, navigator: { userAgent: ua || (mobile ? 'Mozilla/5.0 (Linux; Android 14) Mobile' : 'Mozilla/5.0 (Windows NT 10.0)'), maxTouchPoints: touch },
     innerWidth: w, innerHeight: h, localStorage: { getItem: () => (motion ? JSON.stringify({ motion }) : null) },
-    matchMedia: (q) => ({ matches: q.includes('pointer: coarse') ? mobile : false }),
+    matchMedia: (q) => ({ matches: q.includes('pointer: coarse') ? coarse ?? mobile : false }),
+    visualViewport: { width: w, height: h, offsetTop: 0, offsetLeft: 0, scale: 1, addEventListener: add(vvListeners) },
     screen: { orientation: { lock: () => { calls.lock++; return Promise.reject(new Error('not allowed')); } } },
     performance: { now: () => now }, Event: class { constructor(t) { this.type = t; } },
     addEventListener: add(listeners), dispatchEvent: (e) => fire(listeners, e.type, e),
@@ -50,7 +55,7 @@ function boot({ w = 390, h = 844, mobile = true, motion, fs: fsMode } = {}) {
   ctx.window = ctx;
   vm.runInNewContext(SRC, ctx);
   const env = {
-    ctx, calls, timers, intro, menu, game, html, rules, inner, own, listeners,
+    ctx, calls, timers, intro, menu, game, html, rules, inner, own, extra, nested, deep, str, listeners, vvListeners,
     get state() { return ctx.ktOrient.state(); },
     advance(ms) {   // chạy hẹn giờ đến hạn theo thứ tự thời gian
       const stop = now + ms;
@@ -64,7 +69,10 @@ function boot({ w = 390, h = 844, mobile = true, motion, fs: fsMode } = {}) {
       }
       now = stop;
     },
-    resize(W, H) { ctx.innerWidth = W; ctx.innerHeight = H; fire(listeners, 'resize', {}); },
+    resize(W, H) { ctx.innerWidth = W; ctx.innerHeight = H; Object.assign(ctx.visualViewport, { width: W, height: H }); fire(listeners, 'resize', {}); },
+    vv(props, type = 'resize') { Object.assign(ctx.visualViewport, props); fire(vvListeners, type, {}); },   // iOS: bàn phím chỉ thu visualViewport
+    focus(on) { document.activeElement = on ? { tagName: 'INPUT' } : null; },
+    orientationchange() { fire(listeners, 'orientationchange', {}); },
     visibility(hidden) { document.hidden = hidden; fire(docListeners, 'visibilitychange', {}); },
   };
   return env;
@@ -254,5 +262,119 @@ describe('Mobile Landscape · bộ điều khiển (DOM giả)', () => {
     assert.ok(e.intro.classList.contains('still'));
     e.advance(3000); assert.equal(e.state, 'rotated-landscape');
     assert.equal(boot({ motion: 'on' }).intro.classList.contains('still'), false);
+  });
+});
+
+// Đợt Stabilization: OR-31 → OR-40 (các lỗi từ review độc lập sau PR #62).
+describe('Mobile Landscape · stabilization', () => {
+  const lw = (e) => e.html.style['--kt-lw'];
+  it('OR-31 nền → khôi phục vào màn chơi → hiện lại: không còn hẹn giờ nào', () => {
+    const e = boot(); e.advance(1000);
+    e.visibility(true);
+    e.game.hidden = false;   // phiên (Online / Solo) được khôi phục trong lúc tab ẩn
+    e.visibility(false);
+    assert.equal(e.state, 'rotated-landscape');
+    assert.equal(e.timers.size, 0, 'không interval / timeout chạy ngầm');
+    e.advance(10000); assert.equal(e.timers.size, 0);
+    assert.ok(e.html.classList.contains('kt-rot'));
+    const o = boot({ inGame: true });   // khôi phục phiên Online xong trước khi orientation.js chạy
+    assert.equal(o.state, 'rotated-landscape'); assert.equal(o.timers.size, 0);
+    assert.ok(o.html.classList.contains('kt-rot'), 'vẫn xoay CSS (không bị enter lồng nhau gỡ)');
+  });
+  it('OR-32 bàn phím đóng, viewport chưa ổn định sau blur: không coi là xoay, không hiện lại hướng dẫn', () => {
+    const e = boot(); e.advance(3000);
+    const seen = [];
+    e.focus(true); e.resize(390, 300); seen.push(e.state);
+    e.focus(false); e.resize(390, 320); seen.push(e.state);
+    e.resize(390, 844); seen.push(e.state);
+    assert.deepEqual(seen, ['rotated-landscape', 'rotated-landscape', 'rotated-landscape']);
+    assert.equal(e.intro.hidden, true); assert.equal(e.timers.size, 0);
+    // xoay thật khi đang nhập vẫn nhận ra (chiều rộng đổi)
+    e.focus(true); e.resize(844, 200);
+    assert.equal(e.state, 'native-landscape');
+    e.resize(390, 600); assert.equal(e.state, 'portrait-intro', 'ở Sảnh xoay lại dọc thật: hướng dẫn (thiết kế)');
+    // xoay qua một kích thước tạm (390×390) rồi mới tới 390×844: vẫn ra dọc
+    const f = boot({ w: 844, h: 390 }); f.resize(390, 390); f.resize(390, 844);
+    assert.equal(f.state, 'portrait-intro');
+  });
+  it('OR-33 visualViewport.height đổi, innerHeight giữ nguyên (iOS bàn phím)', () => {
+    const e = boot(); e.advance(3000);
+    e.focus(true); e.vv({ height: 480 });
+    assert.equal(e.state, 'rotated-landscape'); assert.equal(lw(e), '480px');
+    e.vv({ height: 844 }); assert.equal(lw(e), '844px', 'Android: bàn phím ẩn mà ô vẫn focus');
+    e.vv({ height: 480 }); e.focus(false); e.vv({ height: 844 });
+    assert.equal(lw(e), '844px'); assert.equal(e.state, 'rotated-landscape');
+    e.vv({ height: 500, scale: 2 }); assert.equal(lw(e), '844px', 'không nhập (phóng to bằng hai ngón): không co');
+  });
+  it('OR-34 visualViewport offset + scroll: bù đúng một lần, về 0 khi đóng bàn phím', () => {
+    const e = boot(); e.advance(3000);
+    const off = () => [e.html.style['--kt-ox'], e.html.style['--kt-oy']];
+    e.focus(true); e.vv({ height: 480 }); e.vv({ offsetTop: 210, offsetLeft: 0 }, 'scroll');
+    assert.deepEqual(off(), ['0px', '210px']); assert.equal(lw(e), '480px');
+    e.vv({ offsetTop: 210 }, 'resize'); e.vv({ offsetTop: 210 }, 'scroll');
+    assert.deepEqual(off(), ['0px', '210px'], 'không cộng dồn');
+    e.focus(false); e.vv({ height: 844, offsetTop: 0 }, 'scroll');
+    assert.deepEqual(off(), ['0px', '0px']); assert.equal(lw(e), '844px');
+    e.vv({ offsetTop: 300, scale: 2 }, 'scroll'); assert.deepEqual(off(), ['0px', '0px'], 'phóng to hai ngón: không bám theo');
+    e.vv({ offsetTop: 0, scale: 1 }); e.resize(844, 390);
+    assert.equal(e.html.style['--kt-oy'], undefined, 'bỏ xoay: dọn biến');
+  });
+  it('OR-35 xoay máy khi tab ẩn: không đếm ngược trong nền, quay lại theo hướng thật', () => {
+    const e = boot({ w: 844, h: 390 });
+    e.visibility(true); e.resize(390, 844);
+    assert.equal(e.timers.size, 0, 'không đếm ngược khi ẩn');
+    e.advance(5000);
+    e.visibility(false);
+    assert.equal(e.state, 'portrait-intro'); assert.equal(e.timers.size, 2);
+    e.advance(3000); assert.equal(e.state, 'rotated-landscape'); assert.equal(e.timers.size, 0);
+    const h = boot({ hidden: true });   // mở link ở tab nền
+    assert.equal(h.timers.size, 0);
+    h.visibility(false); assert.equal(h.state, 'portrait-intro'); assert.equal(h.timers.size, 2);
+  });
+  it('OR-36 50 lần orientationchange liên tục: một hẹn giờ 250 ms, không dồn callback', () => {
+    const e = boot({ w: 844, h: 390 }); e.game.hidden = false;
+    for (let i = 0; i < 50; i++) { e.orientationchange(); e.advance(10); }
+    assert.equal(e.timers.size, 1);
+    e.resize(390, 844);
+    e.advance(250); assert.equal(e.timers.size, 0); assert.equal(e.state, 'rotated-landscape');
+  });
+  it('OR-37 CSSOM sau 20 vòng xoay trùng lúc đầu; !important, url(), chuỗi, @supports/@layer/@container; dọn --kt-*', () => {
+    const e = boot();
+    const snap = () => JSON.stringify([e.rules, e.extra.cssRules].flat(Infinity).map(function walk(r) { return [r.media && r.media.mediaText, r.style && r.style.cssText, (r.cssRules || []).map(walk)]; }));
+    const before = snap();
+    e.advance(3000);
+    assert.equal(e.deep.style.cssText, 'height: 50vw !important; background: url("/1vw.png"); --pad: 2svw;');
+    assert.equal(e.str.style.cssText, 'content: "2vh"; width: 3vh;');
+    assert.equal(e.nested.media.mediaText, 'all'); assert.equal(e.nested.cssRules[0].media.mediaText, 'all');
+    assert.equal(e.extra.cssRules[2].cssRules[0].media.mediaText, 'not all', 'range syntax trong @container');
+    e.game.hidden = false;
+    for (let i = 0; i < 20; i++) { e.resize(844, 390); e.resize(390, 844); }
+    e.resize(844, 390);
+    assert.equal(snap(), before);
+    for (const k of ['--kt-pw', '--kt-lw', '--kt-lh', '--kt-ox', '--kt-oy']) assert.equal(e.html.style[k], undefined, k);
+  });
+  it('OR-38 giữ nút rồi xoay (Online): mỗi lần đổi hướng thả phím đúng một lần', () => {
+    const e = boot({ w: 844, h: 390, inGame: true });
+    const r0 = e.calls.release;
+    for (let i = 0; i < 10; i++) { e.resize(390, 844); e.resize(844, 390); }
+    assert.equal(e.calls.release - r0, 20);
+    assert.equal(e.timers.size, 0);
+  });
+  it('OR-39 desktop Windows cảm ứng / laptop lai: giữ desktop; iPad (UA Mac) và Android "trang desktop" vẫn là di động', () => {
+    const win = boot({ ua: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131', coarse: true, touch: 10 });
+    assert.equal(win.state, 'desktop'); assert.equal(win.listeners.resize, undefined); assert.equal(win.timers.size, 0);
+    assert.equal(boot({ ua: 'Mozilla/5.0 (X11; CrOS x86_64) Chrome/131', coarse: true, touch: 5 }).state, 'desktop');
+    assert.equal(boot({ ua: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605', mobile: false, touch: 5 }).state, 'portrait-intro', 'iPadOS');
+    assert.equal(boot({ ua: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605', mobile: false }).state, 'desktop', 'Mac thường');
+    assert.equal(boot({ ua: 'Mozilla/5.0 (X11; Linux x86_64) Chrome/131', coarse: true, touch: 5 }).state, 'portrait-intro', 'Android bật "trang desktop"');
+  });
+  it('OR-40 media query: range syntax, aspect-ratio; vw/vh bỏ qua url() và chuỗi', () => {
+    const L = (t) => O.matchLogical(t, 844, 390, () => false);
+    assert.equal(L('(width <= 700px)'), false); assert.equal(L('(width > 700px)'), true);
+    assert.equal(L('(400px < width < 900px)'), true); assert.equal(L('(400px < height < 900px)'), false);
+    assert.equal(L('(900px <= width)'), false); assert.equal(L('(height >= 390px) and (width >= 844px)'), true);
+    assert.equal(L('(min-aspect-ratio: 16/9)'), true); assert.equal(L('(max-aspect-ratio: 1 / 1)'), false); assert.equal(L('(aspect-ratio > 2)'), true);
+    assert.equal(O.swapUnits('background: url("/1vw.png"), url(/a/2vh.webp); content: \'3vw\'; width: 4vw'), 'background: url("/1vw.png"), url(/a/2vh.webp); content: \'3vw\'; width: 4vh');
+    assert.equal(O.swapUnits('content: "a\\"5vh"; height: 5vh'), 'content: "a\\"5vh"; height: 5vw');
   });
 });
