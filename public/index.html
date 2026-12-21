@@ -3,8 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f7f3e9">
-<title>Two Paws — Mochi Adventure v0.6.0</title>
+<meta name="theme-color" content="#24614e">
+<title>Kuma &amp; Tora — Cùng nhau về nhà v0.6.0</title>
+<meta name="description" content="Kuma &amp; Tora · Cùng nhau về nhà. Game co-op Gấu và Hổ cho hai người.">
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" sizes="16x16" href="/brand/icons/icon-16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/brand/icons/icon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/brand/icons/icon-180.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Kuma &amp; Tora">
+<meta name="application-name" content="Kuma &amp; Tora">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="art-v5.css">
 </head>
@@ -15,17 +23,18 @@
   <div class="menu-grid">
     <div class="hero">
       <canvas id="heroCanvas" width="640" height="400" role="img" aria-label="Gấu cõng Hổ trên đường về nhà"></canvas>
-      <h1 class="logo">Two Paws<span>.</span></h1>
-      <p class="tagline">GẤU &amp; HỔ · CÙNG NHAU VỀ NHÀ</p>
+      <h1 class="logo"><img src="/brand/kuma-tora.webp" alt="Kuma &amp; Tora" width="1774" height="887" decoding="async"></h1>
+      <p class="tagline">Cùng nhau về nhà</p>
     </div>
+    <!-- Icon menu: SVG trong gói nhận diện (brand/ui), nét currentColor để sáng trên nút xanh, xanh trên nền sáng -->
     <nav class="actions" aria-label="Menu chính">
-      <button class="choice primary" id="mOnline"><span class="ico">🌐</span><span class="txt"><b>Chơi Online</b><small>Hai người · Hai thiết bị</small></span><span class="chev">›</span></button>
-      <button class="choice" id="mSolo"><span class="ico">🧸</span><span class="txt"><b>Chơi một mình</b><small id="soloSub">Tự điều khiển Gấu và Hổ</small></span><span class="chev">›</span></button>
-      <button class="choice" id="mLocal"><span class="ico">🤝</span><span class="txt"><b>Chơi cùng thiết bị</b><small id="localSub">Hai người · Một màn hình</small></span><span class="chev">›</span></button>
+      <button class="choice primary" id="mOnline"><span class="ico"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="ktGlyph" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 1 0 .01 0M2 12h20M12 2C6 7 6 17 12 22C18 17 18 7 12 2"/></svg></span><span class="txt"><b>Chơi Online</b><small>Hai người · Hai thiết bị</small></span><span class="chev">›</span></button>
+      <button class="choice" id="mSolo"><span class="ico"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="ktGlyph" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a4 4 0 1 0 .01 0M4 21v-2c0-8 16-8 16 0v2Z"/></svg></span><span class="txt"><b>Chơi một mình</b><small id="soloSub">Tự điều khiển Gấu và Hổ</small></span><span class="chev">›</span></button>
+      <button class="choice" id="mLocal"><span class="ico"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="ktGlyph" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4a3 3 0 1 0 .01 0M16 4a3 3 0 1 0 .01 0M2 20v-2c0-7 12-7 12 0v2ZM15 13q7-1 7 6v1h-5"/></svg></span><span class="txt"><b>Chơi cùng thiết bị</b><small id="localSub">Hai người · Một màn hình</small></span><span class="chev">›</span></button>
       <div class="utility">
-        <button class="btn small" id="mHowto">? Hướng dẫn</button>
-        <button class="btn small" id="mSettings">⚙ Cài đặt</button>
-        <button class="btn small" id="mFs" hidden>⛶ Toàn màn hình</button>
+        <button class="btn small" id="mHowto"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="ktGlyph" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 1 0 .01 0M9 9a3 3 0 1 1 5 2l-2 2v1m0 3v.2"/></svg> Hướng dẫn</button>
+        <button class="btn small" id="mSettings"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="ktGlyph" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M17 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0"/></svg> Cài đặt</button>
+        <button class="btn small" id="mFs" hidden><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="ktGlyph" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg> Toàn màn hình</button>
       </div>
     </nav>
   </div>
@@ -61,8 +70,8 @@
         <button class="seg-b" type="button" role="radio" aria-checked="false" data-group="vlab" hidden>Lab v2</button>
         <button class="seg-b" type="button" role="radio" aria-checked="false" data-group="mlab" hidden>Mini game</button>
       </div>
-      <button class="btn primary wide" id="createRoom">+ Tạo phòng · 🐻 Gấu</button>
-      <div class="or"><span>hoặc tham gia · 🐯 Hổ</span></div>
+      <button class="btn primary wide" id="createRoom">+ Tạo phòng · 🐻 Kuma (Gấu)</button>
+      <div class="or"><span>hoặc tham gia · 🐯 Tora (Hổ)</span></div>
       <label for="joinCode" class="lbl">Mã phòng 6 ký tự</label>
       <div class="joinrow">
         <input id="joinCode" maxlength="6" placeholder="VD: K8M2P6" autocomplete="off" autocapitalize="characters" spellcheck="false">
@@ -81,8 +90,8 @@
         </span>
       </div>
       <div class="players" aria-label="Trạng thái người chơi">
-        <div class="player bear"><canvas id="avBear" width="120" height="120" aria-hidden="true"></canvas><b>Gấu</b><small><span class="dot" id="stBearDot"></span><span id="stBear">…</span></small></div>
-        <div class="player tiger"><canvas id="avTiger" width="120" height="120" aria-hidden="true"></canvas><b>Hổ</b><small><span class="dot" id="stTigerDot"></span><span id="stTiger">…</span></small></div>
+        <div class="player bear"><canvas id="avBear" width="120" height="120" aria-hidden="true"></canvas><b>Kuma (Gấu)</b><small><span class="dot" id="stBearDot"></span><span id="stBear">…</span></small></div>
+        <div class="player tiger"><canvas id="avTiger" width="120" height="120" aria-hidden="true"></canvas><b>Tora (Hổ)</b><small><span class="dot" id="stTigerDot"></span><span id="stTiger">…</span></small></div>
       </div>
       <p class="muted" id="roomHint">Gửi mã cho người chơi thứ hai. Đủ hai người, game tự bắt đầu.</p>
       <button class="btn small" id="leaveLobby">Rời phòng</button>
@@ -101,7 +110,7 @@
   <div class="lobby-body">
     <div class="card-panel guide">
       <h2>Chơi cùng nhau</h2>
-      <p class="sub">Không ai bị bỏ lại phía sau. Cuối mỗi màn, cả hai cùng đến bên lửa trại để nghỉ ngơi rồi đi tiếp.</p>
+      <p class="sub"><b>Kuma</b> (Gấu) và <b>Tora</b> (Hổ) cùng nhau về nhà. Không ai bị bỏ lại phía sau. Cuối mỗi màn, cả hai cùng đến bên lửa trại để nghỉ ngơi rồi đi tiếp.</p>
       <div class="guide-grid">
         <div><span class="gi" aria-hidden="true">🐯⬆️🐻</span><b>Cõng nhau</b><p>Hổ nhảy lên đầu Gấu để được cõng. Nhấn nhảy lần nữa để bật ra.</p></div>
         <div><span class="gi" aria-hidden="true">📦💧</span><b>Mỗi người một khả năng</b><p>Gấu khỏe: đẩy hộp, đi dưới nước. Hổ nhỏ: chui khe hẹp, gạt cần.</p></div>

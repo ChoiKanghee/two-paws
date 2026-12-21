@@ -59,14 +59,14 @@ try:
  r=get('/');h=r.headers;assert r.status==200 and h['X-Content-Type-Options']=='nosniff' and "frame-ancestors 'none'" in h['Content-Security-Policy'] and h['Referrer-Policy']=='no-referrer';passed('security headers on page')
  page=get('/').read().decode();assert 'user-scalable' not in page and 'maximum-scale' not in page and '<script>' not in page and '<style' not in page and ' style=' not in page;passed('page does not block zoom and has no inline script/style')
  csp=get('/').headers['Content-Security-Policy'];assert "'unsafe-inline'" not in csp and "script-src 'self'" in csp and "style-src 'self'" in csp;passed('CSP has no unsafe-inline')
- for path,kind in (('/style.css','text/css'),('/levels.js','text/javascript'),('/engine.js','text/javascript'),('/game.js','text/javascript'),('/app.js','text/javascript'),('/audio.js','text/javascript')):
+ for path,kind in (('/style.css','text/css'),('/levels.js','text/javascript'),('/engine.js','text/javascript'),('/game.js','text/javascript'),('/app.js','text/javascript'),('/audio.js','text/javascript'),('/brand/kuma-tora.webp','image/webp'),('/favicon.ico','image/x-icon'),('/brand/icons/icon-32.png','image/png'),('/brand/icons/icon-180.png','image/png'),('/manifest.webmanifest','application/manifest+json')):
   r=get(path);assert r.status==200 and r.headers['Content-Type'].startswith(kind) and r.headers['X-Content-Type-Options']=='nosniff' and 'Content-Security-Policy' not in r.headers,path
  passed('static files served with correct types')
  class NoRedirect(urllib.request.HTTPRedirectHandler):
   def redirect_request(self,*a,**k):return None
  try:urllib.request.build_opener(NoRedirect).open(url+'/local.html',timeout=3);raise AssertionError('no redirect')
  except urllib.error.HTTPError as e:assert e.code==302 and e.headers['Location']=='/';passed('old /local.html redirects to menu')
- for path in ('/server.js','/game-core.js','/../server.js','/public/app.js','/package.json'):assert get(path).code==404,path
+ for path in ('/server.js','/game-core.js','/../server.js','/public/app.js','/package.json','/brand/','/brand/icons/icon-64.png','/brand/ui/online.svg','/public/brand/kuma-tora.webp','/brand/icons/../../server.js'):assert get(path).code==404,path
  passed('only whitelisted files are served')
  wait(lambda:a.state['players']=={'bear':True,'tiger':False,'tigerJoined':True});passed('players field: bear streaming, tiger joined but not streaming')
  assert get('/nope.html').code==404;passed('unknown path 404')

@@ -1604,7 +1604,7 @@ $('copyLink').onclick = async () => {
   catch { setLobbyMsg('Link mời: ' + inviteUrl()); }
 };
 $('shareRoom').onclick = async () => {
-  try { await navigator.share({ title: 'Two Paws', text: 'Vào phòng Two Paws cùng mình! Mã phòng: ' + online.code, url: inviteUrl() }); } catch {}
+  try { await navigator.share({ title: 'Kuma & Tora', text: 'Vào phòng Kuma & Tora cùng mình! Mã phòng: ' + online.code, url: inviteUrl() }); } catch {}
 };
 
 $('btnMenu').onclick = openPause;
@@ -1734,7 +1734,7 @@ function openInvite() {
     showView('lobby'); wakeServer();
     if (!inviteOk) { setLobbyMsg('Link mời không hợp lệ. Hãy xin lại link hoặc nhập mã phòng 6 ký tự.'); return; }   // không tự vào phòng; chỉ điền mã
     $('joinCode').value = code;
-    setLobbyMsg('Bạn được mời vào phòng ' + code + ' · bấm Tham gia để vào làm 🐯 Hổ.');
+    setLobbyMsg('Bạn được mời vào phòng ' + code + ' · bấm Tham gia để vào làm 🐯 Tora (Hổ).');
     $('joinRoom').focus({ preventScroll: true });
   };
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', open, { once: true }); else open();
@@ -1759,7 +1759,7 @@ function resumeSaved(info, tries = 0) {
       recovering = null; forgetRoom(); awakeAt = performance.now(); netAvail = 'ready'; lobbyLock();
       const inv = /^[A-HJ-NP-Z2-9]{6}$/.test(inviteCode) && inviteCode !== info.code;
       if (inv) $('joinCode').value = inviteCode;
-      setLobbyMsg('Phòng ' + info.code + ' đã đóng hoặc hết hạn.' + (inv ? ' Bạn được mời vào phòng ' + inviteCode + ' · bấm Tham gia để vào làm 🐯 Hổ.' : ''));
+      setLobbyMsg('Phòng ' + info.code + ' đã đóng hoặc hết hạn.' + (inv ? ' Bạn được mời vào phòng ' + inviteCode + ' · bấm Tham gia để vào làm 🐯 Tora (Hổ).' : ''));
       return;
     }
     const wait = RECOVER_WAIT[Math.min(tries, RECOVER_WAIT.length - 1)];
