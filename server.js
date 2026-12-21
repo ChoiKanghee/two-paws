@@ -78,4 +78,4 @@ let last=performance.now(),acc=0;setInterval(()=>{const t=performance.now(),lag=
 const MINI_DROP_MS=5000;
 setInterval(()=>{const now=Date.now();for(const [k,r] of rooms){if(ready(r)){r.lostAt=0;continue;}if(!r.lostAt)r.lostAt=now;if(now-r.touched>TTL){for(const role of ['bear','tiger'])r[role]?.res?.end();rooms.delete(k);continue;}if(r.tiger&&now-r.lostAt>MINI_DROP_MS&&r.game.cancelMini()){r.rev++;for(const q of ['bear','tiger'])if(r[q])r[q].q.length=0;}broadcast(r);}},100);
 setInterval(()=>{const now=Date.now();for(const [k,h] of hits)if(now>h.reset)hits.delete(k);for(const [k,m] of made)if(now-m.at>RID_TTL)made.delete(k);},WINDOW).unref();
-const port=Number(process.env.PORT)||3000;server.listen(port,'0.0.0.0',()=>console.log('Two Paws: http://localhost:'+port));
+const port=Number(process.env.PORT)||3000;server.listen(port,'0.0.0.0',()=>console.log('Kuma & Tora: http://localhost:'+port));

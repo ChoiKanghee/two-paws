@@ -23,6 +23,8 @@ Repo có sẵn [render.yaml](../render.yaml) (Blueprint): web service Node, gói
 2. **New → Blueprint**, chọn repo `two-paws`, nhánh `main`, rồi **Apply**.
 3. Chờ build xong, mở URL `https://two-paws-….onrender.com`.
 
+**Tên miền sau khi đổi tên game thành Kuma & Tora (21/12/2026):** giữ nguyên `two-paws.onrender.com` và tên service `two-paws`. Tiến trình, cài đặt và phiên phòng nằm trong `localStorage` / `sessionStorage` của trình duyệt, gắn với **đúng tên miền**: sang tên miền khác là người chơi cũ thấy như mới cài, link mời cũ cũng hỏng. Nếu sau này muốn tên miền mang tên mới, gắn custom domain và làm bước chuyển tiến trình riêng trước khi bỏ tên miền cũ.
+
 Điểm cần biết, theo tài liệu Render:
 - Service free **ngủ sau 15 phút không có lưu lượng vào**; lần truy cập đầu sau đó mất khoảng một phút. Khi đang chơi, client gửi input mỗi 500 ms nên không bị ngủ.
 - Render có thể **khởi động lại service bất kỳ lúc nào**, và mỗi lần deploy/restart là mất toàn bộ phòng (trạng thái nằm trong RAM). Client sẽ báo "Phòng đã đóng" và người chơi tạo phòng mới.

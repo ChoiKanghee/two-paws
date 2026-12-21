@@ -1,4 +1,4 @@
-// Two Paws — phần vẽ và animation Mochi. Engine (vật lý, luật chơi) nằm trong engine.js, dữ liệu màn trong levels.js; cả hai nạp trước file này.
+// Kuma & Tora — phần vẽ và animation Mochi. Engine (vật lý, luật chơi) nằm trong engine.js, dữ liệu màn trong levels.js; cả hai nạp trước file này.
 // Ở đây: animal()/updateMotion() (tạo hình và animation Mochi), drawScene()/drawHud()/draw(), Menu/sảnh (drawHero, drawAvatar).
 'use strict';const cv=document.querySelector('#game');let c=cv.getContext('2d');
 const levels=TWO_PAWS_LEVELS;

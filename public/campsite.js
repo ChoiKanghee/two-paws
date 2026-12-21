@@ -1,4 +1,4 @@
-// Two Paws — Campsite System v2: MỘT renderer dùng chung cho khu nghỉ cuối màn (màn 1–4) và cuối World (màn 5).
+// Kuma & Tora — Campsite System v2: MỘT renderer dùng chung cho khu nghỉ cuối màn (màn 1–4) và cuối World (màn 5).
 // Chỉ là phần vẽ phía client: không chạm engine, không collision, không gửi gì qua mạng. Cấu hình theo World (CAMP_THEMES) và biến thể 'rest' | 'final'.
 // Nạp sau game.js (dùng chung c, rr, ell, line, animal, bear, tiger), trước app.js. Không có hàm nào ở đây đổi state của game.
 'use strict';

@@ -1,6 +1,8 @@
-# Two Paws – v0.6.0 (chưa phát hành; xem CHANGELOG)
+# Kuma & Tora – v0.6.0 (chưa phát hành; xem CHANGELOG)
 
-Game hợp tác hai người: Gấu và Hổ phong cách Mochi, cõng nhau, checkpoint chung, hồi sinh, ba kỹ năng (Gấu dậm xuống; Hổ nhảy kép và Dash). Gồm **Tutorial** (T01–T08: 5 màn làm quen + 3 màn dạy kỹ năng) và **Adventure** (World 1: W1-01 … W1-05, màn dài 3–4 checkpoint, camera chia đoạn). Có ba chế độ chơi, không cần tài khoản.
+*Cùng nhau về nhà.* Trước đây tên là Two Paws. Repo `two-paws`, service Render `two-paws`, khóa lưu trữ `twoPaws…` / `twopaws.…` và biến môi trường `TWO_PAWS_*` giữ tên cũ để không mất tiến trình người chơi và không đổi URL (xem `docs/KUMA-TORA-BRANDING.md`).
+
+Game hợp tác hai người: Kuma (Gấu) và Tora (Hổ) phong cách Mochi, cõng nhau, checkpoint chung, hồi sinh, ba kỹ năng (Gấu dậm xuống; Hổ nhảy kép và Dash). Gồm **Tutorial** (T01–T08: 5 màn làm quen + 3 màn dạy kỹ năng) và **Adventure** (World 1: W1-01 … W1-05, màn dài 3–4 checkpoint, camera chia đoạn). Có ba chế độ chơi, không cần tài khoản.
 
 | Chế độ | Dùng khi | Bàn phím | Điện thoại |
 |---|---|---|---|

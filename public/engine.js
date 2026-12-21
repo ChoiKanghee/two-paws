@@ -1,5 +1,5 @@
 'use strict';
-// Two Paws — engine: vật lý và luật chơi. Đây là MỘT nguồn duy nhất, chạy ở hai nơi:
+// Kuma & Tora — engine: vật lý và luật chơi. Đây là MỘT nguồn duy nhất, chạy ở hai nơi:
 //   · server: game-core.js nạp nguyên file này (Online, server là nguồn sự thật);
 //   · client: <script src="engine.js"> (Chơi cùng thiết bị / Chơi một mình, và để vẽ).
 // Không chạm DOM, không vẽ. Phần vẽ và animation Mochi nằm trong game.js. Dữ liệu màn nằm trong levels.js (biến `levels`).
