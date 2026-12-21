@@ -50,14 +50,34 @@ html.v5 .overlay.results{background:rgba(20,56,46,.2)}
   html.v5 .choice small{display:none}
   html.v5 .choice b{font-size:15px}
   html.v5 .choice .ico{font-size:19px}
+  html.v5 #screen-menu .utility{gap:6px}
+  html.v5 #screen-menu .utility .btn{padding:4px 8px;font-size:13px;white-space:nowrap}   /* BR-01: 568 px ngang vẫn đủ hai hàng, hộp không tràn */
+  html.v5 #screen-menu .utility .ktGlyph{width:15px;height:15px}
+  html.v5 #screen-menu .ver{left:calc(14px + var(--sl));right:auto}   /* BR-03: version sang góc trái dưới, không nằm dưới hộp menu */
+  /* BR-01, lưới an toàn: chữ phóng to mà vẫn không vừa thì cuộn trong hộp, không đẩy nút ra ngoài màn */
+  html.v5 #screen-menu .actions{max-height:calc(100% - 12px - var(--st) - var(--sb));overflow-y:auto;overscroll-behavior:contain}
 }
+@media (max-height:340px) and (orientation:landscape){html.v5 #screen-menu .actions::before{display:none}}   /* 568×320: bỏ dòng tagline trong hộp, logo vẫn còn */
 /* ---- Màn dọc: logo giữa trên, hộp menu giữa dưới (mockup "Xoay ngang" / vertical) ---- */
 @media (orientation:portrait){
   html.v5 #heroCanvas{height:50%;object-position:26% 100%}   /* cảnh ở nửa trên để Gấu, Hổ, lửa trại không bị hộp menu che */
   html.v5 #screen-menu .logo{width:min(82vw,41vh,560px);top:calc(3vh + var(--st));left:0;right:0;margin:0 auto}
-  html.v5 #screen-menu .actions{top:auto;right:auto;left:50%;bottom:calc(16px + var(--sb));transform:translateX(-50%);width:min(88vw,420px)}
+  html.v5 #screen-menu .actions{top:auto;right:auto;left:50%;bottom:calc(28px + var(--sb));transform:translateX(-50%);width:min(88vw,420px)}
+  html.v5 #screen-menu .ver{bottom:calc(6px + var(--sb))}   /* BR-03: chừa khoảng giữa version và đáy hộp menu */
   html.v5 #screen-menu .utility{flex-wrap:wrap;gap:6px}   /* máy hẹp (≤ 380 px): nút thứ ba xuống dòng thay vì tràn khỏi hộp */
   html.v5 #screen-menu .utility .btn{padding:6px 8px;font-size:12px;white-space:nowrap}
+}
+/* ---- Dọc, màn thấp: hộp menu gọn (ẩn dòng phụ, giảm khoảng) để không che Kuma, Tora, lửa trại (BR-01) ---- */
+@media (orientation:portrait) and (max-height:720px){
+  html.v5 #screen-menu .actions{gap:6px;padding:10px 12px}
+  html.v5 #screen-menu .actions::before{font-size:13px;line-height:1.1}
+  html.v5 #screen-menu .choice{min-height:46px;padding:6px 12px}
+  html.v5 #screen-menu .choice small{display:none}
+}
+@media (orientation:portrait) and (max-height:600px){   /* 320×568, chữ phóng to: bỏ dòng tagline trong hộp (logo vẫn còn), nút 44 px */
+  html.v5 #screen-menu .actions::before{display:none}
+  html.v5 #screen-menu .choice{min-height:44px}
+  html.v5 #screen-menu .actions{max-height:calc(100% - 36px - var(--st) - var(--sb));overflow-y:auto;overscroll-behavior:contain}   /* lưới an toàn như màn ngang */
 }
 
 /* ---- HUD trong màn (mockup .bar): nút Ⅱ trái, ô tên màn bo tròn giữa, nút phải; nút kem không viền, bóng dưới. Thanh vẫn nằm ngoài khung chơi (không che màn).

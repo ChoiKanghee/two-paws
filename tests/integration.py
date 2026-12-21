@@ -23,6 +23,8 @@ def post(action,data,headers=None,base=None):
 def get(path,base=None):
  try:return urllib.request.urlopen((base or url)+path,timeout=3)
  except urllib.error.HTTPError as e:return e
+def raw(path,base_port=None):   # gửi đường dẫn y nguyên (urllib có thể tự chuẩn hóa), trả (status, headers, body)
+ c=http.client.HTTPConnection('127.0.0.1',base_port or port,timeout=3);c.putrequest('GET',path,skip_accept_encoding=True);c.endheaders();r=c.getresponse();b=r.read();c.close();return r.status,r.headers,b
 def wait(fn,timeout=3):
  end=time.monotonic()+timeout
  while time.monotonic()<end:
@@ -59,15 +61,43 @@ try:
  r=get('/');h=r.headers;assert r.status==200 and h['X-Content-Type-Options']=='nosniff' and "frame-ancestors 'none'" in h['Content-Security-Policy'] and h['Referrer-Policy']=='no-referrer';passed('security headers on page')
  page=get('/').read().decode();assert 'user-scalable' not in page and 'maximum-scale' not in page and '<script>' not in page and '<style' not in page and ' style=' not in page;passed('page does not block zoom and has no inline script/style')
  csp=get('/').headers['Content-Security-Policy'];assert "'unsafe-inline'" not in csp and "script-src 'self'" in csp and "style-src 'self'" in csp;passed('CSP has no unsafe-inline')
- for path,kind in (('/style.css','text/css'),('/levels.js','text/javascript'),('/engine.js','text/javascript'),('/game.js','text/javascript'),('/app.js','text/javascript'),('/audio.js','text/javascript'),('/brand/kuma-tora.webp','image/webp'),('/favicon.ico','image/x-icon'),('/brand/icons/icon-32.png','image/png'),('/brand/icons/icon-180.png','image/png'),('/manifest.webmanifest','application/manifest+json')):
+ for path,kind in (('/style.css','text/css'),('/levels.js','text/javascript'),('/engine.js','text/javascript'),('/game.js','text/javascript'),('/app.js','text/javascript'),('/audio.js','text/javascript')):
   r=get(path);assert r.status==200 and r.headers['Content-Type'].startswith(kind) and r.headers['X-Content-Type-Options']=='nosniff' and 'Content-Security-Policy' not in r.headers,path
  passed('static files served with correct types')
  class NoRedirect(urllib.request.HTTPRedirectHandler):
   def redirect_request(self,*a,**k):return None
  try:urllib.request.build_opener(NoRedirect).open(url+'/local.html',timeout=3);raise AssertionError('no redirect')
  except urllib.error.HTTPError as e:assert e.code==302 and e.headers['Location']=='/';passed('old /local.html redirects to menu')
- for path in ('/server.js','/game-core.js','/../server.js','/public/app.js','/package.json','/brand/','/brand/icons/icon-64.png','/brand/ui/online.svg','/public/brand/kuma-tora.webp','/brand/icons/../../server.js'):assert get(path).code==404,path
+ for path in ('/server.js','/game-core.js','/../server.js','/public/app.js','/package.json'):assert get(path).code==404,path
  passed('only whitelisted files are served')
+ # --- Kuma & Tora: 8 asset nhận diện (BR-05) ---
+ import struct,re
+ BRAND={'/brand/kuma-tora.webp':'image/webp','/favicon.ico':'image/x-icon','/brand/icons/icon-16.png':'image/png','/brand/icons/icon-32.png':'image/png','/brand/icons/icon-180.png':'image/png','/brand/icons/icon-192.png':'image/png','/brand/icons/icon-512.png':'image/png','/manifest.webmanifest':'application/manifest+json'}
+ body={}
+ for path,kind in BRAND.items():
+  st,h,b=raw(path);assert st==200 and h['Content-Type'].startswith(kind) and h['Cache-Control']=='no-cache' and h['X-Content-Type-Options']=='nosniff' and h['Referrer-Policy']=='no-referrer' and 'Content-Security-Policy' not in h and b,path
+  assert b==open(os.path.join(root,'public',*({'/favicon.ico':'brand/icons/favicon.ico'}.get(path,path[1:])).split('/')),'rb').read(),path;body[path]=b
+ for n in (16,32,180,192,512):
+  b=body[f'/brand/icons/icon-{n}.png'];assert b[:8]==b'\x89PNG\r\n\x1a\n' and struct.unpack('>II',b[16:24])==(n,n),n
+ ico=body['/favicon.ico'];assert struct.unpack('<HHH',ico[:6])==(0,1,3) and sorted(ico[6+16*k] for k in range(3))==[16,32,48]
+ w=body['/brand/kuma-tora.webp'];assert w[:4]==b'RIFF' and w[8:16]==b'WEBPVP8X';lw,lh=1+int.from_bytes(w[24:27],'little'),1+int.from_bytes(w[27:30],'little');assert (lw,lh)==(1774,887) and abs(lw/lh-2)<.01,(lw,lh)
+ passed('brand assets: status, type, cache, security headers, bytes, sizes, logo 2:1')
+ m=json.loads(body['/manifest.webmanifest']);assert m['name']==m['short_name']=='Kuma & Tora' and m['start_url']=='/' and m['theme_color']=='#24614e'
+ for ic in m['icons']:
+  assert 'maskable' not in ic.get('purpose','') and ic['type']=='image/png';st,h,b=raw(ic['src']);n=int(ic['sizes'].split('x')[0]);assert st==200 and h['Content-Type']=='image/png' and struct.unpack('>II',b[16:24])==(n,n),ic
+ assert sorted(ic['sizes'] for ic in m['icons'])==['192x192','512x512'];passed('manifest: name, icons served at the declared size, not maskable')
+ page=raw('/')[2].decode();refs=set(re.findall(r'<(?:link|img)\b[^>]*?(?:href|src)="(/[^"]+)"',page))-{'/style.css','/art-v5.css'}
+ assert refs|{ic['src'] for ic in m['icons']}==set(BRAND),refs;assert all(raw(r)[0]==200 for r in refs);passed('page + manifest reference exactly the 8 brand assets and all are served')
+ # --- Đường dẫn: chuẩn hóa (new URL) rồi tra đúng chuỗi trong FILES (BR-02) ---
+ # Hành vi chốt: .., %2e%2e, ./, \\ được chuẩn hóa; kết quả là file được phép thì phục vụ đúng file đó, còn lại 404. Không đọc được gì ngoài FILES.
+ css=raw('/style.css')[2]
+ for path in ('/brand/../style.css','/brand/%2e%2e/style.css','/brand/icons/../../style.css'):st,h,b=raw(path);assert st==200 and h['Content-Type'].startswith('text/css') and b==css,path
+ assert raw('/brand/./kuma-tora.webp')[2]==body['/brand/kuma-tora.webp'] and raw('/brand\\kuma-tora.webp')[2]==body['/brand/kuma-tora.webp'] and raw('/brand/kuma-tora.webp?v=1')[0]==200
+ for path in ('/../server.js','/brand/../../server.js','/brand/icons/../../server.js','/brand/icons/%2e%2e/%2e%2e/server.js','/%2e%2e/package.json','/brand/../../package.json',
+   '/server.js','/game-core.js','/package.json','/.git/config','/public/index.html','/public/brand/kuma-tora.webp','/brand/','/brand','/brand/icons/','/brand/icons/icon-64.png','/brand/ui/online.svg',
+   '/brand%2fkuma-tora.webp','/BRAND/kuma-tora.webp','//brand/kuma-tora.webp','/favicon.ico/','/favicon.ico%00','/favicon.ico;x','/__proto__','/constructor','/hasOwnProperty','/toString'):
+  st,h,b=raw(path);assert st==404 and h['Content-Type'].startswith('application/json') and h['X-Content-Type-Options']=='nosniff',path
+ passed('paths are normalized then matched exactly against FILES; nothing outside FILES is readable')
  wait(lambda:a.state['players']=={'bear':True,'tiger':False,'tigerJoined':True});passed('players field: bear streaming, tiger joined but not streaming')
  assert get('/nope.html').code==404;passed('unknown path 404')
  # mỗi IP tối đa 5 phòng cùng lúc (a đã giữ 1 phòng); X-Forwarded-For giả không có tác dụng khi chưa bật TRUST_PROXY
