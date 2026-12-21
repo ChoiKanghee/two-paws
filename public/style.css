@@ -287,8 +287,8 @@ body.touch .keyhint{display:none}
   .guide-grid{grid-template-columns:1fr}
 }
 @media (orientation:portrait) and (max-height:640px){
-  #heroCanvas{max-width:220px}
-  .logo{margin-top:0}.logo img{width:200px}
+  #heroCanvas{max-width:min(220px,30vh)}
+  .logo{margin-top:0}.logo img{width:min(200px,27vh)}   /* 320×568: menu legacy vừa một màn */
   .menu-grid{gap:8px}
 }
 @media (max-width:360px){
