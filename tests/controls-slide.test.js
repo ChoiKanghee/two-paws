@@ -6,13 +6,14 @@ const assert = require('node:assert/strict');
 const fs = require('fs'), path = require('path');
 const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
 const part = (a, b) => { const i = src.indexOf(a); assert.ok(i >= 0, 'thiếu mốc ' + a); return src.slice(i, src.indexOf(b, i)); };
+const O = require('../public/orientation.js'), PW = 390, Y = 330;   // CSS landscape: màn dọc vật lý rộng 390, hàng nút ở y logic 300–360
 const CODE = part('const holders =', '// Kỹ năng là') + part('function releaseButton', "addEventListener('keydown'").split('// Opt-in QA')[0] + part('// Opt-in QA', '// Nút kỹ năng cảm ứng');
 
-function setup(query) {
+function setup(query, rot = false) {
   const node = (k, x) => {
     const s = new Set();
     return { dataset: { key: k }, classList: { add: (v) => s.add(v), remove: (v) => s.delete(v), contains: (v) => s.has(v), toggle: (v, a) => (a ? s.add(v) : s.delete(v)) },
-      setAttribute() {}, after() {}, addEventListener(e, f) { (this[e] ||= []).push(f); }, getBoundingClientRect: () => ({ left: x, right: x + 60, width: 60 }), setPointerCapture() {}, closest(sel) { return sel === '.jump' && k === 'KeyW'; } };
+      setAttribute() {}, after() {}, addEventListener(e, f) { (this[e] ||= []).push(f); }, getBoundingClientRect: () => (rot ? { left: PW - 360, right: PW - 300, top: x, bottom: x + 60, width: 60, height: 60 } : { left: x, right: x + 60, top: 300, bottom: 360, width: 60, height: 60 }), setPointerCapture() {}, closest(sel) { return sel === '.jump' && k === 'KeyW'; } };
   };
   const l = node('KeyA', 0), r = node('KeyD', 64), j = node('KeyW', 400), row = node(), win = node();
   row.querySelectorAll = () => [l, r];
@@ -24,8 +25,9 @@ function setup(query) {
   const addEventListener = (...a) => win.addEventListener(...a), mapKey = (x) => x, inputOpen = () => ctx.open, setTouchMode = () => {}, fit = () => {}, requestAnimationFrame = () => {};
   // sendInput giả: đếm số frame thật sự gửi (bỏ trùng chữ ký như bản thật)
   const sendInput = () => { const sig = [...keys].sort().join(); if (sig === previousInput) return; previousInput = sig; ctx.posts++; };
+  const ktPoint = (e) => O.mapPoint(e.clientX, e.clientY, rot, PW), ktRect = (el) => O.mapRect(el.getBoundingClientRect(), rot, PW);
   const api = eval(CODE + ';({ releaseAll, selectSlide, holders, slideOwners, down, up })');
-  const ev = (pointerId, clientX, target = l) => ({ pointerId, clientX, target, pointerType: 'touch', preventDefault() {}, stopPropagation() {} });
+  const ev = (pointerId, x, target = l) => ({ pointerId, ...(rot ? { clientX: PW - Y, clientY: x } : { clientX: x, clientY: Y }), target, pointerType: 'touch', preventDefault() {}, stopPropagation() {} });
   return { ...api, ctx, keys, l, r, j, row, win, fire, ev, body: document.body };
 }
 
@@ -41,6 +43,15 @@ describe('Mobile Controls V2 · D-pad rê ngang', () => {
     fire(row, 'pointerdown', ev(3, 104)); fire(row, 'lostpointercapture', ev(3)); assert.equal(keys.size, 0);
     fire(row, 'pointerdown', ev(4, 23)); t.releaseAll(); fire(row, 'pointermove', ev(4, 110)); assert.equal(keys.size, 0, 'sau releaseAll ngón cũ không tự chạy lại');
     t.selectSlide(false); fire(row, 'pointerdown', ev(5, 30)); assert.equal(keys.size, 0, 'V1: hàng không tự xử lý');
+  });
+  it('giao diện xoay CSS 90° (rotated-landscape): trái / phải theo trục logic, không theo clientX màn hình', () => {
+    const t = setup('controlsLab=1', true), { fire, ev, row, j, win, keys } = t;
+    fire(row, 'pointerdown', ev(1, 20)); assert.deepEqual([...keys], ['KeyA']);
+    fire(j, 'pointerdown', ev(2, 420, j)); assert.ok(keys.has('KeyW'));
+    fire(row, 'pointermove', ev(1, 62)); assert.ok(keys.has('KeyA'), 'trong vùng trễ giữ hướng cũ');
+    fire(row, 'pointermove', ev(1, 114)); assert.deepEqual([...keys].sort(), ['KeyD', 'KeyW'], 'clientX không đổi, clientY qua tâm → đổi hướng');
+    fire(row, 'pointerdown', ev(3, 200)); assert.equal(t.slideOwners.size, 1, 'chạm ngoài cặp ← → theo trục logic: bỏ qua');
+    fire(win, 'pointercancel', ev(1, 0)); fire(j, 'pointerup', ev(2, 420, j)); assert.equal(keys.size, 0);
   });
   it('URL thường (không controlsLab): không gắn handler V2, không thêm class', () => {
     const t = setup('');

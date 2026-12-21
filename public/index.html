@@ -15,6 +15,7 @@
 <meta name="application-name" content="Kuma &amp; Tora">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="art-v5.css">
+<link rel="stylesheet" href="orientation.css" data-kt>
 </head>
 <body>
 
@@ -366,6 +367,26 @@
   </div>
 </div>
 
+<!-- Mobile Landscape: hướng dẫn xoay theo mockup đã duyệt. Chỉ orientation.js dựng ra khi điện thoại mở dọc (desktop không tải hình). -->
+<template id="rotTpl"><section id="rotIntro" role="dialog" aria-modal="true" aria-labelledby="rotTitle" hidden><img id="rotBadge" src="/brand/kuma-tora.webp" alt="Kuma &amp; Tora" width="1774" height="887" decoding="async"><div id="rotOrbit" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="rotArrows" viewBox="0 0 220 220" fill="none">
+<defs><linearGradient id="ktSky" x2="0" y2="1"><stop stop-color="#6ac8bb"/><stop offset=".63" stop-color="#fff1ad"/><stop offset="1" stop-color="#f9be65"/></linearGradient><clipPath id="ktGlass"><rect x="75" y="39" width="70" height="142" rx="11"/></clipPath></defs>
+<g stroke="#ffdf91" stroke-width="3.7" stroke-linecap="round" stroke-linejoin="round"><path d="M69 24Q26 44 17 87m-6-14 6 14 13-9M151 196q43-20 52-63m6 14-6-14-13 9"/></g>
+<g id="rotDevice"><rect x="69" y="33" width="82" height="154" rx="17" fill="#fff1cf"/><rect x="72" y="36" width="76" height="148" rx="14" fill="#122f2b"/>
+<path d="M67 68v12m0 6v8m86-16v16" stroke="#f4cd8a" stroke-width="3"/>
+<g clip-path="url(#ktGlass)"><g id="rotPanorama">
+<rect x="10" y="10" width="200" height="200" fill="url(#ktSky)"/>
+<circle cx="132" cy="78" r="8" fill="#fff9ca"/><path fill="#fffde7" d="M52 89q2-6 9-5 7-12 15 0 7-1 9 5Z M144 97q3-7 8-6 8-11 14 1 6-1 7 5Z"/>
+<path fill="#8cbe89" d="M10 86Q54 80 106 126Q166 83 210 90V210H10Z"/><path fill="#4d946d" d="M10 112Q62 100 112 133Q158 107 210 117V210H10Z"/>
+<path fill="#296553" d="M10 145Q110 116 210 145V210H10Z"/><ellipse cx="110" cy="134" rx="22" ry="3" fill="#143d35" opacity=".45"/>
+<image xlink:href="/brand/kuma-tora-duo.png" x="84" y="85" width="52" height="52"/>
+<path transform="translate(0 4)" d="M110 82C97 73 108 71 110 76C113 71 123 73 110 82" fill="#ee6961"/>
+<g fill="#fff59b"><circle cx="85" cy="129" r="1.7"/><circle cx="138" cy="127" r="1.5"/><circle cx="64" cy="126" r="2"/><circle cx="161" cy="130" r="1.6"/></g></g></g>
+<rect x="100" y="42" width="20" height="4" rx="2" fill="#15332d"/><circle cx="116" cy="44" r="1" fill="#688e81"/><rect x="98" y="175" width="24" height="2" rx="1" fill="#fff8df"/></g></svg></div>
+<div><h2 id="rotTitle">Xoay ngang để cùng phiêu lưu!</h2><p>Cầm điện thoại ngang để nhìn trọn đường đi.</p></div>
+<button id="rotCta" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg><span>Chơi toàn màn hình</span></button>
+<div id="rotTrack"><div id="rotBar"></div></div><div id="rotTimer">Tự chuyển ngang sau 3 giây</div></section></template>
+
+<script src="orientation.js"></script>
 <script src="levels.js"></script>
 <script src="engine.js"></script>
 <script src="netsync.js"></script>

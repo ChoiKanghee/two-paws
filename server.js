@@ -11,8 +11,8 @@ const MAX_ROOMS_PER_IP=5,CREATE_LIMIT=10,JOIN_LIMIT=30,WINDOW=60*1000,TRUST_PROX
 const SEC={'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
 const CSP="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
 // Chỉ phục vụ đúng các file này trong public/ (không có đường dẫn động nên không có path traversal).
-const FILES={'/':'index.html','/index.html':'index.html','/style.css':'style.css','/levels.js':'levels.js','/engine.js':'engine.js','/netsync.js':'netsync.js','/game.js':'game.js','/audio.js':'audio.js','/campsite.js':'campsite.js','/art-v5.js':'art-v5.js','/art-v5.css':'art-v5.css','/app.js':'app.js',
-  '/brand/kuma-tora.webp':'brand/kuma-tora.webp','/favicon.ico':'brand/icons/favicon.ico','/brand/icons/icon-16.png':'brand/icons/icon-16.png','/brand/icons/icon-32.png':'brand/icons/icon-32.png',
+const FILES={'/':'index.html','/index.html':'index.html','/style.css':'style.css','/levels.js':'levels.js','/engine.js':'engine.js','/netsync.js':'netsync.js','/game.js':'game.js','/audio.js':'audio.js','/campsite.js':'campsite.js','/art-v5.js':'art-v5.js','/art-v5.css':'art-v5.css','/app.js':'app.js','/orientation.js':'orientation.js','/orientation.css':'orientation.css',
+  '/brand/kuma-tora.webp':'brand/kuma-tora.webp','/brand/kuma-tora-duo.png':'brand/kuma-tora-duo.png','/brand/rotate-bg.png':'brand/rotate-bg.png','/favicon.ico':'brand/icons/favicon.ico','/brand/icons/icon-16.png':'brand/icons/icon-16.png','/brand/icons/icon-32.png':'brand/icons/icon-32.png',
   '/brand/icons/icon-180.png':'brand/icons/icon-180.png','/brand/icons/icon-192.png':'brand/icons/icon-192.png','/brand/icons/icon-512.png':'brand/icons/icon-512.png','/manifest.webmanifest':'manifest.webmanifest'};
 const TYPES={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.webp':'image/webp','.png':'image/png','.ico':'image/x-icon','.webmanifest':'application/manifest+json; charset=utf-8'};
 const hits=new Map();

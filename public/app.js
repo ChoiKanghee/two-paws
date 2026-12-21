@@ -202,8 +202,9 @@ if (slideLab) {
     const [left, right] = row.querySelectorAll('.pbtn:not(.jump)');
     if (!left || !right) continue;
     const steer = (e, item) => {
-      const l = left.getBoundingClientRect(), r = right.getBoundingClientRect(), c = (l.left + r.right) / 2;
-      const sign = slideDirection(e.clientX, c, Math.max(4, (l.right - l.left) * .12), item.sign ?? (e.clientX < c ? -1 : 1));
+      // trục ngang LOGIC (ktPoint / ktRect, orientation.js): khi giao diện xoay CSS 90°, hướng trái ↔ phải của game nằm theo trục dọc màn hình
+      const l = ktRect(left), r = ktRect(right), c = (l.left + r.right) / 2, x = ktPoint(e).x;
+      const sign = slideDirection(x, c, Math.max(4, (l.right - l.left) * .12), item.sign ?? (x < c ? -1 : 1));
       if (sign === item.sign) return;   // chỉ đổi khi qua tâm: không gửi gì theo từng pointermove
       const next = sign < 0 ? left : right;
       if (item.key) up(item.key, item, true);   // hoãn gửi: thả hướng cũ và giữ hướng mới đi chung MỘT frame (không có frame "đứng yên" ở giữa)
@@ -214,8 +215,8 @@ if (slideLab) {
     };
     row.addEventListener('pointerdown', (e) => {
       if (!document.body.classList.contains('slide-pad') || e.target.closest('.jump')) return;
-      const a = left.getBoundingClientRect(), b = right.getBoundingClientRect();
-      if (e.clientX < a.left || e.clientX > b.right) return;
+      const a = ktRect(left), b = ktRect(right), x = ktPoint(e).x;
+      if (x < a.left || x > b.right) return;
       e.preventDefault();
       e.stopPropagation();   // nút ← → không tự xử lý nữa (tránh một ngón giữ hai nguồn)
       if (e.pointerType !== 'mouse') setTouchMode(true);
@@ -358,7 +359,7 @@ const VIEW_KEY = 'twopaws.view.v1', ZOOM_K = 1.6;
 const viewOpts = { zoom: true, motion: 'auto' };   // motion: auto (theo hệ điều hành) · on · off
 try { const v = JSON.parse(localStorage.getItem(VIEW_KEY)); if (v && typeof v.zoom === 'boolean') viewOpts.zoom = v.zoom; if (v && ['auto', 'on', 'off'].includes(v.motion)) viewOpts.motion = v.motion; } catch {}
 let zoomS = 0, zoomW0 = 0, panX = 0, panLast = ['', ''];
-function portraitZoom(W0, H0) { return viewOpts.zoom && view === 'game' && !campOn && innerHeight > innerWidth && W0 < 700 && H0 > (W0 / 960) * 470 * 1.15; }
+function portraitZoom(W0, H0) { return viewOpts.zoom && view === 'game' && !campOn && innerHeight > innerWidth && !document.documentElement.classList.contains('kt-rot') && W0 < 700 && H0 > (W0 / 960) * 470 * 1.15; }
 function panZoom(snap) {   // lia khung: giữ nhân vật đang điều khiển (Chơi cùng thiết bị: điểm giữa hai bạn) ở giữa
   if (!zoomS) return;
   const r = activeRole(), fx = r ? (r === 'bear' ? bear : tiger) : null;
@@ -410,7 +411,7 @@ let bgTick = 0;
 function paintStageBg() {
   if (++bgTick % 3) return;
   const bg = $('stageBg'), cv = $('game'), wrap = $('stagewrap');
-  const wr = wrap.getBoundingClientRect(), r = cv.getBoundingClientRect();
+  const wr = ktRect(wrap), r = ktRect(cv);
   const f = 1 / 12, W = Math.max(1, Math.round(wr.width * f)), H = Math.max(1, Math.round(wr.height * f));
   if (bg.width !== W || bg.height !== H) { bg.width = W; bg.height = H; }
   const g = bg.getContext('2d'), x = (r.left - wr.left) * f, y = (r.top - wr.top) * f, w = r.width * f, h = r.height * f;
@@ -530,7 +531,7 @@ function fitHint() {
   const p = $('hintPanel');
   p.style.maxHeight = '';
   if (!hintOpen || getComputedStyle(p).position !== 'absolute') return;
-  const room = $('game').getBoundingClientRect().top - $('hud').getBoundingClientRect().bottom - 6;
+  const room = ktRect($('game')).top - ktRect($('hud')).bottom - 6;
   p.style.maxHeight = Math.max(40, Math.floor(room)) + 'px';
 }
 addEventListener('resize', () => requestAnimationFrame(fitHint));
