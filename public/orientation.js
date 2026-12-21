@@ -20,22 +20,31 @@
   function mapRect(r, rot, pw) {
     return rot ? { left: r.top, right: r.bottom, top: pw - r.right, bottom: pw - r.left, width: r.height, height: r.width } : r;
   }
-  function swapUnits(css) { return css.replace(/(\d)([dsl]?)v([wh])\b/g, (m, d, p, a) => d + p + 'v' + (a === 'w' ? 'h' : 'w')); }
-  // Tính một media query với kích thước logic w×h. Chỉ hiểu width/height/orientation dạng (min-|max-)…:Npx — đúng các dạng CSS của game đang dùng;
-  // tính năng khác (prefers-reduced-motion, pointer…) không phụ thuộc hướng nên hỏi thẳng trình duyệt.
-  // shortcut: cú pháp range `(width <= 700px)` rơi về matchMedia vật lý, nếu CSS bắt đầu dùng dạng đó thì thêm vào đây.
+  // vw ↔ vh (cả d/s/l); chuỗi "…" '…' và url(…) giữ nguyên. Đổi hai lần = nguyên văn (dùng để trả lại CSS).
+  function swapUnits(css) {
+    return css.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|url\([^)]*\)|(\d)([dsl]?)v([wh])\b/gi, (m, d, p, a) => (d ? d + p + 'v' + (a === 'w' ? 'h' : 'w') : m));
+  }
+  const num = (v) => (v.includes('/') ? v.split('/').reduce((a, b) => a / b) : parseFloat(v) * (/em$/.test(v) ? 16 : 1));
+  const cmp = (a, op, b) => (op === '<' ? a < b : op === '<=' ? a <= b : op === '>' ? a > b : op === '>=' ? a >= b : a === b);
+  // Tính một media query với kích thước logic w×h: width/height/aspect-ratio dạng (min-|max-)…: và dạng range `(400px < width <= 900px)`, orientation.
+  // Tính năng khác (prefers-reduced-motion, pointer…) không phụ thuộc hướng nên hỏi thẳng trình duyệt.
+  // shortcut: chưa hiểu `or`, `not (…)` lồng trong điều kiện, đơn vị khác px/em, hằng 0 không đơn vị — CSS hiện tại không dùng; nếu dùng thì thêm vào đây.
   function matchLogical(text, w, h, mm) {
+    const dim = { width: w, height: h, 'aspect-ratio': w / h };
     return text.split(',').some((q) => {
       let s = q.trim().toLowerCase(), not = false;
       if (s.startsWith('not ')) { not = true; s = s.slice(4); }
       s = s.replace(/^only\s+/, '');
       const ok = s.split(/\s+and\s+/).every((f) => {
         if (f === 'all' || f === 'screen') return true;
-        const m = /^\(\s*(min-|max-)?(width|height|orientation)\s*:\s*([^)]*?)\s*\)$/.exec(f);
-        if (!m) return mm(f);
-        if (m[2] === 'orientation') return (h >= w ? 'portrait' : 'landscape') === m[3];
-        const v = parseFloat(m[3]) * (/em$/.test(m[3]) ? 16 : 1), x = m[2] === 'width' ? w : h;
-        return m[1] === 'min-' ? x >= v : m[1] === 'max-' ? x <= v : x === v;
+        let m = /^\(\s*(min-|max-)?(width|height|aspect-ratio|orientation)\s*:\s*([^)]*?)\s*\)$/.exec(f);
+        if (m) {
+          if (m[2] === 'orientation') return (h >= w ? 'portrait' : 'landscape') === m[3];
+          return cmp(dim[m[2]], m[1] === 'min-' ? '>=' : m[1] === 'max-' ? '<=' : '=', num(m[3]));
+        }
+        m = /^\(\s*(?:([^<>=()\s]+)\s*([<>]=?|=)\s*)?(width|height|aspect-ratio)\s*(?:([<>]=?|=)\s*([^<>=()\s]+))?\s*\)$/.exec(f);
+        if (m && (m[1] || m[5])) return (!m[1] || cmp(num(m[1]), m[2], dim[m[3]])) && (!m[5] || cmp(dim[m[3]], m[4], num(m[5])));
+        return mm(f);
       });
       return not ? !ok : ok;
     });
@@ -45,10 +54,13 @@
   if (typeof document === 'undefined') return;
 
   const root = document.documentElement, mm = (q) => matchMedia(q).matches;
-  const mobile = mm('(pointer: coarse)') || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
-  let state = 'desktop', rot = false, pw = 0, lastW = 0, portrait = false, size = '';
-  let intro = null, timer = 0, clock = 0, end = 0, inerted = [];
-  const saved = new Map();   // rule CSS đã viết lại → nguyên văn
+  // Điện thoại / máy tính bảng theo UA; iPadOS báo UA Mac nên nhận qua điểm chạm. `pointer: coarse` chỉ tính khi không phải Windows / ChromeOS
+  // (màn cảm ứng, laptop lai giữ nguyên desktop) — vẫn bắt được Android bật "trang desktop" (UA Linux).
+  const ua = navigator.userAgent;
+  const mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) || (mm('(pointer: coarse)') && !/Windows|CrOS/.test(ua));
+  let state = 'desktop', rot = false, pw = 0, lastW = 0, tallest = 0, size = '';
+  let intro = null, timer = 0, clock = 0, end = 0, inerted = [], oc = 0;
+  const saved = new Map();   // rule CSS đã viết lại → mediaText gốc (rule @media) / true (rule có vw/vh: trả lại bằng swapUnits lần nữa)
   // Tọa độ con trỏ / khung phần tử theo trục LOGIC của game (dùng chung cho mọi chỗ đọc clientX/Y hay getBoundingClientRect).
   // Nút cảm ứng bình thường không cần: trình duyệt tự hit-test đúng phần tử đã xoay.
   window.ktPoint = (e) => mapPoint(e.clientX, e.clientY, rot, pw);
@@ -58,12 +70,17 @@
 
   const editing = () => { const a = document.activeElement; return !!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); };
   const inGame = () => { const g = document.getElementById('screen-game'); return !!g && !g.hidden; };
+  // Hướng = chiều cao LỚN NHẤT đã thấy ở chiều rộng hiện tại. Bàn phím ảo / thanh địa chỉ chỉ đổi chiều cao (kể cả lúc viewport chưa ổn định sau blur)
+  // nên không bao giờ bị coi là xoay; xoay thật luôn đổi chiều rộng (kể cả khi đang nhập), kích thước tạm giữa chừng (390×390) được sửa ở sự kiện sau.
+  // shortcut: cửa sổ chỉ kéo đổi chiều cao (tablet chia màn hình tự do) không đổi hướng cho tới khi chiều rộng đổi.
   function readPortrait() {
     const w = innerWidth, h = innerHeight;
-    if (w !== lastW || !editing()) { lastW = w; portrait = h > w; }   // bàn phím ảo chỉ đổi chiều cao: không coi là xoay máy
-    return portrait;
+    tallest = w === lastW ? Math.max(tallest, h) : h;
+    lastW = w;
+    return tallest > w;
   }
   function check(ev) {
+    if (document.hidden) return;   // tab ẩn: không đổi trạng thái, không đếm ngược; visibilitychange kiểm lại khi quay về
     const s = nextState(state, ev || 'check', readPortrait(), inGame());
     if (s !== state) enter(s); else if (rot) layoutRot();
   }
@@ -71,8 +88,8 @@
     state = s;
     if (typeof releaseAll === 'function') releaseAll();   // đổi hướng = thả mọi phím đang giữ: không kẹt nút, không nhảy ma
     stopClock();
+    setRot(s === 'rotated-landscape');   // trước showIntro: nếu hướng dẫn tự bỏ qua ngay (đã vào màn chơi), enter lồng bên trong là lời cuối
     if (s === 'portrait-intro') showIntro(); else hideIntro();
-    setRot(s === 'rotated-landscape');
     dispatchEvent(new Event('resize'));   // app.js tính lại khung chơi, canvas, nút
   }
 
@@ -81,16 +98,23 @@
     if (on === rot) return;
     rot = on;
     root.classList.toggle('kt-rot', on);
-    if (on) layoutRot(); else { restoreCss(); size = ''; }
+    if (on) layoutRot(); else { restoreCss(); size = ''; for (const k of ['pw', 'lw', 'lh', 'ox', 'oy']) root.style.removeProperty('--kt-' + k); }
   }
+  // Khi đang nhập (bàn phím mở) body bám đúng visualViewport: chiều rộng logic = phần cao còn thấy, dời theo offsetTop/Left (iOS không thu innerHeight
+  // và tự cuộn visual viewport tới ô nhập; position:fixed bám layout viewport nên phải bù đúng một lần). Không nhập / phóng to hai ngón: không bám.
+  // visualViewport.width = innerWidth ở scale 1 nên không cần dùng. shortcut: ktPoint/ktRect bỏ qua --kt-ox/oy (chỉ ≠ 0 lúc nhập, không có điều khiển game).
   function layoutRot() {
-    const vv = window.visualViewport, w = innerWidth;
-    const h = editing() && vv ? Math.min(innerHeight, Math.round(vv.height)) : innerHeight;   // iOS: bàn phím không thu innerHeight, chỉ thu visualViewport
-    if (w + 'x' + h === size) return;
-    size = w + 'x' + h; pw = w;
+    const vv = window.visualViewport, w = innerWidth, kb = !!vv && editing() && vv.scale < 1.01;
+    const h = kb ? Math.min(innerHeight, Math.round(vv.height)) : innerHeight;
+    const ox = kb ? Math.round(vv.offsetLeft) : 0, oy = kb ? Math.round(vv.offsetTop) : 0;
+    const key = [w, h, ox, oy].join();
+    if (key === size) return;
+    size = key; pw = w;
     root.style.setProperty('--kt-pw', w + 'px');
     root.style.setProperty('--kt-lw', h + 'px');
     root.style.setProperty('--kt-lh', w + 'px');
+    root.style.setProperty('--kt-ox', ox + 'px');
+    root.style.setProperty('--kt-oy', oy + 'px');
     rewriteCss(h, w);
   }
   function rules(list, out) {
@@ -111,12 +135,13 @@
           if (!saved.has(r)) saved.set(r, r.media.mediaText);
           const t = matchLogical(saved.get(r), w, h, mm) ? 'all' : 'not all';
           if (r.media.mediaText !== t) r.media.mediaText = t;
-        } else if (!saved.has(r)) { saved.set(r, r.style.cssText); r.style.cssText = swapUnits(r.style.cssText); }
+        } else if (!saved.has(r)) { saved.set(r, true); r.style.cssText = swapUnits(r.style.cssText); }
       }
     }
   }
   function restoreCss() {
-    for (const [r, t] of saved) { if (r.media && r.cssRules) r.media.mediaText = t; else r.style.cssText = t; }
+    // rule vw/vh: đổi ngược trên nội dung HIỆN TẠI (không ghi đè bằng bản cũ) — giữ declaration, !important và mọi thay đổi khác
+    for (const [r, t] of saved) { if (r.media && r.cssRules) r.media.mediaText = t; else r.style.cssText = swapUnits(r.style.cssText); }
     saved.clear();
   }
 
@@ -156,9 +181,9 @@
     stopClock();
     intro.classList.remove('running'); void intro.offsetWidth; intro.classList.add('running');
     end = performance.now() + INTRO_MS;
-    tick();
     clock = setInterval(tick, 120);
     timer = setTimeout(() => check('skip'), INTRO_MS);
+    tick();   // sau khi đặt hẹn giờ: nếu đã ở màn chơi (khôi phục phiên), check('skip') → enter → stopClock dọn sạch cả hai
   }
   function tick() {
     if (inGame()) return check('skip');   // link mời / khôi phục phiên vào thẳng màn chơi: không bắt chờ hết hướng dẫn
@@ -174,8 +199,8 @@
   }
 
   addEventListener('resize', () => check());
-  if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (rot) layoutRot(); });
-  addEventListener('orientationchange', () => setTimeout(check, 250));   // vài trình duyệt báo cỡ cũ ngay lúc sự kiện
+  if (window.visualViewport) for (const t of ['resize', 'scroll']) visualViewport.addEventListener(t, () => { if (rot) layoutRot(); });
+  addEventListener('orientationchange', () => { clearTimeout(oc); oc = setTimeout(check, 250); });   // vài trình duyệt báo cỡ cũ ngay lúc sự kiện; gộp khi xoay liên tục
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) return stopClock();   // tạm dừng đếm ngược khi tab ẩn
     check();   // quay lại: theo hướng máy thật, không để hẹn giờ cũ chuyển sai

@@ -466,7 +466,8 @@ function gfxFrame(t) {
 (function watchDpr() { matchMedia('(resolution: ' + devicePixelRatio + 'dppx)').addEventListener('change', () => { setRes(); watchDpr(); }, { once: true }); })();
 { const ro = new ResizeObserver(fit); ro.observe($('stagewrap')); ro.observe($('play')); ro.observe($('camp')); }
 addEventListener('resize', fit);   // không thả phím ở đây: thanh địa chỉ trên di động đổi cỡ cũng gây resize
-addEventListener('orientationchange', () => { releaseAll(); setTimeout(fit, 250); });
+let fitLater = 0;
+addEventListener('orientationchange', () => { releaseAll(); clearTimeout(fitLater); fitLater = setTimeout(fit, 250); });   // xoay liên tục: một lần fit
 
 // ---- HUD ----
 let hudKey = '', hudIndex = -1;

@@ -4,7 +4,7 @@
 
 /* CSS landscape: cả <body> xoay 90° theo chiều kim đồng hồ (khớp mũi tên hướng dẫn), đổi chỗ chiều rộng / cao. Kích thước do orientation.js đặt. */
 html.kt-rot,html.kt-rot body{overflow:hidden}
-html.kt-rot body{position:fixed;left:0;top:0;width:var(--kt-lw);height:var(--kt-lh);transform-origin:0 0;transform:translateX(var(--kt-pw)) rotate(90deg)}
+html.kt-rot body{position:fixed;left:0;top:0;width:var(--kt-lw);height:var(--kt-lh);transform-origin:0 0;transform:translate(calc(var(--kt-pw) + var(--kt-ox,0px)),var(--kt-oy,0px)) rotate(90deg)}
 /* safe area: mép trên logic = mép phải máy, phải → dưới, dưới → trái, trái → trên */
 html.kt-rot{--st:env(safe-area-inset-right,0px);--sr:env(safe-area-inset-bottom,0px);--sb:env(safe-area-inset-left,0px);--sl:env(safe-area-inset-top,0px)}
 
