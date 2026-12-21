@@ -11,8 +11,10 @@ const MAX_ROOMS_PER_IP=5,CREATE_LIMIT=10,JOIN_LIMIT=30,WINDOW=60*1000,TRUST_PROX
 const SEC={'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
 const CSP="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
 // Chỉ phục vụ đúng các file này trong public/ (không có đường dẫn động nên không có path traversal).
-const FILES={'/':'index.html','/index.html':'index.html','/style.css':'style.css','/levels.js':'levels.js','/engine.js':'engine.js','/netsync.js':'netsync.js','/game.js':'game.js','/audio.js':'audio.js','/campsite.js':'campsite.js','/art-v5.js':'art-v5.js','/art-v5.css':'art-v5.css','/app.js':'app.js'};
-const TYPES={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8'};
+const FILES={'/':'index.html','/index.html':'index.html','/style.css':'style.css','/levels.js':'levels.js','/engine.js':'engine.js','/netsync.js':'netsync.js','/game.js':'game.js','/audio.js':'audio.js','/campsite.js':'campsite.js','/art-v5.js':'art-v5.js','/art-v5.css':'art-v5.css','/app.js':'app.js',
+  '/brand/kuma-tora.webp':'brand/kuma-tora.webp','/favicon.ico':'brand/icons/favicon.ico','/brand/icons/icon-16.png':'brand/icons/icon-16.png','/brand/icons/icon-32.png':'brand/icons/icon-32.png',
+  '/brand/icons/icon-180.png':'brand/icons/icon-180.png','/brand/icons/icon-192.png':'brand/icons/icon-192.png','/brand/icons/icon-512.png':'brand/icons/icon-512.png','/manifest.webmanifest':'manifest.webmanifest'};
+const TYPES={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.webp':'image/webp','.png':'image/png','.ico':'image/x-icon','.webmanifest':'application/manifest+json; charset=utf-8'};
 const hits=new Map();
 // Tạo / vào phòng gửi lại an toàn (RC v0.6.0, BUG-04): client kèm `rid` ngẫu nhiên 128 bit cho MỘT lần bấm; mất phản hồi rồi gửi lại cùng rid thì nhận lại đúng chỗ đã cấp.
 // Chỉ người giữ rid (bí mật, chỉ nằm trong thân POST) lấy lại được token — mã phòng thôi không đủ. Không có rid: như cũ. rid hết hiệu lực sau RID_TTL.
