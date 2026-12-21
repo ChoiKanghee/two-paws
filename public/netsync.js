@@ -1,5 +1,5 @@
 'use strict';
-// Two Paws — netsync: phần mạng phía client cho Online, KHÔNG chạm DOM và không biết engine (nên chạy được cả trong Node để test/benchmark).
+// Kuma & Tora — netsync: phần mạng phía client cho Online, KHÔNG chạm DOM và không biết engine (nên chạy được cả trong Node để test/benchmark).
 //   · createNetView    bộ đệm snapshot + ước lượng đồng hồ/jitter + nội suy → "render state" tách khỏi "authoritative state" (snapshot mới nhất của server);
 //   · lerpSnapshot     nội suy nhân vật, hộp, bệ/đối trọng/bập bênh/nước… trên CÙNG một mốc thời gian (người đứng/cõng trên bệ không lệch bệ, không cộng độ dời hai lần);
 //   · createPredictor  (tùy chọn) nhớ input chưa được server xác nhận và dựng lịch replay cho engine.replay(); chỉ để vẽ;

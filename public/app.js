@@ -1,5 +1,5 @@
 'use strict';
-// Two Paws — giao diện, điều khiển và kết nối. Engine và phần vẽ nằm trong game.js.
+// Kuma & Tora — giao diện, điều khiển và kết nối. Engine và phần vẽ nằm trong game.js.
 const $ = (id) => document.getElementById(id);
 const ROLES = {
   bear: { name: 'Gấu', emoji: '🐻', keys: ['KeyA', 'KeyD', 'KeyW', 'KeyS'], skill: 'slam' },      // trái, phải, nhảy, kỹ năng (Slam)

@@ -1,5 +1,5 @@
 'use strict';
-/* Two Paws · Graphics Overhaul V5 — chỉ phần VẼ. Báo cáo: docs/GRAPHICS-OVERHAUL-V5.md
+/* Kuma & Tora · Graphics Overhaul V5 — chỉ phần VẼ. Báo cáo: docs/GRAPHICS-OVERHAUL-V5.md
    Mặc định BẬT (URL thường hoặc ?art=v5; QA: ?debug=1). ?art=legacy: file này không làm gì, game vẽ như cũ.
    Nguyên tắc: chỉ ĐỌC state (bear, tiger, cpHit, br, padOn…; Online là snapshot của server), không ghi vào state game.
    Vật lý, hitbox, luật, mạng, điều khiển, tiến trình không đổi. Gắn vào game.js bằng cách thay các hàm vẽ có tên
