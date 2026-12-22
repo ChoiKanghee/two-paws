@@ -332,6 +332,11 @@ if (ART.v5) (function () {
     'W4-04': Object.assign(forest('W4-04', ['#465876', '#9dc6ce', '#203c50', '#5893a3', '#142842'], { ...W4, sun: null, pond: true, rain: true }), { lamp: 'lotus' }),
     'W4-05': Object.assign(forest('W4-05', ['#302859', '#b07999', '#262344', '#605dac', '#171b42'], W4), { lamp: 'lotus' }),
   });
+  // Tutorial T01–T08: rừng World 1 lúc sáng sớm, mỗi màn trời ấm và lá đậm dần tới đúng màu W1-01 (nối liền sang World 1). Nhãn chữ vẫn giữ (màn dạy chơi).
+  for (let i = 0; i < 8; i++) {
+    const id = 'T0' + (i + 1), k = i / 8, m = (a, b) => mix(a, b, k);
+    ENV[id] = forest(id, [m('#b4e2f2', '#84caca'), m('#fffbe6', '#fff3ae'), m('#4f9270', '#246056'), m('#6fcfc0', '#4dbba3'), m('#2f7f8c', '#135263')], { sun: [Math.round(740 - 145 * k), Math.round(150 - 35 * k)], stone: W4.stone });
+  }
   const envOf = () => (L && ENV[L.id]) || null;
 
   // ---------- BackgroundRenderer: lớp tĩnh vẽ một lần vào canvas đệm, mỗi khung chỉ chép lại (parallax) ----------
@@ -513,7 +518,8 @@ if (ART.v5) (function () {
         if (b - a >= 120 && !(L.lakes || []).some((q) => q.x < b && q.x + q.w > a)) text('VỰC SÂU', (a + b) / 2, ground + 50, 13, '#cfe3d4', 'center');
       }
     }
-    for (const f of floors()) if (vis(f.x, f.x + f.w)) groundStrip(f.x, f.w, E);
+    const P = L.pit, fs = P ? [{ x: 0, w: P.x }, { x: P.x + P.w, w: W - P.x - P.w }] : floors();   // T05: cầu đã bắc thì dưới cầu vẫn là vực, không phải cỏ
+    for (const f of fs) if (vis(f.x, f.x + f.w)) groundStrip(f.x, f.w, E);
   };
   const groundV5 = drawGround;
   drawGround = function (T) {   // dấu chân trên tuyết: vẽ sau nền, trước nhân vật; mờ dần trong 5 s
@@ -592,15 +598,7 @@ if (ART.v5) (function () {
       // bờ đất / gò: cùng kiểu vách đất V5 bên dưới (đỉnh cỏ, thân đất)
     }
     if (q.on) {   // cổng: đóng = hiện đủ ngay (khớp va chạm, không có lúc hình hở mà đã chặn); mở = trượt chìm 0,3 s; giảm chuyển động = tức thì
-      const shut = cond(q.on), t = now(); let g = gateK.get(q);
-      if (!g) gateK.set(q, g = { k: shut ? 0 : 1, t });
-      const d = Math.min(.1, t - g.t); g.t = t;
-      g.k = shut ? 0 : !motionOn() ? 1 : Math.min(1, g.k + d / .3);
-      if (g.k >= 1) return;
-      if (!g.k) return gateV5(q);
-      const top = Math.max(q.y, -10), vh = q.y + q.h - top, e = g.k * g.k * (3 - 2 * g.k);   // cắt theo phần thấy trên màn: cổng cao vượt mép trên không lộ phần trên khi chìm
-      c.save(); c.beginPath(); c.rect(q.x - 8, top, q.w + 16, vh); c.clip(); c.translate(0, vh * e); gateV5(q); c.restore();
-      return;
+      return slideGate(q, q, cond(q.on));
     }
     if (q.y <= 0) {   // trần thấp: khối đất treo, rễ nằm TRONG khối (không thò xuống chỗ đi)
       c.save(); c.translate(q.x, 0); rr(0, -8, q.w, q.y + q.h + 8, 10, lg('ceil' + E.kind, 0, 312, E.roofMass));
@@ -614,6 +612,28 @@ if (ART.v5) (function () {
     c.restore(); grassCap(q.x, q.y, q.w, E);
   };
   let gateK = new WeakMap();
+  function slideGate(key, q, shut) {
+    const t = now(); let g = gateK.get(key);
+    if (!g) gateK.set(key, g = { k: shut ? 0 : 1, t });
+    const d = Math.min(.1, t - g.t); g.t = t;
+    g.k = shut ? 0 : !motionOn() ? 1 : Math.min(1, g.k + d / .3);
+    if (g.k >= 1) return;
+    if (!g.k) return gateV5(q);
+    const top = Math.max(q.y, -10), vh = q.y + q.h - top, e = g.k * g.k * (3 - 2 * g.k);   // cắt theo phần thấy trên màn: cổng cao vượt mép trên không lộ phần trên khi chìm
+    c.save(); c.beginPath(); c.rect(q.x - 8, top, q.w + 16, vh); c.clip(); c.translate(0, vh * e); gateV5(q); c.restore();
+  }
+  const baseGate = drawGate, baseTunnel = drawTunnel, basePlate = drawPlate, basePit = drawPit;   // vật chỉ Tutorial dùng
+  drawGate = function () { if (!envOf()) return baseGate(); slideGate(L, { x: L.gate, y: 0, w: 23, h: ground }, !unlocked()); };   // cao từ mép trên như hộp va chạm
+  drawTunnel = function (q) { const E = envOf(); if (!E) return baseTunnel(q); stoneBricks(q.x, q.y, q.w, q.h, E); pill('LỐI NHỎ', q.x + q.w / 2, q.y + q.h - 16, '#fffaf0'); };
+  drawPlate = function (q) {
+    if (!envOf()) return basePlate(q);
+    padV5(q, ground, plateOn); pill(plateOn ? 'ĐÃ BẬT' : q.kind === 'box' ? 'HỘP' : 'GẤU + HỔ', q.x + q.w / 2, ground + 32, plateOn ? '#e3f6e6' : '#fffaf0');   // nhãn dưới đất: hộp / hai bạn đứng trên nút không che
+  };
+  drawPit = function (q) {
+    const E = envOf(); if (!E) return basePit(q);
+    c.fillStyle = lg('chasm' + E.id, ground, 470, E.chasm); c.fillRect(q.x, ground, q.w, 70);
+    if (leverOn) planks({ x: q.x, y: ground, w: q.w, h: 14 }); else text('VỰC SÂU', q.x + q.w / 2, ground + 50, 13, '#cfe3d4', 'center');
+  };
   function gateV5(q) {
     c.save(); c.translate(q.x, q.y); rr(0, 0, q.w, q.h, 5, '#6d4429'); rr(3, 0, q.w / 2 - 4, q.h, 3, '#83532f'); rr(q.w / 2 + 1, 0, q.w / 2 - 4, q.h, 3, '#7a4c2c');
     for (let y = q.h - 40; y > 10; y -= 70) { rr(-2, y, q.w + 4, 8, 3, '#3f342f'); oval(5, y + 4, 1.6, 1.6, '#b9a58f'); oval(q.w - 5, y + 4, 1.6, 1.6, '#b9a58f'); }
@@ -636,11 +656,14 @@ if (ART.v5) (function () {
   drawPad = function (q, i) {
     const E = envOf(); if (!E) return basePad(q, i);
     const y = q.y || ground, on = !!padOn[i];
+    padV5(q, y, on);
+    pill(on ? 'ĐANG GIỮ' : (q.label || 'NÚT GIỮ'), q.x + q.w / 2, y - 13, on ? '#e3f6e6' : '#fffaf0');
+  };
+  function padV5(q, y, on) {
     rr(q.x - 3, y - 3, q.w + 6, 6, 3, '#4a3d36');
     if (on) { glowAt(q.x + q.w / 2, y - 3, 26, '#9dffc0'); rr(q.x, y - 4, q.w, 4, 2, '#6cc98c'); }
     else { rr(q.x, y - 8, q.w, 8, 4, '#f2b94a'); rr(q.x + 2, y - 8, q.w - 4, 3, 2, '#ffe39a'); }
-    pill(on ? 'ĐANG GIỮ' : (q.label || 'NÚT GIỮ'), q.x + q.w / 2, y - 13, on ? '#e3f6e6' : '#fffaf0');
-  };
+  }
   const baseSlam = drawSlamPad;
   drawSlamPad = function (q, i) {
     const E = envOf(); if (!E) return baseSlam(q, i);
@@ -650,6 +673,7 @@ if (ART.v5) (function () {
       const b = 3 * S(now() * 4); for (const dx of [-8, 8]) { line(q.x + q.w / 2 + dx - 4, y - 22 + b, q.x + q.w / 2 + dx, y - 17 + b, '#d98552', 2.4); line(q.x + q.w / 2 + dx + 4, y - 22 + b, q.x + q.w / 2 + dx, y - 17 + b, '#d98552', 2.4); } }
     pill(on ? 'ĐÃ BẬT' : 'GẤU DẬM XUỐNG', q.x + q.w / 2, y - (on ? 16 : 28), on ? '#e3f6e6' : '#fffaf0');
   };
+  function planks(q) { for (let x = q.x; x < q.x + q.w - 2; x += 20) { const w = Math.min(18, q.x + q.w - x); rr(x, q.y, w, q.h, 3, '#9a6a42'); rr(x, q.y, w, 4, 2, '#c99668'); } }
   const baseBridge = drawBridge;
   drawBridge = function (q, i) {
     const E = envOf(); if (!E) return baseBridge(q, i);
@@ -658,7 +682,7 @@ if (ART.v5) (function () {
     if (q.kind === 'step') { rr(q.x, q.y, q.w, q.h, 4, '#8a5a3a'); rr(q.x, q.y, q.w, 5, 3, '#c38a5a'); oval(q.x + 6, q.y + q.h / 2 + 1, 2, 2, '#5b3a26'); oval(q.x + q.w - 6, q.y + q.h / 2 + 1, 2, 2, '#5b3a26'); }
     else {
       if (on) { c.save(); c.globalAlpha *= .8; for (const dy of [9, 15]) strokeP('M' + q.x + ' ' + (q.y + 4) + ' Q' + (q.x + q.w / 2) + ' ' + (q.y + 4 + dy + q.w * .02) + ' ' + (q.x + q.w) + ' ' + (q.y + 4), '#6b4a33', 2); c.restore(); }
-      for (let x = q.x; x < q.x + q.w - 2; x += 20) { const w = Math.min(18, q.x + q.w - x); rr(x, q.y, w, q.h, 3, '#9a6a42'); rr(x, q.y, w, 4, 2, '#c99668'); }
+      planks(q);
     }
     if (!on) { c.setLineDash([6, 5]); c.strokeStyle = '#fffaf0'; c.lineWidth = 2; c.globalAlpha = .5; c.strokeRect(q.x, q.y, q.w, q.h); c.setLineDash([]); }
     c.restore();
@@ -1200,7 +1224,8 @@ if (ART.v5) (function () {
     if (lit && !cpSeen[i]) { cpSeen[i] = true; cpToast[i] = t; emit('spark', cp + 14, ground - 100, 18, { spread: PI2, v: 120, life: .9, r: 2.6, col: '#ffe9a0' }); emit('heart', cp, ground - 140, 3, { v: 40, life: 1.2, r: 7, col: '#ff8a90' }); }
     if (!lit) cpSeen[i] = false;
     // vật tương tác ngay cạnh (nút, công tắc, cần gạt): lật cột đèn sang phía trống, dấu chân gắn lên cột thay cho tấm đá dưới đất
-    const near = [...(L.pads || []), ...(L.slamPads || []), ...(L.levers || [])].filter((q) => q.x < cp + 40 && q.x + q.w > cp - 40);
+    const m = lblOff ? 40 : 60;   // màn còn nhãn chữ (Tutorial): nhãn rộng hơn vật nên cần chừa thêm chỗ
+    const near = [...(L.pads || []), ...(L.slamPads || []), ...(L.levers || []), ...(L.gate ? [{ x: L.gate, w: 23 }] : [])].filter((q) => q.x < cp + m && q.x + q.w > cp - m);
     const flip = near.some((q) => q.x + q.w / 2 < cp) ? -1 : 1, crowded = near.length > 0;
     c.save(); c.translate(cp, ground);
     if (lit) glowAt(0, -70, 120 + S(t * 3) * 6, E.lamp === 'crystal' ? E.crystal : '#ffce68');
@@ -1248,9 +1273,11 @@ if (ART.v5) (function () {
     c.save(); c.translate(g, ground);   // lều sau chỗ ngồi của Hổ, trong khung nhìn cuối
     if (heroDrawing) { c.save(); c.translate(E.camp === 'pavilion' ? -140 : -40, 0); shelter(E, ready || won); c.restore(); }   // trang chủ: dời mái che sang trái để hộp menu bên phải không che
     else shelter(E, ready || won);
+    if (!cpList().some((cp) => Math.abs(g - 76 - cp) < 60)) {   // T03, T08: điểm hẹn sát lửa trại, bỏ cột đèn treo để hai cột không chồng nhau
     line(-76, 0, -76, -78, '#5b3a26', 4); line(-76, -74, -40, -70, '#5b3a26', 3); line(-46, -71, -46, -60, '#5b3a26', 1.5);   // cột đèn treo
     if (ready || won) glowAt(-46, -50, 34, '#ffe08a');
     oval(-46, -50, 7, 9, ready || won ? '#ffe9a0' : '#c9b48e'); rr(-51, -61, 10, 4, 2, '#513637');
+    }
     c.restore();
     if (heroFx !== 1) baseFire(false);
     if (label && !won) { const k = cpHit.filter(Boolean).length; pill(!ready ? 'Điểm hẹn ' + k + '/' + cpHit.length : n === 1 ? 'Đang chờ bạn… 1/2' : 'Lửa trại ' + n + '/2', g + FIRE_OFF, ground - 128); }

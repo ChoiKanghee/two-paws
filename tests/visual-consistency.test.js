@@ -10,12 +10,13 @@ const cut = (src, a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i + a.
 
 describe('Cổng: đóng hiện đủ ngay, mở trượt 0,3 s', () => {
   const GATE = cut(ART, '    if (q.on) {   // cổng: đóng = hiện đủ ngay', '    if (q.y <= 0) {');
+  const SLIDE = cut(ART, '  function slideGate(', '  const baseGate = drawGate');
   function gate(motion = true) {
     let T = 0, shut = true, gateK = new WeakMap();
     const drawn = [], q = { x: 100, y: 200, w: 40, h: 160, on: 'lv0' };
     const c = { save() {}, restore() {}, beginPath() {}, rect() {}, clip() {}, translate(x, y) { drawn.at(-1).dy = y; } };
     const cond = () => shut, now = () => T, motionOn = () => motion, gateV5 = () => {};
-    const draw = eval('(function (q) {' + GATE + '})');
+    const draw = eval('(function (q) {' + SLIDE + GATE + '})');
     return {
       frame(dt) { T += dt; drawn.push({ dy: 0 }); const r = draw(q); return r === undefined && drawn.at(-1).dy === 0 && gateK.get(q).k >= 1 ? 'none' : gateK.get(q).k; },
       set: (v) => { shut = v; }, reset: () => { gateK = new WeakMap(); },
@@ -132,5 +133,15 @@ describe('Sảnh / Hướng dẫn: lửa trại + đom đóm động trên ảnh
     assert.match(ART, /if \(document\.hidden \|\| ts - last < 32\) return;/);
     assert.match(CSS, /html\.v5 \.hero-fx\{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none\}/);
     assert.match(CSS, /#screen-howto\{background:#14382e var\(--v5bg,none\) 28% 100%\/cover no-repeat;isolation:isolate\}/);
+  });
+});
+
+describe('Tutorial có cảnh V5', () => {
+  it('mỗi màn T0x trong levels.js có một cảnh trong art-v5.js; vật chỉ Tutorial dùng có bản V5', () => {
+    const src = cut(ART, '  for (let i = 0; i < 8; i++) {\n    const id = ', '  const envOf = '), ENV = {};
+    new Function('ENV', 'mix', 'forest', 'W4', src)(ENV, (a) => a, (id) => ({ id }), {});
+    const levels = require('../public/levels.js'), ids = levels.filter((l) => l.group === 'tutorial').map((l) => l.id);
+    assert.deepEqual(Object.keys(ENV), ids);
+    for (const f of ['drawPit', 'drawTunnel', 'drawPlate', 'drawGate']) assert.ok(ART.includes('  ' + f + ' = function'), f);
   });
 });
