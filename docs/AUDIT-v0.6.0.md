@@ -100,7 +100,8 @@
 - **Cần máy thật:** mục B của `docs/REAL-DEVICE-TEST.md` (tắt Wi-Fi, khoá màn hình, chuyển app).
 
 ### 7.4 · Gợi ý
-- **Có:** gợi ý theo từng khu (`L.hints`), ẩn sau nút 💡 và chỉ hiện khi bấm (không lộ lời giải lần đầu), nút sáng khi sang khu mới, đổi tên phím sang nút cảm ứng trên điện thoại, ô gợi ý không đè khung chơi ở màn dọc.
+- **Đã làm (2026-12-23):** gợi ý hai nấc: bấm 💡 lần đầu ra câu nhẹ (`L.nudges` trong `levels.js`), lần hai ra cách làm (`L.hints`), lần ba đóng; chạm vào ô gợi ý hoặc Esc để đóng sớm mà không lộ cách làm. Menu tạm dừng cũng chỉ hiện nấc đã mở. Khu nghỉ, mini game và Lab giữ một nấc. Test: `tests/polish.test.js`.
+- **Có:** gợi ý theo từng khu (`L.hints`), ẩn sau nút 💡 và chỉ hiện khi bấm, nút sáng khi sang khu mới, đổi tên phím sang nút cảm ứng trên điện thoại, ô gợi ý không đè khung chơi ở màn dọc.
 - **Cần máy thật:** ô gợi ý không che nút cảm ứng ở mọi cỡ màn.
 
 ### 9 · Performance budget

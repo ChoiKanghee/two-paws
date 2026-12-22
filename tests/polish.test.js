@@ -11,6 +11,34 @@ describe('Phase 6 · gợi ý', () => {
   it('mọi gợi ý Tutorial + World 1–4 ≤ 110 ký tự (tối đa 2 dòng trong bong bóng, không che màn chơi)', () => {
     for (const L of ADV) for (const h of [L.hint, ...(L.hints || [])]) if (h) assert.ok(h.length <= 110, `${L.id}: ${h.length} ký tự: ${h}`);
   });
+  it('gợi ý hai nấc: mọi khu có câu nhẹ ≤ 70 ký tự, khác cách làm; chỉ khu nghỉ / mini game được bỏ trống', () => {
+    for (const L of ADV) {
+      const hs = L.hints || [L.hint];
+      assert.equal(L.nudges?.length, hs.length, L.id);
+      hs.forEach((h, k) => {
+        const n = L.nudges[k];
+        if (n === null) assert.match(h, /Cả hai cùng tới|không bắt buộc/, `${L.id} khu ${k + 1} thiếu câu nhẹ`);
+        else { assert.ok(n && n.length <= 70, `${L.id} khu ${k + 1}: ${n}`); assert.ok(!hs.includes(n)); }
+      });
+    }
+  });
+  it('nút 💡: câu nhẹ → cách làm → đóng; đóng sớm không lộ cách làm; khu mới bắt đầu lại từ câu nhẹ', () => {
+    const app = fs.readFileSync(path.join(PUB, 'app.js'), 'utf8'), a = app.indexOf("let lastMsg = ''"), b = app.indexOf('setStatus = (msg)', a);
+    assert.ok(a >= 0 && b > a);
+    const mk = (L) => new Function('L', `const els = {}, cls = () => ({ add() {}, remove() {}, toggle() {} });
+      const $ = (id) => els[id] || (els[id] = { classList: cls(), style: {}, setAttribute() {}, hidden: true, textContent: '' });
+      const view = 'game', touchMode = false, activeRole = () => null, addEventListener = () => {}, getComputedStyle = () => ({ position: 'static' });
+      ${app.slice(a, b)}
+      return { press: pressHint, close: () => setHintOpen(false), zone: setHint, step: hintStep, see: () => (hintOpen ? $('hintText').textContent : null) };`)(L);
+    const h = mk({ hint: 'A', hints: ['A', 'B', 'C'], nudges: ['a', 'b', null] });
+    h.zone('A'); assert.equal(h.see(), null);
+    h.press(); assert.match(h.see(), /^a /); h.close(); h.press(); assert.match(h.see(), /^a /);
+    assert.equal(h.step('A'), 'a', 'menu tạm dừng chưa được lộ cách làm');
+    h.press(); assert.equal(h.see(), 'A'); assert.equal(h.step('A'), null); h.press(); assert.equal(h.see(), null);
+    h.press(); assert.equal(h.see(), 'A', 'đã xem cách làm thì mở lại là cách làm');
+    h.zone('B'); assert.match(h.see(), /^b /, 'đang mở mà sang khu mới');
+    h.zone('C'); assert.equal(h.see(), 'C'); h.press(); assert.equal(h.see(), null);
+  });
   it('gợi ý không ghi sẵn chuỗi đáp án của puzzle random hóa (không có dãy ≥ 3 ký hiệu mật mã liền nhau)', () => {
     const SYM = '●■▲☾◆☀✿';
     for (const L of ADV) for (const h of L.hints || [L.hint]) if (h) assert.ok(!new RegExp('[' + SYM + '](\\s*[,·\\-]?\\s*[' + SYM + ']){2,}').test(h), `${L.id}: ${h}`);
