@@ -91,7 +91,8 @@
 ### P2 · Menu & sảnh Online (mục 8)
 - **Có:** menu V5 nền theo tiến độ World; sảnh chọn World bắt đầu, vai rõ (🐻 tạo phòng / 🐯 tham gia), copy mã phòng, lỗi cụ thể từ server ("Không tìm thấy phòng.", "Phòng đã đủ 2 người.", "Phòng không tồn tại hoặc đã hết hạn.", "Thao tác quá nhanh…", "Server đang đầy."). Token chỉ nằm trong sessionStorage, không trong link.
 - **Đã làm (2026-12-20, PR #41):** nút "Copy link mời" + nút Chia sẻ dùng link mời. Link chỉ chứa `?room=MÃ` (giữ `?art=` nếu đang thử), không chứa token. Mở link → sảnh, mã điền sẵn, người được mời tự bấm Tham gia; `?room` được xoá khỏi thanh địa chỉ. Tab đang có phòng thì nối lại phòng đó trước, thất bại mới mở link mời. Ảnh: `docs/evidence/lobby/`.
-- **Chưa:** mã **QR** (cần tự vẽ QR không thêm dependency lớn, hoặc bỏ), hoạt ảnh Gấu đợi Hổ / Hổ vào phòng.
+- **Chưa:** mã **QR** (cần tự vẽ QR không thêm dependency lớn, hoặc bỏ).
+- **Đã làm (2026-12-23):** phòng chọn nhân vật: tạo / vào phòng xong cả hai ở lại phòng, mỗi người chọn Kuma hoặc Tora (chạm lại để bỏ chọn), chủ phòng bấm Bắt đầu. Máy chủ giữ lựa chọn (`/api/pick`, `/api/start`), không cho hai người giữ cùng nhân vật; chủ phòng nhận theo chỗ ngồi, không còn theo vai Gấu. Phòng tạo không kèm `pick` vẫn vào game ngay như cũ. Ảnh: `docs/evidence/lobby/waiting-*.jpg`. Test: `tests/lobby-pick.test.js`. Hai máy thật: Not Tested.
 
 ### Kết nối (mục 8 "Connection")
 - **Có:** trạng thái đang kết nối / đã kết nối / mất kết nối / chờ nối lại; EventSource tự nối lại + `resume`; tải lại cùng tab vào lại đúng phòng, đúng vai; phòng đóng → hộp "Phòng đã đóng"; ẩn tab → thả nút.
