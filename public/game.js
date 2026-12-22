@@ -673,20 +673,25 @@ function drawGround(T){
  if(L.floors){const fl=[...L.floors].sort((a,b)=>a.x-b.x);for(let i=0;i<fl.length-1;i++){const a=fl[i].x+fl[i].w,b=fl[i+1].x;if(b>a&&vis(a,b)){rr(a,ground,b-a,70,0,T.pit||'#5c6d65');if(b-a>=120&&!(L.lakes||[]).some(q=>q.x<b&&q.x+q.w>a))text(obCfg().some(q=>q.type==='tank'&&q.x<b&&q.x+q.w>a)?'GIẾNG NƯỚC':'VỰC SÂU',(a+b)/2,ground+54,14,'#e0e7d8','center');}}}
  for(const f of floors()){if(!vis(f.x,f.x+f.w))continue;rr(f.x,ground,f.w,70,0,T.ground||'#a78b6f');rr(f.x,ground,f.w,10,3,T.grass||'#779a69');const bl=T.blade||'#88a976',x0=NOCULL?f.x+25:f.x+25+83*Math.max(0,Math.floor((camX-CULL-f.x-25)/83)),xe=NOCULL?f.x+f.w-4:Math.min(f.x+f.w-4,camX+W+CULL);for(let x=x0;x<xe;x+=83){line(x,ground+2,x-3,ground-7,bl,2);line(x,ground+2,x+6,ground-5,bl,2)}}
 }
+// Vật chỉ Tutorial / Lab dùng (tách hàm để art-v5.js vẽ đè được)
+function drawPit(q){if(leverOn){rr(q.x,ground,q.w,14,3,'#ba976b');for(let x=q.x+12;x<q.x+q.w;x+=24)line(x,ground+2,x,ground+12,'#8e6e4d',2);}else{rr(q.x,ground,q.w,70,0,'#5c6d65');text('VỰC SÂU',q.x+q.w/2,ground+38,14,'#e0e7d8','center');}}
+function drawTunnel(q){rr(q.x,q.y,q.w,q.h,7,'#a19e86');for(let y=q.y+30;y<q.y+q.h;y+=30)line(q.x+6,y,q.x+q.w-6,y,'#8f8d75',2);text('LỐI NHỎ',q.x+q.w/2,q.y+32,15,'#f9f5e7','center');}
+function drawPlate(q){rr(q.x,ground-5,q.w,7,3,plateOn?'#70ae76':'#e3b357');text(plateOn?'ĐÃ BẬT':q.kind==='box'?'HỘP':'GẤU + HỔ',q.x+q.w/2,ground+28,12,'#fff5de','center');}
+function drawGate(){if(unlocked())return;rr(L.gate,80,23,ground-80,4,'#829284');for(let y=90;y<ground;y+=16)line(L.gate+4,y,L.gate+19,y,'#aebbaa',2);}
 function drawScene(){
  updateCam();const o1=camX*.25,o2=camX*.45,T=worldOf(L).theme;
  drawBackdrop(o1,o2,T);
  c.save();c.translate(-camX,0);
  drawGround(T);
  drawWater(false);drawLakes();drawMud();
- if(L.pit){let q=L.pit;if(leverOn){rr(q.x,ground,q.w,14,3,'#ba976b');for(let x=q.x+12;x<q.x+q.w;x+=24)line(x,ground+2,x,ground+12,'#8e6e4d',2);}else{rr(q.x,ground,q.w,70,0,'#5c6d65');text('VỰC SÂU',q.x+q.w/2,ground+38,14,'#e0e7d8','center');}}
+ if(L.pit)drawPit(L.pit);
  drawTerrain();
  for(const q of L.plat||[]){if(vis(q.x,q.x+q.w))drawPlat(q,T);}
  for(const q of L.walls||[]){if(vis(q.x,q.x+q.w))drawWall(q,T);}
- if(L.tunnel&&!leverOn){let q=L.tunnel;rr(q.x,q.y,q.w,q.h,7,'#a19e86');for(let y=q.y+30;y<q.y+q.h;y+=30)line(q.x+6,y,q.x+q.w-6,y,'#8f8d75',2);text('LỐI NHỎ',q.x+q.w/2,q.y+32,15,'#f9f5e7','center');}
+ if(L.tunnel&&!leverOn)drawTunnel(L.tunnel);
  if(L.lever)drawLever(L.lever,leverOn);
  (L.levers||[]).forEach((q,i)=>{if(vis(q.x,q.x+32))drawLever(q,!!lvOn[i]);});
- if(L.plate){let q=L.plate;rr(q.x,ground-5,q.w,7,3,plateOn?'#70ae76':'#e3b357');text(plateOn?'ĐÃ BẬT':q.kind==='box'?'HỘP':'GẤU + HỔ',q.x+q.w/2,ground+28,12,'#fff5de','center');}
+ if(L.plate)drawPlate(L.plate);
  (L.pads||[]).forEach((q,i)=>{if(vis(q.x,q.x+q.w))drawPad(q,i);});
  (L.slamPads||[]).forEach((q,i)=>{if(vis(q.x,q.x+q.w))drawSlamPad(q,i);});
  drawCracks(T);
@@ -697,7 +702,7 @@ function drawScene(){
  drawObstacles(false);   // Obstacle System: bệ, ray, chông, bóng đá, sàn, cửa, quạt (sau lưng nhân vật)
  drawBoxes();
  for(const q of [].concat(L.spikes||[])){if(vis(q.x,q.x+q.w))drawSpikes(q);}
- if(L.gate&&!unlocked()){rr(L.gate,80,23,ground-80,4,'#829284');for(let y=90;y<ground;y+=16)line(L.gate+4,y,L.gate+19,y,'#aebbaa',2);}
+ if(L.gate)drawGate();
  cpList().forEach((cp,i)=>{if(vis(cp-60,cp+60))drawCheckpoint(cp,i,cpHit[i]);});
  drawPassSigns();
  drawCampfire(L!==HERO_L);

@@ -1,4 +1,4 @@
-# Graphics Overhaul V5 — Phase 0 … 13 (cả 4 World, khu cắm trại, menu, vật cản, mini game, vật phẩm, sửa lỗi nhỏ, bỏ nhãn chữ)
+# Graphics Overhaul V5 — Phase 0 … 14 (cả 4 World, khu cắm trại, menu, vật cản, mini game, vật phẩm, sửa lỗi nhỏ, bỏ nhãn chữ)
 
 Branch: `feature/graphics-overhaul-v5`. Phase 0–3 (cả World 1) đã merge vào `main` (PR #28, #29) và lên production, vẫn tắt mặc định (chỉ hiện với `?art=v5`). Phase 4–7 (World 2–4, khu cắm trại, menu) đã merge (PR #30–#34). Phase 7b (nền sảnh / hướng dẫn) đã push (commit 9b08017), PR do chủ dự án tạo.
 Phase 7c (HUD) và Phase 8 (vật cản World 3–4) đã merge (PR #36, fcb7672).
@@ -291,6 +291,19 @@ Quyết định của chủ dự án: nhãn chữ trong màn (tên vật, cách 
 - Giữ: chuỗi có số / dấu ! ? ⚠ … (đếm, cân, điểm hẹn x/y, cảnh báo), thông báo câu thường, bảng mã + ô nhập mã (`drawSigns`, `drawPuzzles`: nội dung câu đố), mini game (`drawMini`), nấc đang chọn của bánh xoay / van (trạng thái để đối chiếu bảng mã).
 - Dấu màu: đọc biểu thức tín hiệu của màn (`on`, `show`, `toA`, `toB`, `trig`, `stop`, `lock`…) cho cần gạt `l`, nút giữ `p`, công tắc dậm `s`; cơ cấu và thứ chúng điều khiển (cổng, cầu, bè, nhũ băng, bồn…) cùng nhóm có chung một chấm màu viền xanh đậm. Màu xếp theo vị trí trong màn (6 màu, lặp lại). Chấm trên bè đi theo bè. Không đổi dữ liệu màn.
 
+## Phase 14 — Tutorial T01–T08 (2026-12-23)
+
+Trước đó Tutorial có nhân vật V5 nhưng nền, đất, vật thể vẫn kiểu cũ. Chỉ đổi phần vẽ; luật chơi, hình học màn và nhãn chữ của Tutorial giữ nguyên.
+
+- Cảnh: rừng World 1 lúc sáng sớm; trời, lá và mặt trời đổi dần qua 8 màn để nối liền sang W1-01.
+- Bản V5 cho bốn vật chỉ Tutorial dùng: vực + cầu (T05), lối nhỏ (T04), nút hộp / nút đôi (T03, T05), cổng (T01, T03; trượt khi mở như các World). `game.js` tách bốn vật này thành `drawPit` / `drawTunnel` / `drawPlate` / `drawGate`, nét vẽ cũ không đổi.
+- Cổng V5 vẽ từ mép trên khung, khớp hộp va chạm (bản cũ vẽ từ y = 80 dù va chạm từ y = 0).
+- T03, T08: cột đèn điểm hẹn lật bên để không che cổng / nhãn cần gạt; bỏ cọc đèn lửa trại đứng sát cột đó.
+- Đã xem (desktop): cả 8 màn; T01, T04, T05, T08 khi cần gạt đã bật; T03 đẩy hộp bằng phím thật tới lúc cổng trượt; T01 lưu điểm hẹn. Di động giả lập 375×812: T01. `?art=legacy`: T03–T05 vẫn hình cũ. Không lỗi console. `draw()` desktop median 0,9 / p95 1,5 ms.
+- Ảnh: `before-p14-*`, `preview-p14-*` (trước khi sửa cột đèn T03 / T08), `after-p14-*`.
+- `npm test` (2026-12-23, Windows 11): node 1609 / 1609, integration 38 / 38 Pass.
+- Not Tested: máy thật, Online hai máy, chơi trọn cả 8 màn bằng phím thật.
+
 ## Khu cắm trại V5 (sau khi thắng, World 1–4)
 
 Mockup không có trang riêng cho khu cắm trại; dùng cảnh "end" (khung cuối) của từng màn trong Atlas-V5.
@@ -300,7 +313,7 @@ Mockup không có trang riêng cho khu cắm trại; dùng cảnh "end" (khung c
 - **Thanh đèn treo** bên trái (mockup): số bóng = thứ tự màn trong World (màn 3 → 3 bóng), cuối World đủ 5 bóng; sáng / dịu theo nhịp như bản cũ, tắt "Đèn" thì bóng xám, không quầng sáng.
 - Giữ từ `campsite.js`: bố cục chỗ ngồi, zoom, tư thế (ngủ, chăn, lắc nước…), ngọn lửa, hiệu ứng (lá, tuyết, đom đóm, giọt nước), giỏ vật phẩm thật, tim bay ở cảnh cuối World, dây cờ, cốc, rương.
 - Bỏ ở V5: cây/đồi/vòm hang/cầu gỗ/võng/mái lá kiểu cũ và dây đèn cũ (thay bằng thanh đèn mockup).
-- World 5–8 (chưa có màn) và Tutorial: không đổi.
+- World 5–8 (chưa có màn) và khu cắm trại sau Tutorial: không đổi.
 
 ---
 
