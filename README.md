@@ -6,7 +6,7 @@ Game hợp tác hai người: Kuma (Gấu) và Tora (Hổ) phong cách Mochi, c�
 
 | Chế độ | Dùng khi | Bàn phím | Điện thoại |
 |---|---|---|---|
-| **Chơi Online** | 2 người, 2 thiết bị, nối bằng mã phòng (người tạo phòng là Gấu, người tham gia là Hổ) | A W D hoặc ← ↑ →; **S** hoặc **↓** dùng kỹ năng (chỉ nhân vật của bạn) | Một bộ 3 nút `[←][↑][→]` |
+| **Chơi Online** | 2 người, 2 thiết bị, nối bằng mã phòng (vào phòng rồi mỗi người chọn Gấu hoặc Hổ, chủ phòng bấm Bắt đầu) | A W D hoặc ← ↑ →; **S** hoặc **↓** dùng kỹ năng (chỉ nhân vật của bạn) | Một bộ 3 nút `[←][↑][→]` |
 | **Chơi cùng thiết bị** | 2 người, 1 màn hình | Gấu: A W D + S · Hổ: ← ↑ → + ↓ | Hai bộ nút độc lập, Gấu bên trái (nâu), Hổ bên phải (cam) |
 | **Chơi một mình** | 1 người điều khiển cả hai | A W D hoặc ← ↑ → và S/↓ cho nhân vật đang chọn; **Tab** để đổi | Một bộ nút và nút "Đổi nhân vật" |
 

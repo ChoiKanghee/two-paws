@@ -50,7 +50,7 @@ const viaLink = (dir, fn) => {
 };
 let unacked = [], sentLog = [], inflight = 0, postQueued = false, netRev = 0;   // netRev: "đời" của phòng (tăng khi reset/retry/next/đổi kết nối); frame mang rev để server bỏ frame cũ đến muộn
 let roomReady = false, netSeen = false, busy = false;
-let players = { bear: false, tiger: false, tigerJoined: false };
+let players = { bear: false, tiger: false };
 const kbHeld = new Map();   // phím vật lý -> phím game đã ánh xạ lúc nhấn
 const padButtons = [...document.querySelectorAll('.pbtn')];
 const skillButtons = [...document.querySelectorAll('.sbtn')];
@@ -473,9 +473,9 @@ addEventListener('orientationchange', () => { releaseAll(); clearTimeout(fitLate
 let hudKey = '', hudIndex = -1;
 function pstate(role) {
   if (!netSeen) return ['wait', 'Đang kết nối…'];
-  if (role === 'bear') return players.bear ? ['on', 'Đã kết nối'] : ['off', 'Mất kết nối'];
-  if (!players.tigerJoined) return ['off', 'Chưa vào phòng'];
-  return players.tiger ? ['on', 'Đã kết nối'] : ['wait', 'Đang kết nối…'];
+  if (role !== online?.role && !seatsFull) return ['off', 'Chưa vào phòng'];
+  if (players[role]) return ['on', 'Đã kết nối'];
+  return role === hostRole ? ['off', 'Mất kết nối'] : ['wait', 'Đang kết nối…'];
 }
 function paintPlayer(dotId, textId, role) {
   const [cls, txt] = pstate(role);
@@ -485,7 +485,7 @@ function paintPlayer(dotId, textId, role) {
 }
 function syncHud(force) {
   if (hudIndex !== index) { hudIndex = index; lastMsg = ''; hintNow = ''; }
-  const key = [view, mode, index, won, checkpoint, online?.role, soloRole, roomReady, netSeen, netWeak, upWeak, players.bear, players.tiger, players.tigerJoined, campKeyState()].join('|');
+  const key = [view, mode, index, won, checkpoint, online?.role, soloRole, roomReady, netSeen, netWeak, upWeak, players.bear, players.tiger, seatsFull, campKeyState()].join('|');
   if (!force && key === hudKey) return;
   hudKey = key;
   if (won && view === 'game') saveWin(index);   // qua màn thì mở màn kế trong nhóm (mọi chế độ, trên thiết bị này)
@@ -511,7 +511,7 @@ function syncHud(force) {
   const banner = $('netBanner');
   banner.hidden = !(mode === 'online' && (!roomReady || netWeak || upWeak));
   if (!banner.hidden) {
-    $('bannerTitle').textContent = lostLong ? 'Chưa nối lại được · kiểm tra mạng (vẫn tự thử lại)' : roomReady && netWeak ? 'Mạng yếu · đang chờ dữ liệu…' : roomReady && upWeak ? 'Mạng yếu · thao tác của bạn chưa gửi được…' : players.tigerJoined ? 'Mất kết nối · chờ nối lại…' : 'Chờ người chơi thứ hai…';
+    $('bannerTitle').textContent = lostLong ? 'Chưa nối lại được · kiểm tra mạng (vẫn tự thử lại)' : roomReady && netWeak ? 'Mạng yếu · đang chờ dữ liệu…' : roomReady && upWeak ? 'Mạng yếu · thao tác của bạn chưa gửi được…' : seatsFull ? 'Mất kết nối · chờ nối lại…' : 'Chờ người chơi thứ hai…';
     paintPlayer('bnBearDot', 'bnBear', 'bear'); paintPlayer('bnTigerDot', 'bnTiger', 'tiger');
   }
 }
@@ -1272,6 +1272,26 @@ function connected(flag) {
 function setLobbyMsg(t) { $('lobbyMsg').textContent = t || ''; }
 
 let avatarCode = '';
+// Phòng chọn nhân vật: máy chủ giữ ai đã chọn gì (`pick`; null = đã bắt đầu), chủ phòng đang ngồi vai nào (`host`) và phòng đã đủ hai chỗ chưa (`guest`). Client chỉ vẽ và gửi lựa chọn.
+let lobbyPick = null, hostRole = null, seatsFull = false;
+function lobbyState(me) {   // me: vai đang ngồi. Trả về hai thẻ nhân vật, dòng gợi ý và nút Bắt đầu
+  const p = lobbyPick, them = me === 'bear' ? 'tiger' : 'bear', isHost = hostRole === me, away = seatsFull && !players[them], cards = {};
+  for (const r of ['bear', 'tiger']) {
+    const mine = r === me, [st, text] = pstate(r);
+    cards[r] = !p || !netSeen ? { st, text, mine, off: true }
+      : p[r] ? { st: mine ? 'on' : st, text: mine ? 'Bạn chọn' : away ? 'Bạn kia · mất kết nối' : 'Bạn kia chọn', mine, off: !mine }
+        : { st: 'off', text: 'Chạm để chọn', mine: false, off: false };
+  }
+  const both = !!p && p.bear && p.tiger && !away;
+  const hint = !netSeen ? 'Đang kết nối…'
+    : !seatsFull ? 'Gửi mã hoặc link mời cho người chơi thứ hai.' + (p ? ' Trong lúc đợi, bạn có thể chọn nhân vật trước.' : '')
+      : away ? 'Bạn kia đang mất kết nối. Đợi một chút nhé.'
+        : !p ? 'Đủ hai người rồi, đi thôi!'
+          : !p[me] ? 'Bạn chọn Kuma hay Tora?'
+            : !p[them] ? 'Đợi bạn kia chọn nhân vật. Muốn đổi thì chạm lại vào thẻ của bạn.'
+              : isHost ? 'Xong rồi, bấm Bắt đầu!' : 'Xong rồi, đợi chủ phòng bấm Bắt đầu.';
+  return { cards, both, hint, isHost, start: !!p && isHost };
+}
 function renderLobby() {
   const inRoom = !!online;
   $('lobbyForm').hidden = inRoom;
@@ -1284,12 +1304,33 @@ function renderLobby() {
       drawAvatar($('avBear').getContext('2d'), 120, 120, true);
       drawAvatar($('avTiger').getContext('2d'), 120, 120, false);
     }
-    paintPlayer('stBearDot', 'stBear', 'bear'); paintPlayer('stTigerDot', 'stTiger', 'tiger');
-    $('roomHint').textContent = online.role === 'bear'
-      ? 'Gửi mã hoặc link mời cho người chơi thứ hai. Đủ hai người, game tự bắt đầu.'
-      : 'Đã vào phòng. Chờ hai bên kết nối xong, game tự bắt đầu.';
-    $('leaveLobby').textContent = online.role === 'bear' ? 'Đóng phòng' : 'Rời phòng';
+    const v = lobbyState(online.role);
+    for (const r of ['bear', 'tiger']) {   // CSS: chưa ai chọn = mờ xám, đã chọn = thở nhẹ, đủ hai = nhảy mừng
+      const c = v.cards[r], el = document.querySelector('#lobbyRoom .player.' + r);
+      el.dataset.st = c.st; el.disabled = c.off; el.setAttribute('aria-pressed', c.mine);
+      $(r === 'bear' ? 'stBear' : 'stTiger').textContent = c.text;
+      $(r === 'bear' ? 'stBearDot' : 'stTigerDot').className = 'dot ' + c.st;
+    }
+    $('lobbyRoom').classList.toggle('together', v.both);
+    $('lobbyRoom').classList.toggle('still', !campOpts.motion);
+    if ($('roomHint').textContent !== v.hint) $('roomHint').textContent = v.hint;   // aria-live: chỉ đọc khi đổi
+    $('startRoom').hidden = !v.start; $('startRoom').disabled = !v.both;
+    $('leaveLobby').textContent = v.isHost ? 'Đóng phòng' : 'Rời phòng';
   }
+}
+async function lobbyDo(action, body = {}) {
+  if (!online) return;
+  const info = online;
+  try { await api(action, { ...credential(), ...body }); if (online === info) setLobbyMsg(''); }
+  catch (e) { if (online === info && view === 'lobby') setLobbyMsg(transient(e) ? 'Mạng chập chờn. Hãy bấm lại.' : e.message); }
+}
+for (const r of ['bear', 'tiger']) document.querySelector('#lobbyRoom .player.' + r).onclick = () => lobbyDo('pick', { role: lobbyPick && lobbyPick[r] ? null : r });
+$('startRoom').onclick = () => lobbyDo('start');
+// Đổi nhân vật = đổi vai trong phòng: bộ dự đoán và phiên đã lưu phải theo vai mới. Chỉ xảy ra trước khi bắt đầu.
+function setRole(role) {
+  online.role = role;
+  predictor = TwoPawsNet.createPredictor(role); pview = TwoPawsNet.createPredictView(role, net, predictor, predEng);
+  try { sessionStorage.setItem('twoPawsRoom', JSON.stringify(online)); } catch {}
 }
 
 // Một đường khôi phục cho mỗi phòng (RC v0.6.0, BUG-05/06): EventSource báo lỗi, luồng đóng hẳn, hay luồng mở mà im lặng đều đi qua lost() + recover().
@@ -1344,7 +1385,7 @@ const LOST_MSG = 'Chưa nối lại được với máy chủ. Kiểm tra mạng
 function openRoom(info) {
   online = info; mode = 'online'; markerRole = null; setSolo(false);
   requestGeneration++; sequence = Date.now() * 1000; netRev = 0; inflight = 0; postQueued = false; unacked = []; sentLog = []; net.reset(); snapDec.reset(); predictor = TwoPawsNet.createPredictor(info.role); pview = TwoPawsNet.createPredictView(info.role, net, predictor, predEng);
-  roomReady = false; netSeen = false; players = { bear: false, tiger: false, tigerJoined: false };
+  roomReady = false; netSeen = false; players = { bear: false, tiger: false }; lobbyPick = null; hostRole = null; seatsFull = false;
   connected(false); releaseAll();
   try { sessionStorage.setItem('twoPawsRoom', JSON.stringify(info)); } catch {}
   setLobbyMsg('');
@@ -1366,7 +1407,8 @@ function openRoom(info) {
       netSeen = true; lostSince = 0; lostLong = false; lastSnapAt = now; rec.tries = 0; rec.next = 0;
       if (netWeak) { netWeak = false; syncHud(true); }
       if (typeof s.rev === 'number' && s.rev !== netRev) { netRev = s.rev; unacked = unacked.filter((f) => f.rev >= netRev); if (predictor) predictor.drop(netRev); sentLog = sentLog.filter((f) => f.rev >= netRev); pendingJump = pendingSkill = false; }   // đời mới: bỏ input chưa xác nhận của đời cũ (nhảy/kỹ năng cũ không được áp vào màn vừa reset)
-      players = s.players || players;
+      if ((s.you === 'bear' || s.you === 'tiger') && s.you !== online.role) setRole(s.you);
+      players = s.players || players; lobbyPick = s.pick || null; hostRole = s.host || null; seatsFull = !!s.guest;
       roomReady = !!s.ready;
       campNet = s.camp || null;   // Ready + thời gian màn của server (chỉ có khi đã thắng màn)
       connected(s.ready);   // đổi trạng thái sẵn sàng: xóa bộ đệm trước khi nhận snapshot mới
@@ -1376,7 +1418,7 @@ function openRoom(info) {
       while (sentLog.length && sentLog[0].seq <= ack) diag.ack(now - sentLog.shift().t);
       if (view !== 'game') applyNetView(now);   // trong màn chơi: vòng vẽ (rAF) tự lấy trạng thái mỗi khung, không làm hai lần
       if (view === 'lobby') renderLobby();
-      if (s.ready && view === 'lobby') showView('game');
+      if (view === 'lobby' && s.ready) showView('game');
       syncHud();
     });
   };
@@ -1484,7 +1526,7 @@ async function enter(kind, resume = null) {   // resume: lần đang chờ đọ
   else if (!entering || entering.key !== key || Date.now() - entering.at > 300000) entering = { key, rid: newRid(), at: Date.now() };
   const rid = entering.rid;
   pendingSave(kind, { ...body }, entering);   // lưu trước khi gửi lần đầu
-  body.rid = rid;
+  body.rid = rid; if (kind === 'create') body.pick = true;   // phòng có bước chọn nhân vật
   busy = true; lobbyLock();
   setLobbyMsg('Đang kết nối…');
   try {
@@ -1508,13 +1550,13 @@ async function enter(kind, resume = null) {   // resume: lần đang chờ đọ
 // Phòng không còn nữa (người kia đã đóng phòng, phòng hết hạn hoặc máy chủ khởi động lại): báo bằng hộp thoại, bấm OK về Menu.
 function roomClosed() {
   if (!$('notice').hidden) return;
-  const tiger = online?.role === 'tiger';
+  const guest = !!hostRole && hostRole !== online?.role;
   releaseAll();
   paused = true;   // khóa input, màn chơi đứng yên phía sau hộp thoại
   $('pause').hidden = $('confirm').hidden = true;
   $('nTitle').textContent = 'Phòng đã đóng';
-  $('nText').textContent = tiger
-    ? 'Gấu đã rời phòng (hoặc phòng không còn tồn tại). Bạn sẽ quay về Menu.'
+  $('nText').textContent = guest
+    ? 'Chủ phòng đã rời đi (hoặc phòng không còn tồn tại). Bạn sẽ quay về Menu.'
     : 'Phòng không còn tồn tại. Bạn sẽ quay về Menu.';
   $('notice').hidden = false;
   $('nOk').focus();
@@ -1736,7 +1778,7 @@ function openInvite() {
     showView('lobby'); wakeServer();
     if (!inviteOk) { setLobbyMsg('Link mời không hợp lệ. Hãy xin lại link hoặc nhập mã phòng 6 ký tự.'); return; }   // không tự vào phòng; chỉ điền mã
     $('joinCode').value = code;
-    setLobbyMsg('Bạn được mời vào phòng ' + code + ' · bấm Tham gia để vào làm 🐯 Tora (Hổ).');
+    setLobbyMsg('Bạn được mời vào phòng ' + code + ' · bấm Tham gia để vào phòng.');
     $('joinRoom').focus({ preventScroll: true });
   };
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', open, { once: true }); else open();
@@ -1761,7 +1803,7 @@ function resumeSaved(info, tries = 0) {
       recovering = null; forgetRoom(); awakeAt = performance.now(); netAvail = 'ready'; lobbyLock();
       const inv = /^[A-HJ-NP-Z2-9]{6}$/.test(inviteCode) && inviteCode !== info.code;
       if (inv) $('joinCode').value = inviteCode;
-      setLobbyMsg('Phòng ' + info.code + ' đã đóng hoặc hết hạn.' + (inv ? ' Bạn được mời vào phòng ' + inviteCode + ' · bấm Tham gia để vào làm 🐯 Tora (Hổ).' : ''));
+      setLobbyMsg('Phòng ' + info.code + ' đã đóng hoặc hết hạn.' + (inv ? ' Bạn được mời vào phòng ' + inviteCode + ' · bấm Tham gia để vào phòng.' : ''));
       return;
     }
     const wait = RECOVER_WAIT[Math.min(tries, RECOVER_WAIT.length - 1)];
