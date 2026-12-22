@@ -516,16 +516,24 @@ function syncHud(force) {
   }
 }
 // Gợi ý v2: gợi ý của màn / khu (và cách chơi mini game) KHÔNG tự hiện đè lên màn chơi. Sang khu mới thì nút 💡 trên HUD sáng nhẹ;
-// bấm 💡 mới hiện nội dung (trong thanh HUD), bấm lại hoặc Esc để đóng. Không tạm dừng game (mọi chế độ). Thông báo ngắn (checkpoint…) vẫn hiện như cũ.
-let lastMsg = '', hintNow = '', hintOpen = false;
+// bấm 💡 mới hiện nội dung (trong thanh HUD): lần 1 gợi ý nhẹ (L.nudges), lần 2 cách làm, lần 3 đóng; chạm vào ô gợi ý hoặc Esc để đóng sớm. Khu đã xem cách làm thì mở lại là cách làm. Không tạm dừng game (mọi chế độ). Thông báo ngắn (checkpoint…) vẫn hiện như cũ.
+let lastMsg = '', hintNow = '', hintOpen = false, hintFull = false;
 // Điện thoại: đổi tên phím trong câu gợi ý sang nút cảm ứng (⬇ = dậm của Gấu, ⚡ = Dash của Hổ, ← ↑ → = di chuyển / nhảy)
 function hintFor(h) {
   if (!touchMode || !h) return h;
   return h.replace('nhấn S (nút ⬇)', 'nhấn nút ⬇').replace(/Dash \(S hoặc ⬇\)/, 'Dash (nút ⚡)').replace(/\((S\/⬇|S)\)/g, '(nút ⬇)').replace('giữ D + nhấn W', 'giữ nút → và nhấn ↑');
 }
+function nudgeFor(h) {   // câu nhẹ của gợi ý h; null = không có (khu nghỉ, mini game, Lab): hiện thẳng h
+  const i = L.hints ? L.hints.indexOf(h) : -1;
+  return (L.nudges && (i >= 0 || h === L.hint) && L.nudges[Math.max(0, i)]) || null;
+}
+const hintStep = (h) => (hintFull && h === hintNow ? null : nudgeFor(h));   // câu nhẹ còn phải hiện trước; null = tới nấc cách làm
+function pressHint() {
+  if (hintOpen && hintStep(hintNow)) { hintFull = true; setHintOpen(true); } else setHintOpen(!hintOpen);
+}
 function paintHint() {
   const role = activeRole();
-  $('hintText').textContent = (role ? ROLES[role].emoji + ' ' : '') + hintFor(hintNow);
+  $('hintText').textContent = (role ? ROLES[role].emoji + ' ' : '') + (hintStep(hintNow) ? hintStep(hintNow) + ' (💡 cách làm)' : hintFor(hintNow));
 }
 // Dọc: ô gợi ý nằm trong khoảng trống giữa HUD và khung chơi; màn hình thấp (320×568) thì co ô lại và cuộn bên trong, không đè lên canvas
 function fitHint() {
@@ -546,7 +554,7 @@ function setHintOpen(v) {
 }
 function setHint(h) {
   if (h === hintNow) return;
-  hintNow = h;
+  hintNow = h; hintFull = false;
   if (hintOpen) paintHint();
   else if (h) { const b = $('btnHint'); b.classList.remove('glow'); void b.offsetWidth; b.classList.add('glow'); }   // khu mới: sáng lại từ đầu
 }
@@ -567,7 +575,7 @@ function openPause() {
   paused = true;
   $('pause').hidden = false;
   $('pauseNote').textContent = mode === 'online' ? 'Game online vẫn chạy khi bạn mở menu.' : '';
-  $('pHint').textContent = hintFor(levelHint());
+  $('pHint').textContent = hintStep(levelHint()) || hintFor(levelHint());
   $('pLeave').textContent = mode === 'online' ? 'Rời phòng · về Menu' : 'Về Menu';
   $('pFs').hidden = !fsSupported;
   $('pResume').focus();
@@ -1652,7 +1660,8 @@ $('shareRoom').onclick = async () => {
 };
 
 $('btnMenu').onclick = openPause;
-$('btnHint').onclick = () => setHintOpen(!hintOpen);
+$('btnHint').onclick = pressHint;
+$('hintPanel').onclick = () => setHintOpen(false);
 $('btnRestart').onclick = () => openConfirm('restart');
 $('pRestart').onclick = () => openConfirm('restart');
 $('btnRetry').onclick = () => openConfirm('retry');

@@ -1983,6 +1983,41 @@
   ];
   mlab.forEach((l) => { l.group = 'mlab'; l.skills = ['slam', 'dj', 'dash']; });
   const levels = tutorial.concat(adventure, world2, world3, world4, lab, tlab, vlab, mlab);
+  // Gợi ý hai nấc: câu nhẹ hiện trước (chỉ hướng để ý, không nói cách làm), bấm 💡 lần nữa mới tới `hint` / `hints`. Cùng thứ tự với `hints`; null = khu nghỉ / mini game, không có gì để giấu.
+  const N_MUD = 'Bùn giữ chân Hổ. Ai lội bùn khỏe hơn?', N_VALVE = 'Có bảng ghi sẵn van nào mở. Ai đọc, ai xoay?', N_FLOW = 'Nước phải chảy tới bánh xe. Ống nào đang lệch?',
+    N_PUMP = 'Bờ quá cao, nhưng phao nổi theo mực nước.', N_LOCK = 'Nước đi qua lần lượt hai buồng. Xem SƠ ĐỒ CỐNG trước nhé.', N_CRATE = 'Thùng thì nặng, cần gạt thì cao. Chia việc thế nào?',
+    N_MAP2 = 'Bản đồ bị chia đôi. Mỗi người chỉ thấy một nửa.', N_LOAD = 'Bè không chở nổi tất cả. Ai nên đi đường khác?', N_CACHE = 'Gần đây có kho báu tùy chọn. Thùng gỗ dùng làm gì nhỉ?';
+  const NUDGES = {
+    'T01': ['Bục cao quá sức Hổ. Bạn Gấu giúp được gì không?'],
+    'T02': ['Ai trong hai bạn không sợ nước?'],
+    'T03': ['Nút vàng cần vật nặng. Ai đủ sức đẩy?'],
+    'T04': ['Khe hẹp quá. Ai nhỏ hơn nhỉ?'],
+    'T05': ['Cần gạt ở trên cao. Nhớ lại màn đầu tiên xem.'],
+    'T06': ['Công tắc này cần một cú thật nặng từ trên cao.'],
+    'T07': ['Nhảy một lần chưa tới. Hổ còn làm được gì khi đang bay?'],
+    'T08': ['Nhảy thường không qua nổi. Hổ có một chiêu rất nhanh.'],
+    'W1-01': ['Cần gạt trên cao mở lối cho bạn. Ai lên được đó?', 'Cầu có liên quan tới nút dưới đất. Thử đứng lên xem.', 'Gai và nước cần hai cách qua khác nhau.', 'Có một công tắc cho Gấu và một cần gạt cho Hổ.'],
+    'W1-02': ['Khe này chỉ vừa một người.', 'Bệ chỉ chạy khi có người giúp từ bên kia.', 'Trần thấp nên đừng nhảy. Tìm cách hạ chông.', 'Hai nút cuối cần đủ sức nặng. Xung quanh có gì đẩy được?'],
+    'W1-03': ['Sàn này không chịu được lâu. Đừng dừng lại.', 'Bập bênh có thể phóng một người lên cao.', 'Nước dâng cũng mở ra lối đi. Nhớ ai không lội được.', 'Bệ có nhịp riêng. Quan sát một vòng trước đã.'],
+    'W1-04': ['Chỉ một bạn sang được bờ kia trước.', 'Thang cần người giữ. Lên trước thì nhớ người ở dưới.', 'Mỗi cầu gắn với một nút. Hai bạn thay phiên nhau.', 'Gờ cao cần một bậc kê. Cửa cuối cần cả hai người.'],
+    'W1-05': ['Nước nông vẫn là nước. Ai chở ai?', 'Người đi cần tin người giữ.', 'Công tắc cuối đường cần một cú nặng từ trên cao.', 'Hổ phải qua trước. Dùng hết các chiêu đã học.', 'Một người đọc, một người nhập. Rồi mỗi người một nút.'],
+    'W2-01': ['Gờ đá cao quá. Có gì kê làm bậc được không?', 'Mã ở phòng này, ổ nhập ở phòng kia. Chia nhau ra.', 'Bệ nâng không tự chạy. Ai ở lại giúp?', 'Để ý bóng đen dưới đất. Bên kia có cách làm đá ngừng.', 'Hai bên cân phải bằng số cần. Mỗi người nặng bao nhiêu?', 'Đá XEM sẽ cho bạn thấy một thứ cần nhớ.', 'Có hai tầng đường đi. Sàn nứt dưới chân Gấu trông yếu lắm.'],
+    'W2-02': ['Hai hành lang, hai người. Cửa của bạn do người kia mở.', 'Mỗi bia chỉ có nửa mã.', 'Vực cần cầu, cầu cần người giữ.', 'Bàn cân cần đúng số. Gần đây có gì đặt lên được?', 'Bóng đen báo trước chỗ nguy hiểm. Có mái để trú.', 'Nhớ thật kỹ. Có bục chỉ một người với tới.', 'Suối rộng quá sức Hổ. Đi cùng nhau thì sao?'],
+    'W2-03': ['Con dốc sẽ giúp bạn chuyển hộp.', 'Cân nặng của Gấu, Hổ và hộp khác nhau. Thử cộng lại.', 'Một bên xuống thì bên kia lên.', 'Bập bênh cần một cú thật mạnh.', 'Cửa mở không lâu. Bấm xong là phải chạy.', null, 'Hốc thấp chỉ vừa một người, và ở đó có thứ để đọc.'],
+    'W2-04': ['Sàn yếu lắm, đừng đứng lâu. Có một ô khác hẳn các ô kia.', 'Để ý bóng đen. Cụm đá cuối cần người giúp.', 'Mã bị tách ra hai tầng. Gọi cho nhau nghe nhé.', 'Bệ nâng cần người giữ. Người lên trước đừng quên bạn.', 'Chông có nhịp riêng. Nhìn vài lần rồi hãy đi.', 'Cửa thoát phụ thuộc vào mực nước.', 'Cầu cần người đứng giữ. Thay phiên nhau qua.'],
+    'W2-05': ['Lối này mở đường cho lối kia. Tách ra đi.', 'Mã nằm ở ba bia. Tìm cho đủ đã.', 'Tầng giữa cần nhờ sức nặng của bạn mình.', 'Bập bênh đưa một người lên đường trên.', null, 'Chuỗi dài hơn mọi khi. Mỗi người nhớ một nửa?', 'Nước dâng thì thứ gì sẽ nổi lên?', 'Hai nút phải cùng lúc, rồi chạy thật nhanh.'],
+    'W3-01': ['Băng trơn lắm, phanh sớm nhé. Gấu cần một bậc kê.', 'Đừng lo trượt quá đà. Một bạn sẽ qua vực trước.', 'Hồ quá rộng cho Hổ. Cầu băng cần người giữ.', 'Băng mỏng chịu được ai?', 'Hai đá xoay điều khiển hai thứ. Thử xoay và nhìn quanh.', 'Có tầng băng chắc, có tầng không. Tìm nơi nhìn được từ trên cao.', null, null],
+    'W3-02': ['Dưới nắp băng nứt hình như có gì đó.', 'Mỗi tinh thể có chỗ của nó. Nhìn hình dạng.', 'Tia sáng cần đổi hướng. Thử các đá xoay.', 'Tường băng sợ nóng. Tìm nút cần vật nặng.', 'Nhũ băng rơi xuống có khi lại có ích.', 'Ba mảnh, ba hình. Chia nhau đi tìm.', 'Mạng gương đầu sáng thì mới tới mạng sau.', null],
+    'W3-03': ['Để người nhẹ đi dò đường trước.', 'Trên đài cao có thứ giúp Gấu đi an toàn.', 'Hộp đang kẹt trên lớp băng. Làm sao cho nó rơi?', 'Bè nhỏ lắm. Đi từng người thôi.', 'Cầu băng cần người giữ ở một bờ.', 'Dưới mái băng có kho báu. Đường chính vẫn ở trên.', null, null],
+    'W3-04': ['Nhìn lá cờ trước khi nhảy.', 'Gió đẩy Hổ, nhưng có đẩy nổi Gấu không?', 'Bệ nâng cần người giữ từ trên vách.', 'Nhũ băng rung trước khi rơi. Có cách làm chúng ngừng.', 'Bè này chạy bằng gió.', 'Tuyết cần đường lăn thông suốt. Tìm chỗ cao mà đứng.', null, 'Cổng cần hai công tắc. Đừng leo lúc gió giật.', null],
+    'W3-05': ['Bậc đá cao quá. Tìm thứ kê chân cho Gấu.', 'Đọc biển báo trước khi chọn đường.', 'Mê cung có sơ đồ. Tìm chỗ cao.', 'Nguồn sáng đang bị khóa. Nó cần một tinh thể.', 'Giữa hồ có đảo, trên đảo có hai nút.', 'Xem thanh chắn trước khi đẩy tuyết.', 'Kho báu tùy chọn: mỗi mảnh hợp với một người.', null, 'Gió, gương, rồi nút cuối. Từng thứ một.', null],
+    'W4-01': [N_MUD, 'Hồ rộng quá. Có thứ gì nổi lên làm cầu được không?', N_CRATE, 'Ván nào chắc, ván nào không? Trên chòi có thứ để đọc.', N_VALVE, 'Bè chở được cả hai. Bến cần mở chốt trước.', null, null],
+    'W4-02': [N_VALVE, N_PUMP, N_FLOW, N_LOAD, N_LOCK, null, N_MAP2, null],
+    'W4-03': ['Bè có nhịp riêng. Đợi nó cập bến.', N_FLOW, 'Không có bản đồ. Ai dò ván mà không làm chìm?', N_CACHE, 'Nhìn lau sậy để biết dòng nước. Mỗi người một cách qua.', N_PUMP, null, N_LOCK, null],
+    'W4-04': [N_MUD, 'Nước dâng có báo trước. Tìm chỗ cao, hoặc giúp nhau xả nước.', N_CRATE, N_VALVE, N_FLOW, N_PUMP, null, N_LOCK, null],
+    'W4-05': [N_MUD, N_MAP2, N_VALVE, N_FLOW, N_CACHE, N_LOAD, 'Lần này dòng nước mạnh hơn cả Gấu. Hổ giúp được gì?', null, N_LOCK, null],
+  };
+  levels.forEach((l) => { if (NUDGES[l.id]) l.nudges = NUDGES[l.id]; });
   levels.worlds = WORLDS;   // thuộc tính của mảng (không phải một màn): engine/server chỉ duyệt phần tử nên không bị ảnh hưởng
   if (typeof module !== 'undefined' && module.exports) module.exports = levels;
   else root.TWO_PAWS_LEVELS = levels;

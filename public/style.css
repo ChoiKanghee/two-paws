@@ -119,6 +119,7 @@ th{background:#eef2e6}
 .hud.won .badge,.hud.won .net{display:none}
 /* Gợi ý v2: mở thì thế chỗ tên màn trong HUD; contain:size → HUD không cao thêm, canvas giữ nguyên cỡ. Dài quá thì cuộn trong ô. */
 .hintpanel{flex:1 1 0;min-width:0;align-self:stretch;contain:size;overflow-y:auto;margin:0;display:flex;flex-direction:column;font-size:13px;line-height:1.3;font-weight:650;color:var(--ink);text-align:center}
+.hintpanel{cursor:pointer}
 .hintpanel span{margin:auto 0}
 .hud.hint-open .hud-mid{display:none}
 .hintbtn[aria-expanded=true]{background:#fff4cf}
