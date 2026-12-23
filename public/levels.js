@@ -32,41 +32,12 @@
     { id: 'T08', group: 'tutorial', name: 'Hổ nhanh như chớp', hint: 'Khe quá rộng để nhảy. Hổ nhảy rồi nhấn Dash (S hoặc ⬇) khi đang bay, sang bên kia gạt cần để bắc cầu cho Gấu.', skills: ['dash'],
       floors: [{ x: 0, w: 330 }, { x: 630, w: 330 }], bridges: [{ x: 330, y: 400, w: 300, h: 14, show: 'l0' }], levers: [{ x: 700, y: 361, w: 32, h: 39 }], cp: 780 },
   );
-  // ---- Adventure · World 1 · W1-01 "Tin nhau nào!": bốn khu liên tiếp, ba checkpoint giữa màn, camera chia đoạn (cams). ----
-  // Số đo từ engine (node tools/measure.js): Gấu nhảy cao 82, xa 145; Hổ nhảy cao 137, xa 244; nhảy kép cao 252, xa 470; nhảy kép + Dash xa 619; Dash trên đất ≈ 103.
-  //  A  x 0–905      Bục cao: tường cao 150 (Gấu không lên được, Hổ lên bằng cõng hoặc nhảy kép) có cần gạt; gạt xong hiện bậc cho Gấu → CP1 (800)
-  //  B  x 755–1715   Cầu niềm tin: vực rộng 680 > 619 + 29 (mọi tổ hợp Hổ tự bay); nút A (trái) hoặc B (phải) giữ cầu → CP2 (1650)
-  //  C  x 1595–2555  Gai (bệ nghỉ hai bên) rồi nước nông 520: Hổ phải được Gấu cõng → CP3 (2500)
-  //  D  x 2445–3405  Công tắc dậm mở cổng (Gấu) → khe 160 dưới trần thấp, qua bằng Dash (hoặc nhảy kép) → bục cao 200 bằng nhảy kép, gạt cần hạ cầu cho Gấu → lửa trại (3260)
+  // ---- Adventure · World 1. Số đo từ engine (node tools/measure.js): Gấu nhảy cao 82, xa 145; Hổ nhảy cao 137, xa 244; nhảy kép cao 252, xa 470; nhảy kép + Dash xa 619; Dash trên đất ≈ 103.
   const adventure = [
-    { id: 'W1-01', group: 'adventure', name: 'Tin nhau nào!', skills: ['slam', 'dj', 'dash'],
-      hint: 'Hổ lên bục cao (cõng hoặc nhảy kép) và gạt cần để hiện bậc thang cho Gấu.',
-      hints: [
-        'Hổ lên bục cao (Gấu cõng hoặc nhảy kép) rồi gạt cần: bậc thang hiện ra cho Gấu.',
-        'Cầu chỉ hiện khi có người giữ nút: giữ cho nhau qua. Đừng rời nút khi bạn đang trên cầu!',
-        'Gai thì nhảy qua. Nước thì Hổ phải ngồi trên đầu Gấu: Gấu đi được dưới nước.',
-        'Gấu nhảy lên bục rồi dậm xuống công tắc (S/⬇). Hổ Dash qua khe, nhảy kép lên bục cao gạt cần hạ cầu cho Gấu.',
-      ],
-      cp: [800, 1650, 2500], spawns: [[775, 830], [1612, 1680], [2490, 2548]], cams: [0, 755, 1595, 2445], goal: 3260,
-      floors: [{ x: 0, w: 905 }, { x: 1585, w: 1315 }, { x: 3060, w: 360 }],
-      walls: [
-        { x: 420, y: 250, w: 120, h: 150 },                                       // A: tường cao 150
-        { x: 2800, y: 0, w: 24, h: 400, on: '!s0' },                              // D: cổng, mở khi dậm công tắc
-        { x: 2870, y: 0, w: 220, h: 312 },                                        // D: trần thấp trên khe (Gấu đi lọt, Hổ nhảy không cao được)
-      ],
-      levers: [{ x: 435, y: 211, w: 32, h: 39 }, { x: 3150, y: 161, w: 32, h: 39 }],
-      plat: [{ x: 2640, y: 335, w: 130, h: 16 }, { x: 3120, y: 200, w: 100, h: 16 }],
-      slamPads: [{ x: 2670, w: 70, y: 335 }],
-      pads: [{ x: 865, w: 30, who: 'any' }, { x: 1597, w: 50, who: 'any' }],
-      bridges: [
-        { x: 290, y: 345, w: 70, h: 16, show: 'l0', kind: 'step' }, { x: 360, y: 290, w: 60, h: 16, show: 'l0', kind: 'step' },   // A: bậc cho Gấu
-        { x: 905, y: 400, w: 680, h: 14, show: 'p0|p1' },                                                                       // B: cầu niềm tin
-        { x: 2900, y: 400, w: 160, h: 14, show: 'l1' },                                                                         // D: cầu qua khe
-      ],
-      spikes: { x: 1790, w: 50 }, water: { x: 1960, w: 520 } },
+    { id: 'W1-01', group: 'adventure', name: 'Hành trình xuyên rừng', skills: ['slam', 'dj', 'dash'] },   // 14 khu, dựng bằng w1Rooms bên dưới
   ];
-  // ---- W1-02 … W1-05: cùng khung như W1-01: mỗi đoạn rộng một khung nhìn 960, đoạn k bắt đầu ở 850·k (cams), checkpoint k ở 850·(k+1) + 45,
-  // lửa trại ở 850·n + 820 (vùng đích chạm mép phải khung: đi quá cũng vẫn đứng trong vùng). Cổng/tường chặn đường đều cao từ y = −300 (không bay qua được kể cả đứng trên đầu Gấu + nhảy kép).
+  // ---- W1-02 … W1-05: các khu đầu: mỗi đoạn rộng một khung nhìn 960, đoạn k bắt đầu ở 850·k (cams), checkpoint k ở 850·(k+1) + 45,
+  // sau khu cuối ở đây là 10 khu nối thêm (w1More). Cổng/tường chặn đường đều cao từ y = −300 (không bay qua được kể cả đứng trên đầu Gấu + nhảy kép).
   // Vực/nước mà Hổ không được tự qua rộng ≥ 680 (> nhảy kép + Dash ≈ 619) hoặc nằm dưới trần thấp.
   const seg = (n) => Array.from({ length: n + 1 }, (_, k) => 850 * k);
   const cps = (n) => Array.from({ length: n }, (_, k) => 850 * (k + 1) + 45);
@@ -117,11 +88,12 @@
         { x: 940, w: 50, who: 'tiger', label: 'HỔ GIỮ' }, { x: 1700, w: 40, who: 'bear', label: 'GẤU GIỮ' },
         { x: 1805, w: 50, who: 'any', label: 'HẠ CHÔNG' }, { x: 2300, w: 50, who: 'any', label: 'HẠ CHÔNG' },
         { x: 3060, w: 110, who: 'box', label: 'ĐẶT HỘP' }, { x: 3210, w: 60, who: 'bear', label: 'GẤU NẶNG' },
+        { x: 3330, w: 50, who: 'any', label: 'MỞ LẠI' },   // sau cửa: người qua trước mở lại cho bạn
       ],
       obstacles: [
         { type: 'mover', mode: 'hold', a: [1010, 400], b: [1570, 400], w: 120, speed: 130, on: 'p0|p1', release: 'return', warn: .3 },
         { type: 'spikes', x: 1900, w: 360, down: 'p2|p3', warn: .6 },
-        { type: 'tgate', x: 3290, y: -300, w: 26, h: 700, open: 'p4&p5', time: 4 },
+        { type: 'tgate', x: 3290, y: -300, w: 26, h: 700, open: 'p4&p5|p6', time: 4 },
       ] },
   );
   //  W1-03 "Gấu dậm nhẹ thôi!"
@@ -189,10 +161,11 @@
         { x: 1830, w: 50, who: 'any', label: 'CẦU 1' }, { x: 2145, w: 40, who: 'any', label: 'CẦU 1' },
         { x: 2245, w: 40, who: 'any', label: 'CẦU 2' }, { x: 2540, w: 40, who: 'any', label: 'CẦU 2' },
         { x: 3040, w: 60, y: 300, who: 'bear', label: 'GẤU NẶNG' }, { x: 3200, w: 50, who: 'tiger', label: 'HỔ GIỮ' },
+        { x: 3340, w: 50, who: 'any', label: 'MỞ LẠI' },   // sau cửa: người qua trước mở lại cho bạn
       ],
       obstacles: [
         { type: 'mover', mode: 'hold', a: [1150, 400], b: [1150, 100], w: 110, speed: 110, on: 'p0|p1', release: 'return', warn: .3 },
-        { type: 'tgate', x: 3300, y: -300, w: 26, h: 700, open: 'p6&p7', time: 5 },
+        { type: 'tgate', x: 3300, y: -300, w: 26, h: 700, open: 'p6&p7|p8', time: 5 },
       ] },
   );
   //  W1-05 "Không ai bị bỏ lại" (4 checkpoint)
@@ -227,9 +200,194 @@
       pads: [
         { x: 960, w: 40, who: 'any' }, { x: 1695, w: 40, who: 'any' },
         { x: 3720, w: 60, who: 'bear', label: 'GẤU GIỮ' }, { x: 3820, w: 50, y: 220, who: 'tiger', label: 'HỔ GIỮ' },
+        { x: 4000, w: 50, who: 'any', label: 'MỞ LẠI' },   // sau cửa: người qua trước mở lại cho bạn
       ],
-      obstacles: [{ type: 'tgate', x: 3950, y: -300, w: 26, h: 700, open: 'p2&p3', time: 6 }] },
+      obstacles: [{ type: 'tgate', x: 3950, y: -300, w: 26, h: 700, open: 'p2&p3|p4', time: 6 }] },
   );
+  // ---- World 1 mở rộng (mockup V6 đã duyệt): W1-01 làm lại 14 khu; W1-02…W1-05 giữ các khu cũ và nối thêm 10 khu. ----
+  // Mỗi khu mới rộng 890, trạm ở x + 35 của khu kế: khu chẵn là checkpoint (lưu), khu lẻ là cửa chuyển khu (không lưu). `follow`: camera bám nhân vật (xem updateCam trong game.js).
+  // Số đo dùng lại từ đầu file: Gấu nhảy cao 82, Hổ 137, nhảy kép 252; cổng / trần bắt đầu từ y = −300 nên không bay qua được.
+  const W1W = 890;
+  function w1Rooms(m, sp, itemId) {
+    const lists = 'cp spawns pass passSpawns cams hints nudges zoneNames floors walls levers slamPads pads plat bridges spikes water items obstacles puzzles'.split(' ');
+    for (const k of lists) m[k] = [].concat(m[k] || []);
+    const base = m.cams.length * 850, kind = m.id === 'W1-03' ? 'rock' : 'log';
+    let j = 0, x = base;
+    if (base) m.floors.at(-1).w = base - m.floors.at(-1).x;   // nền khu cuối cũ dừng đúng chỗ khu mới bắt đầu
+    const add = (k, u, q) => m[k].push({ x: x + u, ...q }) - 1;
+    const z = {
+      // a, b: vực từ a tới b (bỏ qua = nền liền). `last`: khu lửa trại, đủ một khung 960.
+      room(name, hint, nudge, { a, b, last } = {}) {
+        x = base + W1W * j;
+        if (x) { const save = j % 2 === 0; (save ? m.cp : m.pass).push(x + 35); (save ? m.spawns : m.passSpawns).push([x + sp[0], x + sp[1]]); }
+        m.cams.push(x); m.zoneNames.push(name); m.hints.push(hint); m.nudges.push(nudge);
+        const w = last ? 960 : W1W;
+        if (a) m.floors.push({ x, w: a }, { x: x + b, w: w - b }); else m.floors.push({ x, w });
+        j++;
+      },
+      add, ob: (q) => m.obstacles.push(q), goal(u) { m.goal = x + u; },
+      log: (u, y, w = 125) => add('plat', u, { y, w, h: 16, kind }),
+      gem: (u, y, who) => add('items', u, { y, who, kind: 'crystal', id: itemId(j, u) }),
+      block: (u, y, w) => add('walls', u, { y, w, h: 400 - y, kind: 'stump' }),
+      roof: (u, w, bottom) => add('walls', u, { y: -300, w, h: bottom + 300 }),
+      gate: (u, on, w = 26, bottom = 400) => add('walls', u, { y: -300, w, h: bottom + 300, on }),
+      lever: (u, y = 400) => 'l' + add('levers', u, { y: y - 39, w: 32, h: 39 }),
+      stomp: (u, y = 400, w = 90) => 's' + add('slamPads', u, { w, y }),
+      thorns: (u, w = 45) => add('spikes', u, { w }),
+      water: (u, w) => add('water', u, { w }),
+      pad: (u, who = 'any', y = 400) => 'p' + add('pads', u, { w: 80, y, who }),
+      bridge: (u, w, show, y = 400) => add('bridges', u, { w, y, h: 15, show }),
+      // back: nút phía sau cửa (khác mockup) — ai qua trước mở lại được cho bạn, không phải Retry khi cửa đóng giữa hai người
+      clock(u, open, time) { const p = 'p' + add('pads', u + 34, { w: 60, y: 400, who: 'any' }); add('obstacles', u, { type: 'tgate', y: -300, w: 26, h: 700, open: open + '|' + p, time }); },
+      ferry: (a, b, w, speed, dwell = 1.7) => m.obstacles.push({ type: 'mover', mode: 'auto', a: [x + a, 400], b: [x + b - w, 400], w, speed, dwell }),
+      counter: (u, v) => m.obstacles.push({ type: 'counter', a: { x: x + u, w: 120, y: 335, d: 65 }, b: { x: x + v, w: 104, y: 400, d: 200 }, min: 0, speed: 102, pulley: 62 }),
+      crumble(a, n) { for (let i = 0; i < n; i++) add('obstacles', a + i * 76, { type: 'fragile', y: 400, w: 76, h: 16, bear: .98, tiger: 2.5, regrow: 3 }); },
+      stairs(a, n, step = 136) { for (let i = 0; i < n; i++) z.log(a + i * step, 342 - i * 56, 113); },
+      timedSpikes: (a, w, down) => add('obstacles', a, { type: 'spikes', w, down, warn: .65 }),
+      tunnel: (u, w, leverX) => z.gate(u, '!' + z.lever(leverX), w, 340),   // khe 60: chỉ Hổ chui lọt
+      code(u, seq) {
+        const i = m.puzzles.length;
+        m.plat.push(...STONES([0, 1, 2].map((k) => x + u + 225 + k * 115), 44));   // khác mockup: mockup thiếu gốc cây nên nút ở độ cao 340 không ai đứng tới được
+        m.puzzles.push({ type: 'code', id: m.id + '-grove', input: 'tiger', reward: 60, done: 'Khớp rồi! Cửa đang mở.', clue: { x: x + u, w: 142, who: 'bear' }, board: { x: x + u + 362, y: 210 },   // khác mockup: ở x + 110 bảng nhập che mất bảng mã
+          pads: ['sun', 'flower', 'moon'].map((sym, k) => ({ sym, x: x + u + 225 + k * 115, y: 340, w: 44 })), seq });
+        z.gate(776, '!z' + i);
+      },
+    };
+    return z;
+  }
+  const w1 = (id) => adventure.find((l) => l.id === id);
+  {   // W1-01 "Hành trình xuyên rừng"
+    const m = w1('W1-01'), z = w1Rooms(m, [10, 73], (j, u) => 'trail-' + j + '-' + u);
+    const { room, add, ob, gem, block, lever, gate } = z, log = (u, y, w = 120) => z.log(u, y, w), slam = (u, y) => z.stomp(u, y, 94), pad = (u) => 'p' + add('pads', u, { w: 78, who: 'any' });
+    room('Bờ suối', 'Hai bạn nhảy qua gốc cây. Muốn lấy pha lê, trèo lên các cành bên trái rồi cùng tới biển chỉ đường.', 'Nhìn lên cành cao bên trái.');
+    block(320, 345, 100); log(184, 335); log(334, 270); log(484, 205); gem(385, 230, 'bear'); gem(540, 162, 'tiger');
+    room('Vách đá', 'Hổ nhảy từ vai Gấu hoặc nhảy kép lên vách. Chạm cần gạt để mở bậc cho Gấu.', 'Ai có thể nhảy hai lần?');
+    block(450, 236, 155); const step = lever(510, 236);
+    for (const [u, y] of [[240, 342], [345, 284]]) add('bridges', u, { y, w: 105, h: 16, kind: 'step', show: step });
+    room('Cầu dây', 'Giữ nút bên trái cho bạn qua cầu. Bạn tới bờ phải đứng lên nút thứ hai cho đến khi cả hai qua.', 'Mỗi bờ đều có một nút giữ cầu.', { a: 180, b: 780 });
+    add('bridges', 180, { y: 400, w: 600, h: 14, show: pad(101) + '|' + pad(780) });
+    room('Rừng gai', 'Bật nhảy qua gai hoặc đi theo các cành cây. Đợi nhau trên bãi cỏ trước lá cờ.', 'Có đường khác phía trên gai.');
+    z.thorns(272, 45); z.thorns(523, 48); z.thorns(730, 38); log(160, 340, 90); log(323, 282, 116); log(497, 237); log(661, 300);
+    room('Suối cạn', 'Hổ nhảy lên vai Gấu trước mép nước. Gấu cõng bạn sang bờ, Hổ nhảy xuống khi tới biển.', 'Gấu có thể lội nước.');
+    z.water(235, 525);
+    room('Thân cây đổ', 'Leo lên thân cây, lấy đà rồi cùng nhảy qua khe. Hãy đáp xuống phần gỗ cao bên kia.', 'Lấy đà từ phần cao nhất.', { a: 430, b: 510 });
+    block(186, 344, 115); block(301, 287, 129); block(510, 287, 153); block(663, 344, 80);
+    room('Hang bí mật', 'Đường thấp đi xuyên thân cây. Đường trên có hai pha lê. Rẽ lên từ cành cây đầu tiên để lấy cả hai.', 'Trên nóc hang có gì sáng lên?');
+    log(142, 339, 100); log(268, 278, 120); add('walls', 414, { y: 215, w: 250, h: 65, kind: 'log' }); gem(470, 173, 'bear'); gem(609, 174, 'tiger'); log(686, 295);
+    room('Thang đối trọng', 'Hổ đứng trên đĩa phải. Gấu bước lên đĩa trái để nâng Hổ. Hổ nhảy sang bục cao gạt cần mở cổng.', 'Gấu nặng hơn Hổ.');
+    { const x = m.cams.at(-1); ob({ type: 'counter', a: { x: x + 186, w: 130, y: 335, d: 65 }, b: { x: x + 419, w: 105, y: 400, d: 200 }, min: 0, speed: 100, pulley: 60 }); }
+    log(589, 125, 132); gate(772, '!' + lever(638, 125));
+    room('Tán cây', 'Leo từ cành thấp lên tán cây. Gấu dậm nút ở tầng ba bằng S khi đang trên không. Hổ lấy pha lê trên ngọn.', 'Tầng giữa có công tắc màu cam.');
+    for (let i = 0; i < 5; i++) log(147 + 135 * i, 342 - i * 56, 114);
+    gem(730, 79, 'tiger'); gem(335, 248, 'bear'); gate(823, '!' + slam(427, 230));
+    room('Cầu gãy', 'Đợi bè ghé bờ. Hai bạn có thể đi cùng hoặc chờ lượt kế tiếp. Rời bè khi tới bờ phải.', 'Bè quay lại sau mỗi chuyến.', { a: 222, b: 730 });
+    z.ferry(222, 730, 164, 105, 2);
+    room('Ngã ba', 'Chia hai đường. Hổ nhảy kép lên cành trên gạt cần. Gấu đi dưới rồi dậm nút. Cả hai chốt phải mở.', 'Tìm một chốt trên cao và một chốt bên dưới.');
+    log(235, 202, 170); log(454, 165, 145); log(520, 340, 145); gate(756, '!' + lever(502, 165) + '|!' + slam(548, 340));
+    room('Thác nước', 'Gấu dậm công tắc ở bờ trái. Hổ lên vai Gấu, cùng vượt dòng nước tới lá cờ cuối.', 'Mở cửa trước khi cõng bạn.');
+    gate(286, '!' + slam(157, 400)); z.water(340, 425);
+    room('Đường về nhà', 'Gấu dậm nút trên bục. Hổ vượt khe bằng Dash, nhảy kép lên gạt cần hạ cầu. Cả hai tới biển mới sang khu cuối.', 'Trần thấp khiến cú nhảy ngắn hơn.', { a: 450, b: 620 });
+    log(144, 338, 140); gate(331, '!' + slam(167, 338)); add('walls', 410, { y: -250, w: 230, h: 562 }); log(690, 196, 132); add('bridges', 450, { y: 400, w: 170, h: 14, show: lever(739, 196) });
+    room('Lửa trại', 'Qua gốc cây cuối cùng rồi cùng ngồi bên lửa trại. Hai bạn đã đi hết khu rừng!', 'Đợi nhau bên ánh lửa.', { last: true });
+    block(390, 350, 123); log(240, 338); log(422, 281); log(583, 228); z.goal(790);
+    m.hint = m.hints[0];
+  }
+  const w1More = (id, names, build) => {
+    const m = w1(id); m.zoneNames = names;   // tên các khu cũ
+    const z = w1Rooms(m, [8, 76], (j, u) => id + '-' + j + '-' + u); build(z); z.goal(794);
+  };
+  w1More('W1-02', ['Khe rễ cây', 'Bè kéo tay', 'Đường gai', 'Chốt hành lý'], ({ room, log, gem, roof, gate, lever, stomp, pad, bridge, clock, ferry, stairs, timedSpikes, tunnel, code }) => {   // "Hổ đừng nhảy!"
+    room('Đường rễ cong', 'Hổ đi dưới hai rễ cây, chạm cần gạt ở cuối để nâng cả hai cánh cửa.', 'Chỉ Hổ vừa khe hẹp.');
+    let l = lever(709); gate(245, '!' + l, 143, 340); gate(507, '!' + l, 135, 340); log(417, 255, 82); gem(454, 213, 'tiger');
+    room('Hốc gỗ', 'Leo các cành cây lấy pha lê hoặc đi thẳng bên dưới. Hổ gạt cần ở tầng giữa mở đường.', 'Tìm cần gạt ở cành thứ hai.');
+    stairs(154, 4); gate(755, '!' + lever(324, 286)); gem(604, 132, 'tiger'); gem(462, 191, 'bear');
+    room('Gai dưới mái', 'Giữ nút ở một trong hai bờ để thu gai. Đổi người giữ nút khi bạn qua hết mái.', 'Đừng nhảy dưới mái thấp.');
+    roof(242, 460, 302); timedSpikes(260, 418, pad(153) + '|' + pad(707));
+    room('Bến lá', 'Hai bạn bước lên bè. Hổ có thể nhảy lấy pha lê trên cành giữa suối rồi chờ bè quay lại.', 'Cành cây là điểm dừng tùy chọn.', { a: 210, b: 761 });
+    ferry(210, 761, 165, 103); log(421, 218); gem(481, 178, 'tiger');
+    room('Cửa so le', 'Gấu dậm nút dưới đất. Hổ đi qua khe bên phải rồi gạt cần để đón Gấu.', 'Gấu đi trước, Hổ về sau.');
+    gate(323, '!' + stomp(174)); tunnel(485, 137, 709);
+    room('Đường vòng', 'Hổ nhảy kép lên cần gạt. Gấu băng qua cầu dưới tán cây.', 'Công tắc trên cao điều khiển cầu.', { a: 362, b: 701 });
+    log(236, 193); bridge(362, 339, lever(268, 193)); log(521, 148); gem(574, 106, 'tiger');
+    room('Mật mã lá', 'Gấu đứng tại bảng. Hổ chạm đúng các biểu tượng theo thứ tự, nhảy qua ô không cần.', 'Một bạn đọc, một bạn nhập.');
+    code(161, ['moon', 'sun', 'flower']);
+    room('Hai bờ rêu', 'Gấu giữ nút cho Hổ đi trước. Hổ đứng trên nút bên phải đến khi Gấu qua.', 'Đổi người giữ cầu bên kia vực.', { a: 248, b: 726 });
+    bridge(248, 478, pad(161, 'bear') + '|' + pad(734, 'tiger')); roof(313, 320, 299);
+    room('Rễ cây cuối', 'Hổ chui qua cửa thấp. Gấu dậm nút trên bục để mở cổng thứ hai.', 'Có hai chốt khác nhau.');
+    tunnel(205, 171, 420); log(528, 339, 142); gate(759, '!' + stomp(552, 339));
+    room('Trại đom đóm', 'Cùng đứng đúng hai nút, sau đó đi qua trong 6 giây. Đợi nhau bên lửa trại.', 'Cửa giữ mở một lúc sau khi rời nút.', { last: true });
+    clock(626, pad(198, 'bear') + '&' + pad(390, 'tiger'), 6);
+  });
+  w1More('W1-03', ['Ván nứt', 'Cú phóng', 'Nước dâng', 'Bến bè'], ({ room, log, gem, block, gate, lever, stomp, thorns, ferry, counter, crumble, stairs }) => {   // "Gấu dậm nhẹ thôi!"
+    room('Bậc đá rung', 'Gấu leo lên ba bậc rồi nhảy và dậm ở tầng cao nhất. Hổ nhặt pha lê trên mỏm phải.', 'Công tắc nằm trên cao.');
+    stairs(158, 3); gate(775, '!' + stomp(441, 230)); log(618, 164); gem(678, 126, 'tiger');
+    room('Cầu ván mục', 'Qua từng người, chạy liên tục qua các tấm ván. Chờ ván mọc lại trước lượt sau.', 'Không đứng lâu trên ván.', { a: 219, b: 675 });
+    crumble(219, 6);
+    room('Giếng đá', 'Hổ đứng trên đĩa phải, Gấu nhảy lên đĩa trái. Hổ bật sang phải gạt cần trên cao.', 'Dùng sức nặng của Gấu để nâng Hổ.');
+    counter(178, 411); log(581, 128, 135); gate(765, '!' + lever(628, 128));
+    room('Vách bậc thang', 'Leo qua hai trụ đá, lấy đà nhảy qua khe. Lối cao có pha lê cho Gấu.', 'Đứng sát mép trước khi bật.', { a: 408, b: 505 });
+    block(172, 346, 114); block(286, 288, 122); block(505, 300, 155); log(329, 222, 94); gem(373, 182, 'bear');
+    room('Hai nhịp dậm', 'Gấu dậm nút đầu rồi leo hai bậc để dậm tiếp. Hổ chờ ở lối ra.', 'Mỗi lần dậm mở một cửa.');
+    gate(300, '!' + stomp(159)); log(401, 342); log(557, 281); gate(747, '!' + stomp(574, 281));
+    room('Bè đá', 'Đứng trên bè đến bờ phải. Hổ nhảy kép lên cành bên phải để mở cổng.', 'Chạm bờ rồi mới nhảy.', { a: 181, b: 637 });
+    ferry(181, 637, 152, 132); log(638, 206, 126); gate(818, '!' + lever(678, 206));
+    room('Lối pha lê', 'Leo bậc đá để lấy pha lê hoặc nhảy qua gai. Hai bạn tập trung dưới cờ.', 'Có thể vượt bãi gai theo hai đường.');
+    stairs(147, 5); thorns(322); thorns(567); gem(471, 187, 'bear'); gem(737, 80, 'tiger');
+    room('Ván và chốt', 'Gấu dậm nút mở cửa. Từng người chạy qua cầu ván, đợi ván hồi lại giữa hai lượt.', 'Vượt qua cổng trước khi lấy đà.', { a: 389, b: 693 });
+    gate(289, '!' + stomp(156)); crumble(389, 4);
+    room('Tháp đá', 'Hổ nhảy kép lên tầng cao, Gấu dậm tầng thấp. Cần cả hai chốt để mở cửa.', 'Chia nhau hai tầng.');
+    log(214, 337, 147); log(455, 204); log(596, 150); gate(779, '!' + stomp(241, 337) + '|!' + lever(633, 150));
+    room('Bếp lửa đá', 'Nhảy qua gốc cây rồi dậm nút trên bục cuối. Cả hai tới đống lửa.', 'Một cú dậm nữa là về trại.', { last: true });
+    block(205, 347, 100); log(411, 338, 145); gate(642, '!' + stomp(435, 338));
+  });
+  w1More('W1-04', ['Khe đầu tiên', 'Thang nâng', 'Hai cầu', 'Gờ đá'], ({ room, add, log, gem, block, roof, gate, lever, stomp, water, pad, bridge, clock, ferry, counter, stairs, timedSpikes, tunnel }) => {   // "Đợi nhau một chút"
+    room('Sân hẹn', 'Gấu đứng nút dưới, Hổ lên bục giữ nút trên. Cùng qua trong 6 giây.', 'Cửa có đồng hồ đếm ngược.');
+    log(417, 285, 145); clock(705, pad(183, 'bear') + '&' + pad(446, 'tiger', 285), 6);
+    room('Bến giữa', 'Sang đảo giữa, đợi bè thứ hai. Có thể tách chuyến và gặp lại bên kia.', 'Hai chiếc bè đi lệch nhịp.', { a: 185, b: 772 });
+    add('floors', 399, { w: 148 }); ferry(185, 399, 111, 69, 1.4); ferry(547, 772, 120, 93, 1.6);
+    room('Trạm chờ', 'Hổ đi qua khe để gạt cần. Gấu lên bục dậm nút mở cổng tiếp.', 'Giúp bạn cao hơn đi qua trước.');
+    tunnel(181, 148, 384); log(497, 338, 130); gate(721, '!' + stomp(513, 338));
+    room('Hai tầng lá', 'Gấu leo dần tới nút trên cành thứ ba. Hổ giữ nút dưới. Hai bạn có 7 giây xuống và qua cửa.', 'Cành trên dành cho Gấu.');
+    stairs(155, 4); gem(607, 132, 'tiger'); clock(784, pad(442, 'bear', 230) + '&' + pad(270, 'tiger'), 7);
+    room('Bờ im lặng', 'Hổ ngồi lên vai Gấu. Gấu đi hết suối mới để Hổ nhảy xuống lấy pha lê.', 'Thử đi cùng nhau.');
+    water(212, 502); log(726, 285, 118); gem(783, 246, 'tiger');
+    room('Cầu tiếp sức', 'Giữ nút trái cho bạn đi tới đảo. Đứng giữa đảo giữ cả hai cầu, đổi người ở nút cuối.', 'Nút giữa giữ cả hai nhịp cầu.', { a: 209, b: 747 });
+    add('floors', 414, { w: 140 }); let mid = pad(444); bridge(209, 205, pad(123) + '|' + mid); bridge(554, 193, mid + '|' + pad(755));
+    room('Vệt nắng', 'Đợi gai rút hẳn rồi đi dưới trần thấp. Người sang trước giữ nút phải.', 'Đừng nhả nút khi bạn còn trong hầm.');
+    roof(263, 370, 300); timedSpikes(275, 346, pad(167) + '|' + pad(655));
+    room('Đường chim', 'Hổ nhảy kép lấy cần trên cao. Gấu đi theo bậc để lấy pha lê rồi cả hai qua cầu.', 'Cầu gỗ cần tín hiệu từ trên.', { a: 478, b: 720 });
+    stairs(145, 2); log(367, 173, 110); gem(326, 246, 'bear'); bridge(478, 242, lever(402, 173));
+    room('Nhịp cuối', 'Gấu nâng Hổ bằng đối trọng. Hổ gạt cần rồi cả hai đi qua cửa.', 'Đĩa trái phải nặng hơn đĩa phải.');
+    counter(192, 430); log(597, 140); gate(776, '!' + lever(637, 140));
+    room('Điểm hẹn', 'Đứng lên hai nút mở cửa, nhảy qua gốc cây rồi tới lửa trại.', 'Đợi bạn trước khi rời nút.', { last: true });
+    clock(514, pad(163, 'tiger') + '&' + pad(337, 'bear'), 5); block(635, 349, 76);
+  });
+  w1More('W1-05', ['Bến cạn', 'Cầu niềm tin', 'Hai vạt gai', 'Trần thấp', 'Mật mã'], ({ room, add, log, gem, roof, gate, lever, stomp, thorns, water, pad, bridge, clock, ferry, counter, crumble, stairs, timedSpikes, tunnel, code }) => {   // "Không ai bị bỏ lại"
+    room('Bờ bên kia', 'Gấu dậm mở cổng. Đưa Hổ trên vai qua dòng nước, xuống ở bờ xa.', 'Tìm nút trước khi xuống nước.');
+    gate(286, '!' + stomp(152)); water(353, 408);
+    room('Vòm rừng', 'Hổ chui qua vòm, gạt cần đón Gấu. Nhảy qua gai hoặc leo lên hai cành bên phải.', 'Hổ trinh sát đường hẹp.');
+    tunnel(194, 180, 433); log(513, 339); log(669, 278); gem(725, 238, 'bear'); thorns(630);
+    room('Ván qua vực', 'Qua ván từng người. Hổ lên bậc cao gạt cần bên phải.', 'Đợi ván hồi đủ trước lượt sau.', { a: 191, b: 571 });
+    crumble(191, 5); log(600, 198, 139); gate(795, '!' + lever(645, 198));
+    room('Đỉnh đối trọng', 'Hổ đứng đĩa phải, Gấu bước lên đĩa trái. Hổ nhảy gạt cần, Gấu dậm nút dưới đất.', 'Cổng có hai chốt ở hai độ cao.');
+    counter(165, 394); log(570, 125); gate(786, '!' + lever(609, 125) + '|!' + stomp(583));
+    room('Bản đồ sao', 'Gấu đọc các biểu tượng trên bảng. Hổ bước lên các gốc cây theo thứ tự.', 'Bỏ qua các gốc chưa cần bằng cách nhảy.');
+    code(169, ['flower', 'moon', 'sun']);
+    room('Đảo nhỏ', 'Giữ nút trái mở cầu tới đảo. Dùng nút trên đảo để đón bạn rồi cùng lên bè sang phải.', 'Đảo giữa là chỗ đổi vai.', { a: 233, b: 776 });
+    add('floors', 438, { w: 141 }); bridge(233, 205, pad(149) + '|' + pad(465)); ferry(579, 776, 125, 64);
+    room('Lối trên mây', 'Gấu leo lên công tắc tầng ba. Hổ gạt cần trên ngọn. Cùng xuống phía phải.', 'Hai bạn cần chạm đủ hai chốt.');
+    stairs(149, 5); gate(816, '!' + stomp(432, 230) + '|!' + lever(731, 118)); gem(604, 130, 'tiger');
+    room('Cửa dưới thác', 'Giữ cho nhau qua bãi gai dưới mái. Gấu dậm nút sau khi sang bờ phải.', 'Đợi cả hai an toàn rồi mới rời nút.');
+    roof(235, 308, 300); timedSpikes(248, 282, pad(150) + '|' + pad(558)); gate(815, '!' + stomp(684));
+    room('Đường về', 'Gấu dậm trên bục. Hổ Dash qua khe rồi nhảy kép lên cần gạt để mở cầu.', 'Dưới mái chỉ đủ chỗ để lướt.', { a: 432, b: 596 });
+    log(154, 339, 132); gate(326, '!' + stomp(174, 339)); roof(400, 220, 312); log(687, 192); bridge(432, 164, lever(728, 192));
+    room('Cùng nhau về nhà', 'Đứng đúng hai nút. Khi cửa nâng lên, chạy qua và cùng chạm đích.', 'Chặng cuối cần cả hai.', { last: true });
+    log(306, 292, 146); clock(593, pad(154, 'bear') + '&' + pad(342, 'tiger', 292), 7);
+  });
+  adventure.forEach((l) => {
+    l.follow = true; if (!l.puzzles.length) delete l.puzzles;
+    l.floors = l.floors.reduce((a, f) => { const b = a[a.length - 1]; if (b && b.x + b.w === f.x) b.w += f.w; else a.push({ ...f }); return a; }, []);   // đất liền nhau giữa hai khu = một dải (không lộ vệt nối khi camera cuộn)
+  });
   // ---- Obstacle Lab (nội bộ, group 'lab'): mỗi màn thử MỘT cơ chế của Obstacle System (docs/OBSTACLES.md), một khung 960, mở đủ 3 kỹ năng
   // để kiểm tra không lách được bằng nhảy kép + Dash. Không nằm trong chuỗi Tutorial/Adventure; chỉ hiện trong menu khi mở trang với ?lab.
   const P = (x, w, label, y) => ({ x, w, who: 'any', label, ...(y === undefined ? {} : { y }) });   // nút giữ (ai đứng lên cũng được)
@@ -1996,7 +2154,6 @@
     'T06': ['Công tắc này cần một cú thật nặng từ trên cao.'],
     'T07': ['Nhảy một lần chưa tới. Hổ còn làm được gì khi đang bay?'],
     'T08': ['Nhảy thường không qua nổi. Hổ có một chiêu rất nhanh.'],
-    'W1-01': ['Cần gạt trên cao mở lối cho bạn. Ai lên được đó?', 'Cầu có liên quan tới nút dưới đất. Thử đứng lên xem.', 'Gai và nước cần hai cách qua khác nhau.', 'Có một công tắc cho Gấu và một cần gạt cho Hổ.'],
     'W1-02': ['Khe này chỉ vừa một người.', 'Bệ chỉ chạy khi có người giúp từ bên kia.', 'Trần thấp nên đừng nhảy. Tìm cách hạ chông.', 'Hai nút cuối cần đủ sức nặng. Xung quanh có gì đẩy được?'],
     'W1-03': ['Sàn này không chịu được lâu. Đừng dừng lại.', 'Bập bênh có thể phóng một người lên cao.', 'Nước dâng cũng mở ra lối đi. Nhớ ai không lội được.', 'Bệ có nhịp riêng. Quan sát một vòng trước đã.'],
     'W1-04': ['Chỉ một bạn sang được bờ kia trước.', 'Thang cần người giữ. Lên trước thì nhớ người ở dưới.', 'Mỗi cầu gắn với một nút. Hai bạn thay phiên nhau.', 'Gờ cao cần một bậc kê. Cửa cuối cần cả hai người.'],
@@ -2017,7 +2174,7 @@
     'W4-04': [N_MUD, 'Nước dâng có báo trước. Tìm chỗ cao, hoặc giúp nhau xả nước.', N_CRATE, N_VALVE, N_FLOW, N_PUMP, null, N_LOCK, null],
     'W4-05': [N_MUD, N_MAP2, N_VALVE, N_FLOW, N_CACHE, N_LOAD, 'Lần này dòng nước mạnh hơn cả Gấu. Hổ giúp được gì?', null, N_LOCK, null],
   };
-  levels.forEach((l) => { if (NUDGES[l.id]) l.nudges = NUDGES[l.id]; });
+  levels.forEach((l) => { if (NUDGES[l.id]) l.nudges = [...NUDGES[l.id], ...(l.nudges || [])]; });
   levels.worlds = WORLDS;   // thuộc tính của mảng (không phải một màn): engine/server chỉ duyệt phần tử nên không bị ảnh hưởng
   if (typeof module !== 'undefined' && module.exports) module.exports = levels;
   else root.TWO_PAWS_LEVELS = levels;
