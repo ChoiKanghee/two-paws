@@ -1,17 +1,16 @@
 'use strict';
-// W1-02 … W1-05: chất lượng thiết kế — không lách được câu đố phối hợp, không kẹt (softlock), không vòng chết, Retry đúng.
+// W1-02 … W1-05, các khu đầu (có từ trước bản mở rộng): không lách được câu đố phối hợp. Phần chung cho cả World 1 (hồi sinh, Retry, khu mới, camera) ở world1.test.js.
 // Cùng phương pháp với world1.test.js: engine client (run() để đặt vị trí thử); engine server là cùng file, so khớp ở engine-parity.test.js.
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const createClientEngine = require('./helpers/client-engine');
-const { Driver } = require('./helpers/driver');
-const { levels } = require('./helpers/solutions');
 const LEVELS = require('../public/levels.js');
 
 const IDX = Object.fromEntries(['W1-02', 'W1-03', 'W1-04', 'W1-05'].map((id) => [id, LEVELS.findIndex((l) => l.id === id)]));
-const fresh = (i) => createClientEngine({ startIndex: i });
+let shared = null;   // một engine dùng lại cho mọi lần thử (setLevel = lượt mới hoàn toàn); dựng lại vm mỗi lần thử tốn gần hết thời gian test
+const fresh = (i) => { shared = shared || createClientEngine(); shared.setLevel(i); return shared; };
 function place(e, { hit = 0, bear, tiger }) {
-  e.run(`cpHit = cpList().map((_, i) => i < ${hit}); checkpoint = ${hit > 0}`);
+  e.run(`stops().forEach((q, i) => { if (q.cp >= 0) cpHit[q.cp] = i < ${hit}; else psHit[q.ps] = i < ${hit}; }); checkpoint = ${hit > 0}`);   // hit = số trạm đã qua
   const put = (who, x, floor, h) => e.run(`${who}.x = ${x}; ${who}.y = ${floor - h}; ${who}.vy = 0; ${who}.grounded = true; ${who}.dead = false`);
   if (bear) put('bear', bear[0], bear[1] ?? 400, 88);
   if (tiger) put('tiger', tiger[0], tiger[1] ?? 400, 48);
@@ -41,28 +40,6 @@ const spam = (sec) => { const ev = { j: [], s: [] }; for (let t = 0; t < sec; t 
 describe('W1-02…W1-05: chung cho mỗi màn', () => {
   for (const [id, i] of Object.entries(IDX)) {
     const L = LEVELS[i];
-    it(`${id}: mỗi vị trí hồi sinh nằm trong khung nhìn đoạn đó, trên đất, không trên cầu/gai/nước`, () => {
-      const list = (v) => (v ? (Array.isArray(v) ? v : [v]) : []);
-      const bad = [...list(L.spikes), ...list(L.water), ...list(L.bridges)];
-      assert.equal(L.spawns.length, L.cp.length);
-      L.spawns.forEach(([bx, tx], k) => {
-        const [lo, hi] = [L.cams[k + 1], L.cams[k + 1] + 960];
-        assert.ok(bx >= lo && tx >= lo && bx + 62 <= hi && tx + 40 <= hi, `spawn ${k + 1} ngoài khung [${lo},${hi}]`);
-        for (const [x, w] of [[bx, 62], [tx, 40]]) {
-          assert.ok(L.floors.some((f) => x >= f.x && x + w <= f.x + f.w), `spawn ${k + 1} không trên đất`);
-          assert.ok(!bad.some((z) => x < z.x + z.w && x + w > z.x), `spawn ${k + 1} chạm cầu/gai/nước`);
-        }
-      });
-    });
-    it(`${id}: không vòng chết — đứng yên 6 giây ở đầu màn và ở từng chỗ hồi sinh không chết`, () => {
-      const starts = [null, ...L.spawns];
-      starts.forEach((sp, k) => {
-        const e = fresh(i);
-        if (sp) place(e, { hit: k, bear: [sp[0]], tiger: [sp[1]] });
-        sim(e, 'bear', '', 6);
-        assert.equal(e.snapshot().deathCount, 0, `chết khi đứng yên ở chỗ ${k}`);
-      });
-    });
     it(`${id}: Hổ một mình (nhảy + nhảy kép + Dash liên tục 60 giây) không mở hết checkpoint, không thắng`, () => {
       const e = fresh(i);
       sim(e, 'tiger', 'R', 60, spam(60));
@@ -75,16 +52,6 @@ describe('W1-02…W1-05: chung cho mỗi màn', () => {
       const s = e.snapshot();
       assert.equal(s.won, false); assert.ok(!s.cpHit.every(Boolean));
     });
-    // Chèn Retry Checkpoint ngay khi checkpoint k vừa mở, rồi chạy tiếp lời giải: vẫn thắng.
-    for (const mode of ['coop', 'solo']) for (let k = 0; k < L.cp.length; k++) {
-      it(`${id} ${mode}: Retry ngay sau checkpoint ${k + 1} vẫn thắng`, () => {
-        const d = new Driver([fresh(i)], { solo: mode === 'solo' });
-        const orig = d.until.bind(d); let done = false;
-        d.until = (...a) => { orig(...a); if (!done && d.s.cpHit[k]) { done = true; d.retry(); } };
-        levels(mode)[i].run(d);
-        d.expectWon(i);
-      });
-    }
   }
 });
 

@@ -496,8 +496,8 @@ describe('Phase 7 · Retry mọi checkpoint với biến thể random (World 1�
   for (const { L, i, s } of W1) for (let k = 0; k < L.cp.length; k++) {
     const force = forceOf(s, k + 1);
     it(`${L.id} · ${JSON.stringify(force)} · Retry ngay sau checkpoint ${k + 1}: giữ biến thể + sổ điểm, vẫn thắng`, () => {
-      const d = start(i, force, false), orig = d.until.bind(d); let done = false;
-      d.until = (...a) => {
+      const d = start(i, force, false), orig = d.tick.bind(d); let done = false;
+      d.tick = (...a) => {
         orig(...a);
         if (!done && d.s.cpHit[k]) { done = true; const pv = JSON.stringify(d.s.pv), le = JSON.stringify(d.s.ledger); d.retry(); assert.equal(JSON.stringify(d.s.pv), pv, 'Retry đổi biến thể'); assert.equal(JSON.stringify(d.s.ledger), le, 'Retry đổi sổ điểm'); }
       };

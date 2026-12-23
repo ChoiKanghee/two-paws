@@ -152,7 +152,10 @@ function dropOff(q) {
 function moveX(p, dx, stick) {
   if (!dx) return;
   const x0 = p.x, [lo, hi] = viewWin();
-  p.x = Math.max(lo + 12, Math.min(hi - p.w - 12, p.x + dx));
+  // `follow` (World 1, camera bám nhân vật): vừa qua trạm mà còn đứng sau mép trái của khu mới thì chỉ không lùi thêm được, không bị giật lên mép.
+  // Bạn mình còn đứng sau đầu khu bao nhiêu thì mép phải lùi bấy nhiêu, để hai người luôn vừa một khung hình.
+  const mate = p === bear ? tiger : bear, end = hi - p.w - (L.follow ? Math.max(12, lo - mate.x) : 12);
+  p.x = Math.max(L.follow ? Math.min(lo + 12, x0) : lo + 12, Math.min(end, p.x + dx));
   for (const a of solids()) if (overlap(p, a)) p.x = dx > 0 ? a.x - p.w : a.x + a.w;
   for (const bx of boxAll()) if (overlap(p, bx)) {   // Gấu (đứng trên đất) đẩy hộp; hộp không xuyên tường và không đè lên hộp khác
     if (p === bear && p.grounded) {

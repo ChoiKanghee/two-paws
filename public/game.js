@@ -106,9 +106,12 @@ function vis(x0,x1){return NOCULL||(x1>camX-CULL&&x0<camX+W+CULL);}
 function obSpan(q){switch(q.type){case 'spikes':case 'tgate':case 'fragile':case 'dial':case 'tank':return [q.x,q.x+(q.w||0)];case 'seesaw':return [q.x-q.len,q.x+q.len];case 'icicle':return [q.x-q.w,q.x+q.w];case 'mover':return [Math.min(q.a[0],q.b[0]),Math.max(q.a[0],q.b[0])+q.w];case 'rocks':{const S=q.size||34;return [Math.min(...q.lanes)-S,Math.max(...q.lanes)+S];}default:return null;}}   /* loại có hình phức tạp (gió, tia sáng, cầu tuyết, đối trọng…): luôn vẽ */
 function updateCam(){
  const now=performance.now(),gap=(now-camT)/1000,dt=Math.min(.1,Math.max(0,gap));camT=now;
- const tx=L===HERO_L?0:viewWin()[0];
+ let tx=L===HERO_L?0:viewWin()[0],keep=null;
+ if(L.follow&&L!==HERO_L&&!miniOn()){const a=Math.min(bear.x,tiger.x),b=Math.max(bear.x+bear.w,tiger.x+tiger.w),end=L.cams[L.cams.length-1];   // World 1: bám điểm giữa hai bạn, luôn giữ cả hai trong khung; chỉ để vẽ, giới hạn đi lại vẫn là viewWin() của engine
+  tx=Math.max(0,Math.min(end,b-a>840?(a+b)/2-480:Math.max(b-900,Math.min(a-60,(bear.x+tiger.x)/2-450))));const m=Math.max(0,Math.min(8,480-(b-a)/2));keep=[b-960+m,a-m];}
  if(camIdx!==index||L===HERO_L||gap>1||Math.abs(tx-camX)>1200)camX=tx;else camX+=(tx-camX)*(1-Math.exp(-dt*5));   // đổi màn / chơi lại từ xa: nhảy thẳng; còn lại trượt mượt
  if(Math.abs(tx-camX)<.5)camX=tx;camIdx=index;
+ if(keep)camX+=Math.max(-600*dt,Math.min(600*dt,Math.max(keep[0],Math.min(keep[1],camX))-camX));   // hai bạn đứng xa nhau: độ trễ của camera không được làm ai lẹm mép khung
 }
 function drawLever(q,on){rr(q.x+2,q.y+29,28,10,3,'#637e65');line(q.x+16,q.y+29,q.x+(on?26:5),q.y+7,'#6f6759',5);ell(q.x+(on?26:5),q.y+7,7,7,on?'#6baf73':'#dc9a55');text(on?'ĐÃ MỞ':(q.label||'CẦN GẠT'),q.x+16,q.y<20?q.y+56:q.y-12,14,'#526950','center');}
 // Hiệu ứng kỹ năng (chỉ là hình vẽ): vệt Dash, đường dậm và sóng chấn động của Slam, khói nhảy kép.
@@ -505,6 +508,7 @@ function updateItemFx(){
 function drawItemFx(){for(const f of itemFx){const e=(performance.now()-f.t)/900;c.save();c.globalAlpha=1-e;text(f.s,f.x,f.y-e*36,16,f.col,'center');c.restore();}}
 // Có hệ thống điểm trong màn này không (vật phẩm, puzzle, mini game, thưởng đội): màn cũ không hiện dòng điểm.
 function scoredLevel(){return scored();}
+function sharedTotal(g,team=g.team){return g.bear+g.tiger+team;}   // điểm hiện cho người chơi: MỘT tổng chung; sổ của engine vẫn ghi riêng từng phần
 // ---- Puzzle (Gameplay v2 · M3): chỉ vẽ từ trạng thái engine `pz` (server ở Online), không quyết định gì ----
 const SYM_COL={tri:'#d9825b',cir:'#5e9bc4',sq:'#7caa6c',sun:'#e3a93f',gem:'#5fa8bf',moon:'#8f83c4',flower:'#d97f9f'};
 const STONE='#f6efdc',STONE_D='#d8ccb0';
@@ -682,6 +686,7 @@ function drawScene(){
  updateCam();const o1=camX*.25,o2=camX*.45,T=worldOf(L).theme;
  drawBackdrop(o1,o2,T);
  c.save();c.translate(-camX,0);
+ if(L.id==='W1-01'&&L.follow)drawForestSights();
  drawGround(T);
  drawWater(false);drawLakes();drawMud();
  if(L.pit)drawPit(L.pit);
@@ -705,6 +710,7 @@ function drawScene(){
  if(L.gate)drawGate();
  cpList().forEach((cp,i)=>{if(vis(cp-60,cp+60))drawCheckpoint(cp,i,cpHit[i]);});
  drawPassSigns();
+ if(L.follow&&!won)drawBounds();
  drawCampfire(L!==HERO_L);
  if(won){const or=riding;riding=false;try{for(const [p,b] of [[bear,true],[tiger,false]])if(!p.dead){const s=sitPose(p,b);charShadow(s,ground+1);animal(s,b);}}finally{riding=or;}}
  else{const sink=wadeSink();for(const p of [bear,tiger])if(!p.dead&&!(p===tiger&&riding)&&p.grounded&&!(p===bear&&sink))charShadow(p,p.y+p.h+1);
@@ -719,6 +725,25 @@ function drawScene(){
  if(L.world===4&&campOpts.motion)drawWetFx(camX);   // World 4: mưa / đom đóm
  artFront();
 }
+// W1-01 (mockup V6): hang đom đóm ở khu 7, thác nước ở khu 12. Chỉ trang trí, không có va chạm.
+function drawForestSights(){
+ const tm=campOpts.motion?performance.now()/1000:0,cave=L.cams[6]+536,fall=L.cams[11]+553;
+ if(vis(cave-220,cave+220)){ell(cave,373,177,126,'#37554b');ell(cave,375,150,102,'#233f40');for(let i=0;i<19;i++)ell(cave+Math.sin(4*i)*139,311+i*4+Math.sin(tm+i)*6,2,2,'#ffe49a');}
+ if(vis(fall-180,fall+180)){
+  const mist=c.createLinearGradient(0,0,0,400);mist.addColorStop(0,'rgba(202,241,245,0)');mist.addColorStop(.36,'rgba(158,218,226,.72)');mist.addColorStop(1,'rgba(185,242,240,.9)');
+  c.fillStyle=mist;c.fillRect(fall-104,0,208,400);
+  for(let i=0;i<21;i++){const x=fall+i*10-100,y=(tm*(175+i*6)+i*137)%460;line(x,y-65,x,y,'rgba(248,255,244,.45)',3+i%6);}
+  for(let i=0;i<20;i++)ell(fall+i*14-137,384+Math.cos(i+tm*3)*5,22,12+i%7,'rgba(245,255,251,.65)');}
+}
+// Camera World 1 nhìn được quá ranh giới khu đang chơi: vạch chấm sáng cho thấy chỗ dừng, chạm vào thì nói lý do (không có tường vô hình không lời giải thích).
+function drawBounds(){
+ const [lo,hi]=viewWin(),k=stage(),both=[bear,tiger].filter(p=>!p.dead);
+ for(const [x,on,hit,msg] of [[hi,k<L.cams.length-1,p=>p.x+p.w>=hi-2-Math.max(12,lo-(p===bear?tiger:bear).x),'Đợi bạn ở biển chỉ đường nhé!'],[lo,k>0,p=>p.x<=lo+14&&p.face<0,'Lối cũ đã khép, mình đi tiếp nào!']]){
+  if(!on||!vis(x,x))continue;
+  const near=both.some(hit);c.save();c.globalAlpha=near?.95:.5;for(let y=150;y<ground-6;y+=16)ell(x,y,near?3.4:2.4,near?3.4:2.4,'#fff3c4');
+  if(near){const w=250,bx=Math.max(camX+w/2+10,Math.min(camX+W-w/2-10,x));rr(bx-w/2,112,w,28,14,'#fffaf0');text(msg,bx,131,14,'#3f5e4b','center');}
+  c.restore();}
+}
 function charShadow(p,y){ell(p.x+p.w/2,y,p.w*.45,3,'#00000018');}
 function rideHeart(){text('♥',bear.x+bear.w+12,tiger.y+13,24,'#d88b83','center');}
 function artFront(){}   /* lớp trước cùng (ánh sáng, tiền cảnh, QA): bản cũ không vẽ gì */
@@ -730,7 +755,7 @@ function drawCheckpoint(cp,i,hit){rr(cp-48,ground-3,96,5,2,hit?'#69ac76':'#b9c5b
 // Màn cuối của nhóm (Tutorial / Adventure): sau đó về Menu thay vì sang nhóm khác.
 // Gợi ý hiện tại: màn dài có một gợi ý cho mỗi đoạn (theo số checkpoint đã mở).
 function levelHint(){return L.hints&&L.hints.length?L.hints[Math.min(L.pass&&L.pass.length?stage():hitCount(),L.hints.length-1)]:L.hint;}
-function zoneLabel(){if(!L.zoneNames||!L.zoneNames.length)return '';const k=Math.max(0,Math.min(L.zoneNames.length-1,Math.floor((camX+480)/850)));return 'Khu '+(k+1)+'/'+L.zoneNames.length+' · '+L.zoneNames[k];}
+function zoneLabel(){if(!L.zoneNames||!L.zoneNames.length)return '';const k=Math.max(0,Math.min(L.zoneNames.length-1,L.follow?stage():Math.floor((camX+480)/850)));return 'Khu '+(k+1)+'/'+L.zoneNames.length+' · '+L.zoneNames[k];}
 function lastInGroup(){return index>=levels.length-1||levels[index+1].group!==L.group;}
 /* HUD gọn: vào màn thì hiện đủ "T01 / TÊN MÀN" 3 giây, sau đó chỉ còn mã màn (tên World + số màn vẫn ở thanh HUD trên) */
 let hudTitleL=null,hudTitleT=0;
@@ -738,9 +763,9 @@ function hudTitle(){const now=performance.now();if(hudTitleL!==L){hudTitleL=L;hu
 /* cột chữ HUD bên phải: "Hồi sinh" chỉ hiện khi đã hồi sinh ít nhất một lần; tên khu (nếu có) ở dòng kế */
 function hudRight(){const r=[];if(deathCount>0)r.push(['Hồi sinh: '+deathCount,15]);const zl=zoneLabel();if(zl&&!won&&!miniOn())r.push([zl,13]);return r;}
 function drawHud(){
- if(worldOf(L).theme.cave||L.cave){const tw=(t,z)=>{c.font='700 '+z+'px system-ui';return c.measureText(t).width;},lw=Math.max(tw(hudTitle(),17),scoredLevel()?tw('🐻 0000   🐯 0000   ♥ Đội 0000',14):0)+24,hr=hudRight(),rw=Math.max(0,...hr.map(([s,z])=>tw(s,z)))+24;   // nền nhạt vừa khít chữ: đọc được trên trần đá, che màn chơi ít nhất
+ if(worldOf(L).theme.cave||L.cave){const tw=(t,z)=>{c.font='700 '+z+'px system-ui';return c.measureText(t).width;},lw=Math.max(tw(hudTitle(),17),scoredLevel()?tw('⭐ 0000',14):0)+24,hr=hudRight(),rw=Math.max(0,...hr.map(([s,z])=>tw(s,z)))+24;   // nền nhạt vừa khít chữ: đọc được trên trần đá, che màn chơi ít nhất
   c.save();c.globalAlpha=.78;rr(12,16,lw,scoredLevel()?50:30,12,'#fffaf0');if(hr.length)rr(W-12-rw,16,rw,hr.length>1?50:30,12,'#fffaf0');c.restore();}
- text(hudTitle(),24,35,17);hudRight().forEach(([s,z],i)=>text(s,936,i?58:35,z,'#526950','right'));if(scoredLevel()){const g=ledger.score;text('🐻 '+g.bear+'   🐯 '+g.tiger+'   ♥ Đội '+g.team,24,58,14,'#526950');}if(won&&!scoredLevel()){rr(210,120,540,216,24,'#fffaf0');text('Cùng nghỉ một chút nào!',480,170,32,'#4c7255','center');text(lastInGroup()?(L.world?'🐻 ♥ 🐯  Hoàn thành màn '+L.id+'!':'🐻 ♥ 🐯  Hoàn thành phần Tutorial!'):'🐻  ♥  🐯',480,lastInGroup()?218:222,lastInGroup()?18:30,'#986b49','center');}/* hàng nút HTML #winBtns nằm ở phần dưới thẻ (app.js) */let msg=won?'Hoàn thành! Không ai bị bỏ lại phía sau.':noticeTime>0?notice:miniOn()&&L.mini?miniHelp():L.id==='T05'&&checkpoint&&leverOn&&!plateOn?'Gấu cõng Hổ, giữ D + nhấn W để nhảy qua gai. Sau đó cùng đứng trên nút vàng.':levelHint();setStatus(msg);}
+ text(hudTitle(),24,35,17);hudRight().forEach(([s,z],i)=>text(s,936,i?58:35,z,'#526950','right'));if(scoredLevel()){const g=ledger.score;text('⭐ '+sharedTotal(g),24,58,14,'#526950');}if(won&&!scoredLevel()){rr(210,120,540,216,24,'#fffaf0');text('Cùng nghỉ một chút nào!',480,170,32,'#4c7255','center');text(lastInGroup()?(L.world?'🐻 ♥ 🐯  Hoàn thành màn '+L.id+'!':'🐻 ♥ 🐯  Hoàn thành phần Tutorial!'):'🐻  ♥  🐯',480,lastInGroup()?218:222,lastInGroup()?18:30,'#986b49','center');}/* hàng nút HTML #winBtns nằm ở phần dưới thẻ (app.js) */let msg=won?'Hoàn thành! Không ai bị bỏ lại phía sau.':noticeTime>0?notice:miniOn()&&L.mini?miniHelp():L.id==='T05'&&checkpoint&&leverOn&&!plateOn?'Gấu cõng Hổ, giữ D + nhấn W để nhảy qua gai. Sau đó cùng đứng trên nút vàng.':levelHint();setStatus(msg);}
 function draw(){c.setTransform(cv.width/960,0,0,cv.height/470,0,0);   /* High-DPI: bộ đệm canvas lớn hơn 960×470 (app.js setRes), mọi lệnh vẽ vẫn theo tọa độ logic */
  if(won&&campView()){drawCampView();return;}campAt=0;drawScene();drawHud();drawMiniHud();}
 /* ---- Campsite v2: thắng màn của World thì chuyển mềm (0,8 s, nội suy độ trong suốt, không chớp) sang khu nghỉ vẽ bằng drawCampScene() (campsite.js).
