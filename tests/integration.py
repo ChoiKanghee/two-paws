@@ -48,7 +48,7 @@ try:
 
  # --- Adventure online: chọn màn bắt đầu, kỹ năng, Retry Checkpoint ---
  c=post('create',{'start':8});assert 'token' in c,c;ca=Client(c);ca.connect();wait(lambda:ca.state is not None)
- assert ca.state['game']['index']==8 and ca.state['game']['bear']['x']==130 and len(ca.state['game']['cpHit'])==3;passed('create with start=W1-01 starts the Adventure')
+ assert ca.state['game']['index']==8 and ca.state['game']['bear']['x']==130 and len(ca.state['game']['cpHit'])==6;passed('create with start=W1-01 starts the Adventure')
  assert post('create',{'start':3})['status']==400 and post('create',{'start':'x'})['status']==400;passed('invalid start level rejected')
  cb=Client(post('join',{'code':c['code']}));cb.connect();wait(lambda:ca.state['ready'] and cb.state and cb.state['ready'])
  x0=cb.state['game']['tiger']['x'];cb.input([False,True,False],False,True);time.sleep(.3);cb.input([False,False,False]);time.sleep(.2)
