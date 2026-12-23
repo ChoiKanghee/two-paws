@@ -331,8 +331,6 @@ body.touch .keyhint{display:none}
 .rs-table{width:100%;border-collapse:collapse;font-size:14px}
 .rs-table th,.rs-table td{padding:5px 6px;border-bottom:1px solid #e3e7da;text-align:right}
 .rs-table th:first-child,.rs-table td:first-child{text-align:left;color:var(--soft);font-weight:700}
-.rs-table tr.total td{font-weight:850;color:var(--ink);font-size:16px}
-.rs-table td.lead{color:#3f7a48}
 .rs-team{font-size:13px;color:#4c7255;font-weight:700}
 .rs-titles{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 .rs-titles span{font-size:12px;font-weight:800;background:#fff1cf;color:#8a6420;border-radius:10px;padding:4px 8px}
@@ -412,8 +410,6 @@ body.touch .keyhint{display:none}
 .cpd-table td{padding:8px 6px;border-bottom:1px solid #eef0e6;text-align:right;font-variant-numeric:tabular-nums}
 .cpd-table td:first-child{text-align:left;color:#4a5d50}
 .cpd-table tr:last-child td{border-bottom:0}
-.cpd-table tr.total td{font-weight:850;color:var(--ink)}
-.cpd-table td.lead{color:#3f7a48;font-weight:800}
 .cpd-note{font-size:12.5px;color:var(--soft);text-align:center}
 .cpd-list{list-style:none;margin:0;padding:0;display:grid}
 .cpd-list li{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid #eef0e6}

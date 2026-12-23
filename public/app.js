@@ -613,7 +613,7 @@ function nextLevel() {
 
 // ---- Kết quả bên lửa trại (Gameplay v2 · M4) ----
 // Chỉ trình bày sổ điểm `ledger` của engine (ở Online là bản server gửi): không tự tính lại điểm, không lưu, nên refresh / nối lại / gửi trùng không cộng thêm gì.
-// Điểm cá nhân = vật phẩm + mini game đã kết thúc; điểm đội (puzzle, rương chung, thưởng đội) hiển thị riêng, không cộng vào xếp hạng.
+// Điểm hiện ra là MỘT tổng chung (sharedTotal trong game.js: Gấu + Hổ + đội); bảng chỉ giữ thống kê không phải điểm, không xếp hạng hai người.
 // Danh hiệu chỉ dùng số liệu có thật trong sổ; không suy đoán ý định (không có "Nam châm hút chông": engine chưa ghi nguyên nhân chết).
 function resultTitles(g) {
   const t = [], R = ['bear', 'tiger'], E = { bear: '🐻', tiger: '🐯' };
@@ -630,21 +630,18 @@ let resultsShown = false;
 function showResults(on) {
   const box = $('results');
   if (!on) { box.hidden = true; resultsShown = false; return; }
-  const g = ledger, solo = mode === 'solo', tot = { bear: g.score.bear, tiger: g.score.tiger };
+  const g = ledger;
   $('rsSub').textContent = (L.world ? 'World ' + L.world + ' · ' : 'Lab · ') + L.id + ' ' + L.name + ' · cả hai đã về lửa trại';
-  $('rsRank').textContent = solo ? 'Chơi một mình · không xếp hạng đối kháng · tổng ' + (tot.bear + tot.tiger) + ' điểm'
-    : tot.bear === tot.tiger ? 'Đồng hạng · mỗi bạn ' + tot.bear + ' điểm' : (tot.bear > tot.tiger ? '🐻 Gấu' : '🐯 Hổ') + ' dẫn điểm cá nhân lượt này';
-  const rows = [['Điểm cá nhân', tot.bear, tot.tiger, 'total'], ['Vật phẩm đã nhặt', g.items.bear, g.items.tiger], ['Điểm vật phẩm', g.score.bear - g.mini.bear, g.score.tiger - g.mini.tiger],
-    ['Điểm mini game', g.mini.bear, g.mini.tiger], ['Thắng mini game', g.wins.bear, g.wins.tiger], ['Hồi sinh', g.deaths.bear, g.deaths.tiger]];
+  $('rsRank').textContent = '⭐ ' + sharedTotal(g.score);
+  const rows = [['Vật phẩm đã nhặt', g.items.bear, g.items.tiger], ['Thắng mini game', g.wins.bear, g.wins.tiger], ['Hồi sinh', g.deaths.bear, g.deaths.tiger]];
   const body = $('rsBody'); body.textContent = '';
-  for (const [name, b, t, cls] of rows) {
-    const tr = document.createElement('tr'); if (cls) tr.className = cls;
-    const lead = name !== 'Hồi sinh' && b !== t ? (b > t ? 1 : 2) : 0;
-    [name, b, t].forEach((v, i) => { const td = document.createElement('td'); td.textContent = v; if (i && i === lead) td.className = 'lead'; tr.append(td); });
+  for (const row of rows) {
+    const tr = document.createElement('tr');
+    for (const v of row) { const td = document.createElement('td'); td.textContent = v; tr.append(td); }
     body.append(tr);
   }
   const solved = Object.keys(g.solved || {}).length, chests = g.items.team;
-  $('rsTeam').textContent = '♥ Điểm đội: ' + g.score.team + (solved ? ' · puzzle đã giải: ' + solved : '') + (chests ? ' · kho báu chung: ' + chests : '') + ' (không cộng vào xếp hạng cá nhân)';
+  $('rsTeam').textContent = [solved && 'puzzle đã giải: ' + solved, chests && 'kho báu chung: ' + chests].filter(Boolean).join(' · ');
   const tl = $('rsTitles'); tl.textContent = '';
   for (const s2 of resultTitles(g)) { const sp = document.createElement('span'); sp.textContent = s2; tl.append(sp); }
   saveJourney(g);
@@ -673,14 +670,13 @@ function worldData() {
     score: pair('score'), items: pair('items'), mini: pair('mini'), wins: pair('wins'), brain: pair('brain'), deaths: pair('deaths'),
     team: sum((r) => r.score.team), chest: sum((r) => r.items.team), solved: sum((r) => r.solved), loot: sum((r) => r.items.bear + r.items.tiger + r.items.team),
     ms: timed.length === ids.length ? timed.reduce((a, id) => a + j[id].ms, 0) : null, timed: timed.length,
-    scoring: lv.some((l) => l.items || l.puzzles || l.mini || l.bonus) };   // World chưa có màn tính điểm (W1 hiện tại): hiện "—", không giả 0 điểm
+    scoring: lv.some((l) => l.items || l.puzzles || l.mini || l.bonus) };   // World chưa có màn tính điểm: hiện "—", không giả 0 điểm
 }
 // Danh hiệu cả World: CHỈ khi đủ số liệu mọi màn. Solo: không công bố ai dẫn điểm.
 function worldTags(W) {
   if (!W.complete) return [];
   const t = ['🏆 Trọn vẹn ' + W.count + ' màn World ' + L.world];
   if (!W.deaths.bear && !W.deaths.tiger) t.push('🐻🐯 Cả World không hồi sinh lần nào');
-  if (mode !== 'solo' && W.scoring && W.score.bear + W.score.tiger > 0) t.push(W.score.bear === W.score.tiger ? '🤝 Đồng hạng cả World' : (W.score.bear > W.score.tiger ? '🐻 Gấu' : '🐯 Hổ') + ' dẫn điểm cả World');
   return t;
 }
 $('rsNext').onclick = () => nextLevel();
@@ -746,9 +742,8 @@ function showCamp(on) {
   fit();
   if (first) setTimeout(() => $('cpNext').focus({ preventScroll: true }), 0);
 }
-function setScores(pre, bear, tiger, bTag, tTag) { $(pre + 'Bear').textContent = bear; $(pre + 'Tiger').textContent = tiger; $(pre + 'BearTag').textContent = bTag; $(pre + 'TigerTag').textContent = tTag; }
 function fillCamp() {
-  const g = ledger, scoredHere = scoredLevel(), ok = scoredHere || mode !== 'online', T = campTheme(L.world), fin = campFinal(), solo = mode === 'solo';
+  const g = ledger, scoredHere = scoredLevel(), ok = scoredHere || mode !== 'online', T = campTheme(L.world), fin = campFinal();
   const info = groupInfo(L.group), pos = index - info.start + 1, ms = campTime();
   if (ok) saveJourney(g, typeof ms === 'number' ? { ms } : {});   // ghi đè đúng màn này (không cộng dồn khi nối lại / mở lại bảng)
   const W = campW = fin ? worldData() : null;
@@ -758,27 +753,21 @@ function fillCamp() {
   $('cpEyebrow').textContent = fin ? (full ? 'Hành trình hoàn thành' : 'Màn cuối World hoàn thành') : 'Màn chơi hoàn thành';
   $('cpTitle').textContent = fin ? (full ? 'Hoàn thành World ' + L.world + '!' : 'Về tới cuối World ' + L.world + '!') : 'Cùng nghỉ một chút nào!';
   $('cpSub').textContent = fin ? T.msg : L.id + ' · ' + L.name + ' · Hai bạn đã về đích.';
-  const notes = [], titles = campTitlesFor(g, ok), tagOf = (emo) => (titles.find((t) => t.startsWith(emo) && !t.startsWith('🐻🐯')) || '').replace(/^\S+\s/, '');
+  const notes = [], titles = campTitlesFor(g, ok);
   let msg;
   if (W) {   // ---- cuối World: tổng các màn đã lưu trên thiết bị này ----
-    const pts = W.scoring, lead = (r) => !solo && pts && W.complete && W.score[r] > W.score[r === 'bear' ? 'tiger' : 'bear'];
-    setScores('cp', pts ? W.score.bear : '—', pts ? W.score.tiger : '—', lead('bear') ? 'Dẫn điểm cả World' : pts ? 'Điểm cả World' : 'Không tính điểm',
-      lead('tiger') ? 'Dẫn điểm cả World' : pts ? 'Điểm cả World' : 'Không tính điểm');
-    $('cpTeam').textContent = pts ? W.team : '—';
+    const pts = W.scoring;
+    $('cpTeam').textContent = pts ? sharedTotal(W.score, W.team) : '—';
     $('cpThirdL').textContent = 'Hoàn thành'; $('cpThird').textContent = W.have + '/' + W.count + ' màn';
     if (!pts) notes.push('World ' + L.world + ' chưa có vật phẩm / puzzle tính điểm');
-    else if (solo) notes.push('Chơi một mình · không xếp hạng đối kháng');
     if (!W.complete) notes.push('Tổng chỉ gồm ' + W.have + '/' + W.count + ' màn có số liệu trên thiết bị này');
     else if (W.ms === null) notes.push('Thời gian chỉ có ở ' + W.timed + '/' + W.count + ' màn nên không cộng tổng');
     const tags = worldTags(W);
     msg = tags.length ? tags.join(' · ') : '♥ Cả hai đã cùng về tới cuối World ' + L.world;
   } else {   // ---- màn 1–4: chỉ kết quả màn này ----
-    const tag = (emo) => (scoredHere ? tagOf(emo) || 'Điểm nhân vật' : 'Không tính điểm');
-    setScores('cp', scoredHere ? g.score.bear : '—', scoredHere ? g.score.tiger : '—', tag('🐻'), tag('🐯'));
-    $('cpTeam').textContent = scoredHere ? g.score.team : '—';
+    $('cpTeam').textContent = scoredHere ? sharedTotal(g.score) : '—';
     $('cpThirdL').textContent = 'Hồi sinh'; $('cpThird').textContent = deathCount;
     if (!scoredHere) notes.push('Màn này không có vật phẩm / puzzle tính điểm');
-    else if (solo) notes.push('Chơi một mình · không xếp hạng đối kháng');
     msg = titles.length ? titles.join(' · ') : '♥ Không ai bị bỏ lại phía sau';
   }
   $('cpNote').hidden = !notes.length; $('cpNote').textContent = notes.join(' · ');
@@ -800,26 +789,22 @@ function fillDetail() {
   $('cdEyebrow').textContent = 'World ' + L.world + (wo ? ' · ' + wo.name : '');
   $('cdTitle').textContent = W ? 'Tổng kết World ' + L.world + (W.complete ? '' : ' (' + W.have + '/' + W.count + ' màn có số liệu)') : 'Chi tiết màn ' + L.id;
   $('cdSub').textContent = W ? 'Lượt thắng gần nhất của ' + W.have + '/' + W.count + ' màn · lưu trên thiết bị này' : L.name + ' · lượt vừa chơi' + (solo ? ' · chơi một mình' : '');
-  for (const k of ['Bear', 'Tiger', 'BearTag', 'TigerTag', 'Team', 'ThirdL', 'Third']) $('cd' + k).textContent = $('cp' + k).textContent;
+  for (const k of ['Team', 'ThirdL', 'Third']) $('cd' + k).textContent = $('cp' + k).textContent;
   let rows;
-  if (W) rows = W.scoring ? [['Điểm cá nhân', W.score.bear, W.score.tiger, 'total'], ['Vật phẩm', W.items.bear, W.items.tiger], ['Điểm mini game', W.mini.bear, W.mini.tiger],
-    ['Thắng mini game', W.wins.bear, W.wins.tiger], ['Góp giải puzzle', W.brain.bear, W.brain.tiger], ['Hồi sinh', W.deaths.bear, W.deaths.tiger]] : W.have ? [['Hồi sinh', W.deaths.bear, W.deaths.tiger]] : [];
-  else rows = scoredHere ? [['Điểm cá nhân', g.score.bear, g.score.tiger, 'total'], ['Vật phẩm đã nhặt', g.items.bear, g.items.tiger], ['Điểm vật phẩm', g.score.bear - g.mini.bear, g.score.tiger - g.mini.tiger],
-    ['Điểm mini game', g.mini.bear, g.mini.tiger], ['Thắng mini game', g.wins.bear, g.wins.tiger], ['Góp giải puzzle', g.brain.bear, g.brain.tiger], ['Hồi sinh', g.deaths.bear, g.deaths.tiger]]
+  if (W) rows = W.scoring ? [['Vật phẩm', W.items.bear, W.items.tiger], ['Thắng mini game', W.wins.bear, W.wins.tiger], ['Góp giải puzzle', W.brain.bear, W.brain.tiger], ['Hồi sinh', W.deaths.bear, W.deaths.tiger]] : W.have ? [['Hồi sinh', W.deaths.bear, W.deaths.tiger]] : [];
+  else rows = scoredHere ? [['Vật phẩm đã nhặt', g.items.bear, g.items.tiger], ['Thắng mini game', g.wins.bear, g.wins.tiger], ['Góp giải puzzle', g.brain.bear, g.brain.tiger], ['Hồi sinh', g.deaths.bear, g.deaths.tiger]]
     : ok ? [['Hồi sinh', g.deaths.bear, g.deaths.tiger]] : [];
   const body = $('cdRows'); body.textContent = '';
-  for (const [name, b, t, cls] of rows) {
-    const tr = document.createElement('tr'), lead = !solo && name !== 'Hồi sinh' && b !== t ? (b > t ? 1 : 2) : 0;   // Solo: không tô ai hơn
-    if (cls) tr.className = cls;
-    [name, b, t].forEach((v, i) => { const td = document.createElement('td'); td.textContent = v; if (i && i === lead) td.className = 'lead'; tr.append(td); });
+  for (const row of rows) {
+    const tr = document.createElement('tr');
+    for (const v of row) { const td = document.createElement('td'); td.textContent = v; tr.append(td); }
     body.append(tr);
   }
   if (!rows.length) { const tr = document.createElement('tr'), td = document.createElement('td'); td.colSpan = 3; td.textContent = 'Chưa có số liệu cá nhân'; tr.append(td); body.append(tr); }
   const n = [];
-  if (W) { if (W.scoring) n.push('♥ Điểm đội: ' + W.team + ' · puzzle đã giải: ' + W.solved + ' · kho báu chung: ' + W.chest); else n.push('Các màn World ' + L.world + ' chưa có vật phẩm / puzzle tính điểm.'); }
-  else if (scoredHere) { const solved = Object.keys(g.solved || {}).length; n.push('♥ Điểm đội: ' + g.score.team + (solved ? ' · puzzle đã giải: ' + solved : '') + (g.items.team ? ' · kho báu chung: ' + g.items.team : '') + ' (không cộng vào điểm cá nhân)'); }
+  if (W) { if (W.scoring) n.push('Puzzle đã giải: ' + W.solved + ' · kho báu chung: ' + W.chest); else n.push('Các màn World ' + L.world + ' chưa có vật phẩm / puzzle tính điểm.'); }
+  else if (scoredHere) n.push('Puzzle đã giải: ' + Object.keys(g.solved || {}).length + ' · kho báu chung: ' + g.items.team);
   else n.push(ok ? 'Màn này không có vật phẩm / puzzle tính điểm.' : 'Online, màn không tính điểm: chỉ có tổng hồi sinh cả đội (' + deathCount + ').');
-  if (solo) n.push('Solo · chỉ thống kê, không công bố người thắng.');
   $('cdTableNote').textContent = n.join(' · ');
   // danh sách màn của World: trạng thái dữ liệu từng màn (không suy ra "đã hoàn thành" chỉ vì thắng màn cuối)
   $('cdListTitle').textContent = 'Hành trình ' + info.count + ' màn';
