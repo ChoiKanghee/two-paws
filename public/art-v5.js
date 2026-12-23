@@ -351,8 +351,8 @@ if (ART.v5) (function () {
     caches.set(key, e = { id, cv: cvs, w, h }); return e;
   }
   function blitTiled(e, off, alpha = 1) {   // lớp lặp ngang (ô rộng e.w), off = độ trượt parallax theo px logic
-    const kc = cv.width / 960; let x = -(((off % e.w) + e.w) % e.w); x = Math.round(x * kc) / kc;
-    c.save(); c.globalAlpha = alpha; for (; x < 960; x += e.w) c.drawImage(e.cv, x, 0, e.w + .6, e.h); c.restore();
+    const kc = cv.width / 960, px = (v) => Math.round(v * kc) / kc; let x = -(((off % e.w) + e.w) % e.w);
+    c.save(); c.globalAlpha = alpha; for (; x < 960; x += e.w) c.drawImage(e.cv, px(x), 0, px(x + e.w) - px(x), e.h); c.restore();   // mép hai ô trùng đúng điểm ảnh: không chồng (vệt đậm), không hở
   }
   const MK = (fn) => () => { c.save(); c.translate(0, 400 - 351 * .96); c.scale(.96, .96); fn(); c.restore(); };   // đơn vị mockup → logic game (mặt đất 351 → 400)
   function paintCanopy(set, LEAF) {   // thân cây + tán (vẽ đặc, độ trong suốt của cả lớp áp lúc chép → giống nhóm opacity của SVG)
@@ -597,7 +597,7 @@ if (ART.v5) (function () {
       if (q.kind !== 'bank' && q.kind !== 'mound') return baseWall(q, T);
       // bờ đất / gò: cùng kiểu vách đất V5 bên dưới (đỉnh cỏ, thân đất)
     }
-    if (q.on) {   // cổng: đóng = hiện đủ ngay (khớp va chạm, không có lúc hình hở mà đã chặn); mở = trượt chìm 0,3 s; giảm chuyển động = tức thì
+    if (q.on) {   // cổng: đóng = hiện đủ ngay (khớp va chạm, không có lúc hình hở mà đã chặn); mở = kéo lên 0,3 s; giảm chuyển động = tức thì
       return slideGate(q, q, cond(q.on));
     }
     if (q.y <= 0) {   // trần thấp: khối đất treo, rễ nằm TRONG khối (không thò xuống chỗ đi)
@@ -619,8 +619,8 @@ if (ART.v5) (function () {
     g.k = shut ? 0 : !motionOn() ? 1 : Math.min(1, g.k + d / .3);
     if (g.k >= 1) return;
     if (!g.k) return gateV5(q);
-    const top = Math.max(q.y, -10), vh = q.y + q.h - top, e = g.k * g.k * (3 - 2 * g.k);   // cắt theo phần thấy trên màn: cổng cao vượt mép trên không lộ phần trên khi chìm
-    c.save(); c.beginPath(); c.rect(q.x - 8, top, q.w + 16, vh); c.clip(); c.translate(0, vh * e); gateV5(q); c.restore();
+    const top = Math.max(q.y, -10), vh = q.y + q.h - top, e = g.k * g.k * (3 - 2 * g.k);   // cắt theo phần thấy trên màn: cổng cao vượt mép trên không lộ phần trên khi nâng
+    c.save(); c.beginPath(); c.rect(q.x - 8, top, q.w + 16, vh); c.clip(); c.translate(0, -vh * e); gateV5(q); c.restore();
   }
   const baseGate = drawGate, baseTunnel = drawTunnel, basePlate = drawPlate, basePit = drawPit;   // vật chỉ Tutorial dùng
   drawGate = function () { if (!envOf()) return baseGate(); slideGate(L, { x: L.gate, y: 0, w: 23, h: ground }, !unlocked()); };   // cao từ mép trên như hộp va chạm
@@ -754,11 +754,7 @@ if (ART.v5) (function () {
     const r = gateRect(q), closing = s.open && s.t < 1.2;
     if (front) { pill(s.open ? (s.t > 0 ? '⏱ ' + s.t.toFixed(1) + ' s' : '⏱ CHỜ NGƯỜI QUA') : '🔒 ĐÓNG', r.x + r.w / 2, Math.max(r.y + 40, r.y + r.h - 120), closing && blinkOn() ? '#f6d27b' : '#fffaf0', '#3f5e4b', 12); return; }
     rr(r.x - 6, r.y, 6, r.h, 2, '#4a3226'); rr(r.x + r.w, r.y, 6, r.h, 2, '#4a3226');   // khung cửa
-    const ph = s.open ? Math.min(r.h, 28) : r.h;   // mở: cánh kéo lên gọn trên đỉnh (như bản cũ)
-    rr(r.x, r.y, r.w, ph, 4, '#7a4c2c'); rr(r.x + 3, r.y, r.w / 2 - 3, ph, 3, '#8b5a34');
-    for (let y = r.y + ph - 40; y > r.y + 10; y -= 70) rr(r.x - 2, y, r.w + 4, 8, 3, '#3f342f');
-    if (!s.open) { const ly = Math.min(ph - 48, ground - r.y - 48); rr(r.x - 3, r.y + ly, r.w + 6, 26, 7, '#3f342f'); pawIcon(r.x + r.w / 2, r.y + ly + 14, .55, '#f2b94a'); }
-    else rr(r.x - 2, r.y + ph - 6, r.w + 4, 6, 3, '#3f342f');
+    slideGate(q, r, !s.open);   // cùng cánh cửa và cùng kiểu kéo lên như cổng công tắc
   });
   v5ob('fragile', (q, s, front) => {
     if (front) return; const h = q.h || 16;
@@ -1289,7 +1285,7 @@ if (ART.v5) (function () {
     if (won || L === HERO_L) return; c.save();   // menu: không có chữ HUD
     const tw = (s, z) => { c.font = '700 ' + z + 'px system-ui'; return c.measureText(s).width; };
     const sc = typeof scoredLevel === 'function' && scoredLevel(), hr = hudRight();
-    const lw = Math.max(tw(hudTitle(), 17), sc ? tw('🐻 0000   🐯 0000   ♥ Đội 0000', 14) : 0) + 24, rw = Math.max(0, ...hr.map(([s, z]) => tw(s, z))) + 24;
+    const lw = Math.max(tw(hudTitle(), 17), sc ? tw('⭐ 0000', 14) : 0) + 24, rw = Math.max(0, ...hr.map(([s, z]) => tw(s, z))) + 24;
     c.globalAlpha = .82; rr(12, 16, lw, sc ? 50 : 30, 12, '#fffaf0'); if (hr.length) rr(960 - 12 - rw, 16, rw, hr.length > 1 ? 50 : 30, 12, '#fffaf0'); c.restore();
   }
   const ft = new Float32Array(120); let fi = 0;
