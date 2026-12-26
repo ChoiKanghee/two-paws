@@ -209,7 +209,9 @@ if (ART.v5) (function () {
     const l = -Math.min(hw, half + roomL), r = Math.min(hw, half + roomR);
     return [(l + r) / 2, (r - l) / (2 * hw)];
   }
+  function posed(p, T, o, k) { c.save(); c.translate(0, -o.lift); if (o.lean) c.rotate(o.lean); c.scale(wideOf(p) / 90 * (2 - o.sy) * o.sx * k, p.h / 88 * o.sy); pet(T, o); c.restore(); }   // gốc toạ độ = giữa hai chân
   animal = function (p, isBear) {
+    if (heroFx === 2) return;
     const T = !isBear, o = pose(p, isBear), m = p.motion || {};
     let bottom = p.y + p.h - (m.v5 ? 0 : (m.lift || 0));
     if (T && riding && m.v5 && !won) { const d = bear.motion && bear.motion.v5d; if (d) bottom = bear.y + bear.h - d.lift - bear.h * d.sy * .92; }   // ngồi trên đỉnh đầu Gấu (chỉ hình)
@@ -217,13 +219,13 @@ if (ART.v5) (function () {
     c.save(); c.translate(p.x + p.w / 2 + shift, bottom);
     if (o.alpha < 1) c.globalAlpha *= o.alpha;
     if (o.pop !== 1) c.scale(o.pop, o.pop);
-    c.save(); c.translate(0, -o.lift); if (o.lean) c.rotate(o.lean); c.scale(wideOf(p) / 90 * (2 - o.sy) * o.sx * k, p.h / 88 * o.sy); pet(T, o); c.restore();
+    posed(p, T, o, k);
     if (o.sleep) { const k = (o.t * .6 + (T ? .5 : 0)) % 1; c.globalAlpha *= Math.sin(k * Math.PI); text(k < .5 ? 'z' : 'Z', (T ? -1 : 1) * 14 + k * 10, -p.h - 4 - k * 16, 9 + k * 5, '#fffdf2', 'center'); }
     c.restore();
     if (m.v5) m.v5d = { sy: o.sy, lift: o.lift };
   };
-  charShadow = function (p, y) { const d = p.motion && p.motion.v5d, l = d ? d.lift : 0; oval(p.x + p.w / 2, y, wideOf(p) * .5 - l * .1, 3.4, '#2d412833'); };
-  rideHeart = function () { heart(bear.x + bear.w / 2 + 24, bear.y + bear.h - 129 - 5 * S(now() * 3), .7); };
+  charShadow = function (p, y) { if (heroFx === 2) return; const d = p.motion && p.motion.v5d, l = d ? d.lift : 0; oval(p.x + p.w / 2, y, wideOf(p) * .5 - l * .1, 3.4, '#2d412833'); };
+  rideHeart = function () { if (heroFx !== 2) heart(bear.x + bear.w / 2 + 24, bear.y + bear.h - 129 - 5 * S(now() * 3), .7); };
   drawFx = function () {
     if (!tiger.dead && tiger.dash > 0) {   // Dash: kéo ngang + vệt mờ
       const d = Math.sign((tiger.motion.v5 || {}).vx || 0) || tiger.face || 1;
@@ -341,7 +343,7 @@ if (ART.v5) (function () {
 
   // ---------- BackgroundRenderer: lớp tĩnh vẽ một lần vào canvas đệm, mỗi khung chỉ chép lại (parallax) ----------
   const caches = new Map(); let cacheEnv = null;
-  const kNow = () => Math.max(1, cv.width / 960);
+  const kNow = () => (heroFx === 2 ? 2 : Math.max(1, cv.width / 960));   // cảnh nền màn mở đầu chụp trước khi canvas game có cỡ thật: luôn đủ nét
   function cached(key, w, h, kMax, paint) {
     const k = Math.min(kMax, kNow()), id = key + '@' + k.toFixed(3);
     let e = caches.get(key); if (e && e.id === id) return e;
@@ -399,7 +401,7 @@ if (ART.v5) (function () {
       c.save(); c.globalAlpha = .32; for (let k = 0; k < 14; k++) { const x = ((k * 137 - camX * .6 + (live ? t * 8 : 0)) % 1000 + 1000) % 1000 - 30; line(x, y0 + 8 + (k * 13) % 38, x + 20 + (k * 7) % 22, y0 + 8 + (k * 13) % 38, k % 3 ? '#dbffff' : '#ffeeac', 2); } c.restore();
     }
     // bụi sáng + đom đóm trôi nhẹ (sau lưng gameplay; tắt chuyển động khi giảm chuyển động)
-    const n = heroFx === 1 ? 0 : lowFx() ? 12 : E.flies.length, sh = camX * .3;   // ảnh nền tĩnh của sảnh: đom đóm do lớp động vẽ
+    const n = heroFx ? 0 : lowFx() ? 12 : E.flies.length, sh = camX * .3;   // ảnh nền tĩnh của sảnh: đom đóm do lớp động vẽ
     for (let i = 0; i < n; i++) {
       const [fx, fy] = E.flies[i], x = (((fx * .96 + (live ? S(t * .4 + i) * 18 : 0) - sh) % 1000) + 1000) % 1000 - 20, y = 63 + fy * .96 + (live ? C(t * .5 + i * 1.7) * 10 : 0);
       c.globalAlpha = live ? .55 + .45 * S(t * 2 + i * 2.3) : 1; glowDot(x, y);
@@ -410,8 +412,11 @@ if (ART.v5) (function () {
       for (let k = 0; k < (lowFx() ? 40 : 90); k++) { const x = ((k * 173 - camX * .7 + t * 90) % 1000 + 1000) % 1000 - 20, y = ((k * 97 + t * (420 + (k % 4) * 60)) % 520) - 30; c.moveTo(x, y); c.lineTo(x - 5, y + 14); }
       c.stroke(); c.restore();
     }
-    if (live && !lowFx()) for (let i = 0; i < 6; i++) {   // lá rơi (nền, không che nhân vật)
-      const x = ((i * 173 + t * 22 - camX * .5) % 1040 + 1040) % 1040 - 40, y = ((i * 97 + t * (24 + i * 3)) % 470) - 20, a = t * (1 + i * .3) + i;
+    if (live && !lowFx() && heroFx !== 2) fallingLeaves(t, camX * .5);
+  }
+  function fallingLeaves(t, sh) {   // lá rơi (nền, không che nhân vật)
+    for (let i = 0; i < 6; i++) {
+      const x = ((i * 173 + t * 22 - sh) % 1040 + 1040) % 1040 - 40, y = ((i * 97 + t * (24 + i * 3)) % 470) - 20, a = t * (1 + i * .3) + i;
       c.save(); c.translate(x + S(t + i) * 14, y); c.rotate(a); c.globalAlpha = .55; oval(0, 0, 5, 2.4, i % 2 ? '#8dbb6a' : '#d9c46a'); c.restore();
     }
   }
@@ -421,7 +426,7 @@ if (ART.v5) (function () {
     const t = now(), live = motionOn();
     c.fillStyle = lg('sky' + E.id, 0, 400, E.sky); c.fillRect(0, 0, 960, 470);
     blitTiled(cached('far', 960, 470, 1.25, MK(() => { c.fillStyle = E.rock; for (const dx of [-1000, 0, 1000]) for (const [x, h] of E.tri) { c.beginPath(); c.moveTo(x + dx, 500); c.lineTo(x + dx + 46, 500 - h); c.lineTo(x + dx + 91, 500); c.fill(); } })), camX * .12, .34);   // măng đá xa
-    const n = heroFx === 1 ? 0 : lowFx() ? 10 : E.flies.length, sh = camX * .3;   // bụi sáng lơ lửng
+    const n = heroFx ? 0 : lowFx() ? 10 : E.flies.length, sh = camX * .3;   // bụi sáng lơ lửng
     for (let i = 0; i < n; i++) {
       const [fx, fy] = E.flies[i], x = (((fx * .96 + (live ? S(t * .4 + i) * 14 : 0) - sh) % 1000) + 1000) % 1000 - 20, y = 63 + fy * .96 + (live ? C(t * .5 + i * 1.7) * 8 : 0);
       c.globalAlpha = live ? .5 + .5 * S(t * 2 + i * 2.3) : 1; glowDot(x, y);
@@ -465,7 +470,7 @@ if (ART.v5) (function () {
     blitTiled(cached('tree', 960, 470, 1.5, MK(() => { for (const dx of [-1000, 0, 1000]) for (const [x, y] of E.trees) for (let k = 0; k < 3; k++) {   // thông phủ tuyết: 3 tầng
       const X = x + dx, Y = y + k * 28; c.fillStyle = E.rock; c.beginPath(); c.moveTo(X, Y); c.lineTo(X + 32, Y + 63); c.lineTo(X - 32, Y + 63); c.fill();
       c.fillStyle = '#e6f7ff'; c.beginPath(); c.moveTo(X, Y); c.lineTo(X + 18, Y + 35); c.lineTo(X - 18, Y + 35); c.fill(); } })), camX * .3);
-    const n = heroFx === 1 ? 0 : lowFx() ? 10 : E.flies.length, sh = camX * .3;
+    const n = heroFx ? 0 : lowFx() ? 10 : E.flies.length, sh = camX * .3;
     for (let i = 0; i < n; i++) {
       const [fx, fy] = E.flies[i], x = (((fx * .96 + (live ? S(t * .4 + i) * 14 : 0) - sh) % 1000) + 1000) % 1000 - 20, y = 63 + fy * .96 + (live ? C(t * .5 + i * 1.7) * 8 : 0);
       c.globalAlpha = live ? .45 + .4 * S(t * 2 + i * 2.3) : .8; glowDot(x, y);
@@ -1254,7 +1259,7 @@ if (ART.v5) (function () {
   // ---------- CampfireRenderer: lửa trại W1 (lều, đèn treo); ngọn lửa động dùng lại drawCampfire cũ (theo state thật) ----------
   // Lều (World 1, 3) hoặc mái che (World 2, 4) tại gốc toạ độ = mép trái vùng lửa trại; lit = đèn treo sáng. Dùng cho lửa trại trong màn và khu cắm trại.
   let heroDrawing = false;   // đang vẽ cảnh trang chủ (drawHero)
-  let heroFx = 0;   // 1: chụp ảnh nền sảnh không có lửa / đom đóm (lớp động vẽ riêng)
+  let heroFx = 0;   // 1: chụp ảnh nền sảnh không có lửa / đom đóm (lớp động vẽ riêng); 2: như 1, thêm bỏ lá rơi + nhân vật (màn mở đầu di động)
   function shelter(E, lit) {
     if (E.camp === 'pavilion') {   // World 2 (mockup end): mái che gỗ, hai đèn treo; Hổ ngồi dưới mái
       for (const px of [64, 206]) { rr(px - 4, -116, 8, 116, 3, '#6d4429'); rr(px - 4, -116, 3, 116, 2, '#8b5a34'); }
@@ -1275,7 +1280,7 @@ if (ART.v5) (function () {
     oval(-46, -50, 7, 9, ready || won ? '#ffe9a0' : '#c9b48e'); rr(-51, -61, 10, 4, 2, '#513637');
     }
     c.restore();
-    if (heroFx !== 1) baseFire(false);
+    if (!heroFx) baseFire(false);
     if (label && !won) { const k = cpHit.filter(Boolean).length; pill(!ready ? 'Điểm hẹn ' + k + '/' + cpHit.length : n === 1 ? 'Đang chờ bạn… 1/2' : 'Lửa trại ' + n + '/2', g + FIRE_OFF, ground - 128); }
   };
 
@@ -1315,6 +1320,7 @@ if (ART.v5) (function () {
   heroPose = function () { baseHeroPose(); bear.x = 210; tiger.x = bear.x + (bear.w - tiger.w) / 2; };   // mockup: cặp đôi ở ~28 % bề ngang
   // Nền menu theo tiến độ: màn xa nhất đang mở của World xa nhất đã mở (đã qua hết World thì màn cuối). Chỉ đọc tiến độ, không ghi.
   function heroLevelId() {
+    if (heroFx === 2) return 'W1-01';   // màn mở đầu: luôn cảnh rừng đã duyệt
     try {
       const w = [...WORLDS].filter(worldOpen).sort((a, b) => b.n - a.n)[0]; if (!w) return 'W1-01';
       const g = groupInfo(w.group), k = progress.cleared[w.group] ? g.count - 1 : Math.min(progress[w.group] || 0, g.count - 1), id = levels[g.start + k] && levels[g.start + k].id;
@@ -1339,13 +1345,31 @@ if (ART.v5) (function () {
     try {
       ctx.setTransform(k, 0, 0, k, ox * pr, oy * pr);
       const E = envOf(), t = now();
-      if (E && E.flies) for (let i = 0, n = lowFx() ? 10 : E.flies.length; i < n; i++) {
-        const [fx, fy] = E.flies[i], x = fx * .96 + S(t * .4 + i) * 16 - 20, y = 63 + fy * .96 + C(t * .5 + i * 1.7) * 9;
-        c.globalAlpha = .55 + .45 * S(t * 2 + i * 2.3); glowDot(x, y);
-      }
-      c.globalAlpha = 1; baseFire(false);
+      if (E && E.flies) heroFlies(E, t);
+      baseFire(false);
     } finally { c = oc; L = oL; cpHit = oh; delete HERO_L.id; delete HERO_L.goal; heroDrawing = false; }
   }
+  function heroFlies(E, t) {
+    for (let i = 0, n = lowFx() ? 10 : E.flies.length; i < n; i++) {
+      const [fx, fy] = E.flies[i], x = fx * .96 + S(t * .4 + i) * 16 - 20, y = 63 + fy * .96 + C(t * .5 + i * 1.7) * 9;
+      c.globalAlpha = .55 + .45 * S(t * 2 + i * 2.3); glowDot(x, y);
+    }
+    c.globalAlpha = 1;
+  }
+  // Màn mở đầu di động (mobile-intro.js): cùng cảnh trang chủ và nhân vật, nhưng tư thế do intro đưa vào — không đọc / ghi bear, tiger, riding, L của game.
+  window.introArt = {
+    scene(cvs) { heroFx = 2; try { drawHero(cvs.getContext('2d')); } finally { heroFx = 0; } },   // nền tĩnh, vẽ một lần: không lửa, đom đóm, lá, nhân vật
+    live(ctx, t) {   // đom đóm + lá (sau mặt đất nên cắt ở đường chân đất) + lửa trại
+      const oc = c; c = ctx; try { c.save(); c.beginPath(); c.rect(0, 0, 960, ground); c.clip(); heroFlies(ENV['W1-01'], t); if (!lowFx()) fallingLeaves(t, 0); c.restore(); fireAt(370 + FIRE_OFF, ground, .8, t * 1000, false); } finally { c = oc; } },
+    actors(ctx, s) {   // s.bear / s.tiger: { x: tâm, h: chân cách đất, o: tư thế như pose() }; s.heart: cỡ trái tim
+      const oc = c; c = ctx;
+      try {
+        for (const [p, a] of [[bear, s.bear], [tiger, s.tiger]]) { const k = 1 - a.h / 70; if (k > 0) { c.globalAlpha = a.o.alpha; oval(a.x, ground + 1, wideOf(p) * .5 * k, 3.4 * k, '#2d412833'); } }
+        for (const [p, a, T] of [[bear, s.bear, false], [tiger, s.tiger, true]]) { c.save(); c.globalAlpha = a.o.alpha; c.translate(a.x, ground - a.h); posed(p, T, a.o, 1); c.restore(); }
+        c.globalAlpha = 1; if (s.heart > 0) heart(s.bear.x + 24, ground - s.bear.h - 129 - 5 * S(s.t * 3), .7 * s.heart);
+      } finally { c = oc; }
+    },
+  };
   if (typeof document !== 'undefined') document.addEventListener('DOMContentLoaded', () => {
     if (typeof showView !== 'function') return;
     const baseShow = showView, bg = document.createElement('canvas'); bg.width = 1440; bg.height = 705;
