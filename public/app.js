@@ -93,7 +93,8 @@ function up(k, src, deferSend = false) {
   const set = holders.get(k);
   if (!set || !set.delete(src) || set.size) return;
   holders.delete(k);
-  if (keys.delete(k) && !deferSend) sendInput();
+  keys.delete(k);
+  if (!deferSend) sendInput();
 }
 
 // Kỹ năng là một lần bấm (không giữ): Local/Solo đưa vào hàng đợi phím của engine, Online gửi cờ `skill` cho server.
@@ -564,7 +565,6 @@ function syncHud(force) {
   if (won && view === 'game') saveWin(index);   // qua màn thì mở màn kế trong nhóm (mọi chế độ, trên thiết bị này)
   const g = groupInfo(L.group);
   $('hudLevel').textContent = (L.world ? 'World ' + L.world + ' · ' : ({ lab: 'Lab ', tlab: 'Terrain ', vlab: 'Lab v2 ', mlab: 'Mini game ' }[L.group] || 'Tutorial ')) + (index - g.start + 1) + '/' + g.count;
-  $('btnRetry').hidden = !checkpoint || won;
   $('pRetry').hidden = !checkpoint || won;
   const badge = $('hudBadge');
   if (mode === 'online') { badge.textContent = 'Bạn: ' + ROLES[online.role].emoji + ' ' + ROLES[online.role].name; badge.className = 'badge ' + online.role; }
@@ -663,11 +663,10 @@ function openConfirm(kind = 'restart') {
   paused = true;
   $('pause').hidden = true;
   const retry = kind === 'retry';
-  $('cTitle').textContent = retry ? 'Về checkpoint?' : 'Chơi lại màn?';
-  $('cNote').textContent = retry
+  $('cTitle').textContent = retry ? (checkpoint ? 'Về checkpoint gần nhất?' : 'Về đầu màn?') : 'Chơi lại từ đầu màn?';
+  $('cNote').textContent = retry && !checkpoint ? 'Chưa mở checkpoint nào nên cả hai sẽ về đầu màn. Điểm đã nhặt vẫn giữ.' : retry
     ? (mode === 'online' ? 'Cả hai người sẽ về checkpoint gần nhất; cần gạt, hộp… trở lại như lúc mở cờ.' : 'Gấu và Hổ về checkpoint gần nhất; cần gạt, hộp… trở lại như lúc mở cờ.')
     : (mode === 'online' ? 'Cả hai người sẽ bắt đầu lại màn này.' : 'Màn này sẽ bắt đầu lại từ đầu.');
-  $('cRestart').textContent = retry ? '⚑ Về cờ' : '↻ Chơi lại';
   $('confirm').hidden = false;
   $('cCancel').focus();   // mặc định là Hủy: hộp này để tránh bấm nhầm, Enter ngay không được làm mất tiến trình
 }
@@ -1269,7 +1268,8 @@ const credential = () => ({ code: online.code, token: online.token });
 // mỗi POST mang lại mọi frame server chưa xác nhận nên gói mất hoặc đến sai thứ tự cũng không mất lần nhấn nào. Server áp mỗi tick một frame theo đúng thứ tự.
 function sendInput(force = false) {
   if (!online || !networkReady) return;
-  const held = roleKeys().slice(0, 3).map((k) => keys.has(k)), jump = pendingJump, skill = pendingSkill, sig = JSON.stringify(held);
+  // `holders`, không phải `keys`: dự đoán nạp lại `keys` từ snapshot cũ nên phím vừa thả có thể sống lại
+  const held = roleKeys().slice(0, 3).map((k) => holders.has(k)), jump = pendingJump, skill = pendingSkill, sig = JSON.stringify(held);
   if (!force && !jump && !skill && sig === previousInput) return;
   pendingJump = false; pendingSkill = false; previousInput = sig;
   const f = { seq: ++sequence, held, jump, skill, rev: netRev, t: performance.now() };
@@ -1788,9 +1788,8 @@ $('shareRoom').onclick = async () => {
 $('btnMenu').onclick = openPause;
 $('btnHint').onclick = pressHint;
 $('hintPanel').onclick = () => setHintOpen(false);
-$('btnRestart').onclick = () => openConfirm('restart');
+$('btnRestart').onclick = () => openConfirm(won ? 'restart' : 'retry');   // đang chơi: về checkpoint gần nhất; chơi lại cả màn nằm trong menu tạm dừng
 $('pRestart').onclick = () => openConfirm('restart');
-$('btnRetry').onclick = () => openConfirm('retry');
 $('pRetry').onclick = () => openConfirm('retry');
 $('cRestart').onclick = doRestart;
 $('cCancel').onclick = closePause;

@@ -131,6 +131,24 @@ const TESTS = {
       assert.deepEqual(p.errs, []); await p.context().close();
     }));
   },
+  async 'Qua checkpoint: chữ góc phải không nằm dưới nút 💡, ở mọi cỡ máy'() {
+    await Promise.all([[844, 390], [932, 430], [667, 375], [568, 320], [390, 844]].map(async ([w, h]) => {
+      const p = await open(w, h, { ios: true }); await solo(p);
+      const gap = () => p.evaluate(() => { const g = ktRect($('game')), b = ktRect($('btnHint')); return b.left - (g.left + (960 - 12 - hudPad[1]) * (g.right - g.left) / 960); });   // mép phải ô chữ → mép trái nút
+      assert.ok(await gap() >= 0, `${w}x${h} lúc vào màn`);
+      await p.evaluate(() => { checkpoint = true; deathCount = 3; }); await sleep(150);
+      const d = await gap(); assert.ok(d >= 0, `${w}x${h}: nút đè chữ ${d.toFixed(0)} px`); await p.shot(`22-hud-after-checkpoint-${w}x${h}`); assert.deepEqual(p.errs, []); await p.context().close();
+    }));
+  },
+  async 'Nút ↻: chưa có checkpoint về đầu màn, có rồi thì về checkpoint gần nhất (không chơi lại cả màn); thắng rồi mới chơi lại màn'() {
+    const p = await open(844, 390); await solo(p); await p.evaluate(() => setLevel(levels.findIndex((l) => l.id === 'W1-02'))); await sleep(250); const again = async () => { await p.tap('#btnRestart'); const t = await p.textContent('#cTitle'); await p.tap('#cRestart'); await sleep(100); return t; };
+    const x0 = await p.evaluate(() => { const x = bear.x; bear.x += 60; ledger.score.bear = 10; return x; }); assert.equal(await again(), 'Về đầu màn?'); assert.deepEqual(await p.evaluate(() => [bear.x, ledger.score.bear]), [x0, 10]);
+    await p.evaluate(() => { [bear, tiger].forEach((q, i) => { q.x = L.spawns[0][i]; q.y = ground - q.h; q.vy = 0; }); }); await p.waitForFunction(() => checkpoint, null, { timeout: 3000 });
+    await p.evaluate(() => { bear.x -= 150; ledger.score.bear = 20; }); assert.equal(await again(), 'Về checkpoint gần nhất?');
+    const s = await p.evaluate(() => [Math.abs(bear.x + bear.w / 2 - cpList()[0]), checkpoint, ledger.score.bear, paused]); assert.ok(s[0] < 90, 'Gấu về cạnh checkpoint 1, lệch ' + s[0]); assert.deepEqual(s.slice(1), [true, 20, false]);
+    await p.tap('#btnMenu'); await p.shot('23-pause-menu'); await p.tap('#pRestart'); assert.equal(await p.textContent('#cTitle'), 'Chơi lại từ đầu màn?'); await p.tap('#cRestart'); await sleep(100); assert.deepEqual(await p.evaluate(() => [checkpoint, ledger.score.bear]), [false, 0]);
+    await solo(p, 'tutorial'); await p.evaluate(() => { won = true; }); await sleep(100); await p.evaluate(() => $('btnRestart').click()); assert.equal(await p.textContent('#cTitle'), 'Chơi lại từ đầu màn?'); assert.deepEqual(p.errs, []);
+  },
   async 'Online: tạo phòng, mở link mời qua splash, một máy Joystick + một máy Classic, tải lại giữa trận'() {
     const a = await open(844, 390); await a.tap('#mOnline'); await a.waitForFunction(() => !document.getElementById('createRoom').disabled); await a.tap('#createRoom'); await a.waitForSelector('#lobbyRoom:not([hidden])'); const code = await a.textContent('#roomCodeText'); assert.match(code, /^\d{6}$/); await a.shot('17-room-invitation-host');
     const link = await a.evaluate(() => inviteUrl()); assert.equal(link, URL + '?room=' + code);

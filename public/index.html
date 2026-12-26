@@ -120,7 +120,7 @@
         <div><span class="gi" aria-hidden="true">🔥</span><b>Lửa trại ở đích</b><p>Cả hai cùng đứng cạnh đống lửa thì màn hoàn thành. Mới một người thì lửa chờ người còn lại.</p></div>
         <div><span class="gi" aria-hidden="true">💥</span><b>Rơi hoặc chạm gai</b><p>Nhân vật hồi sinh sau 1 giây ở checkpoint (hoặc đầu màn).</p></div>
         <div><span class="gi" aria-hidden="true">⬇️⚡</span><b>Kỹ năng</b><p>Gấu: nhảy rồi dậm xuống (S hoặc nút ⬇). Hổ: nhảy kép (nhấn nhảy lần nữa) và Dash lao nhanh (↓ hoặc nút ⚡).</p></div>
-        <div><span class="gi" aria-hidden="true">⚑</span><b>Kẹt rồi?</b><p>Nhấn "Về cờ" để cả hai về checkpoint gần nhất, các cơ cấu trở lại như lúc mở cờ.</p></div>
+        <div><span class="gi" aria-hidden="true">⚑</span><b>Kẹt rồi?</b><p>Nhấn ↻ "Chơi lại" để cả hai về checkpoint gần nhất, các cơ cấu trở lại như lúc mở cờ.</p></div>
       </div>
       <h3>Điều khiển</h3>
       <table>
@@ -149,8 +149,7 @@
     <!-- Gợi ý v2: chỉ hiện khi người chơi bấm 💡, nằm trong thanh HUD (không đè lên màn chơi) -->
     <p class="hintpanel" id="hintPanel" role="status" hidden><span id="hintText"></span></p>
     <button class="btn small hintbtn" id="btnHint" aria-label="Gợi ý màn này" aria-expanded="false" aria-controls="hintPanel">💡<span class="lbl"> Gợi ý</span></button>
-    <button class="btn small" id="btnRetry" aria-label="Về checkpoint gần nhất" hidden>⚑<span class="lbl"> Về cờ</span></button>
-    <button class="btn small" id="btnRestart" aria-label="Chơi lại màn">↻<span class="lbl"> Chơi lại</span></button>
+    <button class="btn small" id="btnRestart" aria-label="Chơi lại từ checkpoint gần nhất">↻<span class="lbl"> Chơi lại</span></button>
   </header>
 
   <div class="play" id="play">
@@ -297,7 +296,7 @@
       <p class="hintbox"><b>Gợi ý màn này</b><span id="pHint"></span></p>
       <button class="btn primary" id="pResume">▶ Tiếp tục</button>
       <button class="btn" id="pRetry" hidden>⚑ Về checkpoint gần nhất</button>
-      <button class="btn" id="pRestart">↻ Chơi lại màn</button>
+      <button class="btn" id="pRestart">↻ Chơi lại từ đầu màn</button>
       <button class="btn" id="pSettings">⚙ Cài đặt · âm lượng</button>
       <button class="btn" id="pFs" hidden>⛶ Toàn màn hình</button>
       <button class="btn" id="pLeave">Về Menu</button>
