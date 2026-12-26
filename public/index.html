@@ -73,9 +73,9 @@
       </div>
       <button class="btn primary wide" id="createRoom">+ Tạo phòng</button>
       <div class="or"><span>hoặc vào phòng của bạn</span></div>
-      <label for="joinCode" class="lbl">Mã phòng 6 ký tự</label>
+      <label for="joinCode" class="lbl">Mã phòng 6 chữ số</label>
       <div class="joinrow">
-        <input id="joinCode" maxlength="6" placeholder="VD: K8M2P6" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        <input id="joinCode" maxlength="6" placeholder="VD: 826395" inputmode="numeric" autocomplete="off" spellcheck="false">
         <button class="btn primary" id="joinRoom">Tham gia</button>
       </div>
     </div>
@@ -126,12 +126,12 @@
       <table>
         <thead><tr><th>Chế độ</th><th>Bàn phím</th><th>Điện thoại</th></tr></thead>
         <tbody>
-          <tr><td>Online</td><td>A W D hoặc ← ↑ →; <b>phím cách</b> cũng là nhảy; S hoặc ↓ dùng kỹ năng (chỉ nhân vật của bạn)</td><td>Một cụm 3 nút ← ↑ → và một nút kỹ năng</td></tr>
+          <tr><td>Online</td><td>A W D hoặc ← ↑ →; <b>phím cách</b> cũng là nhảy; S hoặc ↓ dùng kỹ năng (chỉ nhân vật của bạn)</td><td>Joystick bên trái, nút nhảy ↑ và nút kỹ năng bên phải (đổi sang 3 nút ← ↑ → trong Cài đặt)</td></tr>
           <tr><td>Chơi cùng thiết bị</td><td>Gấu: A W D + S · Hổ: ← ↑ → + ↓</td><td>Hai cụm nút (mỗi cụm có nút kỹ năng): Gấu bên trái, Hổ bên phải</td></tr>
-          <tr><td>Chơi một mình</td><td>A W D hoặc ← ↑ →; <b>phím cách</b> cũng là nhảy; S hoặc ↓ kỹ năng; <b>Tab</b> đổi nhân vật</td><td>Một cụm nút, nút kỹ năng và nút "Đổi nhân vật"</td></tr>
+          <tr><td>Chơi một mình</td><td>A W D hoặc ← ↑ →; <b>phím cách</b> cũng là nhảy; S hoặc ↓ kỹ năng; <b>Tab</b> đổi nhân vật</td><td>Như Online, thêm nút "Đổi nhân vật"</td></tr>
         </tbody>
       </table>
-      <p class="muted">Trên điện thoại nên xoay ngang. Có thể giữ nút di chuyển và nhấn nhảy cùng lúc.</p>
+      <p class="muted">Trên điện thoại nên xoay ngang. Có thể vừa giữ hướng di chuyển vừa nhấn nhảy.</p>
       <button class="btn primary wide" id="howtoOk">Đã hiểu!</button>
     </div>
   </div>
@@ -259,6 +259,8 @@
     <p class="rotate" id="rotate">📱 Xoay ngang điện thoại để có góc nhìn rộng hơn</p>
 
     <div class="controls" id="controls" data-layout="center">
+      <!-- Joystick (di động, một nhân vật): vùng chạm trái; cần và núm chỉ để nhìn, app.js lái phím trái / phải -->
+      <div class="stick" id="stick" aria-label="Kéo trái hoặc phải để di chuyển"><div class="rail" id="stickRail" aria-hidden="true"><span>‹</span><i id="stickNub"></i><span>›</span></div></div>
       <div class="pad" id="pad-bear" data-role="bear">
         <span class="chip" id="chip-bear">🐻 Gấu</span>
         <div class="padbox">
@@ -348,6 +350,12 @@
 <div class="overlay top" id="settings" hidden>
   <div class="card st-card" role="dialog" aria-modal="true" aria-labelledby="stTitle">
     <h3 id="stTitle">Cài đặt</h3>
+    <fieldset class="ctl" id="stCtl" hidden>
+      <legend>🎮 Điều khiển</legend>
+      <label class="chk"><input type="radio" name="ctl" value="joystick"><span><b>Joystick</b><small>Kéo để di chuyển, chạm để nhảy.</small></span></label>
+      <label class="chk"><input type="radio" name="ctl" value="classic"><span><b>Nút bấm</b><small>Sử dụng các nút điều hướng truyền thống.</small></span></label>
+      <small class="muted">Chơi cùng thiết bị luôn dùng nút bấm.</small>
+    </fieldset>
     <label class="vol" for="stMusic"><span>🎵 Nhạc nền</span><input type="range" id="stMusic" min="0" max="100" step="5"><output id="stMusicV" for="stMusic"></output></label>
     <label class="vol" for="stSfx"><span>🔊 Hiệu ứng</span><input type="range" id="stSfx" min="0" max="100" step="5"><output id="stSfxV" for="stSfx"></output></label>
     <label class="vol" for="stGfx"><span>🖼 Đồ họa</span><select id="stGfx"><option value="auto">Tự động</option><option value="low">Thấp · mượt nhất</option><option value="medium">Vừa</option><option value="high">Cao</option><option value="ultra">Siêu nét</option></select></label>
@@ -359,6 +367,25 @@
   </div>
 </div>
 
+<!-- Bàn phím số nhập mã phòng (chỉ di động): không gọi bàn phím hệ thống nên giữ nguyên màn hình ngang. Mã nằm ở ô #joinCode, đây chỉ là cách nhập. -->
+<div class="overlay top" id="keypad" hidden>
+  <div class="card kp-card" id="kpCard" role="dialog" aria-modal="true" aria-labelledby="kpTitle" tabindex="-1">
+    <div class="kp-side">
+      <h3 id="kpTitle">Nhập mã phòng</h3>
+      <div class="kp-cells" id="kpCells" role="img" aria-label="Chưa nhập số nào"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+      <p class="kp-msg" id="kpMsg" role="status"></p>
+      <button class="btn primary" id="kpJoin" type="button" disabled>Tham gia</button>
+      <button class="btn" id="kpClose" type="button">← Quay lại</button>
+    </div>
+    <fieldset class="kp-keys" id="kpKeys" aria-label="Bàn phím số">
+      <button class="btn" type="button" data-k="1">1</button><button class="btn" type="button" data-k="2">2</button><button class="btn" type="button" data-k="3">3</button>
+      <button class="btn" type="button" data-k="4">4</button><button class="btn" type="button" data-k="5">5</button><button class="btn" type="button" data-k="6">6</button>
+      <button class="btn" type="button" data-k="7">7</button><button class="btn" type="button" data-k="8">8</button><button class="btn" type="button" data-k="9">9</button>
+      <button class="btn kp-paste" type="button" id="kpPaste">Dán mã</button><button class="btn" type="button" data-k="0">0</button><button class="btn" type="button" data-k="del" aria-label="Xóa một số">⌫</button>
+    </fieldset>
+  </div>
+</div>
+
 <!-- Thông báo toàn cục (ví dụ phòng đã đóng) -->
 <div class="overlay top" id="notice" hidden>
   <div class="card" role="alertdialog" aria-modal="true" aria-labelledby="nTitle" aria-describedby="nText">
@@ -367,6 +394,16 @@
     <button class="btn primary" id="nOk">OK</button>
   </div>
 </div>
+
+<!-- Mobile: gợi ý quay lại toàn màn hình (orientation.js; máy không hỗ trợ thì không bao giờ hiện) -->
+<div id="fsHint" role="status" hidden><span>Trải nghiệm tốt hơn ở chế độ toàn màn hình</span><button class="btn small primary" id="fsBack" type="button">Mở toàn màn hình</button><button class="btn small" id="fsClose" type="button" aria-label="Đóng gợi ý">✕</button></div>
+
+<!-- Mobile: màn khởi động, đúng chiều máy đang cầm (orientation.js bỏ hidden trên di động; máy tính không bao giờ thấy) -->
+<section id="splash" aria-labelledby="spStart" hidden>
+  <img src="/brand/kuma-tora.webp" alt="Kuma &amp; Tora" width="1774" height="887" decoding="async">
+  <button id="spStart" type="button">Chạm để bắt đầu</button>
+  <p id="spNote">Game sẽ mở ở chế độ toàn màn hình</p>
+</section>
 
 <!-- Mobile Landscape: hướng dẫn xoay theo mockup đã duyệt. Chỉ orientation.js dựng ra khi điện thoại mở dọc (desktop không tải hình). -->
 <template id="rotTpl"><section id="rotIntro" role="dialog" aria-modal="true" aria-labelledby="rotTitle" hidden><img id="rotBadge" src="/brand/kuma-tora.webp" alt="Kuma &amp; Tora" width="1774" height="887" decoding="async"><div id="rotOrbit" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="rotArrows" viewBox="0 0 220 220" fill="none">

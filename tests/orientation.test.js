@@ -15,7 +15,7 @@ function node(tag = 'DIV') {
     querySelector(sel) { return (kids[sel] ||= node()); }, append(n) { this.children.push(n); }, focus() {}, hasAttribute: () => false };
 }
 // Môi trường giả: cửa sổ w×h, đồng hồ tay, stylesheet nhỏ giống style.css / art-v5.css.
-function boot({ w = 390, h = 844, mobile = true, ua, coarse, touch = 0, motion, fs: fsMode, hidden = false, inGame = false } = {}) {
+function boot({ w = 390, h = 844, mobile = true, ua, coarse, touch = 0, motion, fs: fsMode, lock = false, splash = false, hidden = false, inGame = false } = {}) {
   let now = 0, seq = 0;
   const timers = new Map(), listeners = {}, docListeners = {}, vvListeners = {};
   const add = (bag) => (t, f) => (bag[t] ||= []).push(f);
@@ -31,13 +31,15 @@ function boot({ w = 390, h = 844, mobile = true, ua, coarse, touch = 0, motion, 
   const nested = media('(min-width: 600px)', [media('(max-height: 500px)', [deep])]);
   const extra = { ownerNode: { hasAttribute: () => false }, cssRules: [{ conditionText: 'display: grid', cssRules: [nested] }, { name: 'base', cssRules: [str] }, { containerName: 'card', conditionText: '(min-width: 1px)', cssRules: [media('(width <= 700px)')] }] };
   const game = node('SECTION'); game.hidden = !inGame;
+  const splashEl = splash ? node('SECTION') : null, hint = splash ? node() : null; if (splash) splashEl.hidden = hint.hidden = true;
   const intro = node('SECTION'), menu = node('SECTION'), script = node('SCRIPT');
-  const html = node('HTML'), calls = { release: 0, fs: 0, lock: 0 };
-  if (fsMode) html.requestFullscreen = () => { calls.fs++; return fsMode === 'deny' ? Promise.reject(new Error('denied')) : Promise.resolve(); };
+  const html = node('HTML'), calls = { release: 0, fs: 0, lock: 0, sound: 0 };
+  const setFs = (on) => { document.fullscreenElement = on ? html : null; fire(docListeners, 'fullscreenchange', {}); };
+  if (fsMode) html.requestFullscreen = () => { calls.fs++; if (fsMode === 'hang') return new Promise(() => {}); if (fsMode === 'deny') return Promise.reject(new Error('denied')); if (splash) setFs(true); return Promise.resolve(); };
   const document = {
     documentElement: html, hidden, activeElement: null, styleSheets: [{ ownerNode: { hasAttribute: () => false }, cssRules: rules }, own, extra],
     body: { children: [menu, script], append(n) { this.children.push(n); } },
-    getElementById: (id) => (id === 'screen-game' ? game : id === 'rotTpl' ? { content: { firstElementChild: { cloneNode: () => intro } } } : null),
+    getElementById: (id) => (id === 'screen-game' ? game : id === 'splash' ? splashEl : id === 'fsHint' ? hint : id === 'rotTpl' ? { content: { firstElementChild: { cloneNode: () => intro } } } : null),
     createElement: () => node('I'), addEventListener: add(docListeners),
   };
   const ctx = {
@@ -45,16 +47,16 @@ function boot({ w = 390, h = 844, mobile = true, ua, coarse, touch = 0, motion, 
     innerWidth: w, innerHeight: h, localStorage: { getItem: () => (motion ? JSON.stringify({ motion }) : null) },
     matchMedia: (q) => ({ matches: q.includes('pointer: coarse') ? coarse ?? mobile : false }),
     visualViewport: { width: w, height: h, offsetTop: 0, offsetLeft: 0, scale: 1, addEventListener: add(vvListeners) },
-    screen: { orientation: { lock: () => { calls.lock++; return Promise.reject(new Error('not allowed')); } } },
+    screen: { orientation: { lock: () => { calls.lock++; if (!lock) return Promise.reject(new Error('not allowed')); env.resize(Math.max(w, h), Math.min(w, h)); return Promise.resolve(); } } },
     performance: { now: () => now }, Event: class { constructor(t) { this.type = t; } },
     addEventListener: add(listeners), dispatchEvent: (e) => fire(listeners, e.type, e),
     setTimeout: (f, ms) => { timers.set(++seq, { f, at: now + ms }); return seq; }, clearTimeout: (id) => timers.delete(id),
     setInterval: (f, ms) => { timers.set(++seq, { f, at: now + ms, every: ms }); return seq; }, clearInterval: (id) => timers.delete(id),
-    releaseAll: () => calls.release++, console,
+    releaseAll: () => calls.release++, Sound: { unlock: () => calls.sound++ }, console,
   };
   ctx.window = ctx;
-  vm.runInNewContext(SRC, ctx);
   const env = {
+    splash: splashEl, hint, setFs, settle: () => new Promise((r) => setImmediate(r)),
     ctx, calls, timers, intro, menu, game, html, rules, inner, own, extra, nested, deep, str, listeners, vvListeners,
     get state() { return ctx.ktOrient.state(); },
     advance(ms) {   // chạy hẹn giờ đến hạn theo thứ tự thời gian
@@ -75,6 +77,7 @@ function boot({ w = 390, h = 844, mobile = true, ua, coarse, touch = 0, motion, 
     orientationchange() { fire(listeners, 'orientationchange', {}); },
     visibility(hidden) { document.hidden = hidden; fire(docListeners, 'visibilitychange', {}); },
   };
+  vm.runInNewContext(SRC, ctx);
   return env;
 }
 
@@ -376,5 +379,52 @@ describe('Mobile Landscape · stabilization', () => {
     assert.equal(L('(min-aspect-ratio: 16/9)'), true); assert.equal(L('(max-aspect-ratio: 1 / 1)'), false); assert.equal(L('(aspect-ratio > 2)'), true);
     assert.equal(O.swapUnits('background: url("/1vw.png"), url(/a/2vh.webp); content: \'3vw\'; width: 4vw'), 'background: url("/1vw.png"), url(/a/2vh.webp); content: \'3vw\'; width: 4vh');
     assert.equal(O.swapUnits('content: "a\\"5vh"; height: 5vh'), 'content: "a\\"5vh"; height: 5vw');
+  });
+});
+
+// Mobile Experience Upgrade · Phase 2: màn khởi động + toàn màn hình.
+describe('Màn khởi động và toàn màn hình', () => {
+  const sub = (el, id) => el.querySelector(id);
+  it('máy tính: không hiện, không đăng ký gì', () => {
+    const e = boot({ mobile: false, splash: true, fs: 'ok' });
+    assert.equal(e.splash.hidden, true); assert.equal(e.hint.hidden, true); assert.equal(e.splash.onclick, undefined); assert.equal(e.menu.inert, false);
+  });
+  it('di động: đứng trước mọi thứ, đúng chiều máy, chưa đếm hướng dẫn, chưa xin toàn màn hình', () => {
+    const e = boot({ splash: true, fs: 'ok' });
+    assert.equal(e.splash.hidden, false); assert.equal(e.menu.inert, true); assert.equal(e.timers.size, 0); assert.equal(e.calls.fs, 0);
+    e.resize(844, 390); e.resize(390, 844); e.visibility(true); e.visibility(false); e.advance(60000);
+    assert.equal(e.html.classList.contains('kt-rot'), false); assert.equal(e.splash.hidden, false); assert.equal(e.hint.hidden, true); assert.equal(e.timers.size, 0);
+  });
+  it('chạm: xin toàn màn hình + mở âm thanh NGAY trong thao tác; khóa ngang được → vào thẳng, không hướng dẫn', async () => {
+    const e = boot({ splash: true, fs: 'ok', lock: true });
+    e.splash.onclick(); assert.equal(e.calls.fs, 1); assert.equal(e.calls.sound, 1); e.splash.onclick(); assert.equal(e.calls.fs, 1, 'chạm đúp: không xin hai lần');
+    await e.settle();
+    assert.equal(e.splash.hidden, true); assert.equal(e.menu.inert, false); assert.equal(e.state, 'native-landscape'); assert.equal(e.hint.hidden, true);
+    e.advance(5000); assert.equal(e.timers.size, 0); assert.equal(e.state, 'native-landscape');
+  });
+  it('khóa ngang không được (máy khóa xoay): hướng dẫn 3 giây rồi CSS landscape như cũ', async () => {
+    const e = boot({ splash: true, fs: 'ok' }); e.splash.onclick(); await e.settle();
+    assert.equal(e.state, 'portrait-intro'); assert.equal(sub(sub(e.intro, '#rotCta'), 'span').textContent, 'Chơi ngay', 'đã toàn màn hình rồi');
+    e.advance(3000); assert.equal(e.state, 'rotated-landscape');
+  });
+  it('bị từ chối → vẫn vào, có gợi ý thử lại; API treo → vào sau 1,5 giây', async () => {
+    const e = boot({ w: 844, h: 390, splash: true, fs: 'deny' }); e.splash.onclick(); await e.settle();
+    assert.equal(e.splash.hidden, true); assert.equal(e.hint.hidden, false); sub(e.hint, '#fsBack').onclick(); await e.settle(); assert.equal(e.calls.fs, 2);
+    const h = boot({ w: 844, h: 390, splash: true, fs: 'hang' }); h.splash.onclick(); await h.settle(); assert.equal(h.splash.hidden, false);
+    h.advance(1500); assert.equal(h.splash.hidden, true); assert.equal(h.menu.inert, false); assert.equal(h.timers.size, 0);
+  });
+  it('không có Fullscreen API (iPhone): vào ngay, ẩn chú thích, không bao giờ gợi ý', () => {
+    const e = boot({ splash: true }); assert.equal(sub(e.splash, '#spNote').hidden, true);
+    e.splash.onclick(); assert.equal(e.splash.hidden, true); assert.equal(e.state, 'portrait-intro'); assert.equal(e.hint.hidden, true); assert.equal(e.calls.sound, 1);
+  });
+  it('thoát toàn màn hình: gợi ý, thả phím, không tự xin lại, không lặp hướng dẫn; đóng gợi ý thì thôi hẳn', async () => {
+    const e = boot({ splash: true, fs: 'ok', lock: true }); e.splash.onclick(); await e.settle();
+    const r0 = e.calls.release; e.setFs(false); e.resize(390, 844);
+    assert.equal(e.hint.hidden, false); assert.equal(sub(e.hint, '#fsBack').textContent, 'Trở lại toàn màn hình'); assert.ok(e.calls.release > r0); assert.equal(e.calls.fs, 1);
+    assert.equal(e.state, 'rotated-landscape', 'mất khóa ngang ở menu: xoay CSS ngay, không hướng dẫn lại');
+    sub(e.hint, '#fsBack').onclick(); await e.settle(); assert.equal(e.hint.hidden, true); assert.equal(e.state, 'native-landscape');
+    e.resize(390, 844); e.setFs(false); assert.equal(e.state, 'rotated-landscape', 'resize đến trước fullscreenchange cũng vậy');
+    sub(e.hint, '#fsClose').onclick(); assert.equal(e.hint.hidden, true); e.setFs(true); e.setFs(false); assert.equal(e.hint.hidden, true);
+    assert.equal(e.splash.hidden, true, 'màn khởi động không hiện lại');
   });
 });

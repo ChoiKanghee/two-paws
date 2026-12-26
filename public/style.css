@@ -64,7 +64,7 @@ h1,h2,h3,p{margin:0}
 .or{display:flex;align-items:center;gap:10px;color:var(--soft);font-size:13px;margin:4px 0}
 .or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
 .joinrow{display:flex;gap:8px}
-.joinrow input{flex:1;min-width:0;font:700 20px system-ui;letter-spacing:.2em;text-transform:uppercase;text-align:center;padding:9px;border:1px solid #bdcdb6;border-radius:12px;background:#f8f9f1;color:var(--ink);-webkit-user-select:text;user-select:text}
+.joinrow input{flex:1;min-width:0;font:700 20px system-ui;letter-spacing:.2em;text-align:center;padding:9px;border:1px solid #bdcdb6;border-radius:12px;background:#f8f9f1;color:var(--ink);-webkit-user-select:text;user-select:text}
 .room-code{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#e7efe0;border:1px dashed #afc5a7;border-radius:15px;padding:8px 12px}
 .code{display:block;font:800 clamp(26px,8vw,36px)/1.1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.13em;color:#3d6a49}
 .code-actions{display:flex;flex-direction:column;gap:6px}
@@ -164,8 +164,8 @@ body.touch .controls{display:flex}
 body.touch .keyhint{display:none}
 .controls[data-layout=split]{justify-content:space-between;flex-wrap:nowrap;gap:6px;--s:clamp(40px,11.4vw,48px);--gap:clamp(4px,1.4vw,7px)}
 .pad{display:flex;flex-direction:column;align-items:center;gap:3px}
-.pad[data-role=bear]{--c:195,161,126;--bd:#aa8563;--bdb:#a17b56;--ar:#38291d}
-.pad[data-role=tiger]{--c:240,190,107;--bd:#d6a254;--bdb:#c69343;--ar:#4a341e}
+.pad[data-role=bear],.stick[data-role=bear]{--c:195,161,126;--bd:#aa8563;--bdb:#a17b56;--ar:#38291d}
+.pad[data-role=tiger],.stick[data-role=tiger]{--c:240,190,107;--bd:#d6a254;--bdb:#c69343;--ar:#4a341e}
 .pad .row{display:flex;align-items:center;gap:var(--gap)}
 .padbox{display:flex;align-items:center;gap:calc(var(--gap)*1.6)}
 /* nút kỹ năng: tách khỏi hàng ← ↑ →; --cd là phần hồi chiêu còn lại (0 = sẵn sàng) */
@@ -178,6 +178,20 @@ body.touch .keyhint{display:none}
 .sbtn.dim{filter:saturate(.45) brightness(.95)}
 .sbtn.ready{box-shadow:0 0 0 3px rgba(255,255,255,.85),0 0 0 6px rgba(var(--c),.55)}
 .sbtn.held{transform:scale(.88);transition-duration:.06s}
+/* Joystick (di động): cùng thanh nút, cùng chiều cao với Classic nên khung chơi không nhỏ đi. Trái: vùng chạm; phải: kỹ năng rồi nút nhảy lớn; giữa: đổi nhân vật.
+   Vùng chạm vươn lên trên thanh 40 px (trong suốt, khung chơi không nhận chạm ở đó) để ngón đặt hơi cao vẫn ăn. */
+.stick{display:none;position:absolute;left:var(--sl);bottom:0;top:-40px;width:38%;touch-action:none;-webkit-user-select:none;user-select:none}
+.rail{position:absolute;left:46%;bottom:calc((100% - 40px - var(--sb))/2 + var(--sb));transform:translate(-50%,50%);width:120px;height:50px;display:flex;align-items:center;justify-content:space-between;padding:0 10px;
+  border:2px solid var(--bd);border-radius:999px;background:rgba(var(--c),.28);color:var(--ar);font:900 22px/1 system-ui;pointer-events:none}
+.rail i{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:50%;background:rgb(var(--c));border:1px solid var(--bd);border-bottom:3px solid var(--bdb)}
+.controls.joy{position:relative;min-height:calc(var(--s)*1.15 + 8px + var(--sb))}
+.joy .stick{display:block}
+.joy .chip,.joy .pbtn:not(.jump){display:none}
+.joy .pad{position:absolute;right:calc(12px + var(--sr));bottom:calc(3px + var(--sb))}
+.joy .padbox{gap:14px;align-items:flex-end}
+.joy .row{order:1}   /* nhảy ở góc ngoài cùng, dưới ngón cái; màn không có kỹ năng thì nút nhảy vẫn ở đúng chỗ đó */
+.joy .pbtn.jump{width:clamp(52px,8.6vw,76px);height:clamp(52px,8.6vw,76px);border-radius:50%;font-size:34px}
+.joy .sbtn{width:max(48px,calc(var(--s)*1.05));height:max(48px,calc(var(--s)*1.05))}
 .chip{font-size:11px;font-weight:800;line-height:1.1;color:var(--ink);white-space:nowrap}
 .pbtn{width:var(--s);height:var(--s);padding:0;border-radius:30%;border:1px solid var(--bd);border-bottom:3px solid var(--bdb);
   background:rgb(var(--c));color:var(--ar);font:900 calc(var(--s)*.54)/1 system-ui;
@@ -234,6 +248,19 @@ body.touch .keyhint{display:none}
 .card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:18px;width:min(100%,320px);display:grid;gap:9px;text-align:center;box-shadow:0 8px 22px #213b3a25}
 .card h3{font-size:22px}
 .st-card{max-width:360px}
+/* Bàn phím số nhập mã phòng: hai cột cho màn ngang thấp (mã + nút bên trái, phím bên phải) */
+.card.kp-card{width:min(100%,620px);grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:center;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.kp-card:focus{outline:none}
+.kp-side{display:grid;gap:8px}
+.kp-cells{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+.kp-cells span{display:grid;place-items:center;height:46px;border:1px solid #bdcdb6;border-radius:12px;background:#f8f9f1;font:800 24px/1 system-ui;font-variant-numeric:tabular-nums}
+.kp-cells .on{border-color:var(--green);box-shadow:0 0 0 2px var(--green)}
+.kp-msg{min-height:2.7em;font-size:13px;line-height:1.35;font-weight:600;color:#8a5a4a}
+.kp-keys{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:0;padding:0;border:0;min-width:0}
+.card .kp-keys .btn{min-height:clamp(44px,14vh,58px);padding:4px;font-size:21px;font-weight:800}
+.card .kp-keys .kp-paste{font-size:14px}
+.kp-keys:disabled{opacity:.55}
+@media (max-width:480px){.card.kp-card{grid-template-columns:1fr}}
 .vol{display:grid;grid-template-columns:8.5em 1fr 2.5em;align-items:center;gap:8px;margin:10px 0;font-weight:600;text-align:left}
 .vol input{width:100%;accent-color:#7a9a5a;min-height:32px}
 .vol output{text-align:right;font-variant-numeric:tabular-nums;color:var(--soft)}
@@ -245,6 +272,10 @@ body.touch .keyhint{display:none}
 .stagewrap.zoom{justify-content:flex-start;overflow:hidden}
 .stagewrap.zoom>.stage{flex:none;will-change:transform}
 .stagewrap.zoom .statusmsg{left:var(--vc,50%)}
+.ctl{display:grid;gap:4px;margin:0;padding:8px 12px;border:1px solid var(--line);border-radius:14px;text-align:left}
+.ctl legend{padding:0 6px;font-weight:600}
+.ctl .chk{min-height:44px;margin:0}
+.ctl .chk small{display:block;color:var(--soft)}
 .hintbox{background:#edf1e6;border-radius:12px;padding:8px 10px;font-size:13px;text-align:left}
 .hintbox b{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
 
