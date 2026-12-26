@@ -29,7 +29,7 @@ async function open(w, h, { ios = false, url = URL, ctx = null, start = true, st
   p.keys = () => p.evaluate(() => [...keys].sort().join());
   p.is = async (want, why = '') => { for (let i = 0; i < 20 && await p.keys() !== want; i++) await sleep(15); assert.equal(await p.keys(), want, why); };   // trình duyệt dồn pointermove theo khung hình
   await p.goto(url); await p.waitForFunction(() => document.readyState === 'complete');
-  if (start) { await p.tap('#spStart'); await p.waitForFunction(() => document.getElementById('splash').hidden); await p.waitForFunction(() => ktOrient.state() !== 'portrait-intro'); await p.sync(); }
+  if (start) { await p.tap('#splash'); await p.waitForFunction(() => document.getElementById('splash').hidden); await p.waitForFunction(() => ktOrient.state() !== 'portrait-intro'); await p.sync(); }
   return p;
 }
 const solo = async (p, lv = 'adventure', m = 'solo') => { await p.evaluate(([g, m]) => { startLocal(m, levels.findIndex((l) => l.group === g)); }, [lv, m]); await sleep(250); await p.sync(); };
@@ -57,7 +57,7 @@ const TESTS = {
   async 'Splash dọc → toàn màn hình → menu; thoát ra có gợi ý, bấm là vào lại'() {
     const p = await open(390, 844, { start: false });
     assert.equal(await p.locator('#splash').isVisible(), true); await p.shot('01-splash-portrait-390x844');
-    await p.tap('#spStart'); await p.waitForFunction(() => document.getElementById('splash').hidden); assert.equal(await p.evaluate(() => ktOrient.isFs()), true);
+    await p.tap('#splash'); await p.waitForFunction(() => document.getElementById('splash').hidden); assert.equal(await p.evaluate(() => ktOrient.isFs()), true);
     await sleep(300); if (await p.state() === 'portrait-intro') await p.shot('03-orientation-intro-390x844');
     await p.waitForFunction(() => ktOrient.state() !== 'portrait-intro'); await p.sync(); await p.shot('04-menu-after-splash'); assert.equal(await p.locator('#fsHint').isVisible(), false);
     await solo(p); const g0 = await p.evaluate(() => index);
@@ -69,7 +69,7 @@ const TESTS = {
     const a = await open(667, 320, { start: false }); await a.shot('02-splash-landscape-667x320');
     const s = await a.at('#spStart'), n = await a.at('#spNote'); assert.ok(s.t >= 0 && n.b <= 320 && s.h >= 44, JSON.stringify([s, n]));
     const p = await open(390, 664, { ios: true, start: false }); assert.equal(await p.locator('#spNote').isVisible(), false); await p.shot('06-iphone-fallback-splash');
-    await p.tap('#spStart'); await p.waitForFunction(() => ktOrient.state() === 'rotated-landscape'); assert.equal(await p.locator('#mFs').isVisible(), false); assert.equal(await p.locator('#fsHint').isVisible(), false); await p.shot('07-iphone-fallback-menu-css-rotated'); assert.deepEqual(p.errs, []);
+    await p.tap('#splash'); await p.waitForFunction(() => ktOrient.state() === 'rotated-landscape'); assert.equal(await p.locator('#mFs').isVisible(), false); assert.equal(await p.locator('#fsHint').isVisible(), false); await p.shot('07-iphone-fallback-menu-css-rotated'); assert.deepEqual(p.errs, []);
   },
   async 'Bàn phím số: nhập, sai phòng giữ mã, dán, không focus ô nhập nào'() {
     const p = await open(844, 390); await p.tap('#mOnline'); await p.waitForFunction(() => !document.getElementById('joinRoom').disabled); await p.tap('#joinCode'); await p.waitForSelector('#keypad:not([hidden])');
@@ -152,7 +152,7 @@ const TESTS = {
   async 'Online: tạo phòng, mở link mời qua splash, một máy Joystick + một máy Classic, tải lại giữa trận'() {
     const a = await open(844, 390); await a.tap('#mOnline'); await a.waitForFunction(() => !document.getElementById('createRoom').disabled); await a.tap('#createRoom'); await a.waitForSelector('#lobbyRoom:not([hidden])'); const code = await a.textContent('#roomCodeText'); assert.match(code, /^\d{6}$/); await a.shot('17-room-invitation-host');
     const link = await a.evaluate(() => inviteUrl()); assert.equal(link, URL + '?room=' + code);
-    const b = await open(390, 844, { ios: true, url: link, start: false, storage: { 'twopaws.controls.v1': 'classic' } }); await b.tap('#spStart'); await b.waitForFunction(() => ktOrient.state() === 'rotated-landscape'); await b.sync();
+    const b = await open(390, 844, { ios: true, url: link, start: false, storage: { 'twopaws.controls.v1': 'classic' } }); await b.tap('#splash'); await b.waitForFunction(() => ktOrient.state() === 'rotated-landscape'); await b.sync();
     assert.equal(await b.inputValue('#joinCode'), code); assert.match(await b.textContent('#lobbyMsg'), new RegExp(code)); await b.shot('18-room-invitation-guest'); assert.ok(!b.url().includes('room='));
     await b.waitForFunction(() => !document.getElementById('joinRoom').disabled); await b.tap('#joinRoom'); await b.waitForSelector('#lobbyRoom:not([hidden])');
     await a.waitForFunction(() => netSeen && seatsFull); await a.tap('.player.bear'); await b.waitForFunction(() => lobbyPick && lobbyPick.bear); await b.tap('.player.tiger'); await a.waitForSelector('#startRoom:not([disabled])'); await a.tap('#startRoom');
@@ -163,7 +163,7 @@ const TESTS = {
     assert.ok(await sx(b, 'bear') > a0 + 30, 'máy kia thấy Gấu chạy'); assert.ok(await sx(a, 'tiger') > t0 + 30, 'máy kia thấy Hổ chạy'); await b.lift(1);
     await a.evaluate(() => { stream.close(); lost(); }); await a.is('', 'mất kết nối khi đang giữ: thả'); await a.waitForFunction(() => networkReady, null, { timeout: 15000 }); await a.lift(1); await a.is('');
     const x1 = await sx(b, 'bear'); await sleep(300); assert.ok(Math.abs(await sx(b, 'bear') - x1) < 1, 'nối lại: không chạy tiếp');
-    await a.reload(); await a.waitForSelector('#splash:not([hidden])'); await a.tap('#spStart'); await a.waitForFunction(() => view === 'game' && networkReady, null, { timeout: 15000 }); assert.equal(await a.evaluate(() => online.code), code, 'tải lại: về đúng phòng'); assert.deepEqual([...a.errs, ...b.errs], []);
+    await a.reload(); await a.waitForSelector('#splash:not([hidden])'); await a.tap('#splash'); await a.waitForFunction(() => view === 'game' && networkReady, null, { timeout: 15000 }); assert.equal(await a.evaluate(() => online.code), code, 'tải lại: về đúng phòng'); assert.deepEqual([...a.errs, ...b.errs], []);
   },
   async 'Máy tính: không splash, gõ mã bằng bàn phím, dán, Enter, điều khiển phím như cũ'() {
     const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 }, extraHTTPHeaders: { 'X-Forwarded-For': '10.7.1.1' } }), p = await ctx.newPage(), errs = []; p.on('pageerror', (e) => errs.push(String(e))); await p.goto(URL);
