@@ -387,6 +387,16 @@
   </div>
 </div>
 
+<!-- Mobile: gợi ý quay lại toàn màn hình (orientation.js; máy không hỗ trợ thì không bao giờ hiện) -->
+<div id="fsHint" role="status" hidden><span>Trải nghiệm tốt hơn ở chế độ toàn màn hình</span><button class="btn small primary" id="fsBack" type="button">Mở toàn màn hình</button><button class="btn small" id="fsClose" type="button" aria-label="Đóng gợi ý">✕</button></div>
+
+<!-- Mobile: màn khởi động, đúng chiều máy đang cầm (orientation.js bỏ hidden trên di động; máy tính không bao giờ thấy) -->
+<section id="splash" aria-labelledby="spStart" hidden>
+  <img src="/brand/kuma-tora.webp" alt="Kuma &amp; Tora" width="1774" height="887" decoding="async">
+  <button id="spStart" type="button">Chạm để bắt đầu</button>
+  <p id="spNote">Game sẽ mở ở chế độ toàn màn hình</p>
+</section>
+
 <!-- Mobile Landscape: hướng dẫn xoay theo mockup đã duyệt. Chỉ orientation.js dựng ra khi điện thoại mở dọc (desktop không tải hình). -->
 <template id="rotTpl"><section id="rotIntro" role="dialog" aria-modal="true" aria-labelledby="rotTitle" hidden><img id="rotBadge" src="/brand/kuma-tora.webp" alt="Kuma &amp; Tora" width="1774" height="887" decoding="async"><div id="rotOrbit" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="rotArrows" viewBox="0 0 220 220" fill="none">
 <defs><linearGradient id="ktSky" x2="0" y2="1"><stop stop-color="#6ac8bb"/><stop offset=".63" stop-color="#fff1ad"/><stop offset="1" stop-color="#f9be65"/></linearGradient><clipPath id="ktGlass"><rect x="75" y="39" width="70" height="142" rx="11"/></clipPath></defs>

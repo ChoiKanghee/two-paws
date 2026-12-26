@@ -1,6 +1,7 @@
 'use strict';
 // Kuma & Tora · Mobile Landscape Experience. Điện thoại mở dọc: hướng dẫn xoay 3 giây (mockup đã duyệt Kuma-Tora-Landscape.html), hết giờ mà máy
 // vẫn dọc thì xoay <body> 90° bằng CSS (CSS landscape). Desktop: thoát ngay, không đổi gì. Không tạo thêm game, không đụng engine / mạng / storage.
+// Mở trang: màn khởi động (#splash) đứng trước, đúng chiều máy; bấm "Chạm để bắt đầu" mới xin toàn màn hình rồi xét hướng (xem "Màn khởi động").
 // Trạng thái: desktop · portrait-intro · native-landscape (máy nằm ngang thật) · rotated-landscape (máy dọc, giao diện xoay bằng CSS).
 // CSS transform không đổi kết quả @media và vw/vh, nên khi xoay: mọi @media trong style.css / art-v5.css được tính lại theo kích thước LOGIC
 // (mediaText thành 'all' / 'not all') và vw ↔ vh đổi chỗ; khi bỏ xoay trả lại nguyên văn. Nhờ vậy không phải nhân đôi từng breakpoint.
@@ -65,7 +66,16 @@
   // Nút cảm ứng bình thường không cần: trình duyệt tự hit-test đúng phần tử đã xoay.
   window.ktPoint = (e) => mapPoint(e.clientX, e.clientY, rot, pw);
   window.ktRect = (el) => mapRect(el.getBoundingClientRect(), rot, pw);
-  window.ktOrient = { ...api, mobile, state: () => state };
+  // ---- Toàn màn hình (dùng chung với app.js): gọi thẳng trong thao tác của người chơi, không await gì trước; mọi lỗi nuốt ở đây (không có unhandled rejection).
+  // fsOk: theo khả năng thật của trình duyệt, không theo tên máy (iPhone không có API cho trang web; iframe / chính sách có thể tắt).
+  const req = root.requestFullscreen || root.webkitRequestFullscreen, fsOk = !!req && document.fullscreenEnabled !== false;
+  const isFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  let locked = false;   // đang khóa ngang bằng API: thoát toàn màn hình là máy tự về dọc, không phải người chơi xoay
+  async function full() {
+    try { if (!isFs()) await req.call(root); } catch { return; }
+    try { await screen.orientation.lock('landscape'); locked = true; } catch {}
+  }
+  window.ktOrient = { ...api, mobile, state: () => state, fsOk, isFs, full };
   if (!mobile) return;
 
   const editing = () => { const a = document.activeElement; return !!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); };
@@ -80,8 +90,9 @@
     return tallest > w;
   }
   function check(ev) {
-    if (document.hidden) return;   // tab ẩn: không đổi trạng thái, không đếm ngược; visibilitychange kiểm lại khi quay về
-    const s = nextState(state, ev || 'check', readPortrait(), inGame());
+    if (held || document.hidden) return;   // đang ở màn khởi động, tab ẩn: không đổi trạng thái, không đếm ngược; visibilitychange kiểm lại khi quay về
+    const portrait = readPortrait(), s = nextState(state, ev || 'check', portrait, inGame() || locked);   // về dọc vì mất khóa ngang: xoay CSS ngay, không lặp hướng dẫn
+    if (portrait && !isFs()) locked = false;
     if (s !== state) enter(s); else if (rot) layoutRot();
   }
   function enter(s) {
@@ -146,7 +157,6 @@
   }
 
   // ---- Hướng dẫn xoay ----
-  const req = root.requestFullscreen || root.webkitRequestFullscreen;
   function still() {   // Cài đặt › Chuyển động (cùng khóa app.js): Giảm / Theo máy + hệ điều hành giảm chuyển động → hình tĩnh
     let m = 'auto';
     try { m = JSON.parse(localStorage.getItem('twopaws.view.v1')).motion || 'auto'; } catch {}
@@ -160,20 +170,17 @@
       a.style.left = Math.random() * 98 + '%'; a.style.top = Math.random() * 100 + '%'; a.style.animationDelay = -Math.random() * 4 + 's';
       intro.append(a);
     }
-    const cta = intro.querySelector('#rotCta');
-    if (!req) cta.querySelector('span').textContent = 'Chơi ngay';
-    cta.onclick = () => { check('skip'); if (req) full(); };
+    intro.querySelector('#rotCta').onclick = () => { check('skip'); if (fsOk) full(); };
     document.body.append(intro);
   }
-  async function full() {   // chỉ khi người chơi bấm; mọi lỗi nuốt ở đây (không có unhandled rejection), CSS landscape vẫn là đường lùi
-    try { if (!document.fullscreenElement && !document.webkitFullscreenElement) await req.call(root); } catch { return; }
-    try { await screen.orientation.lock('landscape'); } catch {}
-  }
+  function cover(top) { for (const el of document.body.children) if (el !== top && el.tagName !== 'SCRIPT' && !el.inert) { el.inert = true; inerted.push(el); } }   // nền phía sau không nhận focus / chạm
+  function uncover() { for (const el of inerted) el.inert = false; inerted = []; }
   function showIntro() {
     if (!intro) build();
+    intro.querySelector('#rotCta').querySelector('span').textContent = fsOk && !isFs() ? 'Chơi toàn màn hình' : 'Chơi ngay';
     intro.hidden = false;
     intro.classList.toggle('still', still());
-    for (const el of document.body.children) if (el !== intro && el.tagName !== 'SCRIPT' && !el.inert) { el.inert = true; inerted.push(el); }
+    cover(intro);
     restart();
     intro.querySelector('#rotCta').focus({ preventScroll: true });
   }
@@ -194,8 +201,42 @@
     if (!intro) return;
     intro.hidden = true;
     intro.classList.remove('running');
-    for (const el of inerted) el.inert = false;
-    inerted = [];
+    uncover();
+  }
+
+  // ---- Màn khởi động: một chạm để có toàn màn hình + âm thanh. Mỗi lần tải trang hiện đúng một lần (tải lại là mất cả hai nên cần chạm lại);
+  // sảnh / link mời / nối lại phòng vẫn chạy phía sau, chạm xong là thấy ngay.
+  const splash = document.getElementById('splash'), hint = document.getElementById('fsHint');
+  let held = !!splash, hintOff = false;
+  function start() {
+    if (!held || splash.classList.contains('go')) return;
+    splash.classList.add('go');
+    if (typeof Sound !== 'undefined') Sound.unlock();   // cùng thao tác chạm với full(): cả hai cần user activation
+    if (!fsOk) return enterApp();
+    setTimeout(enterApp, 1500);   // API treo cũng không giữ người chơi ở đây; đợi khóa ngang xong mới xét hướng để hướng dẫn xoay không nháy lên
+    full().then(enterApp);
+  }
+  function enterApp() {
+    if (!held) return;
+    held = false; splash.hidden = true; uncover();
+    showHint();
+    check();
+  }
+  // Gợi ý quay lại toàn màn hình: khi thoát ra hoặc xin không được. Đóng (×) là thôi hẳn tới lần tải trang sau; chỉ xin lại khi bấm nút.
+  function showHint() { if (hint) hint.hidden = held || hintOff || !fsOk || isFs(); }
+  if (hint) {
+    hint.querySelector('#fsBack').onclick = () => full();
+    hint.querySelector('#fsClose').onclick = () => { hintOff = true; showHint(); };
+  }
+  for (const t of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(t, () => {
+    if (typeof releaseAll === 'function') releaseAll();
+    if (hint && isFs()) hint.querySelector('#fsBack').textContent = 'Trở lại toàn màn hình';
+    showHint(); check();
+  });
+  if (splash) {
+    if (!fsOk) splash.querySelector('#spNote').hidden = true;
+    splash.onclick = start;
+    splash.hidden = false; cover(splash);
   }
 
   addEventListener('resize', () => check());

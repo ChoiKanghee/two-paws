@@ -913,14 +913,10 @@ $('cdBack').onclick = () => campShowDetail(false);
 $('cdHome').onclick = () => campShowDetail(false);
 
 // ---- Toàn màn hình ----
-const root = document.documentElement;
-const fsSupported = !!(root.requestFullscreen || root.webkitRequestFullscreen);
+const fsSupported = ktOrient.fsOk;
 async function toggleFullscreen() {
-  try {
-    if (document.fullscreenElement || document.webkitFullscreenElement) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
-    await (root.requestFullscreen || root.webkitRequestFullscreen).call(root);
-    try { await screen.orientation.lock('landscape'); } catch {}
-  } catch {}
+  if (!ktOrient.isFs()) return ktOrient.full();
+  try { await (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch {}
 }
 $('mFs').hidden = !fsSupported;
 
