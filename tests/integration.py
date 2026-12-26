@@ -113,9 +113,9 @@ try:
   if c.get('status')==429:limited=c;break
   assert post('leave',c)['ok']
  assert limited and 'quá nhanh' in limited['error'] and i==1,(i,limited);passed('create rate limit')
- # giới hạn dò mã phòng: 30 lần join/phút/IP (đã dùng 4)
- res=[post('join',{'code':'ZZZZZZ'}).get('status') for _ in range(30)]
- assert res[0]==404 and res[-1]==429 and res.index(429)==26,res;passed('join rate limit')
+ # giới hạn dò mã phòng: 20 lần đoán sai/phút/IP (đã dùng 1: resume với token sai ở trên)
+ res=[post('join',{'code':'%06d'%_}).get('status') for _ in range(30)]
+ assert res[0]==404 and res[-1]==429 and res.index(429)==19,res;passed('join miss limit')
  # TRUST_PROXY=1: hạn mức tính theo địa chỉ proxy thêm vào cuối X-Forwarded-For; phần giả ở đầu không có tác dụng
  port2=port+1;url2=f'http://127.0.0.1:{port2}'
  p2=subprocess.Popen(['node','server.js'],cwd=root,env={**os.environ,'PORT':str(port2),'TRUST_PROXY':'1'},stdout=subprocess.PIPE,stderr=subprocess.PIPE)

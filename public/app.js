@@ -7,6 +7,7 @@ const ROLES = {
 };
 const GAME_KEYS = new Set([...ROLES.bear.keys, ...ROLES.tiger.keys]);
 const VIEWS = ['menu', 'lobby', 'howto', 'game'];
+const MOBILE = ktOrient.mobile;   // orientation.js quyết định một lần: điện thoại / máy tính bảng
 
 // ---- trạng thái ----
 let view = 'menu';          // menu | lobby | howto | game
@@ -324,6 +325,7 @@ function swapRole() {
 function showView(v) {
   if (view === 'game' && v !== 'game') releaseAll();
   view = v;
+  $('keypad').hidden = true;   // vào phòng / rời sảnh: đóng bàn phím số
   for (const s of VIEWS) $('screen-' + s).hidden = s !== v;
   if (v !== 'game') { paused = false; $('pause').hidden = true; }
   if (v === 'menu') { paintMenuProgress(); heroPose(); if (!campOpts.motion) settleHero(); }
@@ -1151,7 +1153,7 @@ $('pkClear').onclick = () => {   // xóa là không hoàn lại được: bấm 
 addEventListener('keydown', (e) => { if (e.code === 'Escape' && !$('picker').hidden) { e.preventDefault(); closePicker(); } });
 
 // Giữ phím Tab trong hộp thoại đang mở (aria-modal): không cho focus lọt ra nút HUD/menu phía sau.
-const MODALS = ['notice', 'confirm', 'pause', 'picker'];   // thứ tự ưu tiên: hộp nằm trên cùng trước
+const MODALS = ['keypad', 'notice', 'confirm', 'pause', 'picker'];   // thứ tự ưu tiên: hộp nằm trên cùng trước
 addEventListener('keydown', (e) => {
   if (e.key !== 'Tab') return;
   const id = MODALS.find((m) => !$(m).hidden);
@@ -1190,8 +1192,9 @@ async function api(path, data, opt = {}) {
     return result;
   } finally { clearTimeout(tm); if (outer) outer.removeEventListener('abort', stop); }
 }
-// Phản hồi tạo / vào / nối lại phòng phải đủ mã, vai, token đúng dạng trước khi mở phòng.
-const validRoom = (x) => !!x && typeof x.code === 'string' && /^[A-HJ-NP-Z2-9]{6}$/.test(x.code) && (x.role === 'bear' || x.role === 'tiger') && typeof x.token === 'string' && /^[0-9a-f]{48}$/.test(x.token);
+// Phản hồi tạo / vào / nối lại phòng phải đủ mã, vai, token đúng dạng trước khi mở phòng. Vẫn nhận mã chữ + số kiểu cũ: phiên lưu từ bản trước được hỏi `resume`
+// rồi báo "đã đóng hoặc hết hạn" (phòng nằm trong RAM máy chủ, không sống qua lần cập nhật) thay vì âm thầm biến mất.
+const validRoom = (x) => !!x && typeof x.code === 'string' && /^(?:\d{6}|[A-HJ-NP-Z2-9]{6})$/.test(x.code) && (x.role === 'bear' || x.role === 'tiger') && typeof x.token === 'string' && /^[0-9a-f]{48}$/.test(x.token);
 function roomFrom(x) { if (!validRoom(x)) throw new ApiError('invalid', 'Máy chủ trả lời không hợp lệ. Thử lại sau.'); return { code: x.code, role: x.role, token: x.token }; }
 const credential = () => ({ code: online.code, token: online.token });
 
@@ -1262,7 +1265,7 @@ function connected(flag) {
     if (flag) sendInput(true);
   }
 }
-function setLobbyMsg(t) { $('lobbyMsg').textContent = t || ''; }
+function setLobbyMsg(t) { $('lobbyMsg').textContent = $('kpMsg').textContent = t || ''; }
 
 let avatarCode = '';
 // Phòng chọn nhân vật: máy chủ giữ ai đã chọn gì (`pick`; null = đã bắt đầu), chủ phòng đang ngồi vai nào (`host`) và phòng đã đủ hai chỗ chưa (`guest`). Client chỉ vẽ và gửi lựa chọn.
@@ -1483,8 +1486,15 @@ let lobbyGen = 0, entering = null;
 // đều qua canEnter(): không vào phòng khi đang kiểm tra / máy chủ chưa trả lời / đang khôi phục / đang chọn giữa phòng cũ và lời mời.
 let netAvail = 'idle', choosing = false;
 const canEnter = () => !busy && !recovering && !choosing && netAvail !== 'checking' && netAvail !== 'failed';
-function lobbyLock() { $('createRoom').disabled = $('joinRoom').disabled = !canEnter(); }
-const ROOM_CODE = /^[A-HJ-NP-Z2-9]{6}$/;
+function lobbyLock() {
+  $('createRoom').disabled = $('joinRoom').disabled = !canEnter();
+  // bàn phím số: khóa phím khi đang gửi (không gửi trùng, không đổi mã giữa chừng); máy chủ chưa trả lời thì chính nút này là "Thử lại"
+  const failed = netAvail === 'failed';
+  $('kpKeys').disabled = busy;
+  $('kpJoin').disabled = !failed && !(canEnter() && ROOM_CODE.test($('joinCode').value));
+  $('kpJoin').textContent = failed ? 'Thử kết nối lại' : netAvail === 'checking' ? 'Đang gọi máy chủ…' : busy ? 'Đang vào phòng…' : 'Tham gia';
+}
+const ROOM_CODE = /^\d{6}$/;   // luôn xử lý như chuỗi: giữ số 0 ở đầu
 // Thông báo theo loại lỗi (không dùng nguyên văn lỗi máy chủ cho các trường hợp thường gặp)
 function enterMsg(e, kind) {
   if (transient(e)) return 'Chưa kết nối được máy chủ. Vui lòng thử lại.';
@@ -1513,8 +1523,8 @@ const newRid = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) 
 const transient = (e) => e instanceof ApiError && (e.kind === 'network' || e.kind === 'timeout' || e.kind === 'invalid' || (e.kind === 'http' && e.status >= 500));
 async function enter(kind, resume = null) {   // resume: lần đang chờ đọc lại sau khi tải trang (cùng loại thao tác, cùng body, cùng rid)
   if (!canEnter()) return;
-  if (!resume && kind === 'join' && !ROOM_CODE.test($('joinCode').value.trim().toUpperCase())) { setLobbyMsg('Mã phòng gồm 6 ký tự (chữ in hoa và số, không có I, O, 0, 1).'); return; }
-  const gen = lobbyGen, body = resume ? { ...resume.body } : kind === 'join' ? { code: $('joinCode').value.trim().toUpperCase() } : { start: groupInfo(startGroup).start }, key = kind + JSON.stringify(body);
+  if (!resume && kind === 'join' && !ROOM_CODE.test($('joinCode').value.trim())) { setLobbyMsg('Mã phòng gồm đúng 6 chữ số.'); return; }
+  const gen = lobbyGen, body = resume ? { ...resume.body } : kind === 'join' ? { code: $('joinCode').value.trim() } : { start: groupInfo(startGroup).start }, key = kind + JSON.stringify(body);
   if (resume) entering = { key, rid: resume.rid, at: resume.at };
   else if (!entering || entering.key !== key || Date.now() - entering.at > 300000) entering = { key, rid: newRid(), at: Date.now() };
   const rid = entering.rid;
@@ -1623,8 +1633,66 @@ $('lobbyBack').onclick = () => {
   if (online) exitRoom(true, 'menu'); else showView('menu');
 };
 $('createRoom').onclick = () => enter('create');
-$('joinRoom').onclick = () => enter('join');
+$('joinRoom').onclick = () => (MOBILE && !ROOM_CODE.test($('joinCode').value) ? openKeypad() : enter('join'));
 $('joinCode').addEventListener('keydown', (e) => { if (e.key === 'Enter') enter('join'); });
+// ---- Nhập mã phòng ----
+// Mã dán / bàn phím vật lý / bàn phím số đều đổ vào ô #joinCode (nguồn duy nhất); enter('join') đọc ở đó.
+const codeFrom = (t) => { const s = String(t).trim(); return ROOM_CODE.test(s) ? s : null; };   // chỉ bỏ khoảng trắng hai đầu; sai dạng thì từ chối, không đoán thành mã khác
+function setCode(v) {
+  $('joinCode').value = v;
+  [...$('kpCells').children].forEach((c, i) => { c.textContent = v[i] || ''; c.classList.toggle('on', i === Math.min(v.length, 5)); });
+  $('kpCells').setAttribute('aria-label', v ? 'Đã nhập ' + v.length + ' trên 6 số: ' + v.split('').join(' ') : 'Chưa nhập số nào');
+  lobbyLock();
+}
+function pasteCode(t) {
+  const c = codeFrom(t);
+  if (c) { setCode(c); setLobbyMsg(''); } else setLobbyMsg('Nội dung vừa dán không phải mã phòng 6 chữ số.');
+}
+function kpPress(k) {
+  const v = $('joinCode').value;
+  if (busy || (k !== 'del' && v.length >= 6)) return;
+  setLobbyMsg('');
+  setCode(k === 'del' ? v.slice(0, -1) : v + k);
+}
+function openKeypad() {
+  setLobbyMsg('');
+  setCode($('joinCode').value);
+  $('keypad').hidden = false; $('kpCard').focus({ preventScroll: true });
+}
+function closeKeypad() { $('keypad').hidden = true; $('joinRoom').focus({ preventScroll: true }); }
+if (MOBILE) {   // ô mã chỉ để hiện: chạm là mở bàn phím số, không bao giờ focus nên bàn phím hệ thống không bật lên
+  const inp = $('joinCode');
+  inp.readOnly = true; inp.inputMode = 'none'; inp.tabIndex = -1;
+  inp.onfocus = () => inp.blur();
+  inp.onclick = () => { if (!busy) openKeypad(); };
+}
+for (const b of $('kpKeys').querySelectorAll('[data-k]')) {
+  // pointerdown: bấm nhanh bằng hai ngón không rớt số (click bị bỏ khi hai chạm chồng nhau); click không do con trỏ (bàn phím, trình đọc màn hình) có detail 0
+  b.onpointerdown = (e) => { if (e.button === 0) kpPress(b.dataset.k); };
+  b.onclick = (e) => { if (e.detail === 0) kpPress(b.dataset.k); };
+}
+$('kpJoin').onclick = () => (netAvail === 'failed' ? wakeServer() : enter('join'));
+$('kpClose').onclick = closeKeypad;
+$('kpPaste').onclick = async () => {   // chỉ đọc bộ nhớ tạm khi người chơi bấm
+  let t;
+  try { t = await navigator.clipboard.readText(); } catch { if (!$('keypad').hidden) setLobbyMsg('Không đọc được bộ nhớ tạm. Hãy nhập mã bằng các phím số.'); return; }
+  if (!$('keypad').hidden && !busy) pasteCode(t);
+};
+$('joinCode').addEventListener('beforeinput', (e) => { if (e.data && /\D/.test(e.data)) e.preventDefault(); });
+$('joinCode').addEventListener('input', lobbyLock);
+document.addEventListener('paste', (e) => {   // xử lý dán ở đây vì maxlength sẽ âm thầm cắt "8263951" thành một mã khác
+  if (busy || ($('keypad').hidden && e.target !== $('joinCode'))) return;
+  e.preventDefault(); pasteCode(e.clipboardData.getData('text'));
+});
+addEventListener('keydown', (e) => {   // bàn phím rời gắn vào điện thoại / máy tính bảng
+  if ($('keypad').hidden || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (/^\d$/.test(e.key)) kpPress(e.key);
+  else if (e.key === 'Backspace') kpPress('del');
+  else if (e.key === 'Escape') closeKeypad();
+  else if (e.key === 'Enter' && !e.target.closest('button')) { if (!e.repeat && !$('kpJoin').disabled) $('kpJoin').click(); }
+  else return;
+  e.preventDefault();
+});
 $('leaveLobby').onclick = () => exitRoom(true, 'lobby');
 $('copyRoom').onclick = async () => {
   try { await navigator.clipboard.writeText(online.code); setLobbyMsg('Đã copy mã phòng.'); }
@@ -1761,17 +1829,17 @@ index = 0; reset();
 showView('menu');
 // Link mời (?room=): sảnh với mã điền sẵn (không tự vào phòng); bỏ ?room khỏi thanh địa chỉ để tải lại không mở lại.
 // Tab còn phòng đang chơi thì nối lại phòng đó trước; nối lại thất bại mới mở link mời.
-const inviteCode = (QS.get('room') || '').toUpperCase();
+const inviteCode = QS.get('room') || '';
 if (QS.has('room')) { const u = new URL(location.href); u.searchParams.delete('room'); history.replaceState(null, '', u.pathname + u.search + u.hash); }
-const inviteOk = /^[A-HJ-NP-Z2-9]{6}$/.test(inviteCode);
+const inviteOk = ROOM_CODE.test(inviteCode);
 function openInvite() {
   const code = inviteCode;
   if (!QS.has('room')) return;
   const open = () => {   // sau DOMContentLoaded: art-v5.js gắn nền sảnh vào showView lúc đó
     if (online || view !== 'menu') return;
     showView('lobby'); wakeServer();
-    if (!inviteOk) { setLobbyMsg('Link mời không hợp lệ. Hãy xin lại link hoặc nhập mã phòng 6 ký tự.'); return; }   // không tự vào phòng; chỉ điền mã
-    $('joinCode').value = code;
+    if (!inviteOk) { setLobbyMsg('Link mời không hợp lệ. Hãy xin lại link hoặc nhập mã phòng 6 chữ số.'); return; }   // không tự vào phòng; chỉ điền mã
+    setCode(code);
     setLobbyMsg('Bạn được mời vào phòng ' + code + ' · bấm Tham gia để vào phòng.');
     $('joinRoom').focus({ preventScroll: true });
   };
@@ -1795,7 +1863,7 @@ function resumeSaved(info, tries = 0) {
     if (recovering !== cur) return;   // đã huỷ / đã có lần thử mới
     if (sessionGone(e)) {   // máy chủ đã trả lời (đang thức): ở lại sảnh, báo rõ; có link mời phòng khác thì điền sẵn mã
       recovering = null; forgetRoom(); awakeAt = performance.now(); netAvail = 'ready'; lobbyLock();
-      const inv = /^[A-HJ-NP-Z2-9]{6}$/.test(inviteCode) && inviteCode !== info.code;
+      const inv = inviteOk && inviteCode !== info.code;
       if (inv) $('joinCode').value = inviteCode;
       setLobbyMsg('Phòng ' + info.code + ' đã đóng hoặc hết hạn.' + (inv ? ' Bạn được mời vào phòng ' + inviteCode + ' · bấm Tham gia để vào phòng.' : ''));
       return;

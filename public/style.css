@@ -64,7 +64,7 @@ h1,h2,h3,p{margin:0}
 .or{display:flex;align-items:center;gap:10px;color:var(--soft);font-size:13px;margin:4px 0}
 .or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
 .joinrow{display:flex;gap:8px}
-.joinrow input{flex:1;min-width:0;font:700 20px system-ui;letter-spacing:.2em;text-transform:uppercase;text-align:center;padding:9px;border:1px solid #bdcdb6;border-radius:12px;background:#f8f9f1;color:var(--ink);-webkit-user-select:text;user-select:text}
+.joinrow input{flex:1;min-width:0;font:700 20px system-ui;letter-spacing:.2em;text-align:center;padding:9px;border:1px solid #bdcdb6;border-radius:12px;background:#f8f9f1;color:var(--ink);-webkit-user-select:text;user-select:text}
 .room-code{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#e7efe0;border:1px dashed #afc5a7;border-radius:15px;padding:8px 12px}
 .code{display:block;font:800 clamp(26px,8vw,36px)/1.1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.13em;color:#3d6a49}
 .code-actions{display:flex;flex-direction:column;gap:6px}
@@ -234,6 +234,19 @@ body.touch .keyhint{display:none}
 .card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:18px;width:min(100%,320px);display:grid;gap:9px;text-align:center;box-shadow:0 8px 22px #213b3a25}
 .card h3{font-size:22px}
 .st-card{max-width:360px}
+/* Bàn phím số nhập mã phòng: hai cột cho màn ngang thấp (mã + nút bên trái, phím bên phải) */
+.kp-card{width:min(100%,620px);grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:center;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.kp-card:focus{outline:none}
+.kp-side{display:grid;gap:8px}
+.kp-cells{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+.kp-cells span{display:grid;place-items:center;height:46px;border:1px solid #bdcdb6;border-radius:12px;background:#f8f9f1;font:800 24px/1 system-ui;font-variant-numeric:tabular-nums}
+.kp-cells .on{border-color:var(--green);box-shadow:0 0 0 2px var(--green)}
+.kp-msg{min-height:2.7em;font-size:13px;line-height:1.35;font-weight:600;color:#8a5a4a}
+.kp-keys{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:0;padding:0;border:0;min-width:0}
+.card .kp-keys .btn{min-height:clamp(44px,14vh,58px);padding:4px;font-size:21px;font-weight:800}
+.card .kp-keys .kp-paste{font-size:14px}
+.kp-keys:disabled{opacity:.55}
+@media (max-width:480px){.kp-card{grid-template-columns:1fr}}
 .vol{display:grid;grid-template-columns:8.5em 1fr 2.5em;align-items:center;gap:8px;margin:10px 0;font-weight:600;text-align:left}
 .vol input{width:100%;accent-color:#7a9a5a;min-height:32px}
 .vol output{text-align:right;font-variant-numeric:tabular-nums;color:var(--soft)}

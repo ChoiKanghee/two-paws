@@ -65,7 +65,7 @@
   // Nút cảm ứng bình thường không cần: trình duyệt tự hit-test đúng phần tử đã xoay.
   window.ktPoint = (e) => mapPoint(e.clientX, e.clientY, rot, pw);
   window.ktRect = (el) => mapRect(el.getBoundingClientRect(), rot, pw);
-  window.ktOrient = { ...api, state: () => state };
+  window.ktOrient = { ...api, mobile, state: () => state };
   if (!mobile) return;
 
   const editing = () => { const a = document.activeElement; return !!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); };

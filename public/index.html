@@ -73,9 +73,9 @@
       </div>
       <button class="btn primary wide" id="createRoom">+ Tạo phòng</button>
       <div class="or"><span>hoặc vào phòng của bạn</span></div>
-      <label for="joinCode" class="lbl">Mã phòng 6 ký tự</label>
+      <label for="joinCode" class="lbl">Mã phòng 6 chữ số</label>
       <div class="joinrow">
-        <input id="joinCode" maxlength="6" placeholder="VD: K8M2P6" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        <input id="joinCode" maxlength="6" placeholder="VD: 826395" inputmode="numeric" autocomplete="off" spellcheck="false">
         <button class="btn primary" id="joinRoom">Tham gia</button>
       </div>
     </div>
@@ -356,6 +356,25 @@
     <button class="btn small" id="stTest">▶ Nghe thử hiệu ứng</button>
     <p class="muted st-note">Kéo về 0 để tắt. Âm thanh được tạo ngay trong trình duyệt, chỉ lưu trên thiết bị này.</p>
     <button class="btn primary" id="stDone">Xong</button>
+  </div>
+</div>
+
+<!-- Bàn phím số nhập mã phòng (chỉ di động): không gọi bàn phím hệ thống nên giữ nguyên màn hình ngang. Mã nằm ở ô #joinCode, đây chỉ là cách nhập. -->
+<div class="overlay top" id="keypad" hidden>
+  <div class="card kp-card" id="kpCard" role="dialog" aria-modal="true" aria-labelledby="kpTitle" tabindex="-1">
+    <div class="kp-side">
+      <h3 id="kpTitle">Nhập mã phòng</h3>
+      <div class="kp-cells" id="kpCells" role="img" aria-label="Chưa nhập số nào"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+      <p class="kp-msg" id="kpMsg" role="status"></p>
+      <button class="btn primary" id="kpJoin" type="button" disabled>Tham gia</button>
+      <button class="btn" id="kpClose" type="button">← Quay lại</button>
+    </div>
+    <fieldset class="kp-keys" id="kpKeys" aria-label="Bàn phím số">
+      <button class="btn" type="button" data-k="1">1</button><button class="btn" type="button" data-k="2">2</button><button class="btn" type="button" data-k="3">3</button>
+      <button class="btn" type="button" data-k="4">4</button><button class="btn" type="button" data-k="5">5</button><button class="btn" type="button" data-k="6">6</button>
+      <button class="btn" type="button" data-k="7">7</button><button class="btn" type="button" data-k="8">8</button><button class="btn" type="button" data-k="9">9</button>
+      <button class="btn kp-paste" type="button" id="kpPaste">Dán mã</button><button class="btn" type="button" data-k="0">0</button><button class="btn" type="button" data-k="del" aria-label="Xóa một số">⌫</button>
+    </fieldset>
   </div>
 </div>
 

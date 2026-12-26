@@ -11,13 +11,13 @@ const API = part('const API_TIMEOUT', 'const credential');
 const ENTER = part('// Gửi lại an toàn (BUG-04)', '// Phòng không còn nữa');
 const RESUME = part('// RC-02: tải lại trang khi lần tạo', 'let saved = null;');
 
-const TOKEN = 'b'.repeat(48), ROOM = { code: 'QWE789', role: 'tiger', token: TOKEN };
+const TOKEN = 'b'.repeat(48), ROOM = { code: '789012', role: 'tiger', token: TOKEN };
 const res = (status, body) => ({ ok: status >= 200 && status < 300, status, text: async () => JSON.stringify(body) });
 const KEY = 'twoPawsEnter';
 const memStore = () => { const m = new Map(); return { m, getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; };
 
 // Một "trang": enter() + lưu lần đang chờ, dùng chung sessionStorage giữa các lần tải lại.
-function page(handler, store, { code = 'QWE789', storageBroken = false } = {}) {
+function page(handler, store, { code = '789012', storageBroken = false } = {}) {
   const fetch = (url, init) => new Promise((ok, no) => {
     const abort = () => no(Object.assign(new Error('aborted'), { name: 'AbortError' }));
     if (init.signal.aborted) return abort();
@@ -43,7 +43,7 @@ describe('RC-02 · lưu lần tạo / vào phòng đang chờ', () => {
     const store = memStore(); let seen = null;
     const h = page(() => { seen = JSON.parse(store.getItem(KEY)); return new Promise(() => {}); }, store);
     h.enter('join'); await new Promise((r) => setTimeout(r, 10));
-    assert.equal(seen.kind, 'join'); assert.deepEqual(seen.body, { code: 'QWE789' }); assert.match(seen.rid, /^[0-9a-f]{32}$/); assert.ok(Math.abs(Date.now() - seen.at) < 5000);
+    assert.equal(seen.kind, 'join'); assert.deepEqual(seen.body, { code: '789012' }); assert.match(seen.rid, /^[0-9a-f]{32}$/); assert.ok(Math.abs(Date.now() - seen.at) < 5000);
     assert.equal(Object.keys(seen).sort().join(), 'at,body,kind,rid,v');
   });
   it('mất phản hồi 3 lần → giữ lần đang chờ; tải lại → gửi lại đúng loại + mã + rid; thành công → lưu phòng rồi mới xoá lần chờ', async () => {
@@ -54,7 +54,7 @@ describe('RC-02 · lưu lần tạo / vào phòng đang chờ', () => {
     const b = page((p, body) => { bodies.push(body); return res(200, ROOM); }, store);   // "tải lại trang"
     const pend = b.pendingLoad(); assert.equal(pend.rid, bodies[0].rid);
     b.setAvail('ready'); await b.enter(pend.kind, pend);
-    assert.equal(bodies[3].rid, bodies[0].rid); assert.equal(bodies[3].code, 'QWE789');
+    assert.equal(bodies[3].rid, bodies[0].rid); assert.equal(bodies[3].code, '789012');
     assert.deepEqual(b.calls.open, [ROOM]); assert.equal(store.getItem(KEY), null); assert.ok(store.getItem('twoPawsRoom'));
   });
   it('tải lại nhiều lần liên tiếp khi đang chờ → mọi lần đều cùng rid', async () => {
@@ -73,7 +73,7 @@ describe('RC-02 · lưu lần tạo / vào phòng đang chờ', () => {
   });
   it('dữ liệu hỏng / sai dạng → bỏ an toàn, không gửi gì', () => {
     const bad = ['{', 'null', '[]', JSON.stringify({ v: 1, kind: 'join', body: { code: 'abc' }, rid: 'x'.repeat(32), at: 1 }), JSON.stringify({ v: 1, kind: 'create', body: { start: -1 }, rid: 'a'.repeat(32), at: 1 }),
-      JSON.stringify({ v: 1, kind: 'join', body: { code: 'QWE789', token: TOKEN }, rid: 'a'.repeat(32), at: 1 }), JSON.stringify({ v: 2, kind: 'join', body: { code: 'QWE789' }, rid: 'a'.repeat(32), at: 1 })];
+      JSON.stringify({ v: 1, kind: 'join', body: { code: '789012', token: TOKEN }, rid: 'a'.repeat(32), at: 1 }), JSON.stringify({ v: 2, kind: 'join', body: { code: '789012' }, rid: 'a'.repeat(32), at: 1 })];
     for (const v of bad) {
       const store = memStore(); store.setItem(KEY, v);
       const h = page(() => { throw new Error('không được gọi'); }, store);
@@ -81,7 +81,7 @@ describe('RC-02 · lưu lần tạo / vào phòng đang chờ', () => {
     }
   });
   it('phản hồi cũ không xoá lần đang chờ mới (xoá theo rid)', () => {
-    const store = memStore(); store.setItem(KEY, JSON.stringify({ v: 1, kind: 'join', body: { code: 'QWE789' }, rid: 'c'.repeat(32), at: Date.now() }));
+    const store = memStore(); store.setItem(KEY, JSON.stringify({ v: 1, kind: 'join', body: { code: '789012' }, rid: 'c'.repeat(32), at: Date.now() }));
     const h = page(() => res(200, ROOM), store);
     h.pendingClear('d'.repeat(32)); assert.ok(store.getItem(KEY));
     h.pendingClear('c'.repeat(32)); assert.equal(store.getItem(KEY), null);
@@ -105,7 +105,7 @@ function startup(pend, { invite = '', ready = true } = {}) {
   const store = memStore(), calls = { enter: [], choice: null, invite: 0, views: [], cleared: 0, api: [] };
   let netAvail = 'idle', online = null, view = 'menu', lobbyGen = 0;
   const els = {}; const $ = (id) => (els[id] ||= { value: '', textContent: '' });
-  const inviteCode = invite, inviteOk = /^[A-HJ-NP-Z2-9]{6}$/.test(invite), PENDING_TTL = 9 * 60 * 1000;
+  const inviteCode = invite, inviteOk = /^\d{6}$/.test(invite), PENDING_TTL = 9 * 60 * 1000;
   const showView = (v) => { view = v; calls.views.push(v); }, setLobbyMsg = () => {}, groupInfo = () => ({ start: 0 });
   const document = { querySelectorAll: () => [] };
   const wakeServer = async () => { netAvail = ready ? 'ready' : 'failed'; };
@@ -117,7 +117,7 @@ function startup(pend, { invite = '', ready = true } = {}) {
   const resumePending = eval(RESUME.slice(RESUME.indexOf('function resumePending')) + ';resumePending');
   return { run: () => resumePending(pend), calls };
 }
-const P = (o = {}) => ({ v: 1, kind: 'join', body: { code: 'QWE789' }, rid: 'e'.repeat(32), at: Date.now() - 5000, ...o });
+const P = (o = {}) => ({ v: 1, kind: 'join', body: { code: '789012' }, rid: 'e'.repeat(32), at: Date.now() - 5000, ...o });
 
 describe('RC-02 · mở trang khi còn lần đang chờ', () => {
   it('còn hạn → vào sảnh, đánh thức máy chủ rồi gửi lại đúng lần đó (cùng rid)', async () => {
@@ -130,18 +130,18 @@ describe('RC-02 · mở trang khi còn lần đang chờ', () => {
   });
   it('hết hạn (≥ 9 phút) → bỏ, không tự tạo / vào phòng mới', async () => {
     for (const kind of ['join', 'create']) {
-      const s = startup(P({ kind, body: kind === 'join' ? { code: 'QWE789' } : { start: 0 }, at: Date.now() - 9 * 60 * 1000 - 1 })); s.run(); await new Promise((r) => setTimeout(r, 5));
+      const s = startup(P({ kind, body: kind === 'join' ? { code: '789012' } : { start: 0 }, at: Date.now() - 9 * 60 * 1000 - 1 })); s.run(); await new Promise((r) => setTimeout(r, 5));
       assert.equal(s.calls.enter.length, 0, kind); assert.equal(s.calls.cleared, 1);
     }
   });
   it('đang chờ vào A nhưng mở link mời B → hỏi; chọn B → lấy lại chỗ ở A bằng rid cũ rồi rời ngay, mở lời mời B', async () => {
-    const s = startup(P(), { invite: 'ZXC456' }); s.run();
-    assert.ok(s.calls.choice); assert.match(s.calls.choice.text, /QWE789.*ZXC456/);
+    const s = startup(P(), { invite: '456123' }); s.run();
+    assert.ok(s.calls.choice); assert.match(s.calls.choice.text, /789012.*456123/);
     s.calls.choice.open(); await new Promise((r) => setTimeout(r, 5));
     assert.deepEqual(s.calls.api, [['join', 'e'.repeat(32)], ['leave', undefined]]); assert.equal(s.calls.invite, 1); assert.equal(s.calls.enter.length, 0);
   });
   it('link mời trùng phòng đang chờ → không hỏi, gửi lại luôn', async () => {
-    const s = startup(P(), { invite: 'QWE789' }); s.run(); await new Promise((r) => setTimeout(r, 5));
+    const s = startup(P(), { invite: '789012' }); s.run(); await new Promise((r) => setTimeout(r, 5));
     assert.equal(s.calls.choice, null); assert.equal(s.calls.enter.length, 1);
   });
   it('mã nguồn: phiên đã xác nhận (twoPawsRoom) được ưu tiên, lần đang chờ bị bỏ', () => {
@@ -193,7 +193,7 @@ describe('RC-02 · với máy chủ thật', () => {
 
 // RC-05: hai tab cùng phiên (Duplicate Tab) — tab mở luồng sau báo "claim", tab cũ cùng phòng + vai nhường.
 const TABS = part('// RC-05: Duplicate Tab', 'function exitRoom(');
-function tab(code = 'QWE789', role = 'tiger') {
+function tab(code = '789012', role = 'tiger') {
   const bus = [], calls = { exit: [], choice: null };
   class BroadcastChannel { constructor() { bus.self = this; } postMessage(m) { bus.push(m); } }
   let online = { code, role, token: TOKEN };
@@ -213,7 +213,7 @@ describe('RC-05 · hai tab cùng phiên', () => {
     assert.deepEqual(a.calls.exit, [[false, 'menu', true]]); assert.ok(a.calls.choice);
   });
   it('khác vai / khác phòng / chính mình → bỏ qua', () => {
-    const a = tab(), other = tab('QWE789', 'bear'), far = tab('ZXC456'); other.claimTab(); far.claimTab(); a.claimTab();
+    const a = tab(), other = tab('789012', 'bear'), far = tab('456123'); other.claimTab(); far.claimTab(); a.claimTab();
     for (const m of [other.bus[0], far.bus[0], a.bus[0]]) a.recv(m);
     assert.equal(a.calls.exit.length, 0);
   });

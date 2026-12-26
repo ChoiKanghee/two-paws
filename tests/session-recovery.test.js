@@ -83,7 +83,7 @@ function recoverHarness(handler, { invite = '' } = {}) {
   let self = null; const lobbyLock = () => { $('createRoom').disabled = $('joinRoom').disabled = !!(self && self.recovering); };   // như canEnter() khi chỉ xét khôi phục
   const showView = (v) => { view = v; }, setLobbyMsg = (t) => { msg = t; $('lobbyMsg').textContent = t; };
   const sessionStorage = { removeItem: (k) => store.delete(k) };
-  const inviteCode = invite;
+  const inviteCode = invite, inviteOk = /^\d{6}$/.test(invite);
   const setTimeout = (fn, ms) => { timers.push({ fn, ms }); return timers.length; }, clearTimeout = (id) => { if (timers[id - 1]) timers[id - 1].fn = null; };
   const api = (p, d, o) => { if (p === 'leave') { calls.leave++; return Promise.resolve({ ok: true }); } return base.api(p, d, o); };
   const { ApiError, sessionGone, roomFrom, RESUME_TIMEOUT } = base;
@@ -121,17 +121,17 @@ describe('resumeSaved: tải lại trang khi đang ở phòng', () => {
   });
   it('404 / 403 → xoá phiên, ở sảnh báo phòng đã đóng; có link mời phòng khác thì điền sẵn mã', async () => {
     for (const st of [404, 403]) {
-      const h = recoverHarness(() => res(st, { error: 'x' }), { invite: 'QWE789' });
+      const h = recoverHarness(() => res(st, { error: 'x' }), { invite: '789012' });
       h.resumeSaved(ROOM); await h.flush();
       assert.equal(h.store.has('twoPawsRoom'), false); assert.equal(h.calls.open.length, 0);
-      assert.match(h.msg, /ABC234 đã đóng hoặc hết hạn/); assert.match(h.msg, /QWE789/);
-      assert.equal(h.$('joinCode').value, 'QWE789'); assert.equal(h.timers.length, 0, 'không thử lại khi phiên đã hết');
+      assert.match(h.msg, /ABC234 đã đóng hoặc hết hạn/); assert.match(h.msg, /789012/);
+      assert.equal(h.$('joinCode').value, '789012'); assert.equal(h.timers.length, 0, 'không thử lại khi phiên đã hết');
     }
   });
   it('lỗi tạm thời không mở lời mời phòng khác', async () => {
-    const h = recoverHarness(() => { throw new TypeError('offline'); }, { invite: 'QWE789' });
+    const h = recoverHarness(() => { throw new TypeError('offline'); }, { invite: '789012' });
     h.resumeSaved(ROOM); await h.flush();
-    assert.equal(h.$('joinCode').value, ''); assert.doesNotMatch(h.msg, /QWE789/);
+    assert.equal(h.$('joinCode').value, ''); assert.doesNotMatch(h.msg, /789012/);
   });
   it('huỷ khôi phục: hủy request, xoá hẹn giờ, rời phòng cũ; phản hồi về muộn bị bỏ qua', async () => {
     let finish;
@@ -232,7 +232,7 @@ describe('Watchdog snapshot: luồng mở mà im lặng (BUG-06)', () => {
 const ENTER = part('// Gửi lại an toàn (BUG-04)', '// Phòng không còn nữa');
 function enterHarness(handler) {
   const base = makeApi(handler), bodies = [], calls = { open: [], leave: 0 };
-  const els = {}; const $ = (id) => (els[id] ||= { disabled: false, value: 'QWE789' });
+  const els = {}; const $ = (id) => (els[id] ||= { disabled: false, value: '789012' });
   let busy = false, recovering = null, online = null, msg = '', awakeAt = 0;
   const RECOVER_WAIT = [5, 5, 5], startGroup = 'tutorial', groupInfo = () => ({ start: 0 }), setLobbyMsg = (t) => { msg = t; };
   const api = (p, d, o) => { if (p === 'leave') { calls.leave++; return Promise.resolve({}); } bodies.push(JSON.parse(JSON.stringify(d))); return base.api(p, d, o); };
@@ -246,7 +246,7 @@ describe('enter(): gửi lại an toàn bằng rid (BUG-04)', () => {
     let n = 0; const h = enterHarness(() => (++n < 3 ? Promise.reject(new TypeError('offline')) : res(200, ROOM)));
     await h.enter('join');
     assert.equal(h.bodies.length, 3); assert.match(h.bodies[0].rid, /^[0-9a-f]{32}$/);
-    assert.ok(h.bodies.every((b) => b.rid === h.bodies[0].rid && b.code === 'QWE789'));
+    assert.ok(h.bodies.every((b) => b.rid === h.bodies[0].rid && b.code === '789012'));
     assert.deepEqual(h.calls.open, [ROOM]);
   });
   it('409 phòng đã đủ → không gửi lại; bấm lại dùng rid mới', async () => {
@@ -281,7 +281,7 @@ describe('Cold start + vào phòng: một trạng thái chung (BUG-07)', () => {
   });
   it('mã sai dạng → báo, không gọi máy chủ; 404 / 409 / mất mạng → thông báo rõ', async () => {
     const bad = enterHarness(() => res(200, ROOM)); bad.$('joinCode').value = 'abc';
-    await bad.enter('join'); assert.equal(bad.bodies.length, 0); assert.match(bad.msg(), /6 ký tự/);
+    await bad.enter('join'); assert.equal(bad.bodies.length, 0); assert.match(bad.msg(), /6 chữ số/);
     const gone = enterHarness(() => res(404, { error: 'Không tìm thấy phòng.' })); await gone.enter('join');
     assert.equal(gone.msg(), 'Phòng này đã đóng hoặc hết hạn.');
     const off = enterHarness(() => Promise.reject(new TypeError('offline'))); await off.enter('join');
