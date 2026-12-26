@@ -4,6 +4,7 @@
 
 ### Sau v0.6.0
 
+- **Nối lại nhanh hơn:** khi máy có mạng trở lại, game thử nối lại ngay thay vì đợi hết khoảng giãn (tới 15 giây).
 - **Trải nghiệm di động** (`docs/MOBILE-EXPERIENCE-UPGRADE.md`): mã phòng 6 chữ số + bàn phím số riêng, màn "Chạm để bắt đầu" mở toàn màn hình, joystick nổi (mặc định trên di động, đổi được về nút cũ trong Cài đặt). Desktop, engine, giao thức trong trận không đổi. Thiết bị thật: Not Tested.
 - **World 1 mở rộng & camera liên tục** (`docs/WORLD1-EXPANSION-V6.md`): W1-01 làm lại thành 14 khu, W1-02…05 nối thêm 10 khu mỗi màn (tổng 71 khu, 39 checkpoint). Camera World 1 bám hai nhân vật theo cả hai chiều, có gợi ý khi chạm ranh giới khu. Mọi cổng mở bằng cách kéo lên. Điểm hiển thị là một tổng chung ⭐, không còn xếp hạng Gấu / Hổ (mọi World). Thiết bị thật, playtest người: Not Tested.
 - **Mobile Landscape Experience** (`docs/MOBILE-LANDSCAPE-EXPERIENCE.md`): mở bằng điện thoại cầm dọc thì hiện hướng dẫn xoay (theo mockup đã duyệt), sau 3 giây tự chuyển giao diện ngang bằng CSS nếu máy vẫn dọc; xoay thật thì vào ngay. Nút "Chơi toàn màn hình" thử fullscreen + khóa ngang khi người chơi bấm. Đang chơi mà quay dọc thì giữ ngang, không gián đoạn Online. Desktop không đổi. Thiết bị thật: Not Tested.
