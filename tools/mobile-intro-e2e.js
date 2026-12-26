@@ -21,7 +21,8 @@ async function open(w, h, { ios = false, fsMode = 'ok', reduce = false, url = UR
     await ctx.addInitScript(({ ios, fsMode, storage }) => {
       window.__fs = []; const E = Element.prototype, real = E.requestFullscreen;
       if (ios) { delete E.requestFullscreen; delete E.webkitRequestFullscreen; }
-      else E.requestFullscreen = function () { __fs.push(navigator.userActivation.isActive); return fsMode === 'deny' ? Promise.reject(new Error('denied')) : fsMode === 'hang' ? new Promise(() => {}) : real.call(this); };
+      else E.requestFullscreen = function () { __fs.push(navigator.userActivation.isActive); return fsMode === 'deny' ? Promise.reject(new Error('denied')) : fsMode === 'hang' ? new Promise(() => {}) : fsMode === 'stub' ? (Object.defineProperty(document, 'fullscreenElement', { value: this, configurable: true }), document.dispatchEvent(new Event('fullscreenchange')), Promise.resolve()) : real.call(this); };
+      if (fsMode === 'stub') ScreenOrientation.prototype.lock = () => Promise.reject(new Error('máy khóa xoay'));
       for (const k in storage || {}) localStorage.setItem(k, storage[k]);
       // Mỗi khung hình: màn khởi động đã hé / biến mất mà bên dưới là menu dọc chưa xoay thì là lỗi "nháy menu"
       window.__leak = 0; window.__live = 0;
@@ -152,9 +153,9 @@ if (OUT) for (const [w, h] of [[390, 844], [844, 390]]) T[`Ảnh theo mốc ${w}
   const p = await open(w, h, { clock: true });
   for (const s of MARKS) { await p.evaluate((s) => __to(s), s); await p.screenshot({ path: path.join(OUT, `t${s.toFixed(1)}s-${w}x${h}.jpg`), type: 'jpeg', quality: 75, scale: 'css' }); }
 };
-// Video chỉ quay sau khi mọi thứ khác xong, để máy rảnh
+// Video chỉ quay sau khi mọi thứ khác xong, để máy rảnh. Toàn màn hình là bản giả: toàn màn hình thật của Chromium ẩn đổi cỡ cửa sổ làm vỡ khung quay
 const films = [[390, 844], [844, 390]].map(([w, h]) => async () => {
-  const dir = path.join(OUT, '_v'), p = await open(w, h, { video: dir }); await p.until(7); await p.press(); await p.gone(); await sleep(4200); const v = p.video(); await p.context().close(); fs.copyFileSync(await v.path(), path.join(OUT, `intro-real-${w}x${h}.webm`));
+  const dir = path.join(OUT, '_v'), p = await open(w, h, { video: dir, fsMode: 'stub' }); await p.until(7); await p.press(); await p.gone(); await sleep(4200); const v = p.video(); await p.context().close(); fs.copyFileSync(await v.path(), path.join(OUT, `intro-real-${w}x${h}.webm`));
 });
 
 (async () => {
@@ -168,7 +169,7 @@ const films = [[390, 844], [844, 390]].map(([w, h]) => async () => {
     const perf = Object.entries(T).filter(([n]) => n.startsWith('Hiệu năng')), q = Object.entries(T).filter(([n]) => !n.startsWith('Hiệu năng'));
     await Promise.all(Array.from({ length: JOBS }, async () => { while (q.length) await run(q.shift()); }));
     for (const x of perf) await run(x);
-    if (OUT && !ONLY) { for (const [i, f] of films.entries()) await run(['Video ' + (i ? 'ngang' : 'dọc'), f]); fs.rmSync(path.join(OUT, '_v'), { recursive: true, force: true }); }
+    if (OUT) { for (const [i, f] of films.entries()) { const n = 'Video ' + (i ? 'ngang' : 'dọc'); if (!ONLY || ONLY.test(n)) await run([n, f]); } fs.rmSync(path.join(OUT, '_v'), { recursive: true, force: true }); }
   } finally { if (browser) await browser.close(); srv.kill(); }
   console.log(bad ? `${bad} FAIL` : 'Tất cả PASS'); process.exit(bad ? 1 : 0);
 })();

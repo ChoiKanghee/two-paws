@@ -428,21 +428,21 @@ describe('Màn khởi động và toàn màn hình', () => {
     assert.equal(e.splash.hidden, true, 'màn khởi động không hiện lại');
   });
   // Intro điện ảnh V4 (mobile-intro.js): orientation.js giữ luồng, intro chỉ diễn. film = bản giả ghi lại thứ tự gọi.
-  const film = (log, wait = 390) => ({ init: (el, still) => log.push('init' + (still ? ' still' : '')), exit: () => { log.push('exit'); return wait; }, leave(done, cut) { log.push('leave' + (cut ? ' cut' : '')); this.done = done; if (cut) done(); } });
+  const film = (log, wait = 390) => ({ init: (el, still) => log.push('init' + (still ? ' still' : '')), exit: () => { log.push('exit'); return wait; }, leave(done) { log.push('leave'); this.done = done; } });
   it('intro: chạm → xin toàn màn hình + âm thanh ngay, chờ hoạt cảnh thoát, màn sau đúng chiều rồi mới tan; chạm thêm không làm gì', async () => {
     const log = [], f = film(log), e = boot({ splash: true, fs: 'ok', film: f }); assert.deepEqual(log, ['init']);
     e.splash.onclick(); e.splash.onclick(); assert.deepEqual([e.calls.fs, e.calls.sound, log.join()], [1, 1, 'init,exit']);
     await e.settle(); assert.equal(e.ctx.ktOrient.held(), true, 'toàn màn hình xong sớm vẫn chờ hết hoạt cảnh'); assert.equal(e.state, 'native-landscape');
     e.advance(390); await e.settle(); assert.equal(e.ctx.ktOrient.held(), false); assert.equal(e.state, 'portrait-intro'); assert.equal(log.at(-1), 'leave');
-    assert.equal(e.splash.hidden, false); assert.equal(e.splash.inert, false, 'đang tan vẫn chặn chạm xuyên'); f.done(); assert.equal(e.splash.hidden, true);
+    assert.equal(e.splash.hidden, false); assert.ok(e.html.children.includes(e.splash) && !e.splash.inert, 'đang tan: nằm ngoài <body> (không bị xoay CSS), vẫn chặn chạm xuyên'); f.done(); assert.equal(e.splash.hidden, true);
     e.splash.onclick(); assert.equal(e.calls.fs, 1); e.advance(3000); assert.equal(e.state, 'rotated-landscape');
   });
-  it('intro: từ chối / treo / không có API đều vào được; đang trong phòng (xoay CSS ngay) thì ẩn ngay; giảm chuyển động báo cho intro', async () => {
+  it('intro: từ chối / treo / không có API đều vào được; đang trong phòng thì xoay CSS ngay phía sau; giảm chuyển động báo cho intro', async () => {
     for (const fsMode of ['deny', 'hang', undefined]) {
       const log = [], f = film(log), e = boot({ w: 844, h: 390, splash: true, fs: fsMode, film: f }); e.splash.onclick(); await e.settle(); e.advance(390); await e.settle();
       assert.equal(e.ctx.ktOrient.held(), fsMode === 'hang', String(fsMode)); e.advance(1110); await e.settle(); assert.equal(e.ctx.ktOrient.held(), false); assert.equal(log.filter((x) => x === 'leave').length, 1);
     }
     const log = [], e = boot({ splash: true, inGame: true, motion: 'off', film: film(log, 0) }); e.splash.onclick(); await e.settle();
-    assert.deepEqual(log, ['init still', 'exit', 'leave cut']); assert.equal(e.state, 'rotated-landscape'); assert.equal(e.splash.hidden, true);
+    assert.deepEqual(log, ['init still', 'exit', 'leave']); assert.equal(e.state, 'rotated-landscape');
   });
 });

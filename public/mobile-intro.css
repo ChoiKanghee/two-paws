@@ -6,7 +6,7 @@
 #splash[hidden]{display:none}
 #splash::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(transparent 76%,#103930 92%);pointer-events:none}
 #splash>*{position:relative;z-index:2}
-#splash>canvas{position:absolute;inset:0;z-index:0;width:100%;height:100%;pointer-events:none}
+#splash>canvas{position:absolute;inset:0;z-index:0;width:100%;height:100%;object-fit:cover;pointer-events:none}   /* cover: máy xoay giữa lúc đang tan thì ảnh cuối không bị kéo méo */
 #splash img{width:min(85cqw,56cqh);height:auto;margin-top:max(6cqh,calc(env(safe-area-inset-top,0px) + 8px));filter:drop-shadow(0 5px 2px #102d2470)}
 #spMotto{display:flex;align-items:center;gap:12px;font-weight:800;letter-spacing:.02em;font-size:min(5.1cqw,2.9cqh);color:#194d39;text-shadow:0 1px 3px #fffbd0;white-space:nowrap}
 #splash #spMotto{position:absolute;top:37%}

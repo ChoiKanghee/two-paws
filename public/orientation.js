@@ -223,12 +223,11 @@
   function enterApp() {
     if (!held) return;
     held = false; uncover();
+    if (film) root.append(splash);   // ra ngoài <body>: đang tan thì không bị xoay theo CSS landscape, và vẫn chặn chạm đúp xuyên xuống màn kế tiếp
     showHint();
     check();   // màn kế tiếp (hướng dẫn xoay / menu / phòng) đã đúng chiều ở phía sau rồi màn khởi động mới tan đi
     const gone = () => { splash.hidden = true; };
-    if (!film) return gone();
-    splash.inert = false;   // vẫn chặn chạm đúp xuyên xuống màn kế tiếp trong lúc tan
-    film.leave(gone, rot);   // đã xoay CSS (đang trong phòng): splash nằm trong <body> bị xoay theo nên ẩn ngay
+    if (film) film.leave(gone); else gone();
   }
   // Gợi ý quay lại toàn màn hình: khi thoát ra hoặc xin không được. Đóng (×) là thôi hẳn tới lần tải trang sau; chỉ xin lại khi bấm nút.
   function showHint() { if (hint) hint.hidden = held || hintOff || !fsOk || isFs(); }

@@ -121,9 +121,9 @@
     return OUT_MS;
   }
   // Màn kế tiếp đã sẵn phía sau: dừng vẽ canvas, CSS lo phần tan (không có hai vòng vẽ nặng cùng lúc), rồi dọn sạch.
-  function leave(done, cut) {
+  function leave(done) {
     const end = () => { done(); destroy(); };
-    if (state !== 'EXITING' || cut) return end();
+    if (state !== 'EXITING') return end();
     cancelAnimationFrame(raf); raf = 0;
     root.classList.add('out');
     timer = setTimeout(end, FADE_MS);
