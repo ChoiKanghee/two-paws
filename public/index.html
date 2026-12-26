@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="art-v5.css">
 <link rel="stylesheet" href="orientation.css" data-kt>
+<link rel="stylesheet" href="mobile-intro.css" data-kt>
 </head>
 <body>
 
@@ -400,8 +401,9 @@
 <!-- Mobile: màn khởi động, đúng chiều máy đang cầm (orientation.js bỏ hidden trên di động; máy tính không bao giờ thấy) -->
 <section id="splash" aria-labelledby="spStart" hidden>
   <img src="/brand/kuma-tora.webp" alt="Kuma &amp; Tora" width="1774" height="887" decoding="async">
+  <div id="spMotto">Cùng nhau về nhà</div>
   <button id="spStart" type="button">Chạm để bắt đầu</button>
-  <p id="spNote">Game sẽ mở ở chế độ toàn màn hình</p>
+  <p id="spNote"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 8V3H8 M12 3H17V8 M17 12V17H12 M8 17H3V12"/></svg> Mở ở chế độ toàn màn hình</p>
 </section>
 
 <!-- Mobile Landscape: hướng dẫn xoay theo mockup đã duyệt. Chỉ orientation.js dựng ra khi điện thoại mở dọc (desktop không tải hình). -->
@@ -423,6 +425,7 @@
 <button id="rotCta" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg><span>Chơi toàn màn hình</span></button>
 <div id="rotTrack"><div id="rotBar"></div></div><div id="rotTimer">Tự chuyển ngang sau 3 giây</div></section></template>
 
+<script src="mobile-intro.js"></script>
 <script src="orientation.js"></script>
 <script src="levels.js"></script>
 <script src="engine.js"></script>

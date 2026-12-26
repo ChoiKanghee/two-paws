@@ -1805,7 +1805,7 @@ $('pLeave').onclick = () => { if (mode === 'online') exitRoom(true, 'menu'); els
 // =====================================================================
 let last = performance.now(), acc = 0;
 function loop(t) {
-  const dt = Math.min(.1, (t - last) / 1000);
+  const dt = Math.min(.1, (t - last) / 1000), covered = ktOrient.held();   // màn mở đầu di động đang che kín: mạng vẫn chạy, không vẽ phía sau
   last = t;
   if (view === 'game') {
     diag.frame(t);
@@ -1814,15 +1814,13 @@ function loop(t) {
     acc += dt;
     const simulate = !paused && (mode === 'local' || mode === 'solo');   // online: server là nguồn sự thật
     while (acc >= 1 / 120) { if (simulate) { if (!won) runMs += 1000 / 120; step(1 / 120); } updateMotion(1 / 120); acc -= 1 / 120; }
-    draw();
-    panZoom(false);
-    paintStageBg();
+    if (!covered) { draw(); panZoom(false); paintStageBg(); }
     Sound.music(L.world || 1); Sound.duck(paused ? .45 : won ? .3 : 1); Sound.camp(won && campOn && !paused ? campTheme(L.world).ambience : null); Sound.tempo(mn && mn.ph === 'run' ? 1.15 : 1); Sound.watch();
     paintThumb();
     updateSkillUi();
     syncHud();
   } else if (campLab) { drawCampScene(campLab.ctx, { n: campLab.n, final: campLab.final, t: campOpts.motion ? t / 1000 : CAMP_STILL_T, lights: campOpts.lights, loot: campOpts.loot });
-  } else if (view === 'menu' && campOpts.motion) {   // nhân vật ở Menu thở/nảy nhẹ; tắt khi người dùng chọn giảm chuyển động
+  } else if (view === 'menu' && campOpts.motion && !covered) {   // nhân vật ở Menu thở/nảy nhẹ; tắt khi người dùng chọn giảm chuyển động
     acc += dt;
     while (acc >= 1 / 120) { updateMotion(1 / 120); acc -= 1 / 120; }
     drawHero(heroCtx, 640, 400);
