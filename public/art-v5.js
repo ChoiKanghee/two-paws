@@ -1286,7 +1286,7 @@ if (ART.v5) (function () {
     const tw = (s, z) => { c.font = '700 ' + z + 'px system-ui'; return c.measureText(s).width; };
     const sc = typeof scoredLevel === 'function' && scoredLevel(), hr = hudRight();
     const lw = Math.max(tw(hudTitle(), 17), sc ? tw('⭐ 0000', 14) : 0) + 24, rw = Math.max(0, ...hr.map(([s, z]) => tw(s, z))) + 24;
-    c.globalAlpha = .82; rr(12, 16, lw, sc ? 50 : 30, 12, '#fffaf0'); if (hr.length) rr(960 - 12 - rw, 16, rw, hr.length > 1 ? 50 : 30, 12, '#fffaf0'); c.restore();
+    c.globalAlpha = .82; rr(12 + hudPad[0], 16, lw, sc ? 50 : 30, 12, '#fffaf0'); if (hr.length) rr(960 - 12 - rw - hudPad[1], 16, rw, hr.length > 1 ? 50 : 30, 12, '#fffaf0'); c.restore();
   }
   const ft = new Float32Array(120); let fi = 0;
   function debugOverlay() {

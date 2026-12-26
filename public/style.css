@@ -315,6 +315,21 @@ body.touch .keyhint{display:none}
   .swap{min-height:44px;padding:4px 12px}
   .card{padding:12px;gap:6px}
   .card .btn{min-height:40px;padding:6px 14px}
+  /* Khung chơi lớn (app.js bigView): khung hết chiều cao, HUD và nút nổi lên trên. Vùng trống của hai thanh không chặn chạm. */
+  .big .hud{position:absolute;z-index:4;top:0;left:0;right:0;background:none;border:0;pointer-events:none}
+  .big .hud .btn,.big .hintpanel{pointer-events:auto}
+  .big .hud .btn{min-width:40px;min-height:40px;opacity:.82}
+  .big .hud .lbl,.big .lvl,.big .badge{display:none}
+  .screen.big .hud-mid{background:none!important;border:0!important;box-shadow:none!important}
+  .big .net{padding:3px 10px;border-radius:999px;background:#fffaf0cc}
+  .big .hintpanel{padding:4px 12px;border-radius:14px;background:#fffaf0f0}
+  .big .stagewrap{padding:0 var(--sr) 0 var(--sl)}
+  .big canvas#game{border-radius:0;box-shadow:none}
+  .big .controls{position:absolute;z-index:4;left:0;right:0;bottom:0;background:none;border:0;pointer-events:none}
+  .big .controls .pbtn,.big .controls .sbtn,.big .swap,.big .stick{pointer-events:auto}
+  .big .pbtn,.big .swap,.big .rail{opacity:.82}
+  .big .rail{background:rgba(255,250,240,.6)}
+  .big .sbtn{opacity:.88}
 }
 @media (orientation:portrait){
   body.touch .rotate{display:block}
