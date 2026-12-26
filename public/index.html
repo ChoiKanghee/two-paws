@@ -126,12 +126,12 @@
       <table>
         <thead><tr><th>Chế độ</th><th>Bàn phím</th><th>Điện thoại</th></tr></thead>
         <tbody>
-          <tr><td>Online</td><td>A W D hoặc ← ↑ →; <b>phím cách</b> cũng là nhảy; S hoặc ↓ dùng kỹ năng (chỉ nhân vật của bạn)</td><td>Một cụm 3 nút ← ↑ → và một nút kỹ năng</td></tr>
+          <tr><td>Online</td><td>A W D hoặc ← ↑ →; <b>phím cách</b> cũng là nhảy; S hoặc ↓ dùng kỹ năng (chỉ nhân vật của bạn)</td><td>Joystick bên trái, nút nhảy ↑ và nút kỹ năng bên phải (đổi sang 3 nút ← ↑ → trong Cài đặt)</td></tr>
           <tr><td>Chơi cùng thiết bị</td><td>Gấu: A W D + S · Hổ: ← ↑ → + ↓</td><td>Hai cụm nút (mỗi cụm có nút kỹ năng): Gấu bên trái, Hổ bên phải</td></tr>
-          <tr><td>Chơi một mình</td><td>A W D hoặc ← ↑ →; <b>phím cách</b> cũng là nhảy; S hoặc ↓ kỹ năng; <b>Tab</b> đổi nhân vật</td><td>Một cụm nút, nút kỹ năng và nút "Đổi nhân vật"</td></tr>
+          <tr><td>Chơi một mình</td><td>A W D hoặc ← ↑ →; <b>phím cách</b> cũng là nhảy; S hoặc ↓ kỹ năng; <b>Tab</b> đổi nhân vật</td><td>Như Online, thêm nút "Đổi nhân vật"</td></tr>
         </tbody>
       </table>
-      <p class="muted">Trên điện thoại nên xoay ngang. Có thể giữ nút di chuyển và nhấn nhảy cùng lúc.</p>
+      <p class="muted">Trên điện thoại nên xoay ngang. Có thể vừa giữ hướng di chuyển vừa nhấn nhảy.</p>
       <button class="btn primary wide" id="howtoOk">Đã hiểu!</button>
     </div>
   </div>
@@ -259,6 +259,8 @@
     <p class="rotate" id="rotate">📱 Xoay ngang điện thoại để có góc nhìn rộng hơn</p>
 
     <div class="controls" id="controls" data-layout="center">
+      <!-- Joystick (di động, một nhân vật): vùng chạm trái; cần và núm chỉ để nhìn, app.js lái phím trái / phải -->
+      <div class="stick" id="stick" aria-label="Kéo trái hoặc phải để di chuyển"><div class="rail" id="stickRail" aria-hidden="true"><span>‹</span><i id="stickNub"></i><span>›</span></div></div>
       <div class="pad" id="pad-bear" data-role="bear">
         <span class="chip" id="chip-bear">🐻 Gấu</span>
         <div class="padbox">
@@ -348,6 +350,12 @@
 <div class="overlay top" id="settings" hidden>
   <div class="card st-card" role="dialog" aria-modal="true" aria-labelledby="stTitle">
     <h3 id="stTitle">Cài đặt</h3>
+    <fieldset class="ctl" id="stCtl" hidden>
+      <legend>🎮 Điều khiển</legend>
+      <label class="chk"><input type="radio" name="ctl" value="joystick"><span><b>Joystick</b><small>Kéo để di chuyển, chạm để nhảy.</small></span></label>
+      <label class="chk"><input type="radio" name="ctl" value="classic"><span><b>Nút bấm</b><small>Sử dụng các nút điều hướng truyền thống.</small></span></label>
+      <small class="muted">Chơi cùng thiết bị luôn dùng nút bấm.</small>
+    </fieldset>
     <label class="vol" for="stMusic"><span>🎵 Nhạc nền</span><input type="range" id="stMusic" min="0" max="100" step="5"><output id="stMusicV" for="stMusic"></output></label>
     <label class="vol" for="stSfx"><span>🔊 Hiệu ứng</span><input type="range" id="stSfx" min="0" max="100" step="5"><output id="stSfxV" for="stSfx"></output></label>
     <label class="vol" for="stGfx"><span>🖼 Đồ họa</span><select id="stGfx"><option value="auto">Tự động</option><option value="low">Thấp · mượt nhất</option><option value="medium">Vừa</option><option value="high">Cao</option><option value="ultra">Siêu nét</option></select></label>

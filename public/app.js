@@ -108,7 +108,7 @@ function releaseButton(b) {
 }
 // Thả mọi thứ: phím, nút cảm ứng, bộ đệm nhảy. Dùng khi đổi nhân vật, mất focus, mở menu...
 function releaseAll() {
-  slideOwners.clear();
+  slideOwners.clear(); stickReset();
   keys.clear(); pressed.clear(); kbHeld.clear(); holders.clear(); pendingJump = false; pendingSkill = false;
   padButtons.forEach((b) => { b._k = null; b._ids.clear(); b.classList.remove('held'); });
   skillButtons.forEach((b) => b.classList.remove('held'));
@@ -238,6 +238,62 @@ if (slideLab) {
   for (const name of ['pointerup', 'pointercancel']) addEventListener(name, slideEnd, true);
 }
 
+// ---- Joystick nổi (di động, một nhân vật): tâm đặt ở chỗ chạm, chỉ có trái / đứng yên / phải, đi chung đường down() / up() với nút Classic. ----
+// Đơn vị CSS px, trục ngang LOGIC (ktPoint / ktRect). on / off: vùng chết lúc bắt đầu / lúc nhả hướng (off nhỏ hơn on nên ngón gần tâm không rung);
+// travel: núm chạy tối đa; drag: kéo quá xa thì tâm trôi theo, để đổi hướng không phải kéo ngược cả quãng dài.
+const STICK = { on: 10, off: 6, travel: 34, drag: 60 };
+const CTL_KEY = 'twopaws.controls.v1';
+let ctlMode = 'joystick';
+try { if (localStorage.getItem(CTL_KEY) === 'classic') ctlMode = 'classic'; } catch {}
+// Chơi cùng thiết bị: tám nút của hai người đã kín bề ngang, không đủ chỗ cho hai joystick → giữ Classic. ?controlsLab (QA) cũng giữ hàng nút của nó.
+const joyOn = () => MOBILE && ctlMode === 'joystick' && !slideLab && !!activeRole();
+function setCtl(m) {   // đổi ngay khi đang chơi: thả mọi input cũ trước, không reset màn, không đụng phòng
+  if (m === ctlMode) return;
+  releaseAll();
+  ctlMode = m;
+  try { localStorage.setItem(CTL_KEY, m); } catch {}
+  if (view === 'game') { applyLayout(); requestAnimationFrame(fit); }
+}
+const stickDir = (dx, prev) => (Math.abs(dx) < (prev ? STICK.off : STICK.on) ? 0 : Math.sign(dx));
+const stick = { id: null, x0: 0, dir: 0, key: null };   // id: ngón đang lái; ngón khác chạm vào vùng này bị bỏ qua
+function stickSteer(dir) {
+  if (dir === stick.dir) return;
+  if (stick.key) up(stick.key, stick, true);   // hoãn gửi: thả hướng cũ và giữ hướng mới đi chung một frame
+  stick.dir = dir; stick.key = dir ? mapKey(dir < 0 ? 'KeyA' : 'KeyD') : null;
+  if (stick.key) down(stick.key, stick);
+  sendInput();
+}
+function stickPaint(dx) {   // cần đi theo tâm nhưng luôn nằm trọn trong vùng chạm
+  const z = ktRect($('stick')), half = $('stickRail').offsetWidth / 2;
+  $('stickRail').style.left = Math.max(half, Math.min(z.width - half, stick.x0 - z.left)) + 'px';
+  $('stickNub').style.transform = 'translateX(' + Math.max(-STICK.travel, Math.min(STICK.travel, dx)) + 'px)';
+}
+function stickMove(e) {
+  if (e.pointerId !== stick.id) return;
+  if (!inputOpen()) return stickEnd(e);
+  const x = ktPoint(e).x;
+  if (Math.abs(x - stick.x0) > STICK.drag) stick.x0 = x - Math.sign(x - stick.x0) * STICK.drag;
+  stickSteer(stickDir(x - stick.x0, stick.dir));
+  stickPaint(x - stick.x0);
+}
+function stickReset() {   // về giữa, không gửi gì (releaseAll tự xóa phím và gửi)
+  stick.id = null; stick.dir = 0; stick.key = null;
+  $('stickRail').style.left = $('stickNub').style.transform = '';
+}
+function stickEnd(e) {
+  if (e.pointerId !== stick.id) return;
+  stickSteer(0); stickReset();
+}
+$('stick').addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  if (stick.id !== null || !inputOpen() || !joyOn()) return;
+  try { $('stick').setPointerCapture(e.pointerId); } catch {}   // capture lỗi: pointerup / cancel vẫn bắt ở window (safetyEnd)
+  stick.id = e.pointerId; stick.x0 = ktPoint(e).x;
+  stickPaint(0);
+});
+$('stick').addEventListener('pointermove', stickMove);
+$('stick').addEventListener('lostpointercapture', stickEnd);
+
 // Nút cảm ứng: mỗi nút theo dõi con trỏ riêng nên giữ ← và nhấn ↑ cùng lúc được (multi-touch).
 for (const b of padButtons) {
   b._ids = new Set(); b._k = null;
@@ -280,11 +336,12 @@ function updateSkillUi() {
   }
 }
 // Lưới an toàn: trình duyệt di động đôi khi không gửi pointerup (cử chỉ hệ thống, ngón trượt ra mép).
-function safetyEnd(e) { for (const b of padButtons) if (b._ids.has(e.pointerId)) { b._ids.delete(e.pointerId); if (!b._ids.size) releaseButton(b); } }
+function safetyEnd(e) { stickEnd(e); for (const b of padButtons) if (b._ids.has(e.pointerId)) { b._ids.delete(e.pointerId); if (!b._ids.size) releaseButton(b); } }
 addEventListener('pointerup', safetyEnd, true);
 addEventListener('pointercancel', safetyEnd, true);
 const noTouches = (e) => { if (e.touches.length === 0) {
     for (const pointerId of slideOwners.keys()) slideEnd({pointerId});
+    stickEnd({ pointerId: stick.id });
     padButtons.forEach(releaseButton);
   } };
 addEventListener('touchend', noTouches, { passive: true });
@@ -345,6 +402,8 @@ function applyLayout() {
   $('swapTo').textContent = '→ ' + (soloRole === 'bear' ? 'Hổ' : 'Gấu');
   $('controls').dataset.layout = mode === 'local' ? 'split' : 'center';
   $('swap').hidden = mode !== 'solo';
+  $('controls').classList.toggle('joy', joyOn());
+  $('stick').dataset.role = role || '';   // màu theo nhân vật đang cầm
   const hint = {
     online: 'A W D hoặc ← ↑ →   ·   Phím cách: nhảy   ·   S hoặc ↓: kỹ năng   ·   Bạn chỉ điều khiển nhân vật của mình.',
     local: '🐻 Gấu: A W D, S dậm   ·   🐯 Hổ: ← ↑ →, ↓ Dash',
@@ -523,7 +582,7 @@ let lastMsg = '', hintNow = '', hintOpen = false, hintFull = false;
 // Điện thoại: đổi tên phím trong câu gợi ý sang nút cảm ứng (⬇ = dậm của Gấu, ⚡ = Dash của Hổ, ← ↑ → = di chuyển / nhảy)
 function hintFor(h) {
   if (!touchMode || !h) return h;
-  return h.replace('nhấn S (nút ⬇)', 'nhấn nút ⬇').replace(/Dash \(S hoặc ⬇\)/, 'Dash (nút ⚡)').replace(/\((S\/⬇|S)\)/g, '(nút ⬇)').replace('giữ D + nhấn W', 'giữ nút → và nhấn ↑');
+  return h.replace('nhấn S (nút ⬇)', 'nhấn nút ⬇').replace(/Dash \(S hoặc ⬇\)/, 'Dash (nút ⚡)').replace(/\((S\/⬇|S)\)/g, '(nút ⬇)').replace('giữ D + nhấn W', joyOn() ? 'kéo joystick sang phải và nhấn ↑' : 'giữ nút → và nhấn ↑');
 }
 function nudgeFor(h) {   // câu nhẹ của gợi ý h; null = không có (khu nghỉ, mini game, Lab): hiện thẳng h
   const i = L.hints ? L.hints.indexOf(h) : -1;
@@ -1606,8 +1665,10 @@ $('howtoBack').onclick = () => showView('menu');
 $('mFs').onclick = toggleFullscreen;
 // ---- Cài đặt âm lượng (Phase 6): mở từ Menu chính và menu Tạm dừng; lưu trên thiết bị (audio.js) ----
 let settingsFrom = null;
+const ctlRadios = $('stCtl').querySelectorAll('input');
+for (const r of ctlRadios) r.onchange = () => setCtl(r.value);
 function showVol() { const v = Sound.get(); for (const [k, id] of [['music', 'stMusic'], ['sfx', 'stSfx']]) { $(id).value = v[k]; $(id + 'V').textContent = v[k] ? v[k] + '%' : 'Tắt'; } }
-function openSettings() { Sound.unlock(); settingsFrom = document.activeElement; showVol(); $('stZoom').checked = viewOpts.zoom; $('stMotion').value = viewOpts.motion; $('stGfx').value = gfxMode; $('settings').hidden = false; $('stMusic').focus(); }
+function openSettings() { Sound.unlock(); settingsFrom = document.activeElement; showVol(); $('stZoom').checked = viewOpts.zoom; $('stMotion').value = viewOpts.motion; $('stGfx').value = gfxMode; $('stCtl').hidden = !MOBILE; for (const r of ctlRadios) r.checked = r.value === ctlMode; $('settings').hidden = false; $('stMusic').focus(); }
 function closeSettings() { $('settings').hidden = true; if (settingsFrom && settingsFrom.focus) settingsFrom.focus({ preventScroll: true }); settingsFrom = null; }
 for (const [k, id] of [['music', 'stMusic'], ['sfx', 'stSfx']]) $(id).oninput = () => { Sound.set(k, +$(id).value); showVol(); };
 $('stSfx').onchange = () => Sound.sfx('item');

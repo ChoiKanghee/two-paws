@@ -42,7 +42,7 @@ html.kt-rot{--st:env(safe-area-inset-right,0px);--sr:env(safe-area-inset-bottom,
   container-type:size;color:#fff6da;font:16px/1.4 system-ui,sans-serif;background:#183f33 url(/brand/rotate-bg.png) 20% 100%/cover;
   padding:calc(5vh + env(safe-area-inset-top,0px)) calc(16px + env(safe-area-inset-right,0px)) calc(4vh + env(safe-area-inset-bottom,0px)) calc(16px + env(safe-area-inset-left,0px))}
 #splash[hidden]{display:none}
-#splash::before{content:"";position:absolute;inset:0;background:linear-gradient(#0d3e3600 45%,#0b352dd9);pointer-events:none}
+#splash::before{content:"";position:absolute;inset:0;background:linear-gradient(#0d3e3600 76%,#0b352dd9);pointer-events:none}
 #splash>*{position:relative}
 #splash img{width:min(80cqw,84cqh,560px);height:auto;filter:drop-shadow(0 5px 2px #102d2470)}
 #spStart{margin:auto 0 0;font-size:clamp(17px,5cqmin,22px);min-height:54px;padding:12px 34px}
@@ -50,7 +50,7 @@ html.kt-rot{--st:env(safe-area-inset-right,0px);--sr:env(safe-area-inset-bottom,
 #splash.go #spStart{opacity:.6}
 
 /* Gợi ý toàn màn hình: nằm trên thanh HUD (chỉ che tên màn), không đè khung chơi */
-#fsHint{position:fixed;z-index:40;top:calc(3px + var(--st));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;width:max-content;max-width:calc(100% - 270px);padding:3px 4px 3px 14px;border-radius:16px;
+#fsHint{position:fixed;z-index:40;top:calc(3px + var(--st));left:calc(92px + var(--sl));display:flex;align-items:center;gap:8px;width:max-content;max-width:calc(100% - 292px - var(--sl) - var(--sr));padding:3px 4px 3px 14px;border-radius:16px;
   background:#fff9e9;color:#244338;font-size:12px;line-height:1.2;font-weight:650;box-shadow:0 4px 14px #16362840}
 #fsHint[hidden]{display:none}
 #fsHint .btn{flex:none;min-height:36px;padding:4px 10px;font-size:12px;white-space:nowrap}

@@ -12,7 +12,7 @@ const CODE = part('const holders =', '// Kỹ năng là') + part('function relea
 function setup(query, rot = false) {
   const node = (k, x) => {
     const s = new Set();
-    return { dataset: { key: k }, classList: { add: (v) => s.add(v), remove: (v) => s.delete(v), contains: (v) => s.has(v), toggle: (v, a) => (a ? s.add(v) : s.delete(v)) },
+    return { style: {}, dataset: { key: k }, classList: { add: (v) => s.add(v), remove: (v) => s.delete(v), contains: (v) => s.has(v), toggle: (v, a) => (a ? s.add(v) : s.delete(v)) },
       setAttribute() {}, after() {}, addEventListener(e, f) { (this[e] ||= []).push(f); }, getBoundingClientRect: () => (rot ? { left: PW - 360, right: PW - 300, top: x, bottom: x + 60, width: 60, height: 60 } : { left: x, right: x + 60, top: 300, bottom: 360, width: 60, height: 60 }), setPointerCapture() {}, closest(sel) { return sel === '.jump' && k === 'KeyW'; } };
   };
   const l = node('KeyA', 0), r = node('KeyD', 64), j = node('KeyW', 400), row = node(), win = node();
