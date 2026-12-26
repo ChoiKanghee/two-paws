@@ -45,8 +45,9 @@ const layout = (p) => p.evaluate(() => {
   const rot = document.documentElement.classList.contains('kt-rot'), W = rot ? innerHeight : innerWidth, H = rot ? innerWidth : innerHeight, out = [], joy = document.getElementById('controls').classList.contains('joy');
   const pad = '.pad:not([hidden]) ', els = { stick: joy && R('#stick'), rail: joy && R('#stickRail'), jump: R(pad + '.jump'), skill: R(pad + '.sbtn'), swap: R('#swap'), game: R('#game') };
   for (const [k, r] of Object.entries(els)) if (r && (r.left < -.5 || r.top < -.5 || r.right > W + .5 || r.bottom > H + .5)) out.push(k + ' tràn màn');
-  for (const [a, b] of [['stick', 'jump'], ['stick', 'skill'], ['stick', 'swap'], ['jump', 'skill'], ['jump', 'swap'], ['skill', 'swap'], ['rail', 'game'], ['jump', 'game'], ['skill', 'game']]) if (hit(els[a], els[b])) out.push(a + ' đè ' + b);
+  for (const [a, b] of [['stick', 'jump'], ['stick', 'skill'], ['stick', 'swap'], ['jump', 'skill'], ['jump', 'swap'], ['skill', 'swap'], ...(getComputedStyle(document.getElementById('hud')).position === 'absolute' ? [] : [['rail', 'game'], ['jump', 'game'], ['skill', 'game']])]) if (hit(els[a], els[b])) out.push(a + ' đè ' + b);
   for (const k of ['jump', 'skill', 'swap']) if (els[k] && Math.min(els[k].right - els[k].left, els[k].bottom - els[k].top) < 43.5) out.push(k + ' nhỏ hơn 44 px');
+  if (getComputedStyle(document.getElementById('hud')).position === 'absolute' && W - (els.game.right - els.game.left) > 2 && H - (els.game.bottom - els.game.top) > 2) out.push('khung chơi lớn chưa chạm mép nào');
   if (scrollX || scrollY) out.push('trang bị cuộn');
   const g = els.game; return { out, gw: g.right - g.left, ratio: (g.right - g.left) / (g.bottom - g.top) };
 });
@@ -61,7 +62,7 @@ const TESTS = {
     await p.waitForFunction(() => ktOrient.state() !== 'portrait-intro'); await p.sync(); await p.shot('04-menu-after-splash'); assert.equal(await p.locator('#fsHint').isVisible(), false);
     await solo(p); const g0 = await p.evaluate(() => index);
     await p.evaluate(() => document.exitFullscreen()); await p.waitForSelector('#fsHint:not([hidden])'); await sleep(200); await p.shot('05-fullscreen-exit-hint-gameplay');
-    assert.equal(await p.evaluate(() => view + index), 'game' + g0); await p.tap('#fsBack'); await p.waitForFunction(() => ktOrient.isFs()); assert.equal(await p.locator('#fsHint').isVisible(), false);
+    assert.equal(await p.evaluate(() => view + index), 'game' + g0); await p.tap('#fsBack'); await p.waitForFunction(() => ktOrient.isFs() && document.getElementById('fsHint').hidden, null, { timeout: 3000 });   // gợi ý ẩn khi có fullscreenchange, trễ hơn isFs một nhịp
     assert.deepEqual(p.errs, []);
   },
   async 'Splash ngang thấp; iPhone (không có Fullscreen API) vào bình thường, không có nút toàn màn hình'() {

@@ -433,8 +433,20 @@ function panZoom(snap) {   // lia khung: giữ nhân vật đang điều khiển
   panLast = [tf, vc];
   const st = $('stage'); st.style.transform = tf; st.style.setProperty('--vc', vc);
 }
-function fit() { fitStage(); setRes(); }
+function fit() { fitStage(); setRes(); padHud(); }
+// Khung chơi lớn (di động nằm ngang, một nhân vật): khung chiếm hết chiều cao màn hình, thanh HUD và nút nổi lên trên (style.css .big).
+// Chơi cùng thiết bị giữ bố cục cũ vì tám nút sẽ che kín đáy khung. Khu nghỉ (camp) cũng giữ bố cục riêng của nó.
+const bigView = () => MOBILE && view === 'game' && mode !== 'local' && !slideLab && !campOn;
+function padHud() {   // chữ vẽ trong canvas (mã màn, khu) dịch vào, khỏi nằm dưới các nút ở góc
+  hudPad[0] = hudPad[1] = 0;
+  if (!bigView() || getComputedStyle($('hud')).position !== 'absolute') return;
+  const g = ktRect($('game')), k = 960 / (g.right - g.left), b = $('btnHint').offsetWidth ? 'btnHint' : 'btnRestart';
+  if (!isFinite(k)) return;
+  hudPad[0] = Math.max(0, (ktRect($('btnMenu')).right - g.left + 6) * k - 12);
+  if ($(b).offsetWidth) hudPad[1] = Math.max(0, (g.right - ktRect($(b)).left + 6) * k - 12);
+}
 function fitStage() {
+  $('screen-game').classList.toggle('big', bigView());
   const w = $('stagewrap'), cs = getComputedStyle(w), play = $('play');
   if (play.classList.contains('camp-on') && !play.classList.contains('camp-detail') && getComputedStyle(play).flexDirection === 'column') {
     // End Screen v3 (dọc): cảnh rộng hết cột, cao vừa để kết quả + CTA nằm gọn trong màn hình; màn quá thấp thì giữ tối thiểu 40% và cho cuộn
