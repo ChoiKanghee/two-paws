@@ -4,6 +4,8 @@
 
 ### Sau v0.6.0
 
+- **Nút ↻ Chơi lại đưa về checkpoint gần nhất** thay vì chơi lại cả màn (chưa mở checkpoint thì về đầu màn, giữ điểm). Bỏ nút ⚑ trùng việc trên thanh HUD, nhờ đó nút 💡 không còn bị đẩy sang che chữ trên di động. Chơi lại từ đầu màn vẫn có trong menu tạm dừng và ở kết quả sau khi thắng.
+- **Hết kẹt phím hướng khi chơi Online:** bấm thả trái / phải rất nhanh không còn làm nhân vật tự đi tiếp hoặc đứng yên vì máy chủ tưởng phím vẫn đang giữ.
 - **Nối lại nhanh hơn:** khi máy có mạng trở lại, game thử nối lại ngay thay vì đợi hết khoảng giãn (tới 15 giây).
 - **Khung chơi lớn trên di động:** khi chơi một mình và Online, khung chơi chiếm hết chiều cao (hoặc bề ngang) màn hình; thanh HUD thu thành nút biểu tượng, joystick / nút bấm nổi trong mờ trên dải đất. Chơi cùng thiết bị, khu cắm trại và máy tính giữ bố cục cũ. Chỉ đổi hiển thị, engine không đổi. Thiết bị thật: Not Tested.
 - **Trải nghiệm di động** (`docs/MOBILE-EXPERIENCE-UPGRADE.md`): mã phòng 6 chữ số + bàn phím số riêng, màn "Chạm để bắt đầu" mở toàn màn hình, joystick nổi (mặc định trên di động, đổi được về nút cũ trong Cài đặt). Desktop, engine, giao thức trong trận không đổi. Thiết bị thật: Not Tested.

@@ -30,7 +30,7 @@ function harness(handler, { ready = true } = {}) {
   let online = { ...ROOM }, view = 'game', roomReady = ready, netSeen = ready, networkReady = ready, requestGeneration = 1;
   let sequence = 0, previousInput = '', pendingJump = false, pendingSkill = false, netRev = 0, predictor = null;
   let unacked = [], sentLog = [], inflight = 0, postQueued = false;
-  const bear = {}, tiger = {}, keys = new Set(), roleKeys = () => ['ArrowLeft', 'ArrowRight', 'ArrowUp'];
+  const bear = {}, tiger = {}, holders = new Map(), roleKeys = () => ['ArrowLeft', 'ArrowRight', 'ArrowUp'];
   const diag = { d: { posts: 0, postFail: 0 }, input() {}, rtt() {} }, viaLink = (dir, fn) => fn();
   const mkStream = (state) => { const st = { readyState: state, close() { if (this.readyState !== 2) { this.readyState = 2; calls.live--; } } }; calls.live = (calls.live || 0) + 1; calls.streams.push(st); return st; };
   let stream = mkStream(1);
@@ -47,7 +47,7 @@ function openRoom(r) { if (stream) stream.close(); online = r; stream = mkStream
     get netWeak() { return netWeak; }, get upWeak() { return upWeak; }, get lostSince() { return lostSince; }, get unacked() { return unacked; },
     get stream() { return stream; }, set lastSnapAt(v) { lastSnapAt = v; }, get lastSnapAt() { return lastSnapAt; },
     snap() { lastSnapAt = T; lostSince = 0; lostLong = false; rec.tries = 0; rec.next = 0; if (netWeak) netWeak = false; networkReady = true; },
-    press(k, on) { if (on) keys.add(k); else keys.delete(k); }, jump() { pendingJump = true; },
+    press(k, on) { if (on) holders.set(k, new Set()); else holders.delete(k); }, jump() { pendingJump = true; },
     leave() { online = null; }, swap() { online = { ...ROOM, code: 'NEW234' }; } })`);
   // Một giây đồng hồ: chạy watchdog (setInterval 1 s) + 2 nhịp heartbeat (500 ms, như openRoom)
   const second = async () => { for (let k = 0; k < 2; k++) { T += 500; if (online && networkReady) h.sendInput(true); await flush(); } ticks[0](); await flush(); };
