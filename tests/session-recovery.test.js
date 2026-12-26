@@ -156,7 +156,7 @@ function loopHarness(handler) {
   const { ApiError, sessionGone, roomFrom, RESUME_TIMEOUT } = base;
   const credential = () => ({ code: online.code, token: online.token }), snapDec = { reset() {} }, connected = () => {}, renderLobby = () => {}, syncHud = () => { calls.hud++; }, setLobbyMsg = () => {};
   const openRoom = (r) => calls.opened.push(r), roomClosed = () => calls.closed++;
-  const setInterval = (fn) => ticks.push(fn), document = { hidden: false, addEventListener: (e, f) => vis.push(f) };
+  const addEventListener = () => {}, setInterval = (fn) => ticks.push(fn), document = { hidden: false, addEventListener: (e, f) => vis.push(f) };
   const fns = eval(LOOP + ';({ lost, recover, rec, get netWeak() { return netWeak; }, get lostSince() { return lostSince; }, set lastSnapAt(v) { lastSnapAt = v; } })');
   return Object.assign(fns, { calls, stream, document, tick: () => ticks[0](), vis: () => vis[0](), setT: (v) => { T = v; }, now: () => T, leave: () => { online = null; }, swap: () => { online = { ...ROOM, code: 'NEW234' }; }, flush: () => new Promise((r) => globalThis.setTimeout(r, 15)) });   // giữ getter / setter của fns
 }

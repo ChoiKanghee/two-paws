@@ -39,7 +39,7 @@ function harness(handler, { ready = true } = {}) {
   const { ApiError, sessionGone, roomFrom, RESUME_TIMEOUT } = base;
   const credential = () => ({ code: online.code, token: online.token }), snapDec = { reset() {} }, renderLobby = () => {}, syncHud = () => { calls.hud++; }, setLobbyMsg = () => {};
   const roomClosed = () => { calls.closed++; online = null; };
-  const ticks = [], vis = [];
+  const ticks = [], vis = [], wins = {}, addEventListener = (e, f) => { wins[e] = f; };
   const setInterval = (fn) => ticks.push(fn), document = { hidden: false, addEventListener: (e, f) => vis.push(f) };
   const h = eval(INPUT + LOOP + `;function connected(f) { if (networkReady !== f) { networkReady = f; unacked = []; sentLog = []; upSince = 0; upWeak = false; } }
 function openRoom(r) { if (stream) stream.close(); online = r; stream = mkStream(0); lastSnapAt = T; }   // luồng mới bắt đầu ở CONNECTING như EventSource thật
@@ -51,7 +51,7 @@ function openRoom(r) { if (stream) stream.close(); online = r; stream = mkStream
     leave() { online = null; }, swap() { online = { ...ROOM, code: 'NEW234' }; } })`);
   // Một giây đồng hồ: chạy watchdog (setInterval 1 s) + 2 nhịp heartbeat (500 ms, như openRoom)
   const second = async () => { for (let k = 0; k < 2; k++) { T += 500; if (online && networkReady) h.sendInput(true); await flush(); } ticks[0](); await flush(); };
-  return Object.assign(h, { calls, document, second, vis: () => vis[0](), now: () => T, setT: (v) => { T = v; } });
+  return Object.assign(h, { calls, document, second, vis: () => vis[0](), back: () => wins.online(), now: () => T, setT: (v) => { T = v; } });
 }
 
 describe('RC-01 · EventSource kẹt CONNECTING', () => {
@@ -116,6 +116,34 @@ describe('RC-01 · EventSource kẹt CONNECTING', () => {
       await h.second();
       assert.ok(pending <= 1, 'không có hai resume cùng lúc'); assert.ok(h.calls.live <= 1, 'không quá một luồng sống');
     }
+  });
+});
+
+describe('Máy có mạng lại (sự kiện online): nối lại ngay', () => {
+  it('đang ở khoảng giãn dài → hỏi resume ngay, mở đúng một luồng mới', async () => {
+    let up = false; const h = harness(() => { if (!up) throw new TypeError('offline'); return res(200, ROOM); });
+    h.lastSnapAt = h.now(); h.stream.close(); h.lost();
+    for (let s = 0; s < 12; s++) await h.second();
+    const n = h.calls.resume; up = true; await h.second(); assert.equal(h.calls.resume, n, 'còn trong khoảng giãn: chưa tự thử');
+    h.back(); await flush();
+    assert.equal(h.calls.resume, n + 1); assert.equal(h.calls.streams.length, 2); assert.equal(h.calls.live, 1);
+  });
+  it('luồng kẹt CONNECTING và resume cũ còn treo → bỏ cả hai, thay bằng một luồng', async () => {
+    let first = true; const h = harness(() => { if (first) { first = false; return new Promise(() => {}); } return res(200, ROOM); });
+    h.stream.readyState = 0; h.lost(); h.recover(); await flush(); assert.equal(h.calls.resume, 1);
+    h.back(); await flush();
+    assert.equal(h.calls.resume, 2); assert.equal(h.calls.streams.length, 2); assert.equal(h.calls.live, 1);
+  });
+  it('có mạng báo lại nhưng vẫn lỗi → quay về giãn dần; sự kiện sau vẫn thử được', async () => {
+    let up = false; const h = harness(() => { if (!up) throw new TypeError('offline'); return res(200, ROOM); });
+    h.stream.close(); h.lost(); h.back(); await flush(); assert.equal(h.calls.resume, 1); assert.equal(h.calls.closed, 0, 'giữ phiên');
+    await h.second(); assert.equal(h.calls.resume, 1, 'không dồn dập');
+    up = true; h.back(); await flush(); assert.equal(h.calls.streams.length, 2);
+  });
+  it('luồng đang khỏe hoặc đã rời phòng → không làm gì', async () => {
+    const h = harness(() => res(200, ROOM)); h.back(); await flush();
+    assert.equal(h.calls.resume, 0); assert.equal(h.stream.readyState, 1);
+    h.lost(); h.leave(); h.back(); await flush(); assert.equal(h.calls.resume, 0);
   });
 });
 

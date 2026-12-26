@@ -1432,6 +1432,10 @@ document.addEventListener('visibilitychange', () => {   // quay lại tab / ứn
   lastSnapAt = Math.max(lastSnapAt, performance.now()); if (upSince) upSince = performance.now();
   if (lostSince || !stream || stream.readyState === 2) { rec.next = 0; if (!lostSince) lost(); recover(); }
 });
+addEventListener('online', () => {   // máy vừa có mạng lại: thử ngay, không đợi hết khoảng giãn. Luồng cũ (có thể kẹt CONNECTING) thay bằng luồng mới; luồng đang nhận snapshot thì để yên
+  if (!online || !(lostSince || netWeak)) return;
+  if (stream) stream.close(); lost(); recoverReset(); recover();
+});
 const LOST_MSG = 'Chưa nối lại được với máy chủ. Kiểm tra mạng — game vẫn tự thử lại; muốn dừng thì Rời phòng.';
 function openRoom(info) {
   online = info; mode = 'online'; markerRole = null; setSolo(false);
