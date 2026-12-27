@@ -76,7 +76,17 @@ function ext(K, id) {
   const dialUp = (d, k, x, y, m, i, want = 1) => { down(d, 'tiger', k, x, 'Hổ dưới đá xoay'); X.up(d, K.tigerOn(y), 'Hổ lên đá xoay trên bục'); dialTo(K, d, 'tiger', m.ob[i], want, 'gương trên bục'); };
   const dialDown = (d, k, x, m, i, want = 1) => { go(d, 'bear', k, x, 'Gấu bước lên đá xoay'); dialTo(K, d, 'bear', m.ob[i], want, 'gương dưới đất'); };
   const lit = (d, m, i) => K.wait(d, (s) => s.ob[m.ob[i]].ok, 'tia sáng tới pha lê', 0.5);
-  return { ...X, hopTo, down, vault, shelf, over, climb, upTo, dialUp, dialDown, lit };
+  // Cần gạt trên bệ cao (tâm x, mặt bệ y): Hổ nhảy kép từ dưới lên. relay: Gấu giữ cửa, Hổ chạy qua gạt chốt.
+  const lamp = (d, k, x, y, m, i) => { down(d, 'tiger', k, x, 'Hổ dưới bệ đèn'); X.up(d, K.tigerOn(y), 'Hổ lên bệ đèn'); K.wait(d, (s) => s.lv[m.lv[i]], 'đèn bật', 0.5); };
+  const relay = (d, k, x, end, m, i) => { go(d, 'bear', k, x, 'Gấu GIỮ CỬA'); go(d, 'tiger', k, end, 'Hổ qua cửa, gạt CHỐT'); K.wait(d, (s) => s.lv[m.lv[i]], 'cửa chốt mở', 0.5); };
+  // Hổ qua gờ 125 có khối tinh thể đứng sát vách x: lên khối, lên gờ rồi xuống bên phải.
+  const hurdle = (d, k, x, m) => {
+    go(d, 'tiger', k, x - 95, 'Hổ tới sát khối', { stop: (s) => low('tiger')(s) && s.tiger.x + 40 >= s.xb[m.xb[0]].x - 4 });
+    hopTo(d, 'tiger', 'R', 0.15, 350, 'Hổ lên khối', 0.12); hopTo(d, 'tiger', 'R', 0.35, 275, 'Hổ lên gờ', 0.12); go(d, 'tiger', k, x + 190, 'Hổ xuống bên phải gờ', { stop: (s) => low('tiger')(s) });
+  };
+  // Rương chung cx trên gờ x: Gấu lùi về bên trái rương, Hổ leo bậc băng lên cạnh. Không nhặt rương (id rỗng): Hổ chỉ leo qua.
+  const chest = (d, k, x, cx, id) => { if (id) go(d, 'bear', k, cx - 5, 'Gấu cạnh rương'); climb(d, k, x); if (id) { go(d, 'tiger', k, cx + 25, 'Hổ cạnh rương'); X.got(d, id); } };
+  return { ...X, hopTo, down, vault, shelf, over, climb, upTo, dialUp, dialDown, lit, lamp, relay, hurdle, chest };
 }
 
 // ---------------------------------------------------------------- W3-01
@@ -500,8 +510,42 @@ function w3_03(opt = {}) {
     if (opt.mini) opt.mini(d);
     station(d, 6, 'pass', 1);
   };
-  const H = (d) => { K.goal(d, Z(7, 820)); };
-  return { zones: [A, B, C, D, E, F, G, H], kit: K };
+  // ---- Khu mở rộng ----
+  const X = ext(K, 'W3-03'), { at, fin, go, got: pick, slamAt, dialUp, dialDown, lit, lamp } = X, ex = opt.extras;
+  const N8 = (d) => {
+    const m = at(7);
+    lamp(d, 7, 195, 235, m, 0); if (ex) { go(d, 'tiger', 7, 238, 'Hổ lấy bông tuyết'); pick(d, 'w3c-h-fl-t'); }
+    slamAt(d, 7, 720, 'Gấu qua cầu'); wait(d, (s) => s.sw[m.sw[0]], 'cổng mở', 0.5); if (ex) pick(d, 'w3c-h-fl-b'); fin(d, 7);
+  };
+  const N9 = (d) => {
+    const m = at(8);
+    go(d, 'tiger', 8, 616, 'Hổ bật cần ở đảo hai'); wait(d, (s) => s.lv[m.lv[0]], 'cổng mở', 0.5);
+    go(d, 'bear', 8, 375, 'Gấu tới đảo 1'); go(d, 'bear', 8, 617, 'Gấu tới đảo 2'); fin(d, 8);
+  };
+  const N10 = (d) => {
+    const m = at(9);
+    go(d, 'bear', 9, 177, 'Gấu GIỮ CẦU'); go(d, 'tiger', 9, 663, 'Hổ qua cầu gạt CHỐT'); wait(d, (s) => s.lv[m.lv[0]], 'cầu chốt', 0.5);
+    slamAt(d, 9, 734, 'Gấu qua cầu'); wait(d, (s) => s.sw[m.sw[0]], 'cổng mở', 0.5); fin(d, 9);
+  };
+  const N11 = (d) => {
+    const m = at(10);
+    X.vault(d, 10, 490, m, 565); if (ex) pick(d, 'w3c-k-fl-b'); X.hurdle(d, 10, 490, m); go(d, 'tiger', 10, 756, 'Hổ gạt cần'); wait(d, (s) => s.lv[m.lv[0]], 'cổng mở', 0.5);
+    if (ex) { go(d, 'tiger', 10, 690, 'Hổ lấy bông tuyết'); pick(d, 'w3c-k-fl-t'); } fin(d, 10);
+  };
+  const N12 = (d) => { const m = at(11); go(d, 'tiger', 11, 153, 'Hổ GIỮ CẦU'); slamAt(d, 11, 522, 'Gấu sang đảo'); wait(d, (s) => s.sw[m.sw[0]], 'hai cầu chốt', 0.5); fin(d, 11); };
+  const N13 = (d) => { const m = at(12); go(d, 'tiger', 12, 316, 'Hổ chui khe, gạt cần'); wait(d, (s) => s.lv[m.lv[0]], 'vách mở', 0.5); X.relay(d, 12, 431, 737, m, 1); fin(d, 12); };
+  const N14 = (d) => { const m = at(13); dialUp(d, 13, 188, 237, m, 0); dialDown(d, 13, 385, m, 1); lit(d, m, 2); fin(d, 13); };
+  const N15 = (d) => { const m = at(14); lamp(d, 14, 733, 245, m, 0); go(d, 'bear', 14, 435, 'Gấu tới đảo giữa'); fin(d, 14); };
+  const N16 = (d) => {
+    const m = at(15);
+    lamp(d, 15, 215, 242, m, 0); X.shelf(d, 15, 537, 667); wait(d, (s) => s.sw[m.sw[0]], 'cổng mở', 0.5); X.chest(d, 15, 537, 580, ex && 'w3c-p-chest'); fin(d, 15);
+  };
+  const N17 = (d) => {
+    const m = at(16);
+    slamAt(d, 16, 190, 'Gấu tới dấu tròn'); go(d, 'tiger', 16, 772, 'Hổ qua băng gạt cần'); wait(d, (s) => s.lv[m.lv[0]], 'cổng mở', 0.5); fin(d, 16);
+  };
+  const H = (d) => { K.goal(d, Z(17, 820)); };
+  return { zones: [A, B, C, D, E, F, G, N8, N9, N10, N11, N12, N13, N14, N15, N16, N17, H], kit: K };
 }
 // ---------------------------------------------------------------- W3-04
 function w3_04(opt = {}) {

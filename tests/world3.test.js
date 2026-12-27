@@ -57,6 +57,9 @@ const SOLO_LIMIT = {
   'W3-02': [[7, 'bear', 805, 'gương trên bục'], [7, 'tiger', 805, 'gương của Gấu'], [8, 'bear', 660, 'tia chưa bật'], [8, 'tiger', 807, 'thiếu cú dậm'], [9, 'bear', 797, 'gương trên bục'], [9, 'tiger', 797, 'nguồn chưa sáng'],
     [10, 'bear', 480, 'chốt trên kệ'], [10, 'tiger', 480, 'thiếu người giữ cửa'], [11, 'bear', 801, 'gương trên bục'], [11, 'tiger', 801, 'gương của Gấu'], [12, 'bear', 500, 'thiếu người giữ cầu'], [12, 'tiger', 818, 'thiếu cú dậm'],
     [13, 'bear', 540, 'bậc còn ẩn'], [13, 'tiger', 807, 'thiếu cú dậm'], [14, 'bear', 812, 'gương trên bục'], [14, 'tiger', 812, 'gương của Gấu'], [15, 'bear', 820, 'gương trên bục'], [15, 'tiger', 820, 'nguồn chưa sáng']],
+  'W3-03': [[7, 'bear', 650, 'đèn trên cao'], [7, 'tiger', 805, 'thiếu cú dậm'], [8, 'bear', 823, 'cần gạt của Hổ'], [9, 'bear', 635, 'rời nút là cầu thu'], [9, 'tiger', 229, 'thiếu người giữ cầu'], [10, 'bear', 805, 'cần gạt của Hổ'], [10, 'tiger', 805, 'thiếu cú dậm'],
+    [11, 'bear', 455, 'thiếu người giữ cầu'], [11, 'tiger', 805, 'thiếu cú dậm'], [12, 'bear', 205, 'khe thấp'], [12, 'tiger', 584, 'thiếu người giữ cửa'], [13, 'bear', 774, 'gương trên bục'], [13, 'tiger', 820, 'gương của Gấu'],
+    [14, 'bear', 805, 'đèn trên cao'], [15, 'bear', 537, 'bậc còn ẩn'], [15, 'tiger', 805, 'thiếu cú dậm'], [16, 'bear', 822, 'cần gạt của Hổ'], [16, 'tiger', 822, 'thiếu cú dậm']],
 };
 
 for (const L of W3) {
