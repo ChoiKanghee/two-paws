@@ -1,6 +1,6 @@
 'use strict';
-// Chơi TRỌN một màn World 2 qua server.js thật: hai phiên (Gấu, Hổ) gửi input từng frame qua HTTP, nhận trạng thái qua SSE, tốc độ thật 120 tick/giây.
-// Lời giải là lời giải input thật của tests/helpers/w2-solutions.js; tính lại từ trạng thái server ở đầu mỗi khu (không ghi trạng thái lên server).
+// Chơi TRỌN một màn World 2 / World 3 qua server.js thật: hai phiên (Gấu, Hổ) gửi input từng frame qua HTTP, nhận trạng thái qua SSE, tốc độ thật 120 tick/giây.
+// Lời giải là lời giải input thật của tests/helpers/w2-solutions.js, w3-solutions.js; tính lại từ trạng thái server ở đầu mỗi khu (không ghi trạng thái lên server).
 // Kiểm tra thêm: hai phiên nhận cùng trạng thái ở mỗi tick; Retry sau checkpoint 3; Hổ ngắt kết nối rồi nối lại sau checkpoint 5.
 // node tools/online-w2.js W2-02 [extras]   (chạy ~4–6 phút; mã thoát 0 = thắng, hai phiên khớp). Không giả lập độ trễ: người gửi phát lại phím tính sẵn, không tự chỉnh như người chơi.
 const { Worker, isMainThread, parentPort, workerData, receiveMessageOnPort, MessageChannel } = require('node:worker_threads');
@@ -23,8 +23,8 @@ if (!isMainThread) {
   })();
 } else (async () => {
   const { spawn } = require('node:child_process'), assert = require('node:assert/strict'), createClientEngine = require('../tests/helpers/client-engine'), { Driver } = require('../tests/helpers/driver');
-  const SOL = require('../tests/helpers/w2-solutions'), LEVELS = require('../public/levels.js'), FIX = require('../tests/fixtures/w2-online-levels.js');
-  const [id, extras] = process.argv.slice(2), start = FIX.findIndex((l) => l.id === id), real = LEVELS.findIndex((l) => l.id === id), L = LEVELS[real], port = 5100 + (process.pid % 800);
+  const LEVELS = require('../public/levels.js'), FIX = require('../tests/fixtures/w2-online-levels.js');
+  const [id, extras] = process.argv.slice(2), SOL = require(`../tests/helpers/${id.slice(0, 2).toLowerCase()}-solutions`), start = FIX.findIndex((l) => l.id === id), real = LEVELS.findIndex((l) => l.id === id), L = LEVELS[real], port = 5100 + (process.pid % 800);
   const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], { env: { ...process.env, PORT: port, TWO_PAWS_TEST_LEVELS: path.join(__dirname, '..', 'tests', 'fixtures', 'w2-online-levels.js') }, stdio: 'ignore' });
   let code = 1;
   await new Promise((r) => setTimeout(r, 1200));

@@ -596,7 +596,7 @@
         mud(x, w, opt) { L.mud.push({ x: X(x), w, ...opt }); },   // World 4: bùn lầy trên mặt đất (engine mudK: chậm, Hổ không nhảy được)
         sign(q) { L.signs.push({ ...q, x: X(q.x), ...(q.bx !== undefined ? { bx: X(q.bx) } : {}) }); },
         // Cầu tuyết / tuyết lở có vách băng phá được: vách là tường có `on: '!o<k>'` (mất khi obstacle k đã phá vách), cùng hình chữ nhật với `target`.
-        breaker(q) { const id = 'o' + L.obstacles.length; if (q.target) { const t = q.target; L.walls.push({ x: X(t.x), y: t.y, w: t.w, h: t.h, on: '!' + id, kind: 'icewall' }); } L.obstacles.push(shiftOb(q, o)); return id; },
+        breaker(q) { const id = 'o' + L.obstacles.length; if (q.target) { const t = q.target; L.walls.push({ x: X(t.x), y: t.y, w: t.w, h: t.h, on: '!' + id, kind: 'icewall' }); } L.obstacles.push(shiftOb(q.once ? { ...q, stop: id } : q, o)); return id; },
         cp(sp = [865, 900]) { L.cp.push(X(895)); L.spawns.push(sp.map(X)); },
         pass(sp = [865, 900]) { L.pass.push(X(895)); L.passSpawns.push(sp.map(X)); },
         goal(x = 820) { L.goal = X(x); },
@@ -1675,7 +1675,7 @@
   // Vật lý mới chỉ có ở dữ liệu World 3: băng trơn (terrain kind 'ice' + grip / gripB / gripT), băng chịu tải (fragile `light`), nút xoay (dial), gương (beam),
   // mảnh tinh thể (shards), cầu tuyết (snowball), tuyết lở (avalanche), nhũ băng (icicle), bệ nổi (mover `max`), chốt (latch). Bông tuyết: 100 điểm, chia đều hai vai.
   const ICE = { kind: 'ice', gripB: 380, gripT: 520, pull: 260 }, SNOW = { kind: 'snow' };
-  //  W3-01 "Những bước chân trên tuyết" · 8 khu · 5 checkpoint · 2 cửa chuyển khu · Ice Race (tùy chọn).
+  //  W3-01 "Những bước chân trên tuyết" · 17 khu · 9 checkpoint · 7 cửa chuyển khu · Ice Race (tùy chọn). Khu 8–16: docs/WORLD3-EXPANSION.md.
   //  A Đồi tuyết          đồi tuyết → dốc băng; Gấu đẩy hộp sát gờ làm bậc; Hổ lên bục cao gạt cần mở cổng; GỌI HỘP ở chân dốc        → CP1
   //  B Dốc băng           dốc băng + mặt băng trơn, bãi tuyết phanh trước vực; Hổ nhảy qua vực gạt cần bắc cầu cho Gấu                → cửa chuyển khu
   //  C Công tắc cuối dốc  vực 680 (Hổ không tự vượt): Gấu giữ NÚT CẦU, Hổ qua cầu gạt CHỐT CẦU ở bờ xa → cầu ở lại cho Gấu           → CP2
@@ -1683,7 +1683,7 @@
   //  E Quả cầu tuyết      Hổ xoay hai nút (CẦU GỖ phủ rãnh, THANH CHẮN mở); Gấu đẩy cầu tuyết lăn phá vách băng; GỌI CẦU             → CP4
   //  F Giải đố dẫn đường  ba đoạn băng hai tầng trên hồ; Hổ đứng đài quan sát đọc bản đồ (DƯỚI · TRÊN · DƯỚI), Gấu đi đúng tầng       → CP5
   //  G Đua trượt băng     biển Ice Race (tùy chọn), rương chung trên gờ tuyết                                                       → cửa chuyển khu
-  //  H Lửa trại           trạm nghỉ nhỏ giữa tuyết                                                                                → lửa trại
+  //  H Lửa trại (khu 17)  trạm nghỉ nhỏ giữa tuyết                                                                                → lửa trại
 
   // Ice Race v2: biến thể = vị trí vùng tăng tốc (k 1,45) và tuyết dày (k 0,55) trên cùng đường đua (toạ độ trong làn). Mỗi biến thể có một tuyến nhanh khác:
   //   Tuyến nhanh nhất đổi theo biến thể: vùng tuyết dày nằm dưới bục → lên bục tắt; vùng tăng tốc nằm dưới bục → đi dưới.
@@ -1713,6 +1713,9 @@
         return { ...q, vkey: key, lines: ln(pats[0]), ans: pats[0], vary: pats.slice(1).map((pat) => ({ lines: ln(pat), ans: pat })) }; },
     };
   }
+  // Khối dùng chung cho các khu mở rộng World 3 (toạ độ theo khu).
+  const callBox = (z, label = 'GỌI KHỐI') => { z.plat(95, 345, 50, 12, 'stone'); return z.pad(100, 40, 'any', label, 345); };   // nút đưa khối về chỗ cũ, trên bệ đá: phải nhảy lên mới bấm
+  const thinIce = (z, x, w, bear = 1.18, regrow = 2.6) => z.ob({ type: 'fragile', x, y: 400, w, light: true, bear, regrow, skin: 'ice' });   // Hổ đứng bao lâu cũng được; Gấu `bear` giây là vỡ
   const W3_01 = zoneLevel({ id: 'W3-01', name: 'Những bước chân trên tuyết', start: [100, 40], hint: 'Đồi tuyết dẫn xuống dốc băng trơn. Gấu đẩy hộp sát gờ đá rồi trèo lên; Hổ nhảy lên bục cao gạt cần mở cổng.' }, [
     (z) => {
       z.name('Đồi tuyết');
@@ -1798,12 +1801,94 @@
       z.pass();
     },
     (z) => {
+      z.name('Hai con dốc');
+      z.hint('Trượt qua hai dốc. Gấu dậm trên dấu tròn ở bãi tuyết cuối, Hổ bật cần trên cao.');
+      z.terrain([[110, 400], [220, 330], [265, 330]], SNOW);
+      z.terrain([[265, 330], [410, 400], [505, 345], [620, 400]], ICE);
+      z.plat(415, 228, 155, 16, 'snow');
+      const l = z.lever(470, 189), s = z.slamPad(655, 100);   // bãi tuyết phẳng sau dốc hai: chỗ giảm tốc trước cổng
+      z.gate(805, '!' + l + '|!' + s, 22, 'ice');
+      z.item('w3a-h-fl-b', 'flake', 638, 365, 'bear'); z.item('w3a-h-fl-t', 'flake', 545, 200, 'tiger');
+      z.cp();
+    },
+    (z) => {
+      z.name('Đường hầm xanh');
+      z.hint('Hổ chui qua khe băng để mở đường. Gấu giữ nút phía sau cho Hổ trượt qua cửa thứ hai.');
+      z.wall(225, -300, 28, 640, '!' + z.lever(316), 'ice');
+      const p = z.pad(405, 90, 'bear', 'GIỮ CỬA'), l = z.lever(743, 361, 'CHỐT');
+      z.terrain([[520, 400], [610, 400], [710, 400]], ICE);
+      z.gate(626, '!' + p + '&!' + l, 24, 'ice');
+      z.pass();
+    },
+    (z) => {
+      z.name('Bậc thềm tinh thể');
+      z.hint('Gấu đẩy khối tinh thể sát vách làm bậc rồi leo lên dậm. Hổ nhảy kép vượt gờ. Khối kẹt: GỌI KHỐI.');
+      z.box(270, 350, callBox(z), 'crystal');
+      z.wall(500, 275, 152, 125, null, 'ice');
+      z.gate(790, '!' + z.slamPad(522, 104, 275), 24, 'ice');
+      z.cp();
+    },
+    (z) => {
+      z.name('Những mảnh hồ');
+      z.hint('Hổ đi trước tìm chốt. Gấu chạy liền mạch trên băng nứt, chỉ nghỉ ở hai đảo tuyết.');
+      z.ground([0, 160], [350, 70], [570, 80], [800, 50]);
+      for (const [x, w] of [[160, 190], [420, 150], [650, 150]]) { z.lake(x, w); thinIce(z, x, w, 1.25, 3); }
+      z.gate(822, '!' + z.lever(594), 18, 'ice');
+      z.pass();
+    },
+    (z) => {
+      z.name('Giữa hai bờ');
+      z.hint('Hổ giữ cầu bên trái. Gấu sang đảo giữa dậm chốt rồi đợi Hổ nhảy kép nối đoạn còn lại.');
+      z.ground([0, 220], [455, 90], [785, 65]); z.lake(220, 235); z.lake(545, 240);   // hai hồ ≥ 235: Gấu nhảy xa nhất 208
+      const s = z.slamPad(460, 80), l = z.lever(797);
+      z.bridge(220, 400, 235, z.pad(125, 80, 'tiger', 'GIỮ CẦU') + '|' + s, 14, 'ice');
+      z.bridge(545, 400, 240, l, 14, 'ice');
+      z.gate(839, '!' + s + '|!' + l, 10, 'ice');
+      z.cp();
+    },
+    (z) => {
+      z.name('Gờ sao phương Bắc');
+      z.hint('Hổ bật cần trên tầng cao để hiện bậc cho Gấu. Trên gờ còn có rương cần cả hai cùng tới.');
+      z.plat(180, 240, 140, 16, 'snow');
+      const l = z.lever(230, 201);
+      z.bridge(375, 330, 115, l, 14, 'ice'); z.wall(545, 255, 188, 145, null, 'ice');
+      z.item('w3a-m-chest', 'chest', 610, 229, 'both');
+      z.gate(802, '!' + l + '|!' + z.slamPad(645, 80, 255), 20, 'ice');
+      z.pass();
+    },
+    (z) => {
+      z.name('Dốc tiếp sức');
+      z.hint('Gấu giữ cửa ở chân dốc. Hổ qua cửa, nhảy kép lên bệ tuyết để chốt rồi đón Gấu.');
+      z.terrain([[105, 400], [200, 325], [230, 325]], SNOW);
+      z.terrain([[230, 325], [420, 400]], ICE);
+      z.plat(648, 245, 130, 16, 'snow');
+      z.gate(565, '!' + z.pad(435, 95, 'bear', 'GIỮ CỬA') + '&!' + z.lever(695, 206, 'CHỐT'), 22, 'ice');
+      z.cp();
+    },
+    (z) => {
+      z.name('Nhịp cầu cuối');
+      z.hint('Gấu dậm bên trái mở lối. Hổ chạy qua băng, chui khe rồi mở vách cho Gấu.');
+      z.ground([0, 300], [510, 60], [745, 105]); z.lake(300, 210); z.lake(570, 175);
+      z.bridge(300, 400, 210, z.slamPad(160, 95), 14, 'ice');
+      thinIce(z, 570, 175, 1.15, 3);
+      z.wall(753, -300, 18, 640, '!' + z.lever(798), 'ice');
+      z.pass();
+    },
+    (z) => {
+      z.name('Trượt về thung lũng');
+      z.hint('Lấy đà trên đỉnh tuyết. Trượt cùng nhau xuống thung lũng và gặp lại ở cổng cuối.');
+      z.terrain([[110, 400], [330, 265], [385, 265]], SNOW);
+      z.terrain([[385, 265], [670, 400], [780, 400]], ICE);
+      z.item('w3a-p-fl-b', 'flake', 355, 243, 'bear'); z.item('w3a-p-fl-t', 'flake', 728, 375, 'tiger');
+      z.pass();
+    },
+    (z) => {
       z.name('Lửa trại');
       z.hint('Trạm nghỉ nhỏ giữa tuyết. Cả hai cùng tới lửa trại nhé!');
       z.goal(820);
     },
   ]);
-  //  W3-02 "Hang băng tinh thể" — 8 khu · 5 checkpoint · 2 cửa chuyển khu. Nền hang băng (L.cave = 'ice', chỉ hình vẽ).
+  //  W3-02 "Hang băng tinh thể" — 17 khu · 9 checkpoint · 7 cửa chuyển khu. Nền hang băng (L.cave = 'ice', chỉ hình vẽ). Khu 8–16: docs/WORLD3-EXPANSION.md.
   //  A Cổng băng          Gấu dậm vỡ nắp băng, đứng NÚT DƯỚI BĂNG (cổng băng mở khi giữ); Hổ chui khe dưới cổng gạt CHỐT CỔNG → cổng mở mãi → CP1
   //  B Tìm tinh thể       Gấu đẩy tinh thể lớn vào bệ; Hổ lấy mảnh tinh thể nhỏ trên gờ cao đặt vào ổ                     → cửa chuyển khu
   //  C Xoay ánh sáng      nguồn sáng → 3 gương hai hướng → đầu nhận trên cao; Gấu xoay 2 gương dưới, Hổ xoay gương trên      → CP2
@@ -1812,6 +1897,9 @@
   //  F Ghép tinh thể      3 mảnh (vuông / tròn / tam giác) vào 3 ổ; sai hình thì mảnh tự về chỗ cũ                             → cửa chuyển khu
   //  G Cổng ánh sáng      hai mạng gương nối tiếp: mạng 1 sáng thì nguồn 2 mới phát; mạng 2 sáng → cổng chốt mở                → CP5
   //  H Lửa trại
+  // Gương xoay và tia sáng của các khu mở rộng: gương trên bục (y < 400) có bục băng riêng; nhãn ghi hướng gương (/ hoặc \), không chỉ dựa vào màu.
+  const prismDial = (z, x, who, y = 400) => { if (y < 400) z.plat(x - 60, y, 120, 16, 'ice'); return z.ob({ type: 'dial', x: x - 30, w: 60, who, ...(y < 400 ? { y } : {}), start: 0, ok: -1, names: ['GƯƠNG /', 'GƯƠNG \\'] }); };
+  const prismRay = (z, id, src, mirrors, recv, on) => z.ob({ type: 'beam', id, src, mirrors: mirrors.map(([x, y, dial]) => ({ x, y, dial })), recv: [{ x: recv[0], y: recv[1] }], ...(on ? { on } : {}), done: 'Pha lê đã sáng!' });
   const W3_02 = zoneLevel({ id: 'W3-02', name: 'Hang băng tinh thể', start: [100, 40], hint: 'Hang băng lấp lánh. Nắp băng nứt giấu một nút; khe hẹp dưới vách dẫn tới CHỐT CỔNG.' }, [
     (z) => {
       z.name('Cổng băng');
@@ -1915,13 +2003,91 @@
       z.cp();
     },
     (z) => {
+      z.name('Vệt sáng tím');
+      z.hint('Hổ nhảy kép lên đĩa trên cao, Gấu bước lên đĩa dưới đất. Nhảy tại chỗ để xoay lại gương.');
+      const a = prismDial(z, 225, 'tiger', 239), b = prismDial(z, 495, 'bear');
+      const ray = prismRay(z, 'w3b-prism-h', [65, 120, 0], [[340, 120, a], [340, 295, b]], [715, 295]);
+      z.gate(805, '!' + ray, 24, 'ice');
+      z.item('w3b-h-fl-b', 'flake', 495, 290, 'bear'); z.item('w3b-h-fl-t', 'flake', 225, 130, 'tiger');
+      z.pass();
+    },
+    (z) => {
+      z.name('Cầu quang phổ');
+      z.hint('Hổ bật tia sáng trên bệ. Gấu xoay gương để dựng cầu rồi qua bờ bên kia dậm mở cổng.');
+      z.ground([0, 365], [660, 190]); z.lake(365, 295);
+      z.plat(130, 235, 105, 16, 'ice');
+      const a = prismDial(z, 305, 'bear'), ray = prismRay(z, 'w3b-prism-i', [65, 105, 0], [[505, 105, a]], [505, 333], z.lever(165, 196, 'BẬT TIA'));
+      z.bridge(365, 400, 295, ray, 14, 'ice');
+      z.gate(807, '!' + z.slamPad(685, 90), 22, 'ice');
+      z.cp();
+    },
+    (z) => {
+      z.name('Trụ pha lê');
+      z.hint('Gấu kê khối tinh thể, leo lên gờ dậm để cấp sáng. Hổ chỉnh gương từ bục bên trái. Khối kẹt: GỌI KHỐI.');
+      z.box(300, 350, callBox(z), 'crystal'); z.wall(510, 275, 165, 125, null, 'ice');
+      const a = prismDial(z, 210, 'tiger', 236), s = z.slamPad(535, 110, 275);
+      z.gate(797, '!' + prismRay(z, 'w3b-prism-j', [90, 110, 0], [[475, 110, a]], [475, 237], s), 24, 'ice');
+      z.pass();
+    },
+    (z) => {
+      z.name('Đường hầm song song');
+      z.hint('Gấu giữ cửa ở lối dưới. Hổ nhảy lên kệ băng, chạy đến cần gạt cuối kệ để mở lối cho cả hai.');
+      z.wall(275, 253, 380, 36, null, 'ice');
+      const p = z.pad(340, 90, 'bear', 'GIỮ CỬA'), l = z.lever(590, 214, 'CHỐT');
+      z.wall(475, -300, 22, 553, '!' + p + '&!' + l, 'ice'); z.wall(480, 289, 24, 111, '!' + l, 'ice');
+      z.gate(802, '!' + l, 22, 'ice');
+      z.cp();
+    },
+    (z) => {
+      z.name('Đôi sao ngược chiều');
+      z.hint('Tia trái chiếu xuống sẽ đánh thức tia phải. Gấu xoay gương phải để tia thứ hai hướng lên.');
+      const a = prismDial(z, 200, 'tiger', 235), b = prismDial(z, 620, 'bear');
+      const r = prismRay(z, 'w3b-prism-l1', [55, 105, 0], [[345, 105, a]], [345, 310]);
+      z.gate(801, '!' + prismRay(z, 'w3b-prism-l2', [755, 315, 2], [[490, 315, b]], [490, 105], r), 24, 'ice');
+      z.pass();
+    },
+    (z) => {
+      z.name('Mặt hồ pha lê');
+      z.hint('Hổ giữ cầu từ bờ trái. Gấu dậm trên đảo giữa để chốt cầu, rồi chạy qua băng mỏng đến bờ phải.');
+      z.ground([0, 240], [500, 105], [780, 70]); z.lake(240, 260); z.lake(605, 175);
+      const s = z.slamPad(513, 80);
+      z.bridge(240, 400, 260, z.pad(130, 85, 'tiger', 'GIỮ CẦU') + '|' + s, 14, 'ice');
+      thinIce(z, 605, 175, 1.25, 3);
+      z.gate(818, '!' + s, 18, 'ice');
+      z.cp();
+    },
+    (z) => {
+      z.name('Rương trên tháp băng');
+      z.hint('Hổ xoay gương gọi bậc sáng. Gấu nhảy lên đỉnh tháp rồi dậm. Cả hai đứng cạnh rương để nhận thưởng.');
+      const a = prismDial(z, 218, 'tiger', 240), r = prismRay(z, 'w3b-prism-n', [45, 105, 0], [[425, 105, a]], [425, 267]);
+      z.bridge(363, 330, 123, r, 14, 'ice'); z.wall(540, 255, 195, 145, null, 'ice');
+      z.item('w3b-n-chest', 'chest', 610, 230, 'both');
+      z.gate(807, '!' + r + '|!' + z.slamPad(640, 83, 255), 23, 'ice');
+      z.pass();
+    },
+    (z) => {
+      z.name('Tấm gương đảo chiều');
+      z.hint('Tia sáng đi từ phải sang trái. Hổ xoay gương để tia đi lên. Gấu bẻ tia sang trái tới viên pha lê.');
+      const a = prismDial(z, 630, 'tiger', 245), b = prismDial(z, 280, 'bear');
+      z.gate(812, '!' + prismRay(z, 'w3b-prism-o', [765, 320, 2], [[450, 320, a], [450, 125, b]], [130, 125]), 22, 'ice');
+      z.pass();
+    },
+    (z) => {
+      z.name('Trái tim hang băng');
+      z.hint('Gấu dậm thắp nguồn. Hai bạn chỉnh cặp gương đầu, rồi Hổ lên bục bên phải thắp viên cuối.');
+      const s = z.slamPad(105, 85), a = prismDial(z, 255, 'tiger', 248), b = prismDial(z, 465, 'bear'), c = prismDial(z, 677, 'tiger', 235);
+      const r = prismRay(z, 'w3b-prism-p1', [60, 110, 0], [[360, 110, a], [360, 300, b]], [530, 300], s);
+      z.gate(820, '!' + prismRay(z, 'w3b-prism-p2', [555, 98, 0], [[770, 98, c]], [770, 320], r), 22, 'ice');
+      z.cp();
+    },
+    (z) => {
       z.name('Lửa trại trong hang');
       z.hint('Ánh lửa ấm giữa hang băng. Cả hai cùng tới lửa trại nhé!');
       z.goal(820);
     },
   ]);
   W3_02.cave = 'ice';
-  //  W3-03 "Hồ băng" — 8 khu · 5 checkpoint · 2 cửa chuyển khu.
+  //  W3-03 "Hồ băng" — 18 khu · 10 checkpoint · 7 cửa chuyển khu. Khu 8–17: docs/WORLD3-EXPANSION.md.
   //  A Hồ băng mỏng           hai tầng băng giống nhau; Hổ đứng lên ô nào thì lộ ô đó CHẮC / MỎNG (Hổ không làm vỡ); Gấu đi ô chắc   → CP1
   //  B Đọc bản đồ an toàn     Hổ lên đài cao đọc bản đồ, Gấu đi đúng tầng; hồ cuối: Hổ nhảy qua gạt CẦU CHUNG cho Gấu               → CP2
   //  C Băng chịu trọng lượng  Gấu dậm vỡ lớp băng trên: hộp rơi xuống; Hổ giữ cổng dưới; Gấu đẩy hộp vào ĐẶT HỘP mở cổng ra         → CP3
@@ -1934,6 +2100,15 @@
     z.ob({ type: 'fragile', x, y: 400, w: opt.w || 140, light: true, bear: .12, regrow: 3, skin: 'tile', n: k + 1, ...(opt.probe ? { probe: true } : {}), ...tv.tile(k, false) });
     z.ob({ type: 'fragile', x, y: 290, w: opt.w || 140, light: true, bear: .12, regrow: 3, skin: 'tile', n: k + 1, ...(opt.probe ? { probe: true } : {}), ...tv.tile(k, true) });
   });
+  // Khối dùng chung W3-03 → W3-05: hồ giữa hai bờ (pool), hai hồ có đảo giữa (isle), cần gạt trên bệ cao (lampUp), cửa cần một / hai tín hiệu (lockIce),
+  // Gấu giữ cửa cho Hổ chốt (relay), Gấu kê khối leo gờ (vaultUp), bậc băng dẫn lên gờ (shelfUp).
+  const pool = (z, a, b) => { z.ground([0, a], [b, ZW - b]); z.lake(a, b - a); };
+  const isle = (z, a, b, c, d) => { z.ground([0, a], [b, c - b], [d, ZW - d]); z.lake(a, b - a); z.lake(c, d - c); };
+  const lampUp = (z, x, y) => { z.plat(x - 60, y, 120, 16, 'snow'); return z.lever(x - 16, y - 39, 'BẬT ĐÈN'); };
+  const lockIce = (z, a, b, x = 805) => z.gate(x, '!' + a + (b ? '|!' + b : ''), 22, 'ice');
+  const relay = (z, x, end) => { const p = z.pad(x - 40, 80, 'bear', 'GIỮ CỬA'), l = z.lever(end - 16, 361, 'CHỐT'); z.gate((x + end) / 2, '!' + p + '&!' + l, 20, 'ice'); };
+  const vaultUp = (z, x) => { z.box(x - 225, 350, callBox(z), 'crystal'); z.wall(x, 275, 150, 125, null, 'ice'); return z.slamPad(x + 20, 110, 275); };
+  const shelfUp = (z, x, l) => { z.bridge(x - 165, 330, 120, l, 14, 'ice'); z.wall(x, 255, 180, 145, null, 'ice'); return z.slamPad(x + 88, 85, 255); };
   const W3_03 = zoneLevel({ id: 'W3-03', name: 'Hồ băng', start: [100, 40], bg: 'lake', hint: 'Mặt hồ đóng băng mỏng. Hổ nhẹ, đứng lên ô băng nào cũng được và biết ô đó chắc hay mỏng; Gấu chỉ đi ô CHẮC.' }, [
     (z) => {
       z.name('Hồ băng mỏng');
@@ -2015,12 +2190,89 @@
       z.pass();
     },
     (z) => {
+      z.name('Bờ hồ lấp lánh');
+      z.hint('Hổ lên bệ bật đèn gọi cầu. Gấu đi qua rồi dậm chốt ở bờ đối diện.');
+      pool(z, 330, 650); z.bridge(330, 400, 320, lampUp(z, 195, 235), 14, 'ice');
+      lockIce(z, z.slamPad(672, 96));
+      z.item('w3c-h-fl-b', 'flake', 720, 300, 'bear'); z.item('w3c-h-fl-t', 'flake', 238, 205, 'tiger');
+      z.cp();
+    },
+    (z) => {
+      z.name('Ba vết nứt');
+      z.hint('Gấu chạy qua từng dải băng và dừng trên đảo. Hổ nhẹ hơn, hãy đi trước bật cần ở đảo thứ hai.');
+      z.ground([0, 155], [330, 90], [570, 95], [790, 60]);
+      for (const [x, w] of [[155, 175], [420, 150], [665, 125]]) { z.lake(x, w); thinIce(z, x, w, 1.16); }
+      lockIce(z, z.lever(600), null, 823);
+      z.pass();
+    },
+    (z) => {
+      z.name('Hai bờ đổi vai');
+      z.hint('Gấu giữ nút: cửa băng mở và cầu hiện. Hổ chạy qua bật chốt rồi đợi Gấu dậm mở cổng.');
+      pool(z, 245, 635); const p = z.pad(137, 80, 'bear', 'GIỮ CẦU'), l = z.lever(647, 361, 'CHỐT');
+      z.gate(229, '!' + p + '&!' + l, 16, 'ice');            // hồ 390 Hổ nhảy kép + Dash qua được: cửa ở mép bờ buộc phải có người giữ cầu
+      z.bridge(245, 400, 390, p + '|' + l, 14, 'ice');
+      lockIce(z, l, z.slamPad(692, 84));
+      z.cp();
+    },
+    (z) => {
+      z.name('Khối băng mắc cạn');
+      z.hint('Đẩy khối băng vào chân vách, leo lên dậm. Hổ nhảy kép qua vách đến cần gạt. Khối kẹt: GỌI KHỐI.');
+      lockIce(z, vaultUp(z, 490), z.lever(740));
+      z.item('w3c-k-fl-b', 'flake', 560, 190, 'bear'); z.item('w3c-k-fl-t', 'flake', 690, 375, 'tiger');
+      z.pass();
+    },
+    (z) => {
+      z.name('Đảo hải đăng');
+      z.hint('Hổ giữ cầu trái. Gấu dậm trên đảo để chốt cầu và thắp lối qua hồ phía phải.');
+      isle(z, 210, 455, 590, 765); const s = z.slamPad(474, 96);
+      z.bridge(210, 400, 245, z.pad(115, 76, 'tiger', 'GIỮ CẦU') + '|' + s, 14, 'ice'); z.bridge(590, 400, 175, s, 14, 'ice');
+      z.lamp(522, 120, s);
+      lockIce(z, s);
+      z.cp();
+    },
+    (z) => {
+      z.name('Dưới vòm băng');
+      z.hint('Hổ chui khe thấp bật chốt. Gấu giữ cửa tiếp theo rồi chờ Hổ mở từ bên kia.');
+      z.wall(205, -300, 22, 640, '!' + z.lever(300), 'ice'); relay(z, 431, 737);
+      z.pass();
+    },
+    (z) => {
+      z.name('Đèn dẫn đường');
+      z.hint('Gấu chỉnh gương dưới đất, Hổ xoay gương trên cao. Khi tia chạm pha lê, cầu băng hiện ra.');
+      pool(z, 483, 774); const a = prismDial(z, 188, 'tiger', 237), b = prismDial(z, 385, 'bear');
+      const r = prismRay(z, 'w3c-prism-n', [62, 105, 0], [[313, 105, a], [313, 297, b]], [665, 297]);
+      z.bridge(483, 400, 291, r, 14, 'ice'); lockIce(z, r, null, 820);
+      z.cp();
+    },
+    (z) => {
+      z.name('Bến nổi');
+      z.hint('Hổ đi qua các tảng băng, bật đèn trên bờ xa. Gấu chạy qua khi băng đã hồi lại.');
+      isle(z, 175, 385, 485, 672); thinIce(z, 175, 210, 1.3); thinIce(z, 485, 187, 1.2);
+      lockIce(z, lampUp(z, 733, 245));
+      z.pass();
+    },
+    (z) => {
+      z.name('Kho báu dưới tuyết');
+      z.hint('Hổ lên gờ trái bật bậc băng. Gấu leo lên dậm. Hai bạn gặp nhau cạnh rương để nhận thêm sao.');
+      const l = lampUp(z, 215, 242); lockIce(z, l, shelfUp(z, 537, l));
+      z.item('w3c-p-chest', 'chest', 580, 230, 'both');
+      z.cp();
+    },
+    (z) => {
+      z.name('Lối về bên hồ');
+      z.hint('Gấu dậm ở bờ trái để mở cầu. Hổ vượt đoạn băng nứt và mở lối về lửa trại.');
+      isle(z, 275, 493, 574, 742); const s = z.slamPad(145, 91);
+      z.bridge(275, 400, 218, s, 14, 'ice'); thinIce(z, 574, 168);
+      lockIce(z, s, z.lever(756), 822);
+      z.pass();
+    },
+    (z) => {
       z.name('Lửa trại bên hồ');
       z.hint('Lửa trại nhỏ bên hồ băng. Cả hai cùng tới lửa trại nhé!');
       z.goal(820);
     },
   ]);
-  //  W3-04 "Đỉnh núi gió" — 9 khu · 6 checkpoint · 2 cửa chuyển khu. Gió có cờ báo (bật / lặng theo nhịp), Gấu nặng gần như không bị gió đẩy.
+  //  W3-04 "Đỉnh núi gió" — 18 khu · 10 checkpoint · 7 cửa chuyển khu (khu 9–17: docs/WORLD3-EXPANSION.md). Gió có cờ báo (bật / lặng theo nhịp), Gấu nặng gần như không bị gió đẩy.
   //  A Gió đầu núi          gió giật theo nhịp trên vực; Hổ nhảy qua lúc lặng gió, gạt CẦU ĐÁ cho Gấu                                → CP1
   //  B Gấu chắn gió         gió ngược rất mạnh: Hổ đứng sau lưng Gấu (hoặc ngồi trên đầu) mới tiến được; Hổ gạt cần cổng cuối      → CP2
   //  C Bệ nâng trong bão    Gấu đứng bệ nâng, Hổ nhảy kép lên vách giữ GIỮ THANG: bệ đưa Gấu lên                                → CP3
@@ -2030,6 +2282,10 @@
   //  G Avalanche Survival   biển mini game (tùy chọn)                                                                             → cửa chuyển khu
   //  H Vượt đỉnh núi        dốc băng lên đỉnh, gió giật; Gấu bật CÔNG TẮC 1 trên đỉnh, Hổ gạt CÔNG TẮC 2 trên gờ: cổng chốt mở       → CP6
   //  I Lửa trại trên đỉnh
+  const gust = (z, x, w, fx) => z.ob({ type: 'wind', x, y: 0, w, h: 400, fx, cycle: [2.1, 2.6], bearK: .23, reach: 220, skin: 'flag' });   // gió theo nhịp, có cờ báo hướng và lúc lặng
+  const slide = (z, a, h) => { z.terrain([[110, 400], [a, h], [a + 55, h]], SNOW); z.terrain([[a + 55, h], [a + 295, 400]], ICE); };
+  // Tuyết lở phá vách ở x 740: `stop` là chính tín hiệu "vách đã vỡ" nên phá xong thì không bao giờ lăn nữa. Quả cầu hiện ra từ x0 − 76.
+  const blast = (z, id, trig, x0) => z.breaker({ type: 'avalanche', id, reward: 100, x0, x1: 837, y: 400, r: 38, v: 280, trig, warn: 1.45, once: true, target: { x: 740, y: -300, w: 28, h: 700 } });
   const W3_04 = zoneLevel({ id: 'W3-04', name: 'Đỉnh núi gió', start: [100, 40], bg: 'storm', hint: 'Gió núi giật theo nhịp: cờ bay phần phật là gió đang thổi. Chờ lặng gió rồi mới nhảy.' }, [
     (z) => {
       z.name('Gió đầu núi');
@@ -2117,12 +2373,75 @@
       z.cp();
     },
     (z) => {
+      z.name('Cờ đầu gió');
+      z.hint('Quan sát cờ. Gấu giữ công tắc bên kia luồng gió cho Hổ qua chốt.');
+      gust(z, 130, 248, -185); relay(z, 461, 747);
+      z.item('w3d-i-fl-b', 'flake', 410, 300, 'bear'); z.item('w3d-i-fl-t', 'flake', 685, 375, 'tiger');
+      z.pass();
+    },
+    (z) => {
+      z.name('Hốc trú tuyết');
+      z.hint('Đứng bên trái, Gấu bước lên THẢ TUYẾT. Đợi quả cầu tuyết phá vách băng rồi hãy đi.');
+      blast(z, 'w3d-blast-j', z.pad(145, 87, 'bear', 'THẢ TUYẾT'), 400);
+      z.cp();
+    },
+    (z) => {
+      z.name('Đèn trong mây');
+      z.hint('Hổ bật đèn trên cao khi gió lặng. Gấu dậm phía bên kia để mở cửa.');
+      gust(z, 310, 274, 155); lockIce(z, lampUp(z, 195, 232), z.slamPad(645, 103));
+      z.pass();
+    },
+    (z) => {
+      z.name('Sườn núi nứt');
+      z.hint('Hổ băng qua trước, gạt cần gọi cầu từ bờ bên kia. Gấu có thể chạy qua khi gió thuận.');
+      pool(z, 259, 615); gust(z, 230, 348, 126); thinIce(z, 259, 356, 1.95);
+      const l = z.lever(703); z.bridge(259, 400, 356, l, 14, 'ice'); lockIce(z, l);
+      z.cp();
+    },
+    (z) => {
+      z.name('Cánh cửa lưng trời');
+      z.hint('Hổ lên tầng tuyết, Gấu giữ nút bên dưới. Hổ gạt cần trên kệ để giải phóng đường hầm.');
+      z.wall(270, 253, 395, 36, null, 'ice');
+      const p = z.pad(330, 100, 'bear', 'GIỮ CỬA'), l = z.lever(590, 214, 'CHỐT');
+      z.wall(475, -300, 22, 553, '!' + p + '&!' + l, 'ice'); z.wall(480, 289, 24, 111, '!' + l, 'ice');
+      gust(z, 685, 110, -125); lockIce(z, l);
+      z.pass();
+    },
+    (z) => {
+      z.name('Tiếng vọng sườn đông');
+      z.hint('Hổ lên bệ trái bật chốt an toàn. Gấu dậm dưới chân bệ gọi tuyết lở. Cả hai trú bên trái.');
+      const l = lampUp(z, 196, 235), s = z.slamPad(155, 92);
+      blast(z, 'w3d-blast-n', z.ob({ type: 'latch', on: l + '&' + s }), 420);
+      z.cp();
+    },
+    (z) => {
+      z.name('Đường trượt ngược gió');
+      z.hint('Trượt xuống đồi, qua luồng gió ngược rồi chui khe băng mở cổng cho Gấu.');
+      slide(z, 244, 306); gust(z, 530, 124, -190);
+      z.wall(684, -300, 22, 640, '!' + z.lever(738), 'ice');
+      z.item('w3d-o-fl-b', 'flake', 272, 282, 'bear'); z.item('w3d-o-fl-t', 'flake', 805, 375, 'tiger');
+      z.pass();
+    },
+    (z) => {
+      z.name('Gác chuông bão tuyết');
+      z.hint('Gấu kê khối pha lê, leo lên gờ và dậm. Hổ nhảy kép lên bật chuông. Khối kẹt: GỌI KHỐI.');
+      gust(z, 668, 118, -129); lockIce(z, vaultUp(z, 488), lampUp(z, 198, 227));
+      z.cp();
+    },
+    (z) => {
+      z.name('Đón bình minh');
+      z.hint('Gấu dậm ở chân núi, Hổ lên bệ cao bật đèn. Cùng qua cầu khi cờ đổi hướng.');
+      pool(z, 388, 743); const l = lampUp(z, 202, 240), s = z.slamPad(264, 94);
+      gust(z, 416, 278, -158); z.bridge(388, 400, 355, l + '&' + s, 14, 'ice'); lockIce(z, l, s);
+      z.pass();
+    },
+    (z) => {
       z.name('Lửa trại trên đỉnh');
       z.hint('Lửa trại trên đỉnh núi, gió đã lặng. Cả hai cùng tới lửa trại nhé!');
       z.goal(820);
     },
   ]);
-  //  W3-05 "Hành trình qua đỉnh tuyết" — 10 khu · 7 checkpoint · 3 cửa chuyển khu. Tổng hợp cả World 3, kết thúc ở lều tuyết.
+  //  W3-05 "Hành trình qua đỉnh tuyết" — 20 khu · 11 checkpoint · 8 cửa chuyển khu. Tổng hợp cả World 3, kết thúc ở lều tuyết dưới cực quang (khu 10–19: docs/WORLD3-EXPANSION.md).
   //  A Thung lũng tuyết       Gấu đẩy hộp sát bậc đá rồi trèo lên; Hổ nhảy kép lên gờ cao gạt cần mở cổng                         → CP1
   //  B Đường trượt phân nhánh biển báo chỉ đường dưới; Hổ xoay thanh chắn MỞ; Gấu đẩy hộp vào ĐẶT HỘP. Nhánh trên là ngõ cụt có bậc về → CP2
   //  C Mê cung băng           Hổ đứng đài cao đọc sơ đồ; Gấu bước đúng nút ở hai ngã (cổng chốt mãi); Hổ đi lối trên gạt THANG NỐI  → CP3
@@ -2265,6 +2584,81 @@
       z.gate(830, '!' + c3, 24, 'ice');
       z.item('w3e-i-fl-b', 'flake', 450, 300, 'bear'); z.item('w3e-i-fl-t', 'flake', 420, 80, 'tiger');
       z.cp();
+    },
+    (z) => {
+      z.name('Dốc vào biển mây');
+      z.hint('Trượt xuống bãi tuyết. Gấu giữ cửa để Hổ chạy qua bật cần ở cuối dốc.');
+      slide(z, 212, 321); relay(z, 566, 764);
+      z.item('w3e-j-fl-b', 'flake', 240, 297, 'bear'); z.item('w3e-j-fl-t', 'flake', 712, 375, 'tiger');
+      z.pass();
+    },
+    (z) => {
+      z.name('Mật mã trên đỉnh');
+      z.hint('Hổ xoay gương bên phải. Gấu chỉnh gương dưới thấp để tia quay ngược về phía bông tuyết.');
+      const a = prismDial(z, 618, 'tiger', 235), b = prismDial(z, 272, 'bear');
+      lockIce(z, prismRay(z, 'w3e-prism-k', [752, 316, 2], [[437, 316, a], [437, 113, b]], [120, 113]));
+      z.pass();
+    },
+    (z) => {
+      z.name('Hồ treo');
+      z.hint('Hổ giữ cầu. Gấu sang đảo dậm chốt, rồi cả hai chạy qua băng nứt khi gió lặng.');
+      isle(z, 225, 462, 575, 780); const s = z.slamPad(468, 100);
+      z.bridge(225, 400, 237, z.pad(117, 80, 'tiger', 'GIỮ CẦU') + '|' + s, 14, 'ice');
+      thinIce(z, 575, 205, 1.4); gust(z, 590, 141, 116); lockIce(z, s, null, 826);
+      z.cp();
+    },
+    (z) => {
+      z.name('Thắp sao phương Bắc');
+      z.hint('Hổ bật bậc bên trái rồi xoay gương giữa. Gấu dậm trên tháp để cấp nguồn. Rương cần cả hai.');
+      const l = lampUp(z, 202, 239), s = shelfUp(z, 549, l);
+      z.item('w3e-m-chest', 'chest', 592, 230, 'both');
+      const a = prismDial(z, 453, 'tiger', 175);
+      lockIce(z, prismRay(z, 'w3e-prism-m', [60, 88, 0], [[675, 88, a]], [675, 201], s));
+      z.cp();
+    },
+    (z) => {
+      z.name('Chắn gió cho nhau');
+      z.hint('Gió quá mạnh cho Hổ: ngồi lên đầu Gấu mà đi. Gấu giữ cầu, Hổ vượt hồ bật chốt.');
+      z.ob({ type: 'wind', x: 126, y: 0, w: 219, h: 400, fx: -560, bearK: .2, reach: 220, skin: 'flag' });   // gió liên tục: Hổ không tự đi ngược được, phải nhờ Gấu chắn
+      pool(z, 465, 746); const p = z.pad(355, 80, 'bear', 'GIỮ CẦU'), l = z.lever(764, 361, 'CHỐT');
+      z.gate(449, '!' + p + '&!' + l, 16, 'ice');
+      z.bridge(465, 400, 281, p + '|' + l, 14, 'ice'); lockIce(z, l, null, 827);
+      z.pass();
+    },
+    (z) => {
+      z.name('Cú dậm phá núi');
+      z.hint('Gấu kê khối tinh thể và dậm trên đỉnh gờ. Hổ đứng bên trái chờ tuyết phá bức tường cuối.');
+      blast(z, 'w3e-blast-o', vaultUp(z, 385), 645);
+      z.cp();
+    },
+    (z) => {
+      z.name('Hẻm băng đôi');
+      z.hint('Hổ chạy qua dải băng thứ nhất, bật chốt trên đảo. Gấu theo sau dậm để mở cửa cuối.');
+      isle(z, 160, 361, 483, 721); thinIce(z, 160, 201, 1.4);
+      z.bridge(483, 400, 238, z.lever(399, 361, 'GỌI CẦU'), 14, 'ice'); lockIce(z, z.slamPad(727, 77), null, 826);
+      z.pass();
+    },
+    (z) => {
+      z.name('Gió nâng cánh');
+      z.hint('Hổ lên bệ đầu núi để gọi cầu. Gấu sang bờ bên kia dậm mở lối đi tiếp.');
+      pool(z, 285, 632); gust(z, 330, 237, 176); const l = lampUp(z, 186, 225);
+      z.bridge(285, 400, 347, l, 14, 'ice'); lockIce(z, l, z.slamPad(667, 111));
+      z.pass();
+    },
+    (z) => {
+      z.name('Ba vì sao');
+      z.hint('Gấu dậm cấp nguồn. Hổ chỉnh gương trái, Gấu gương giữa. Hổ bật gương cuối trên tầng cao.');
+      const s = z.slamPad(102, 90), a = prismDial(z, 247, 'tiger', 230), b = prismDial(z, 475, 'bear'), c = prismDial(z, 665, 'tiger', 244);
+      const r = prismRay(z, 'w3e-prism-r1', [40, 108, 0], [[344, 108, a], [344, 305, b]], [534, 305], s);
+      lockIce(z, prismRay(z, 'w3e-prism-r2', [544, 90, 0], [[766, 90, c]], [766, 318], r));
+      z.cp();
+    },
+    (z) => {
+      z.name('Đường về dưới cực quang');
+      z.hint('Trượt xuống sườn núi, nhặt những bông tuyết cuối và cùng về lều.');
+      slide(z, 344, 251); gust(z, 473, 213, 143);
+      z.item('w3e-s-fl-b', 'flake', 372, 225, 'bear'); z.item('w3e-s-fl-t', 'flake', 751, 375, 'tiger');
+      z.pass();
     },
     (z) => {
       z.name('Lều tuyết');
@@ -2705,11 +3099,16 @@
       'Ba, một, hai. Cộng sao cho đúng số trên công tắc?', 'Hộp cũng đi thang máy được, miễn có người giữ nút.', 'Đứng lâu thì cầu đổ. Ai nên ra đầu xa trước?', 'Có công tắc cần cả hai người ở cùng một chỗ.', 'Hai hộp, hai việc khác nhau: một để đè, một để trèo.', 'Vách cao quá. Cái bập bênh vẫn còn dùng được.', 'Số ba có hai cách cộng. Còn số sáu?', 'Không phải lúc nào đối trọng cũng cần Gấu.', 'Mọi thứ đã học về cân nặng, dùng cùng một lúc.'],
     'W2-04': ['Sàn yếu lắm, đừng đứng lâu. Có một ô khác hẳn các ô kia.', 'Để ý bóng đen. Cụm đá cuối cần người giúp.', 'Mã bị tách ra hai tầng. Gọi cho nhau nghe nhé.', 'Bệ nâng cần người giữ. Người lên trước đừng quên bạn.', 'Chông có nhịp riêng. Nhìn vài lần rồi hãy đi.', 'Cửa thoát phụ thuộc vào mực nước.', 'Cầu cần người đứng giữ. Thay phiên nhau qua.', 'Ai nhanh chân thì chạy trước. Trên cao có cách dừng đá.', 'Đừng dừng giữa cầu. Bạn mình đợi cầu mọc lại rồi hãy đi.', 'Đá lăn sát đất. Chỗ nào cao hơn nó?', 'Nghỉ một chút. Vách này nghe rỗng ở đâu đó.', 'Sàn này kén người. Ai nhẹ hơn?', 'Nhìn nhịp chông vài lần rồi hãy đi.', 'Lên liền ba bậc, đừng ngoái lại.', 'Một người che, một người phá.', 'Đặt chân lên phiến ⚠ là không được dừng nữa.', 'Mọi thứ sụp cùng lúc: dừng đá trước, phá vách sau.'],
     'W2-05': ['Lối này mở đường cho lối kia. Tách ra đi.', 'Ba mảnh, ba chỗ khác nhau. Khe thấp, tảng đá, gờ cao.', 'Sàn phía trên kêu răng rắc. Dậm thử xem.', 'Mã nằm ở ba bia. Tìm cho đủ đã.', 'Đèn của bạn mở lối cho người kia.', 'Chuỗi dài hơn mọi khi. Mỗi người nhớ một nửa?', 'Tầng giữa cần nhờ sức nặng của bạn mình.', 'Bập bênh đưa một người lên đường trên.', 'Hai hộp cộng lại nặng hơn ai?', 'Một người giữ, một người dậm. Rồi lại lần nữa.', null, 'Ba lớp cửa, ba việc đã học.', 'Hai nút phải cùng lúc, rồi chạy thật nhanh.', 'Đá rơi có thứ tự. Đi ngay sau nó.', 'Nước dâng thì thứ gì sẽ nổi lên?', 'Đừng bước lên cầu khi bệ còn ở xa.', 'Đặt chân lên phiến ⚠ là chạy!', 'Gió lạnh quá… Cùng đẩy cửa nào.'],
-    'W3-01': ['Băng trơn lắm, phanh sớm nhé. Gấu cần một bậc kê.', 'Đừng lo trượt quá đà. Một bạn sẽ qua vực trước.', 'Hồ quá rộng cho Hổ. Cầu băng cần người giữ.', 'Băng mỏng chịu được ai?', 'Hai đá xoay điều khiển hai thứ. Thử xoay và nhìn quanh.', 'Có tầng băng chắc, có tầng không. Tìm nơi nhìn được từ trên cao.', null, null],
-    'W3-02': ['Dưới nắp băng nứt hình như có gì đó.', 'Mỗi tinh thể có chỗ của nó. Nhìn hình dạng.', 'Tia sáng cần đổi hướng. Thử các đá xoay.', 'Tường băng sợ nóng. Tìm nút cần vật nặng.', 'Nhũ băng rơi xuống có khi lại có ích.', 'Ba mảnh, ba hình. Chia nhau đi tìm.', 'Mạng gương đầu sáng thì mới tới mạng sau.', null],
-    'W3-03': ['Để người nhẹ đi dò đường trước.', 'Trên đài cao có thứ giúp Gấu đi an toàn.', 'Hộp đang kẹt trên lớp băng. Làm sao cho nó rơi?', 'Bè nhỏ lắm. Đi từng người thôi.', 'Cầu băng cần người giữ ở một bờ.', 'Dưới mái băng có kho báu. Đường chính vẫn ở trên.', null, null],
-    'W3-04': ['Nhìn lá cờ trước khi nhảy.', 'Gió đẩy Hổ, nhưng có đẩy nổi Gấu không?', 'Bệ nâng cần người giữ từ trên vách.', 'Nhũ băng rung trước khi rơi. Có cách làm chúng ngừng.', 'Bè này chạy bằng gió.', 'Tuyết cần đường lăn thông suốt. Tìm chỗ cao mà đứng.', null, 'Cổng cần hai công tắc. Đừng leo lúc gió giật.', null],
-    'W3-05': ['Bậc đá cao quá. Tìm thứ kê chân cho Gấu.', 'Đọc biển báo trước khi chọn đường.', 'Mê cung có sơ đồ. Tìm chỗ cao.', 'Nguồn sáng đang bị khóa. Nó cần một tinh thể.', 'Giữa hồ có đảo, trên đảo có hai nút.', 'Xem thanh chắn trước khi đẩy tuyết.', 'Kho báu tùy chọn: mỗi mảnh hợp với một người.', null, 'Gió, gương, rồi nút cuối. Từng thứ một.', null],
+    'W3-01': ['Băng trơn lắm, phanh sớm nhé. Gấu cần một bậc kê.', 'Đừng lo trượt quá đà. Một bạn sẽ qua vực trước.', 'Hồ quá rộng cho Hổ. Cầu băng cần người giữ.', 'Băng mỏng chịu được ai?', 'Hai đá xoay điều khiển hai thứ. Thử xoay và nhìn quanh.', 'Có tầng băng chắc, có tầng không. Tìm nơi nhìn được từ trên cao.', null,
+      'Mỗi người một việc: một trên cao, một dưới bãi tuyết.', 'Khe thấp vừa cho ai? Rồi ai ở lại giữ cửa?', 'Khối tinh thể đứng ở đâu thì thành bậc?', 'Đảo tuyết là chỗ nghỉ. Băng thì không.', 'Người giữ cầu sẽ qua sau cùng, bằng cách khác.', 'Bậc cho Gấu đang ẩn. Trên cao có gì đó.', 'Cửa cần người giữ, cho tới khi có người chốt.', 'Một cú dậm nối cầu, một khe nhỏ mở vách.', 'Cứ để dốc đưa cả hai đi.', null],
+    'W3-02': ['Dưới nắp băng nứt hình như có gì đó.', 'Mỗi tinh thể có chỗ của nó. Nhìn hình dạng.', 'Tia sáng cần đổi hướng. Thử các đá xoay.', 'Tường băng sợ nóng. Tìm nút cần vật nặng.', 'Nhũ băng rơi xuống có khi lại có ích.', 'Ba mảnh, ba hình. Chia nhau đi tìm.', 'Mạng gương đầu sáng thì mới tới mạng sau.',
+      'Hai gương, một trên một dưới. Nhìn tia sáng bẻ đi đâu.', 'Ánh sáng có thể thành cầu. Nhưng ai bật nguồn?', 'Nguồn sáng đang ngủ trên gờ cao.', 'Hai tầng đường, hai việc. Đừng rời nút vội.', 'Sao này sáng thì sao kia mới thức.', 'Giữ cầu cho đến khi có người chốt được nó.', 'Bậc lên tháp làm bằng gì nhỉ? Nhìn đầu nhận sáng.', 'Lần này tia sáng đi ngược chiều.', 'Nguồn, cặp gương, rồi viên cuối. Từng bước một.', null],
+    'W3-03': ['Để người nhẹ đi dò đường trước.', 'Trên đài cao có thứ giúp Gấu đi an toàn.', 'Hộp đang kẹt trên lớp băng. Làm sao cho nó rơi?', 'Bè nhỏ lắm. Đi từng người thôi.', 'Cầu băng cần người giữ ở một bờ.', 'Dưới mái băng có kho báu. Đường chính vẫn ở trên.', null,
+      'Đèn trên cao gọi được thứ gì đó giữa hồ.', 'Nghe tiếng nứt là phải chạy. Đảo mới là chỗ đứng.', 'Người nặng giữ, người nhẹ chạy. Rồi đổi vai.', 'Khối băng mắc cạn vẫn còn dùng được.', 'Đảo giữa hồ chờ một cú dậm.', 'Vòm băng có hai cửa. Mỗi người mở một cửa.', 'Ánh đèn này không chỉ để nhìn.', 'Đợi băng liền lại rồi hãy theo sau.', 'Bậc băng đang ngủ. Rương thì cần cả hai.', 'Một cú dậm, một cần gạt, rồi về nhà thôi.', null],
+    'W3-04': ['Nhìn lá cờ trước khi nhảy.', 'Gió đẩy Hổ, nhưng có đẩy nổi Gấu không?', 'Bệ nâng cần người giữ từ trên vách.', 'Nhũ băng rung trước khi rơi. Có cách làm chúng ngừng.', 'Bè này chạy bằng gió.', 'Tuyết cần đường lăn thông suốt. Tìm chỗ cao mà đứng.', null, 'Cổng cần hai công tắc. Đừng leo lúc gió giật.',
+      'Cờ bay về đâu, gió đẩy về đó. Ai đi trước?', 'Tuyết trên cao có thể làm việc giúp bạn.', 'Đèn ở một bên gió, dấu dậm ở bên kia.', 'Băng dài quá sức một hơi chạy. Ai sang trước?', 'Hai tầng, hai người. Đừng rời nút sớm.', 'Phải bật chốt an toàn trước khi gọi tuyết.', 'Khe thấp ở cuối đường gió chỉ vừa một người.', 'Chuông ở trên cao, dấu dậm ở trên gờ.', 'Cầu chỉ hiện khi cả hai cùng làm xong phần mình.', null],
+    'W3-05': ['Bậc đá cao quá. Tìm thứ kê chân cho Gấu.', 'Đọc biển báo trước khi chọn đường.', 'Mê cung có sơ đồ. Tìm chỗ cao.', 'Nguồn sáng đang bị khóa. Nó cần một tinh thể.', 'Giữa hồ có đảo, trên đảo có hai nút.', 'Xem thanh chắn trước khi đẩy tuyết.', 'Kho báu tùy chọn: mỗi mảnh hợp với một người.', null, 'Gió, gương, rồi nút cuối. Từng thứ một.',
+      'Dốc đưa đi nhanh lắm. Cửa thì cần người giữ.', 'Tia sáng đi ngược, và còn quay đầu lần nữa.', 'Giữ cầu, chốt cầu, rồi băng mỏng trong gió.', 'Bậc trước, nguồn sau, gương sau cùng.', 'Gió này chỉ bạn to lớn mới đi ngược nổi.', 'Một cú dậm trên cao đánh thức cả ngọn núi.', 'Người nhẹ đi trước. Người nặng đừng dừng lại.', 'Cầu ngủ trong gió. Đèn trên cao gọi nó dậy.', 'Ba chặng ánh sáng, mỗi người một phần.', 'Khó khăn qua rồi. Cứ trượt và ngắm trời thôi.', null],
     'W4-01': [N_MUD, 'Hồ rộng quá. Có thứ gì nổi lên làm cầu được không?', N_CRATE, 'Ván nào chắc, ván nào không? Trên chòi có thứ để đọc.', N_VALVE, 'Bè chở được cả hai. Bến cần mở chốt trước.', null, null],
     'W4-02': [N_VALVE, N_PUMP, N_FLOW, N_LOAD, N_LOCK, null, N_MAP2, null],
     'W4-03': ['Bè có nhịp riêng. Đợi nó cập bến.', N_FLOW, 'Không có bản đồ. Ai dò ván mà không làm chìm?', N_CACHE, 'Nhìn lau sậy để biết dòng nước. Mỗi người một cách qua.', N_PUMP, null, N_LOCK, null],

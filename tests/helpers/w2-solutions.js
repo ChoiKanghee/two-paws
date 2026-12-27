@@ -121,7 +121,7 @@ function kit() {
 function ext(K, id) {
   const L = LEVELS.find((l) => l.id === id), { walk, wait } = K;
   const st = [...L.cp.map((x, i) => [x, 'cp', i]), ...(L.pass || []).map((x, i) => [x, 'ps', i])].sort((a, b) => a[0] - b[0]);
-  const xOf = (q) => (q.lanes ? q.lanes[0] : q.x0 !== undefined ? q.x0 : Array.isArray(q.a) ? q.a[0] : q.a ? q.a.x : q.show ? q.show.x : q.pads ? q.pads[0].x : q.x);
+  const xOf = (q) => (q.lanes ? q.lanes[0] : q.src ? q.src[0] : q.x0 !== undefined ? q.x0 : Array.isArray(q.a) ? q.a[0] : q.a ? q.a.x : q.show ? q.show.x : q.pads ? q.pads[0].x : q.x);
   const at = (k) => { const f = (a) => (a || []).map((q, i) => [xOf(q), i]).filter(([x]) => x >= 850 * k && x < 850 * (k + 1)).map(([, i]) => i); return { lv: f(L.levers), pad: f(L.pads), sw: f(L.slamPads), ob: f(L.obstacles), xb: f(L.boxes), pz: f(L.puzzles), crk: f(L.cracks) }; };
   const fin = (d, k) => K.station(d, k, st[k][1], st[k][2]);
   const up = (d, cond, what) => { d.hold('', '', 0.01, false, true); d.hold('', '', 0.3); d.hold('', '', 0.01, false, true); d.until('', '', cond, what, { max: 3 }); };   // Hổ nhảy kép thẳng đứng
@@ -1300,4 +1300,4 @@ function w2_05(opt = {}) {
   return { zones: [A, N1, N2, B, N4, F, C, D, N8, N9, E, N11, H, N13, G, N15, N16, N17], kit: K };
 }
 
-module.exports = { Z, kit, w2_01, w2_02, w2_03, w2_04, w2_05 };
+module.exports = { Z, kit, ext, w2_01, w2_02, w2_03, w2_04, w2_05 };

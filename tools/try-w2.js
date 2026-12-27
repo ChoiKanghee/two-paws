@@ -1,10 +1,10 @@
 'use strict';
-// Thử nhanh lời giải World 2 bằng input thật trên engine client: node tools/try-w2.js W2-02 [coop|solo] [extras] [khu bắt đầu] [biến thể]
+// Thử nhanh lời giải World 2 / World 3 bằng input thật trên engine client: node tools/try-w2.js W2-02 [coop|solo] [extras] [khu bắt đầu] [biến thể]
 // Khu bắt đầu > 1: đặt cả hai ở chỗ hồi sinh đầu khu đó (chỉ để dò lỗi nhanh, không phải bằng chứng chơi trọn màn).
-const createClientEngine = require('../tests/helpers/client-engine'), { Driver } = require('../tests/helpers/driver'), SOL = require('../tests/helpers/w2-solutions'), LEVELS = require('../public/levels.js');
-const [id, mode = 'coop', extras = '', from = 1, r = -1] = process.argv.slice(2), I = LEVELS.findIndex((l) => l.id === id), L = LEVELS[I];
+const createClientEngine = require('../tests/helpers/client-engine'), { Driver } = require('../tests/helpers/driver'), LEVELS = require('../public/levels.js');
+const [id, mode = 'coop', extras = '', from = 1, r = -1] = process.argv.slice(2), I = LEVELS.findIndex((l) => l.id === id), L = LEVELS[I], SOL = require(`../tests/helpers/w${L.world}-solutions`);
 const g = createClientEngine({ startIndex: I }), d = new Driver([g], { solo: mode === 'solo' }), S = SOL[id.replace('-', '_').toLowerCase()]({ extras: extras === 'extras' });
-if (+r >= 0) g.run(`forceVariant(${JSON.stringify(Object.fromEntries(L.puzzles.map((q) => [q.id, +r % (1 + (q.vary || []).length)])))})`);
+if (+r >= 0) g.run(`forceVariant(${JSON.stringify(Object.fromEntries([...(L.puzzles || []), ...(L.obstacles || []), ...(L.signs || [])].filter((q) => q.vary).map((q) => [q.vkey || q.id, +r % (1 + q.vary.length)])))})`);
 d.go(I);
 if (+from > 1) {   // giả lập đã qua các khu trước
   const k = +from - 1, s = g.snapshot(), n = (a) => (a || []).filter((x) => x < 850 * k + 100).length;

@@ -145,3 +145,19 @@ describe('Tutorial có cảnh V5', () => {
     for (const f of ['drawPit', 'drawTunnel', 'drawPlate', 'drawGate']) assert.ok(ART.includes('  ' + f + ' = function'), f);
   });
 });
+
+describe('Cực quang World 3', () => {
+  const LEVELS = require('../public/levels.js'), L = LEVELS.find((l) => l.id === 'W3-05');
+  const K = eval('(L, camX, E) => {' + cut(ART, '  const auroraK = ', '  function snowBack(') + 'return auroraK(E); }');
+  it('W3-05: khu 1–17 không có, khu 18–20 hiện đủ, ở giữa hiện dần theo camera', () => {
+    const E = { aurora: 17 };
+    L.cams.forEach((x, k) => assert.equal(K(L, x, E), k >= 17 ? 1 : 0, 'khu ' + (k + 1)));
+    const mid = K(L, (L.cams[16] + L.cams[17]) / 2, E); assert.ok(mid > .4 && mid < .6);
+    assert.equal(K(L, L.cams[19], {}), 0, 'màn không khai báo aurora');
+  });
+  it('chỉ một màn khai báo aurora; khu trại chỉ có ở cuối World 3; giảm chuyển động thì đứng yên', () => {
+    assert.deepEqual(ART.match(/'W\d-\d\d': \{[^\n]*aurora: \d+/g).map((s) => s.slice(1, 6)), ['W3-05']);
+    assert.ok(ART.includes('snowBack(E, opts.n === 3 && opts.final ? 1 : 0)'));
+    assert.ok(ART.includes('aurora(sky, live ? t : 0)'));
+  });
+});

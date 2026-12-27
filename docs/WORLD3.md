@@ -1,5 +1,7 @@
 # World 3 · Thung lũng băng giá — 5 màn: báo cáo nghiệm thu
 
+> Báo cáo này là bản 43 khu trước đây. Bản hiện tại (90 khu): [WORLD3-EXPANSION.md](WORLD3-EXPANSION.md).
+
 Nguồn yêu cầu: brief "TWO PAWS – WORLD 3 EXPANSION" + gói `two-paws-world3-claude.zip`. File handoff Markdown là yêu cầu chính. HTML chỉ là mockup tham khảo. JSON chỉ là blueprint, **không** được nạp làm dữ liệu màn.
 Phạm vi gồm World 3 (W3-01 … W3-05). **Chưa triển khai World 4–8. Chưa push và chưa deploy trước khi nghiệm thu.**
 

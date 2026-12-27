@@ -41,6 +41,33 @@ function place(e, { stage = 0, bear, tiger }) {
   if (tiger) put('tiger', tiger[0], tiger[1] ?? 400, 48);
 }
 
+// Bấm ngẫu nhiên (hạt giống cố định): đổi hướng mỗi 0,2–1 giây (thiên phải), nhảy, nhảy kép và kỹ năng xen kẽ.
+function wander(e, who, sec, seed) {
+  let a = seed, hold = 0, dir = true; const r = () => ((a = Math.imul(a ^ (a >>> 15), 2246822519) + 0x6d2b79f5 | 0) >>> 0) / 4294967296, other = who === 'bear' ? 'tiger' : 'bear';
+  for (let i = 0; i < sec * 120; i++) {
+    if (--hold <= 0) { dir = r() < 0.8; hold = 24 + r() * 96; }
+    e.input(who, [!dir, dir, false], r() < 0.02, r() < 0.01); e.input(other, [false, false, false], false, false); e.step(1 / 120);
+  }
+}
+// Khu mở rộng: [khu (từ 0), ai đi một mình, mép không được vượt (theo khu), vì sao].
+const SOLO_LIMIT = {
+  'W3-01': [[7, 'bear', 805, 'thiếu cần gạt trên cao'], [7, 'tiger', 805, 'thiếu cú dậm'], [8, 'bear', 225, 'khe thấp'], [8, 'tiger', 626, 'thiếu người giữ cửa'], [9, 'tiger', 790, 'thiếu cú dậm'],
+    [10, 'bear', 822, 'cần gạt của Hổ'], [11, 'bear', 455, 'thiếu người giữ cầu'], [11, 'tiger', 839, 'thiếu cú dậm'], [12, 'bear', 545, 'bậc còn ẩn'], [12, 'tiger', 802, 'thiếu cú dậm'],
+    [13, 'bear', 565, 'cần gạt trên bệ'], [13, 'tiger', 565, 'thiếu người giữ cửa'], [14, 'bear', 753, 'khe thấp']],
+  'W3-02': [[7, 'bear', 805, 'gương trên bục'], [7, 'tiger', 805, 'gương của Gấu'], [8, 'bear', 660, 'tia chưa bật'], [8, 'tiger', 807, 'thiếu cú dậm'], [9, 'bear', 797, 'gương trên bục'], [9, 'tiger', 797, 'nguồn chưa sáng'],
+    [10, 'bear', 480, 'chốt trên kệ'], [10, 'tiger', 480, 'thiếu người giữ cửa'], [11, 'bear', 801, 'gương trên bục'], [11, 'tiger', 801, 'gương của Gấu'], [12, 'bear', 500, 'thiếu người giữ cầu'], [12, 'tiger', 818, 'thiếu cú dậm'],
+    [13, 'bear', 540, 'bậc còn ẩn'], [13, 'tiger', 807, 'thiếu cú dậm'], [14, 'bear', 812, 'gương trên bục'], [14, 'tiger', 812, 'gương của Gấu'], [15, 'bear', 820, 'gương trên bục'], [15, 'tiger', 820, 'nguồn chưa sáng']],
+  'W3-03': [[7, 'bear', 650, 'đèn trên cao'], [7, 'tiger', 805, 'thiếu cú dậm'], [8, 'bear', 823, 'cần gạt của Hổ'], [9, 'bear', 635, 'rời nút là cầu thu'], [9, 'tiger', 229, 'thiếu người giữ cầu'], [10, 'bear', 805, 'cần gạt của Hổ'], [10, 'tiger', 805, 'thiếu cú dậm'],
+    [11, 'bear', 455, 'thiếu người giữ cầu'], [11, 'tiger', 805, 'thiếu cú dậm'], [12, 'bear', 205, 'khe thấp'], [12, 'tiger', 584, 'thiếu người giữ cửa'], [13, 'bear', 774, 'gương trên bục'], [13, 'tiger', 820, 'gương của Gấu'],
+    [14, 'bear', 805, 'đèn trên cao'], [15, 'bear', 537, 'bậc còn ẩn'], [15, 'tiger', 805, 'thiếu cú dậm'], [16, 'bear', 822, 'cần gạt của Hổ'], [16, 'tiger', 822, 'thiếu cú dậm']],
+  'W3-04': [[8, 'bear', 604, 'rời nút là cửa đóng'], [8, 'tiger', 604, 'thiếu người giữ cửa'], [9, 'tiger', 740, 'nút của Gấu'], [10, 'bear', 805, 'đèn trên cao'], [10, 'tiger', 805, 'thiếu cú dậm'], [11, 'bear', 805, 'cần gạt của Hổ'],
+    [12, 'bear', 480, 'chốt trên kệ'], [12, 'tiger', 480, 'thiếu người giữ cửa'], [13, 'bear', 740, 'chốt an toàn trên bệ'], [13, 'tiger', 740, 'thiếu cú dậm'], [14, 'bear', 684, 'khe thấp'], [15, 'bear', 805, 'đèn trên cao'], [15, 'tiger', 805, 'thiếu cú dậm'],
+    [16, 'bear', 743, 'đèn trên cao'], [16, 'tiger', 805, 'thiếu cú dậm']],
+  'W3-05': [[9, 'bear', 665, 'rời nút là cửa đóng'], [9, 'tiger', 665, 'thiếu người giữ cửa'], [10, 'bear', 805, 'gương trên bục'], [10, 'tiger', 805, 'gương của Gấu'], [11, 'bear', 462, 'thiếu người giữ cầu'], [11, 'tiger', 826, 'thiếu cú dậm'],
+    [12, 'bear', 549, 'bậc còn ẩn'], [12, 'tiger', 805, 'nguồn chưa sáng'], [13, 'bear', 746, 'rời nút là cầu thu'], [13, 'tiger', 345, 'gió ngược mạnh'], [14, 'tiger', 740, 'thiếu cú dậm'], [15, 'bear', 721, 'cầu chưa gọi'], [15, 'tiger', 826, 'thiếu cú dậm'],
+    [16, 'bear', 632, 'đèn trên cao'], [16, 'tiger', 805, 'thiếu cú dậm'], [17, 'bear', 805, 'gương trên bục'], [17, 'tiger', 805, 'nguồn chưa sáng']],
+};
+
 for (const L of W3) {
   const I = LEVELS.indexOf(L), id = L.id, solve = SOL[id.replace('-', '_').toLowerCase()];
   const pair = (opt) => new Driver([createGame(undefined, I), createClientEngine({ startIndex: I })], opt);
@@ -110,7 +137,8 @@ for (const L of W3) {
         d.expectWon(I);
         assert.equal(d.s.deathCount, 0);
         assert.deepEqual(Object.keys(d.s.ledger.solved).sort(), solved.map((p) => p.id).sort());
-        assert.equal(d.s.ledger.score.team, solved.reduce((a, p) => a + p.r, 0));
+        const chest = L.items.filter((it) => it.who === 'both' && d.s.ledger.got[it.id]).reduce((a, it) => a + pts(it), 0);   // rương chung nằm ngay trên đường chính (khu mở rộng): tính đúng một lần
+        assert.equal(d.s.ledger.score.team, solved.reduce((a, p) => a + p.r, 0) + chest);
       });
       it(`${mode}: đi cả đường phụ: nhặt hết vật phẩm, Gấu = Hổ`, () => {
         const d = pair({ solo: mode === 'solo' });
@@ -210,10 +238,45 @@ for (const L of W3) {
         assert.equal(e.snapshot().deathCount, 0, `chết khi đứng yên ở chỗ hồi sinh ${k}`);
       }
     });
+    for (const [k, who, wall, why] of SOLO_LIMIT[id] || []) it(`khu ${k + 1} "${L.zoneNames[k]}": ${who === 'bear' ? 'Gấu' : 'Hổ'} một mình không qua được x ${wall} (${why})`, () => {
+      for (let seed = 0; seed < 4; seed++) {   // 0: chạy phải + nhảy + kỹ năng đều nhịp; 1–3: bấm ngẫu nhiên có hạt giống, thiên về bên phải
+        const e = fresh(); place(e, { stage: k, bear: [850 * k + 15], tiger: [850 * k + 50] });
+        if (seed) wander(e, who, 15, seed * 97 + k); else sim(e, who, 'R', 15, spam(15));
+        const p = e.snapshot()[who], sinking = p.y + (who === 'bear' ? 88 : 48) > 402;   // đang rơi xuống hồ (dưới mặt đất) thì chưa phải đã qua
+        assert.ok(p.x <= 850 * k + wall || sinking, `hạt giống ${seed}: x ${Math.round(p.x - 850 * k)}`);
+      }
+    });
+    (L.boxes || []).forEach((b, i) => {   // khối tinh thể đẩy nhầm chỗ: bấm GỌI KHỐI là về chỗ cũ, không khóa màn
+      const m = b.skin === 'crystal' && /^p(\d+)$/.exec(b.reset || ''), pad = m && L.pads[+m[1]]; if (!pad || pad.label !== 'GỌI KHỐI') return;
+      it(`khu ${Math.floor(b.x / 850) + 1} "${L.zoneNames[Math.floor(b.x / 850)]}": GỌI KHỐI đưa khối tinh thể về chỗ cũ`, () => {
+        const k = Math.floor(b.x / 850), e = fresh(); place(e, { stage: k, bear: [850 * k + 15], tiger: [850 * k + 70] });
+        e.run(`xb[${i}].x -= 60`); sim(e, 'tiger', '', 0.5); assert.ok(Math.abs(e.snapshot().xb[i].x - b.x) > 50, 'khối chưa dời');
+        const s = e.snapshot(); Object.assign(s.tiger, { x: pad.x + pad.w / 2 - 20, y: pad.y - 48, vy: 0 }); e.run('loadState(' + JSON.stringify(s) + ')');
+        sim(e, 'tiger', '', 1); assert.ok(Math.abs(e.snapshot().xb[i].x - b.x) < 2, 'khối chưa về chỗ cũ');
+      });
+    });
+    L.obstacles.forEach((o, i) => {   // tuyết lở một lần: vách đã vỡ thì dậm / đứng nút lại không lăn nữa, cả sau Chơi lại
+      if (o.type !== 'avalanche' || !o.once) return;
+      it(`${o.id}: tuyết lở chỉ lăn một lần (kể cả sau Chơi lại)`, () => {
+        const k = Math.floor(o.x0 / 850);   // nối thẳng vào tín hiệu kích hoạt của quả cầu: tắt 0,3 giây rồi bật (đúng sườn lên như khi dậm / đứng nút)
+        const run = (e, sec) => { e.run(`if (!globalThis.cond0) globalThis.cond0 = cond; cond = (x) => (x === '${o.trig}' ? !!globalThis.fire : cond0(x))`); let rolled = false; for (let t = 0; t < sec; t += 0.1) { e.run(`globalThis.fire = ${t > 0.3}`); sim(e, 'bear', '', 0.1); if (e.snapshot().ob[i].ph === 2) rolled = true; } return rolled; };
+        const e = fresh(); place(e, { stage: k, bear: [850 * k + 15], tiger: [850 * k + 60] }); assert.equal(run(e, 5), true, 'lần đầu phải lăn');
+        const f = fresh(); place(f, { stage: k, bear: [850 * k + 15], tiger: [850 * k + 60] }); f.run(`obs[${i}].out = true`); assert.equal(run(f, 5), false, 'vách đã vỡ mà vẫn lăn');
+        f.run('cpSnap = puzzleState(); retry()');   // checkpoint kế tiếp đã lưu sau khi vách vỡ
+        assert.equal(f.snapshot().ob[i].out, true); assert.equal(run(f, 5), false, 'lăn lại sau Chơi lại');
+      });
+    });
     const extra = bypass()[id];
     if (extra) extra({ fresh, place, sim, spam, L });
   });
 }
+
+describe('World 3 mở rộng: quy mô', () => {
+  it('90 khu, 49 checkpoint, 85 trạm; khu mới nằm ngay trước lửa trại; tổng tới đích 76.350 px', () => {
+    assert.deepEqual(W3.map((L) => [L.id, L.cams.length, L.cp.length, L.goal]), [['W3-01', 17, 9, 14420], ['W3-02', 17, 9, 14420], ['W3-03', 18, 10, 15270], ['W3-04', 18, 10, 15270], ['W3-05', 20, 11, 16970]]);
+    assert.equal(W3.reduce((n, L) => n + stopsOf(L).length, 0), 85); assert.equal(W3.reduce((n, L) => n + L.goal, 0), 76350);
+  });
+});
 
 // ---- kiểm tra riêng từng màn (toạ độ khu: Z(k, x) = 850k + x) ----
 function bypass() {

@@ -1,10 +1,10 @@
 'use strict';
-// Quay video trọn một màn World 2: ghi chuỗi phím của lời giải (engine, Chơi cùng thiết bị), rồi phát lại TỪNG tick trong vòng lặp thật của trang game
+// Quay video trọn một màn World 2 / World 3: ghi chuỗi phím của lời giải (engine, Chơi cùng thiết bị), rồi phát lại TỪNG tick trong vòng lặp thật của trang game
 // (engine, camera, HUD, trại của trình duyệt; không ghi trạng thái). Cuối màn bấm nút sang màn sau để kiểm tra nối màn.
 // NODE_PATH=<node_modules có playwright-core> node tools/w2-video.js W2-02 <thư mục> [giây tối đa]   (thời gian thật, ~4–5 phút mỗi màn)
 const { chromium } = require('playwright-core'), { spawn } = require('node:child_process'), path = require('node:path'), fs = require('node:fs'), assert = require('node:assert/strict');
-const createClientEngine = require('../tests/helpers/client-engine'), { Driver } = require('../tests/helpers/driver'), SOL = require('../tests/helpers/w2-solutions'), LEVELS = require('../public/levels.js');
-const [id, out, maxS = 420] = process.argv.slice(2), I = LEVELS.findIndex((l) => l.id === id), PORT = 4600 + (process.pid % 90);
+const createClientEngine = require('../tests/helpers/client-engine'), { Driver } = require('../tests/helpers/driver'), LEVELS = require('../public/levels.js');
+const [id, out, maxS = 420] = process.argv.slice(2), SOL = require(`../tests/helpers/${id.slice(0, 2).toLowerCase()}-solutions`), I = LEVELS.findIndex((l) => l.id === id), PORT = 4600 + (process.pid % 90);
 (async () => {
   const e = createClientEngine({ startIndex: I }), rec = []; e.run('setSeed(5)'); e.reset(); const s0 = e.snapshot(), pv = s0.pv;
   const tap = { snapshot: e.snapshot, input: (w, h, j, s) => { (tap.f = tap.f || {})[w] = (h[0] ? 1 : 0) | (h[1] ? 2 : 0) | (j ? 4 : 0) | (s ? 8 : 0); e.input(w, h, j, s); }, step: (dt) => { rec.push(tap.f.bear * 16 + tap.f.tiger); e.step(dt); } };
