@@ -4,6 +4,7 @@
 
 ### Sau v0.6.0
 
+- **Intro điện ảnh trên di động** (`docs/MOBILE-CINEMATIC-INTRO-V4.md`): màn "Chạm để bắt đầu" thành đoạn mở đầu 5 giây (rừng sáng dần, Kuma và Tora chạy vào, Tora nhảy lên đầu Kuma, logo hiện ra). Chạm lúc nào cũng vào game ngay. Máy tính, gameplay và giao thức mạng không đổi.
 - **Nút ↻ Chơi lại đưa về checkpoint gần nhất** thay vì chơi lại cả màn (chưa mở checkpoint thì về đầu màn, giữ điểm). Bỏ nút ⚑ trùng việc trên thanh HUD, nhờ đó nút 💡 không còn bị đẩy sang che chữ trên di động. Chơi lại từ đầu màn vẫn có trong menu tạm dừng và ở kết quả sau khi thắng.
 - **Hết kẹt phím hướng khi chơi Online:** bấm thả trái / phải rất nhanh không còn làm nhân vật tự đi tiếp hoặc đứng yên vì máy chủ tưởng phím vẫn đang giữ.
 - **Nối lại nhanh hơn:** khi máy có mạng trở lại, game thử nối lại ngay thay vì đợi hết khoảng giãn (tới 15 giây).

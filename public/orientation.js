@@ -75,7 +75,8 @@
     try { if (!isFs()) await req.call(root); } catch { return; }
     try { await screen.orientation.lock('landscape'); locked = true; } catch {}
   }
-  window.ktOrient = { ...api, mobile, state: () => state, fsOk, isFs, full };
+  let held = false;   // màn khởi động đang che (chỉ di động)
+  window.ktOrient = { ...api, mobile, state: () => state, fsOk, isFs, full, held: () => held };
   if (!mobile) return;
 
   const editing = () => { const a = document.activeElement; return !!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); };
@@ -207,20 +208,26 @@
   // ---- Màn khởi động: một chạm để có toàn màn hình + âm thanh. Mỗi lần tải trang hiện đúng một lần (tải lại là mất cả hai nên cần chạm lại);
   // sảnh / link mời / nối lại phòng vẫn chạy phía sau, chạm xong là thấy ngay.
   const splash = document.getElementById('splash'), hint = document.getElementById('fsHint');
-  let held = !!splash, hintOff = false;
+  const film = splash && typeof ktIntro === 'object' ? ktIntro : null;   // intro điện ảnh (mobile-intro.js); không chạy được thì vẫn là màn tĩnh này
+  let hintOff = false;
+  held = !!splash;
   function start() {
     if (!held || splash.classList.contains('go')) return;
     splash.classList.add('go');
     if (typeof Sound !== 'undefined') Sound.unlock();   // cùng thao tác chạm với full(): cả hai cần user activation
-    if (!fsOk) return enterApp();
+    const fs = fsOk && full(), wait = film ? film.exit() : 0;   // xin toàn màn hình trước, không chờ hoạt cảnh thoát
+    if (!fsOk && !wait) return enterApp();
     setTimeout(enterApp, 1500);   // API treo cũng không giữ người chơi ở đây; đợi khóa ngang xong mới xét hướng để hướng dẫn xoay không nháy lên
-    full().then(enterApp);
+    Promise.all([fs, new Promise((r) => (wait ? setTimeout(r, wait) : r()))]).then(enterApp);
   }
   function enterApp() {
     if (!held) return;
-    held = false; splash.hidden = true; uncover();
+    held = false; uncover();
+    if (film) root.append(splash);   // ra ngoài <body>: đang tan thì không bị xoay theo CSS landscape, và vẫn chặn chạm đúp xuyên xuống màn kế tiếp
     showHint();
-    check();
+    check();   // màn kế tiếp (hướng dẫn xoay / menu / phòng) đã đúng chiều ở phía sau rồi màn khởi động mới tan đi
+    const gone = () => { splash.hidden = true; };
+    if (film) film.leave(gone); else gone();
   }
   // Gợi ý quay lại toàn màn hình: khi thoát ra hoặc xin không được. Đóng (×) là thôi hẳn tới lần tải trang sau; chỉ xin lại khi bấm nút.
   function showHint() { if (hint) hint.hidden = held || hintOff || !fsOk || isFs(); }
@@ -237,6 +244,7 @@
     if (!fsOk) splash.querySelector('#spNote').hidden = true;
     splash.onclick = start;
     splash.hidden = false; cover(splash);
+    if (film) film.init(splash, still());
   }
 
   addEventListener('resize', () => check());

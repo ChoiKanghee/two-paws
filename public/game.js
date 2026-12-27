@@ -71,7 +71,12 @@ function drawCampfire(label){
  if(!won&&winAt){winAt=0;fireK=.8;}
  if(won&&!winAt)winAt=now;
  fireK+=((won?1.4:ready&&n===1?1.05:.8)-fireK)*(1-Math.exp(-dt*5));
- const t=now/1000,k=fireK,fx=goalX()+FIRE_OFF,fy=ground,pulse=1+.05*Math.sin(t*7)+.03*Math.sin(t*11.3);
+ fireAt(goalX()+FIRE_OFF,ground,fireK,now,won);
+ if(label&&!won)text(!ready?'🚩 '+cpHit.filter(Boolean).length+'/'+cpHit.length:n===1?'Đang chờ… 1/2':'Lửa trại '+n+'/2',goalX()+FIRE_OFF,ground-130,12,'#526950','center');
+}
+// Ngọn lửa tại (fx, fy), độ lớn k; không đọc vị trí / checkpoint của màn đang chơi (màn mở đầu di động cũng dùng)
+function fireAt(fx,fy,k,now,won){
+ const t=now/1000,pulse=1+.05*Math.sin(t*7)+.03*Math.sin(t*11.3);
  glow(fx,fy-22,50+62*k,34+44*k,.2+.3*(k-.8));
  ell(fx,fy-1,44+16*k,6,'#ffd98a55');
  for(const [dx,dy,rx,ry] of [[-30,-6,9,6],[31,-6,8,5.5],[-14,-9,7,5]])ell(fx+dx,fy+dy,rx,ry,'#a3a99c');   // đá phía sau
@@ -90,7 +95,6 @@ function drawCampfire(label){
   const e=(now-winAt)/1000;if(e<.9&&!L.world){c.globalAlpha=1-e/.9;c.strokeStyle='#ffd76a';c.lineWidth=4;c.beginPath();c.ellipse(fx,fy-24,22+e*190,12+e*100,0,0,Math.PI*2);c.stroke();}
  }
  c.restore();
- if(label&&!won)text(!ready?'🚩 '+cpHit.filter(Boolean).length+'/'+cpHit.length:n===1?'Đang chờ… 1/2':'Lửa trại '+n+'/2',fx,fy-130,12,'#526950','center');
 }
 // Gấu và Hổ ngồi hai bên lửa khi thắng (chỉ khi vẽ: vị trí thật, hitbox và vật lý không đổi). Trượt về chỗ ngồi trong 0,7 giây.
 function sitPose(p,isBear){

@@ -123,8 +123,8 @@ describe('Cài đặt › Chuyển động', () => {
 describe('Sảnh / Hướng dẫn: lửa trại + đom đóm động trên ảnh nền tĩnh', () => {
   const CSS = read('art-v5.css');
   it('ảnh nền chụp không có lửa / đom đóm khi có lớp động; giảm chuyển động → ảnh tĩnh giữ lửa, không có lớp động', () => {
-    assert.equal((ART.match(/const n = heroFx === 1 \? 0 : lowFx\(\)/g) || []).length, 3, 'cả 3 kiểu nền (rừng, hang, tuyết) bỏ đom đóm khi chụp');
-    assert.match(ART, /if \(heroFx !== 1\) baseFire\(false\);/);
+    assert.equal((ART.match(/const n = heroFx \? 0 : lowFx\(\)/g) || []).length, 3, 'cả 3 kiểu nền (rừng, hang, tuyết) bỏ đom đóm khi chụp');
+    assert.match(ART, /if \(!heroFx\) baseFire\(false\);/);
     assert.match(ART, /const live = motionOn\(\); heroFx = live \? 1 : 0;\s*try \{ drawHero\(bg\.getContext\('2d'\)\); \} finally \{ heroFx = 0; \}/);
     assert.match(ART, /if \(live && scr\) \{ scr\.prepend\(fx\);/);
   });

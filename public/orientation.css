@@ -11,7 +11,7 @@ html.kt-rot{--st:env(safe-area-inset-right,0px);--sr:env(safe-area-inset-bottom,
 #rotIntro{position:fixed;inset:0;z-index:90;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2.2cqh;text-align:center;
   padding:env(safe-area-inset-top) 10px env(safe-area-inset-bottom);container-type:size;background:#183f33;color:#fff6da;font:16px/1.4 system-ui,sans-serif}
 #rotIntro::before{content:"";position:absolute;inset:-20px;background:linear-gradient(#0d3e3655,#123831bc 42%,#0b352dfc 83%),url(/brand/rotate-bg.png) 27% center/cover;filter:blur(5px);z-index:-1}
-#rotBadge{width:min(72cqw,37cqh);filter:drop-shadow(0 5px 2px #102d2470)}
+#rotBadge{width:min(72cqw,37cqh);height:auto;filter:drop-shadow(0 5px 2px #102d2470)}
 #rotOrbit{width:min(66cqw,32cqh);aspect-ratio:1;position:relative;display:grid;place-items:center;border-radius:50%;background:radial-gradient(#ffde8a36,#f7f7ab09 67%,transparent 68%)}
 #rotArrows{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:none;stroke-linejoin:round;stroke-linecap:round;filter:drop-shadow(0 5px 5px #072e2c66)}
 #rotDevice,#rotPanorama{transform-box:view-box;transform-origin:50% 50%}
@@ -36,18 +36,6 @@ html.kt-rot{--st:env(safe-area-inset-right,0px);--sr:env(safe-area-inset-bottom,
 /* Giảm chuyển động (hệ điều hành hoặc Cài đặt › Chuyển động): hình tĩnh ở tư thế nằm ngang, không đom đóm, chữ vẫn đếm 3 giây */
 #rotIntro.still,#rotIntro.still *{animation:none!important;transition:none!important}
 #rotIntro.still .rot-spark{display:none}
-
-/* ---- Màn khởi động (mobile): nền, logo và nút của game có sẵn. Luôn đúng chiều máy (không nằm trong CSS xoay). ---- */
-#splash{position:fixed;inset:0;z-index:95;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:10px;text-align:center;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;
-  container-type:size;color:#fff6da;font:16px/1.4 system-ui,sans-serif;background:#183f33 url(/brand/rotate-bg.png) 20% 100%/cover;
-  padding:calc(5vh + env(safe-area-inset-top,0px)) calc(16px + env(safe-area-inset-right,0px)) calc(4vh + env(safe-area-inset-bottom,0px)) calc(16px + env(safe-area-inset-left,0px))}
-#splash[hidden]{display:none}
-#splash::before{content:"";position:absolute;inset:0;background:linear-gradient(#0d3e3600 76%,#0b352dd9);pointer-events:none}
-#splash>*{position:relative}
-#splash img{width:min(80cqw,84cqh,560px);height:auto;filter:drop-shadow(0 5px 2px #102d2470)}
-#spStart{margin:auto 0 0;font-size:clamp(17px,5cqmin,22px);min-height:54px;padding:12px 34px}
-#spNote{margin:0;font-size:14px;color:#e5edce}
-#splash.go #spStart{opacity:.6}
 
 /* Gợi ý toàn màn hình: nằm trên thanh HUD (chỉ che tên màn), không đè khung chơi */
 #fsHint{position:fixed;z-index:40;top:calc(3px + var(--st));left:calc(92px + var(--sl));display:flex;align-items:center;gap:8px;width:max-content;max-width:calc(100% - 292px - var(--sl) - var(--sr));padding:3px 4px 3px 14px;border-radius:16px;
