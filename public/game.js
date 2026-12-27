@@ -686,11 +686,31 @@ function drawPit(q){if(leverOn){rr(q.x,ground,q.w,14,3,'#ba976b');for(let x=q.x+
 function drawTunnel(q){rr(q.x,q.y,q.w,q.h,7,'#a19e86');for(let y=q.y+30;y<q.y+q.h;y+=30)line(q.x+6,y,q.x+q.w-6,y,'#8f8d75',2);text('LỐI NHỎ',q.x+q.w/2,q.y+32,15,'#f9f5e7','center');}
 function drawPlate(q){rr(q.x,ground-5,q.w,7,3,plateOn?'#70ae76':'#e3b357');text(plateOn?'ĐÃ BẬT':q.kind==='box'?'HỘP':'GẤU + HỔ',q.x+q.w/2,ground+28,12,'#fff5de','center');}
 function drawGate(){if(unlocked())return;rr(L.gate,80,23,ground-80,4,'#829284');for(let y=90;y<ground;y+=16)line(L.gate+4,y,L.gate+19,y,'#aebbaa',2);}
+// Pha lê phía trên cần gạt phản ánh trạng thái đã đồng bộ của màn chơi.
+function drawMineLamp(q,on){
+  const x=q.x+16,y=q.y-65;
+  c.save();
+  line(x,0,x,y-14,'#27354c',2);
+  const glow=c.createRadialGradient(x,y,2,x,y,on?118:42);
+  glow.addColorStop(0,on?'#fff5a9cc':'#84e2ff77');
+  glow.addColorStop(1,on?'#ffd36700':'#5cdfff00');
+  ell(x,y,120,120,glow);
+  c.translate(x,y);
+  c.scale(.72,1);
+  c.rotate(Math.PI/4);
+  rr(-12,-12,24,24,4,'#293c55');
+  rr(-9,-9,18,18,3,on?'#ffdc72':'#72b5ce');
+  rr(-7,-7,7,10,2,on?'#fffedd':'#ccf7ff');
+  c.restore();
+}
 function drawScene(){
  updateCam();const o1=camX*.25,o2=camX*.45,T=worldOf(L).theme;
  drawBackdrop(o1,o2,T);
  c.save();c.translate(-camX,0);
  if(L.id==='W1-01'&&L.follow)drawForestSights();
+ if(L.id==='W2-01') (L.levers||[]).forEach((q,i)=>{
+   if(q.label==='BẬT ĐÈN'&&vis(q.x-110,q.x+140))drawMineLamp(q,!!lvOn[i]);
+ });
  drawGround(T);
  drawWater(false);drawLakes();drawMud();
  if(L.pit)drawPit(L.pit);

@@ -241,9 +241,69 @@ function w2_01(opt = {}) {
     walk(d, 'tiger', Z(6, 791), 'Hổ chui khe dưới cổng cuối tới cần gạt', { hopOn: false, stop: (s) => s.lv[4] });
     wait(d, (s) => s.lv[4], 'cổng cuối mở', 1);
     if (opt.extras) { walk(d, 'tiger', Z(6, 810), 'Hổ cạnh rương cuối', { hopOn: false }); walk(d, 'bear', Z(6, 770), 'Gấu cạnh rương cuối', { hopOn: false }); wait(d, (s) => s.ledger.got['g-chest'], 'mở rương cuối', 1); }
-    K.goal(d, Z(6, 820));
+    station(d, 6, 'cp', 4);
   };
-  return { zones: [A, B, C, D, E, F, G], kit: K };
+  const high = (d, k, x, y) => {
+    walk(d, 'tiger', Z(k, x), 'đứng dưới đèn');
+    tigerDJ(d, '', tigerOn(y), 'nhảy kép lên cần');
+  };
+  const hit = (d, k, x) => { walk(d, 'bear', Z(k, x), 'đến nút dậm'); slam(d); };
+  const H = d => {
+    high(d, 7, 330, 245); hit(d, 7, 580); station(d, 7, 'pass', 2);
+  };
+  const I = d => {
+    walk(d, 'bear', Z(8, 407), 'đẩy sát gờ');
+    walk(d, 'bear', Z(8, 366), 'lấy đà');
+    bearJump(d, 'R', bearOn(350), 'lên hộp');
+    bearJump(d, 'R', bearOn(275), 'lên gờ');
+    hit(d, 8, 560);
+    walk(d, 'tiger', Z(8, 381), 'lấy đà');
+    tigerDJ(d, 'R', s => s.tiger.grounded && s.tiger.x > Z(8, 470), 'qua hộp');
+    station(d, 8, 'cp', 5);
+  };
+  const J = d => {
+    hit(d, 9, 210); walk(d, 'bear', Z(9, 128), 'lùi'); walk(d, 'tiger', Z(9, 398), 'mép cầu');
+    tigerDJ(d, 'R', tigerOn(400), 'qua vực');
+    walk(d, 'tiger', Z(9, 670), 'gạt cần nối cầu');
+    station(d, 9, 'pass', 3);
+  };
+  const Latch = d => {
+    walk(d, 'bear', Z(10, 210), 'giữ cửa');
+    station(d, 10, 'cp', 6);
+  };
+  const Lift = d => {
+    high(d, 11, 255, 240);
+    walk(d, 'bear', Z(11, 335), 'lấy đà');
+    bearJump(d, 'R', bearOn(330), 'lên bậc');
+    bearJump(d, 'R', bearOn(255), 'lên bệ');
+    hit(d, 11, 625);
+    walk(d, 'tiger', Z(11, 440), 'đến chân bệ');
+    tigerDJ(d, 'R', s => s.tiger.grounded && s.tiger.x > Z(11, 540), 'lên bệ đá');
+    station(d, 11, 'pass', 4);
+  };
+  const Ore = d => {
+    walk(d, 'bear', Z(12, 516), 'đẩy quặng');
+    walk(d, 'tiger', Z(12, 480), 'tới dốc');
+    high(d, 12, 695, 245);
+    station(d, 12, 'cp', 7);
+  };
+  const Gems = d => {
+    walk(d, 'tiger', Z(13, 370), 'mở khe');
+    if (opt.extras) {
+      walk(d, 'bear', Z(13, 410), 'lấy đà');
+      bearJump(d, 'R', bearOn(320), 'pha lê thấp');
+      high(d, 13, 627, 240);
+    }
+    hit(d, 13, 723); station(d, 13, 'pass', 5);
+  };
+  const Echo = d => {
+    walk(d, 'tiger', Z(14, 195), 'giữ cầu'); hit(d, 14, 705);
+    station(d, 14, 'cp', 8);
+  };
+  const Fire = d => {
+    hit(d, 15, 210); high(d, 15, 520, 235); K.goal(d, Z(15, 820));
+  };
+  return { zones: [A, B, C, D, E, F, G, H, I, J, Latch, Lift, Ore, Gems, Echo, Fire], kit: K };
 }
 
 // ---------------------------------------------------------------- W2-02

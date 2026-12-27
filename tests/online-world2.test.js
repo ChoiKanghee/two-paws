@@ -1,5 +1,5 @@
 'use strict';
-// Gameplay v2 qua mạng thật: server.js + hai client HTTP/SSE ở W2-01 (màn đầu World 2, bản 7 khu).
+// Gameplay v2 qua mạng thật: server.js + hai client HTTP/SSE ở W2-01 (màn đầu World 2, bản 16 khu).
 // Kiểm tra: tạo phòng thẳng ở W2-01 (màn đầu nhóm); snapshot có đủ puzzle, mini game, sổ điểm; khu A chơi bằng input gửi qua mạng
 // (Gấu đẩy hộp, leo hộp lên gờ; Hổ lên bục gạt cần; cùng tới cờ 1), hai client thấy cùng trạng thái; Retry sau cờ 1 không đổi sổ điểm.
 const { describe, it, before, after } = require('node:test');

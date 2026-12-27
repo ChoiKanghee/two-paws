@@ -606,14 +606,14 @@
     if (!L.pass) delete L.passSpawns;
     return L;
   }
-  //  W2-01 "Bí mật dưới lòng đất" (mở rộng từ vertical slice M5; giữ id màn, id vật phẩm và id puzzle cũ). 7 khu · 4 checkpoint · 2 cửa chuyển khu.
+  //  W2-01 "Bí mật dưới lòng đất" (mở rộng từ vertical slice M5; giữ id màn, id vật phẩm và id puzzle cũ). 16 khu · 9 checkpoint · 6 cửa chuyển khu.
   //  A Đường vào mỏ      dốc, hộp (RESET HỘP), gờ đá; Hổ gạt cần trên bục mở cổng                          → CP1
   //  B Bia đá cổ         mật mã hai phòng (Gấu đọc, Hổ chui khe nhập); mảnh ghép → bậc đá → rương chung       → CP2
   //  C Giếng nâng        bệ nâng giữ nút hai đầu lên vách cao 270, xuống dốc đứng phía bên kia                  → CP3
   //  D Đường đá rơi      hai cụm đá có mái trú; cụm cuối dày: Hổ Dash qua trước, gạt cần TẮT ĐÁ cho Gấu         → cửa chuyển khu
   //  E Hốc cân đá        cân Gấu 3 | Hổ 1 + HỘP 2 (hộp thật) → mở khóa thang đối trọng nâng Hổ tới cần gạt giếng  → CP4
   //  F Phòng nghỉ mỏ     ghi nhớ 4 ký hiệu trên bục nổi mở cửa đá; Coin Rush tùy chọn                         → cửa chuyển khu
-  //  G Cửa thoát hang    Hổ lên tầng trên gạt cần hiện bậc; Gấu dậm vỡ sàn nứt; Hổ chui khe dưới cổng cuối gạt cần → lửa trại
+  //  G Cửa vào hầm mỏ    Hổ lên tầng trên gạt cần hiện bậc; Gấu dậm vỡ sàn nứt; Hổ chui khe dưới cổng cuối gạt cần → CP5
   const W2_01 = zoneLevel({ id: 'W2-01', name: 'Bí mật dưới lòng đất', start: [100, 40], hint: 'Gấu đẩy hộp sát gờ đá rồi đứng lên hộp để trèo lên. Hổ nhảy lên bục cao gạt cần mở cổng.' }, [
     (z) => {
       z.name('Đường vào mỏ');
@@ -685,18 +685,104 @@
       z.pass();
     },
     (z) => {
-      z.name('Cửa thoát hang');
+      z.name('Cửa vào hầm mỏ');
       z.hint('Cần gạt tầng trên hiện bậc đá. Gấu dậm (S/⬇) vỡ sàn nứt xuống hầm; Hổ chui khe dưới cổng cuối.');
       const up = z.lever(485, 221);
       z.plat(450, 260, 100);                            // tầng trên
       z.crack(550, 260, 120);                           // sàn nứt: Gấu dậm vỡ → lối xuống hầm
       z.wall(450, 276, 20, 124);                        // vách trái hầm, dưới tầng trên
-      z.wall(670, -300, 20, 576);                       // vách treo cuối tầng trên: từ tầng trên không sang lửa trại, lối hầm đi dưới (cao 124)
+      z.wall(670, -300, 20, 576);                       // vách treo cuối tầng trên: từ tầng trên không sang trạm, lối hầm đi dưới (cao 124)
       z.bridge(360, 330, 70, up, 14, 'step');
       const fin = z.lever(775, 361);
       z.wall(730, -300, 24, 640, '!' + fin);            // cổng cuối, khe thấp 60: chỉ Hổ chui
       z.item('d-crys-t', 'crystal', 500, 150, 'tiger'); z.item('d-crys-b', 'crystal', 600, 375, 'bear');
       z.item('g-chest', 'chest', 795, 380, 'both');
+      z.cp();
+    },
+    // H–P: hầm mỏ sau rương. Trạm chuyển khu xen kẽ cờ hồi sinh.
+    (z) => {
+      z.name('Vệt sáng trên vòm');
+      z.hint('Hổ nhảy kép lên đèn pha lê để gạt cần. Gấu dậm lên dấu tròn dưới sàn.');
+      z.plat(260, 245, 145);
+      const lamp = z.lever(315, 206, 'BẬT ĐÈN'), seal = z.slamPad(530, 100);
+      z.gate(745, '!' + lamp + '|!' + seal);
+      z.item('w2a-vault-t', 'crystal', 330, 220, 'tiger');
+      z.item('w2a-vault-b', 'crystal', 580, 375, 'bear');
+      z.pass();
+    },
+    (z) => {
+      z.name('Đường ray bỏ hoang');
+      z.hint('Gấu đẩy hộp tới chân bậc, nhảy lên hộp rồi lên bậc dậm. Hổ chui qua khe bên phải.');
+      z.box(285);
+      z.wall(490, 275, 155, 125);
+      const seal = z.slamPad(515, 100, 275);
+      z.wall(732, -300, 20, 640, '!' + z.lever(770));
+      z.gate(822, '!' + seal, 18);
+      z.cp();
+    },
+    (z) => {
+      z.name('Vực ngọc xanh');
+      z.hint('Gấu dậm để bắc nửa cầu. Hổ nhảy kép qua vực, gạt cần nối nửa còn lại.');
+      z.ground([0, 300], [570, 280]);
+      z.bridge(300, 400, 120, z.slamPad(165, 90));
+      z.bridge(420, 400, 150, z.lever(654));
+      z.pass();
+    },
+    (z) => {
+      z.name('Hai lớp đá');
+      z.hint('Gấu giữ nút để Hổ qua cổng. Hổ gạt cần phía sau để đón Gấu rồi cả hai đi qua khe thứ hai.');
+      const hold = z.pad(170, 90, 'bear', 'GIỮ CỬA'), latch = z.lever(490);
+      z.gate(360, '!' + hold + '&!' + latch);
+      z.wall(640, -300, 25, 640, '!' + z.lever(750));
+      z.cp();
+    },
+    (z) => {
+      z.name('Kho pha lê trên cao');
+      z.hint('Hổ nhảy kép gạt cần trên cao để hiện bậc cho Gấu. Lên bệ đá dậm mở đường.');
+      z.plat(190, 240, 130);
+      const light = z.lever(240, 201, 'BẬT ĐÈN');
+      z.bridge(370, 330, 105, light, 14, 'step');
+      z.wall(555, 255, 145, 145);
+      const seal = z.slamPad(575, 95, 255);
+      z.gate(785, '!' + seal + '|!' + light);
+      z.pass();
+    },
+    (z) => {
+      z.name('Máng quặng');
+      z.hint('Gấu đẩy hộp xuống dốc cho tới khi chạm chân tường. Hổ gạt cần trên bục bên kia.');
+      z.terrain([[105, 400], [240, 300], [340, 300], [510, 400], [850, 400]], { box: 'slide' });
+      z.box(285, 250);
+      z.wall(600, 345, 45, 55);
+      const slot = z.pad(530, 70, 'box', 'ĐẶT HỘP');
+      z.plat(645, 245, 110);
+      z.gate(805, '!' + slot + '|!' + z.lever(680, 206, 'BẬT ĐÈN'));
+      z.cp();
+    },
+    (z) => {
+      z.name('Hầm đèn đôi');
+      z.hint('Hổ luồn qua khe bật đèn. Gấu vào trong dậm công tắc. Tìm đôi pha lê trên gờ nếu muốn thêm sao.');
+      z.wall(245, -300, 24, 640, '!' + z.lever(355, 361, 'BẬT ĐÈN'));
+      z.plat(470, 320, 100); z.plat(570, 240, 110);
+      z.item('w2a-lamp-b', 'crystal', 518, 295, 'bear');
+      z.item('w2a-lamp-t', 'crystal', 627, 215, 'tiger');
+      z.gate(790, '!' + z.slamPad(660, 95));
+      z.pass();
+    },
+    (z) => {
+      z.name('Cầu đá vọng âm');
+      z.hint('Hổ giữ nút để Gấu qua cầu. Gấu dậm bên kia để khóa cầu cho Hổ sang.');
+      z.ground([0, 315], [590, 260]);
+      const seal = z.slamPad(655, 100);
+      z.bridge(315, 400, 275, z.pad(155, 85, 'tiger', 'GIỮ CẦU') + '|' + seal);
+      z.gate(810, '!' + seal);
+      z.cp();
+    },
+    (z) => {
+      z.name('Bếp lửa cuối đường hầm');
+      z.hint('Gấu dậm mở cửa đầu. Hổ nhảy kép lên bật đèn cuối cùng để cả hai về bên lửa.');
+      z.gate(330, '!' + z.slamPad(160, 95));
+      z.plat(460, 235, 130);
+      z.gate(675, '!' + z.lever(505, 196, 'BẬT ĐÈN'));
       z.goal(820);
     },
   ]);
@@ -2158,7 +2244,10 @@
     'W1-03': ['Sàn này không chịu được lâu. Đừng dừng lại.', 'Bập bênh có thể phóng một người lên cao.', 'Nước dâng cũng mở ra lối đi. Nhớ ai không lội được.', 'Bệ có nhịp riêng. Quan sát một vòng trước đã.'],
     'W1-04': ['Chỉ một bạn sang được bờ kia trước.', 'Thang cần người giữ. Lên trước thì nhớ người ở dưới.', 'Mỗi cầu gắn với một nút. Hai bạn thay phiên nhau.', 'Gờ cao cần một bậc kê. Cửa cuối cần cả hai người.'],
     'W1-05': ['Nước nông vẫn là nước. Ai chở ai?', 'Người đi cần tin người giữ.', 'Công tắc cuối đường cần một cú nặng từ trên cao.', 'Hổ phải qua trước. Dùng hết các chiêu đã học.', 'Một người đọc, một người nhập. Rồi mỗi người một nút.'],
-    'W2-01': ['Gờ đá cao quá. Có gì kê làm bậc được không?', 'Mã ở phòng này, ổ nhập ở phòng kia. Chia nhau ra.', 'Bệ nâng không tự chạy. Ai ở lại giúp?', 'Để ý bóng đen dưới đất. Bên kia có cách làm đá ngừng.', 'Hai bên cân phải bằng số cần. Mỗi người nặng bao nhiêu?', 'Đá XEM sẽ cho bạn thấy một thứ cần nhớ.', 'Có hai tầng đường đi. Sàn nứt dưới chân Gấu trông yếu lắm.'],
+    'W2-01': ['Gờ đá cao quá. Có gì kê làm bậc được không?', 'Mã ở phòng này, ổ nhập ở phòng kia. Chia nhau ra.', 'Bệ nâng không tự chạy. Ai ở lại giúp?', 'Để ý bóng đen dưới đất. Bên kia có cách làm đá ngừng.', 'Hai bên cân phải bằng số cần. Mỗi người nặng bao nhiêu?', 'Đá XEM sẽ cho bạn thấy một thứ cần nhớ.', 'Có hai tầng đường đi. Sàn nứt dưới chân Gấu trông yếu lắm.',
+      'Có hai dấu hiệu trên và dưới. Ai với tới đèn?', 'Hộp kê được dưới chân ai?', 'Hai nửa cầu cần hai người.',
+      'Giữ nút cho đến khi bạn qua hẳn.', 'Ánh đèn có thể làm hiện bậc đá.', 'Dốc sẽ đưa hộp tới đâu?',
+      'Khe nhỏ vừa cho ai? Pha lê trên cao là phần thưởng thêm.', 'Giữ cầu cho đến khi Gấu khóa được nó.', 'Lần này bắt đầu từ dưới đất.'],
     'W2-02': ['Hai hành lang, hai người. Cửa của bạn do người kia mở.', 'Mỗi bia chỉ có nửa mã.', 'Vực cần cầu, cầu cần người giữ.', 'Bàn cân cần đúng số. Gần đây có gì đặt lên được?', 'Bóng đen báo trước chỗ nguy hiểm. Có mái để trú.', 'Nhớ thật kỹ. Có bục chỉ một người với tới.', 'Suối rộng quá sức Hổ. Đi cùng nhau thì sao?'],
     'W2-03': ['Con dốc sẽ giúp bạn chuyển hộp.', 'Cân nặng của Gấu, Hổ và hộp khác nhau. Thử cộng lại.', 'Một bên xuống thì bên kia lên.', 'Bập bênh cần một cú thật mạnh.', 'Cửa mở không lâu. Bấm xong là phải chạy.', null, 'Hốc thấp chỉ vừa một người, và ở đó có thứ để đọc.'],
     'W2-04': ['Sàn yếu lắm, đừng đứng lâu. Có một ô khác hẳn các ô kia.', 'Để ý bóng đen. Cụm đá cuối cần người giúp.', 'Mã bị tách ra hai tầng. Gọi cho nhau nghe nhé.', 'Bệ nâng cần người giữ. Người lên trước đừng quên bạn.', 'Chông có nhịp riêng. Nhìn vài lần rồi hãy đi.', 'Cửa thoát phụ thuộc vào mực nước.', 'Cầu cần người đứng giữ. Thay phiên nhau qua.'],

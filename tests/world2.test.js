@@ -194,6 +194,25 @@ function bypass() {   // khai báo hàm (hoisted): dùng được trong vòng l�
   const { Z } = SOL;
   return {
   'W2-01': ({ fresh, place, sim, spam }) => {
+    it('Hầm mỏ có 16 khu, 9 cờ và gợi ý cho từng khu', () => {
+      const map = W2.find(l => l.id === 'W2-01');
+      assert.equal(map.cams.length, 16);
+      assert.equal(map.cp.length, 9);
+      assert.equal(map.nudges.length, map.cams.length);
+      assert.equal(map.goal, 13570);
+    });
+    it('Hầm mỏ: Hổ không thể lướt qua cổng nếu Gấu chưa giữ nút', () => {
+      const e = fresh();
+      place(e, { stage: 10, bear: [Z(10, 20)], tiger: [Z(10, 95)] });
+      sim(e, 'tiger', 'R', 5, spam(5));
+      assert.ok(e.snapshot().tiger.x + TW <= Z(10, 360));
+    });
+    it('Hầm mỏ: Gấu không qua cổng cuối khi thiếu đèn của Hổ', () => {
+      const e = fresh();
+      place(e, { stage: 15, bear: [Z(15, 400)], tiger: [Z(15, 65)] });
+      sim(e, 'bear', 'R', 5, spam(5));
+      assert.ok(e.snapshot().bear.x + BW <= Z(15, 675));
+    });
     it('A: Gấu không qua cổng khi Hổ chưa gạt cần (đẩy hộp, nhảy liên tục 20 giây)', () => {
       const e = fresh(); sim(e, 'bear', 'R', 20, spam(20));
       assert.ok(e.snapshot().bear.x + BW <= Z(0, 830));
