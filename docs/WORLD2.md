@@ -1,5 +1,7 @@
 # World 2 · Hang động bí ẩn — mở rộng đủ 5 màn: báo cáo nghiệm thu
 
+> Báo cáo này là bản 36 khu trước đây. Bản hiện tại (83 khu): [WORLD2-EXPANSION.md](WORLD2-EXPANSION.md).
+
 Nguồn yêu cầu: brief "TWO PAWS – WORLD 2 COMPLETE EXPANSION" (Markdown là yêu cầu chính, HTML là mockup tham khảo, JSON chỉ để tham khảo thiết kế, **không** nạp làm dữ liệu màn).
 Phạm vi: chỉ World 2 (W2-01 … W2-05). **Chưa triển khai World 3 đến World 8. Không tự push hoặc deploy trước nghiệm thu.**
 

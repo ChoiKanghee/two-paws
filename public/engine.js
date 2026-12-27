@@ -364,7 +364,8 @@ function pzLoad(q, who) {
 }
 // Bia gợi ý {x, w, who?, y?}: vai được giao đứng trên đất trong vùng (có y: chân đúng độ cao đó, vd. bia trên gờ cao chỉ đọc được khi đứng trên gờ).
 // 'code' có thể dùng clues: [bia, …] thay cho clue: mỗi bia chỉ hiện phần mã của nó (nums: số thứ tự ký hiệu trong seq), s.lit là bitmask bia đang sáng.
-function clueOn(q) { return [bear, tiger].some((p) => ((q.who || 'any') === 'any' || q.who === pzRole(p)) && p.grounded && inZone(p, q.x, q.w) && (q.y === undefined || Math.abs(p.y + p.h - q.y) < 2)); }
+// on (World 2 mở rộng): biểu thức tín hiệu thắp sáng bia; đèn chưa bật thì đứng đọc cũng không thấy mã.
+function clueOn(q) { return (!q.on || cond(q.on)) && [bear, tiger].some((p) => ((q.who || 'any') === 'any' || q.who === pzRole(p)) && p.grounded && inZone(p, q.x, q.w) && (q.y === undefined || Math.abs(p.y + p.h - q.y) < 2)); }
 function pzSolve(c, s, credit) {
   s.ok = true; s.err = 0; s.t = 0;
   const pts = c.reward ?? 100;
@@ -1187,7 +1188,7 @@ OB.avalanche = {
     if (s.ph === 0) {
       const e = !!(c.trig && cond(c.trig));
       if (c.stop && cond(c.stop)) { s.et = e; return; }
-      if (c.trig ? e && !s.et : (s.t -= dt) <= 0) { s.ph = 1; s.t = c.warn ?? 1.5; notice = 'Tuyết lở! Trú lên bậc cao!'; noticeTime = 1.4; }
+      if (c.trig ? e && !s.et : (s.t -= dt) <= 0) { s.ph = 1; s.t = c.warn ?? 1.5; const m = c.alert ?? 'Tuyết lở! Trú lên bậc cao!'; if (m) { notice = m; noticeTime = 1.4; } }
       s.et = e; return;
     }
     if (s.ph === 1) { if ((s.t -= dt) <= 0) { s.ph = 2; s.x = c.x0 - (dirn > 0 ? d : 0); } return; }
@@ -1203,7 +1204,7 @@ OB.avalanche = {
   hazard(c, s, p) {
     if (s.ph !== 2) return null;
     const cx = s.x + c.r, cy = c.y - c.r, nx = Math.max(p.x, Math.min(cx, p.x + p.w)), ny = Math.max(p.y, Math.min(cy, p.y + p.h));
-    return Math.hypot(nx - cx, ny - cy) < c.r - 4 ? 'Tuyết lở cuốn trúng!' : null;
+    return Math.hypot(nx - cx, ny - cy) < c.r - 4 ? c.hit || 'Tuyết lở cuốn trúng!' : null;
   },
   retry(c, s) { const o = OB.avalanche.init(c); o.out = s.out; return o; },
 };
@@ -1392,6 +1393,7 @@ function step(dt) {
   // nút giữ: chỉ bật khi có nhân vật đứng trên (không latch); who: 'bear' | 'tiger' | 'any'
   (L.pads || []).forEach((q, i) => {
     const y = q.y === undefined ? ground : q.y, on = (p) => !p.dead && p.grounded && Math.abs(p.y + p.h - y) < 2 && p.x + p.w / 2 >= q.x && p.x + p.w / 2 <= q.x + q.w;
+    if (q.load !== undefined) { padOn[i] = pzLoad(q, new Set()) === q.load; return; }   // công tắc chính xác (World 2): Gấu 3, Hổ 1, hộp 2; thừa hay thiếu đều không bật
     padOn[i] = q.who === 'bear' ? on(bear) : q.who === 'tiger' ? on(tiger) : q.who === 'box' ? boxAll().some((b) => b.x + b.w / 2 >= q.x && b.x + b.w / 2 <= q.x + q.w && Math.abs(b.y + b.h - y) < 3) : (on(bear) || on(tiger));
   });
   pzStep(dt);     // puzzle: sau nút giữ, trước cầu → cầu/cửa theo z<i> đổi ngay trong tick giải
