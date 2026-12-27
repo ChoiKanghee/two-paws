@@ -1888,7 +1888,7 @@
       z.goal(820);
     },
   ]);
-  //  W3-02 "Hang băng tinh thể" — 8 khu · 5 checkpoint · 2 cửa chuyển khu. Nền hang băng (L.cave = 'ice', chỉ hình vẽ).
+  //  W3-02 "Hang băng tinh thể" — 17 khu · 9 checkpoint · 7 cửa chuyển khu. Nền hang băng (L.cave = 'ice', chỉ hình vẽ). Khu 8–16: docs/WORLD3-EXPANSION.md.
   //  A Cổng băng          Gấu dậm vỡ nắp băng, đứng NÚT DƯỚI BĂNG (cổng băng mở khi giữ); Hổ chui khe dưới cổng gạt CHỐT CỔNG → cổng mở mãi → CP1
   //  B Tìm tinh thể       Gấu đẩy tinh thể lớn vào bệ; Hổ lấy mảnh tinh thể nhỏ trên gờ cao đặt vào ổ                     → cửa chuyển khu
   //  C Xoay ánh sáng      nguồn sáng → 3 gương hai hướng → đầu nhận trên cao; Gấu xoay 2 gương dưới, Hổ xoay gương trên      → CP2
@@ -1897,6 +1897,9 @@
   //  F Ghép tinh thể      3 mảnh (vuông / tròn / tam giác) vào 3 ổ; sai hình thì mảnh tự về chỗ cũ                             → cửa chuyển khu
   //  G Cổng ánh sáng      hai mạng gương nối tiếp: mạng 1 sáng thì nguồn 2 mới phát; mạng 2 sáng → cổng chốt mở                → CP5
   //  H Lửa trại
+  // Gương xoay và tia sáng của các khu mở rộng: gương trên bục (y < 400) có bục băng riêng; nhãn ghi hướng gương (/ hoặc \), không chỉ dựa vào màu.
+  const prismDial = (z, x, who, y = 400) => { if (y < 400) z.plat(x - 60, y, 120, 16, 'ice'); return z.ob({ type: 'dial', x: x - 30, w: 60, who, ...(y < 400 ? { y } : {}), start: 0, ok: -1, names: ['GƯƠNG /', 'GƯƠNG \\'] }); };
+  const prismRay = (z, id, src, mirrors, recv, on) => z.ob({ type: 'beam', id, src, mirrors: mirrors.map(([x, y, dial]) => ({ x, y, dial })), recv: [{ x: recv[0], y: recv[1] }], ...(on ? { on } : {}), done: 'Pha lê đã sáng!' });
   const W3_02 = zoneLevel({ id: 'W3-02', name: 'Hang băng tinh thể', start: [100, 40], hint: 'Hang băng lấp lánh. Nắp băng nứt giấu một nút; khe hẹp dưới vách dẫn tới CHỐT CỔNG.' }, [
     (z) => {
       z.name('Cổng băng');
@@ -1997,6 +2000,84 @@
       const b2 = z.ob({ type: 'beam', id: 'w3b-light3', ...K2, ans: A[0], vary: [{ ans: A[1] }, { recv: R2, ans: A[2] }, { recv: R2, ans: A[3] }], on: b1, src: [480, 60, 1], mirrors: [{ x: 480, y: 200, dial: d3 }], recv: [{ x: 790, y: 200 }], done: 'Cả hai mạng sáng! Cổng ánh sáng chốt mở' });
       z.gate(830, '!' + b2, 24, 'ice');
       z.item('w3b-g-fl-b', 'flake', 400, 300, 'bear'); z.item('w3b-g-fl-t', 'flake', 650, 160, 'tiger');
+      z.cp();
+    },
+    (z) => {
+      z.name('Vệt sáng tím');
+      z.hint('Hổ nhảy kép lên đĩa trên cao, Gấu bước lên đĩa dưới đất. Nhảy tại chỗ để xoay lại gương.');
+      const a = prismDial(z, 225, 'tiger', 239), b = prismDial(z, 495, 'bear');
+      const ray = prismRay(z, 'w3b-prism-h', [65, 120, 0], [[340, 120, a], [340, 295, b]], [715, 295]);
+      z.gate(805, '!' + ray, 24, 'ice');
+      z.item('w3b-h-fl-b', 'flake', 495, 290, 'bear'); z.item('w3b-h-fl-t', 'flake', 225, 130, 'tiger');
+      z.pass();
+    },
+    (z) => {
+      z.name('Cầu quang phổ');
+      z.hint('Hổ bật tia sáng trên bệ. Gấu xoay gương để dựng cầu rồi qua bờ bên kia dậm mở cổng.');
+      z.ground([0, 365], [660, 190]); z.lake(365, 295);
+      z.plat(130, 235, 105, 16, 'ice');
+      const a = prismDial(z, 305, 'bear'), ray = prismRay(z, 'w3b-prism-i', [65, 105, 0], [[505, 105, a]], [505, 333], z.lever(165, 196, 'BẬT TIA'));
+      z.bridge(365, 400, 295, ray, 14, 'ice');
+      z.gate(807, '!' + z.slamPad(685, 90), 22, 'ice');
+      z.cp();
+    },
+    (z) => {
+      z.name('Trụ pha lê');
+      z.hint('Gấu kê khối tinh thể, leo lên gờ dậm để cấp sáng. Hổ chỉnh gương từ bục bên trái. Khối kẹt: GỌI KHỐI.');
+      z.box(300, 350, callBox(z), 'crystal'); z.wall(510, 275, 165, 125, null, 'ice');
+      const a = prismDial(z, 210, 'tiger', 236), s = z.slamPad(535, 110, 275);
+      z.gate(797, '!' + prismRay(z, 'w3b-prism-j', [90, 110, 0], [[475, 110, a]], [475, 237], s), 24, 'ice');
+      z.pass();
+    },
+    (z) => {
+      z.name('Đường hầm song song');
+      z.hint('Gấu giữ cửa ở lối dưới. Hổ nhảy lên kệ băng, chạy đến cần gạt cuối kệ để mở lối cho cả hai.');
+      z.wall(275, 253, 380, 36, null, 'ice');
+      const p = z.pad(340, 90, 'bear', 'GIỮ CỬA'), l = z.lever(590, 214, 'CHỐT');
+      z.wall(475, -300, 22, 553, '!' + p + '&!' + l, 'ice'); z.wall(480, 289, 24, 111, '!' + l, 'ice');
+      z.gate(802, '!' + l, 22, 'ice');
+      z.cp();
+    },
+    (z) => {
+      z.name('Đôi sao ngược chiều');
+      z.hint('Tia trái chiếu xuống sẽ đánh thức tia phải. Gấu xoay gương phải để tia thứ hai hướng lên.');
+      const a = prismDial(z, 200, 'tiger', 235), b = prismDial(z, 620, 'bear');
+      const r = prismRay(z, 'w3b-prism-l1', [55, 105, 0], [[345, 105, a]], [345, 310]);
+      z.gate(801, '!' + prismRay(z, 'w3b-prism-l2', [755, 315, 2], [[490, 315, b]], [490, 105], r), 24, 'ice');
+      z.pass();
+    },
+    (z) => {
+      z.name('Mặt hồ pha lê');
+      z.hint('Hổ giữ cầu từ bờ trái. Gấu dậm trên đảo giữa để chốt cầu, rồi chạy qua băng mỏng đến bờ phải.');
+      z.ground([0, 240], [500, 105], [780, 70]); z.lake(240, 260); z.lake(605, 175);
+      const s = z.slamPad(513, 80);
+      z.bridge(240, 400, 260, z.pad(130, 85, 'tiger', 'GIỮ CẦU') + '|' + s, 14, 'ice');
+      thinIce(z, 605, 175, 1.25, 3);
+      z.gate(818, '!' + s, 18, 'ice');
+      z.cp();
+    },
+    (z) => {
+      z.name('Rương trên tháp băng');
+      z.hint('Hổ xoay gương gọi bậc sáng. Gấu nhảy lên đỉnh tháp rồi dậm. Cả hai đứng cạnh rương để nhận thưởng.');
+      const a = prismDial(z, 218, 'tiger', 240), r = prismRay(z, 'w3b-prism-n', [45, 105, 0], [[425, 105, a]], [425, 267]);
+      z.bridge(363, 330, 123, r, 14, 'ice'); z.wall(540, 255, 195, 145, null, 'ice');
+      z.item('w3b-n-chest', 'chest', 610, 230, 'both');
+      z.gate(807, '!' + r + '|!' + z.slamPad(640, 83, 255), 23, 'ice');
+      z.pass();
+    },
+    (z) => {
+      z.name('Tấm gương đảo chiều');
+      z.hint('Tia sáng đi từ phải sang trái. Hổ xoay gương để tia đi lên. Gấu bẻ tia sang trái tới viên pha lê.');
+      const a = prismDial(z, 630, 'tiger', 245), b = prismDial(z, 280, 'bear');
+      z.gate(812, '!' + prismRay(z, 'w3b-prism-o', [765, 320, 2], [[450, 320, a], [450, 125, b]], [130, 125]), 22, 'ice');
+      z.pass();
+    },
+    (z) => {
+      z.name('Trái tim hang băng');
+      z.hint('Gấu dậm thắp nguồn. Hai bạn chỉnh cặp gương đầu, rồi Hổ lên bục bên phải thắp viên cuối.');
+      const s = z.slamPad(105, 85), a = prismDial(z, 255, 'tiger', 248), b = prismDial(z, 465, 'bear'), c = prismDial(z, 677, 'tiger', 235);
+      const r = prismRay(z, 'w3b-prism-p1', [60, 110, 0], [[360, 110, a], [360, 300, b]], [530, 300], s);
+      z.gate(820, '!' + prismRay(z, 'w3b-prism-p2', [555, 98, 0], [[770, 98, c]], [770, 320], r), 22, 'ice');
       z.cp();
     },
     (z) => {
@@ -2792,7 +2873,8 @@
     'W2-05': ['Lối này mở đường cho lối kia. Tách ra đi.', 'Ba mảnh, ba chỗ khác nhau. Khe thấp, tảng đá, gờ cao.', 'Sàn phía trên kêu răng rắc. Dậm thử xem.', 'Mã nằm ở ba bia. Tìm cho đủ đã.', 'Đèn của bạn mở lối cho người kia.', 'Chuỗi dài hơn mọi khi. Mỗi người nhớ một nửa?', 'Tầng giữa cần nhờ sức nặng của bạn mình.', 'Bập bênh đưa một người lên đường trên.', 'Hai hộp cộng lại nặng hơn ai?', 'Một người giữ, một người dậm. Rồi lại lần nữa.', null, 'Ba lớp cửa, ba việc đã học.', 'Hai nút phải cùng lúc, rồi chạy thật nhanh.', 'Đá rơi có thứ tự. Đi ngay sau nó.', 'Nước dâng thì thứ gì sẽ nổi lên?', 'Đừng bước lên cầu khi bệ còn ở xa.', 'Đặt chân lên phiến ⚠ là chạy!', 'Gió lạnh quá… Cùng đẩy cửa nào.'],
     'W3-01': ['Băng trơn lắm, phanh sớm nhé. Gấu cần một bậc kê.', 'Đừng lo trượt quá đà. Một bạn sẽ qua vực trước.', 'Hồ quá rộng cho Hổ. Cầu băng cần người giữ.', 'Băng mỏng chịu được ai?', 'Hai đá xoay điều khiển hai thứ. Thử xoay và nhìn quanh.', 'Có tầng băng chắc, có tầng không. Tìm nơi nhìn được từ trên cao.', null,
       'Mỗi người một việc: một trên cao, một dưới bãi tuyết.', 'Khe thấp vừa cho ai? Rồi ai ở lại giữ cửa?', 'Khối tinh thể đứng ở đâu thì thành bậc?', 'Đảo tuyết là chỗ nghỉ. Băng thì không.', 'Người giữ cầu sẽ qua sau cùng, bằng cách khác.', 'Bậc cho Gấu đang ẩn. Trên cao có gì đó.', 'Cửa cần người giữ, cho tới khi có người chốt.', 'Một cú dậm nối cầu, một khe nhỏ mở vách.', 'Cứ để dốc đưa cả hai đi.', null],
-    'W3-02': ['Dưới nắp băng nứt hình như có gì đó.', 'Mỗi tinh thể có chỗ của nó. Nhìn hình dạng.', 'Tia sáng cần đổi hướng. Thử các đá xoay.', 'Tường băng sợ nóng. Tìm nút cần vật nặng.', 'Nhũ băng rơi xuống có khi lại có ích.', 'Ba mảnh, ba hình. Chia nhau đi tìm.', 'Mạng gương đầu sáng thì mới tới mạng sau.', null],
+    'W3-02': ['Dưới nắp băng nứt hình như có gì đó.', 'Mỗi tinh thể có chỗ của nó. Nhìn hình dạng.', 'Tia sáng cần đổi hướng. Thử các đá xoay.', 'Tường băng sợ nóng. Tìm nút cần vật nặng.', 'Nhũ băng rơi xuống có khi lại có ích.', 'Ba mảnh, ba hình. Chia nhau đi tìm.', 'Mạng gương đầu sáng thì mới tới mạng sau.',
+      'Hai gương, một trên một dưới. Nhìn tia sáng bẻ đi đâu.', 'Ánh sáng có thể thành cầu. Nhưng ai bật nguồn?', 'Nguồn sáng đang ngủ trên gờ cao.', 'Hai tầng đường, hai việc. Đừng rời nút vội.', 'Sao này sáng thì sao kia mới thức.', 'Giữ cầu cho đến khi có người chốt được nó.', 'Bậc lên tháp làm bằng gì nhỉ? Nhìn đầu nhận sáng.', 'Lần này tia sáng đi ngược chiều.', 'Nguồn, cặp gương, rồi viên cuối. Từng bước một.', null],
     'W3-03': ['Để người nhẹ đi dò đường trước.', 'Trên đài cao có thứ giúp Gấu đi an toàn.', 'Hộp đang kẹt trên lớp băng. Làm sao cho nó rơi?', 'Bè nhỏ lắm. Đi từng người thôi.', 'Cầu băng cần người giữ ở một bờ.', 'Dưới mái băng có kho báu. Đường chính vẫn ở trên.', null, null],
     'W3-04': ['Nhìn lá cờ trước khi nhảy.', 'Gió đẩy Hổ, nhưng có đẩy nổi Gấu không?', 'Bệ nâng cần người giữ từ trên vách.', 'Nhũ băng rung trước khi rơi. Có cách làm chúng ngừng.', 'Bè này chạy bằng gió.', 'Tuyết cần đường lăn thông suốt. Tìm chỗ cao mà đứng.', null, 'Cổng cần hai công tắc. Đừng leo lúc gió giật.', null],
     'W3-05': ['Bậc đá cao quá. Tìm thứ kê chân cho Gấu.', 'Đọc biển báo trước khi chọn đường.', 'Mê cung có sơ đồ. Tìm chỗ cao.', 'Nguồn sáng đang bị khóa. Nó cần một tinh thể.', 'Giữa hồ có đảo, trên đảo có hai nút.', 'Xem thanh chắn trước khi đẩy tuyết.', 'Kho báu tùy chọn: mỗi mảnh hợp với một người.', null, 'Gió, gương, rồi nút cuối. Từng thứ một.', null],

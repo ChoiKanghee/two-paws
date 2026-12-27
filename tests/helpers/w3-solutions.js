@@ -70,7 +70,13 @@ function ext(K, id) {
   const over = (d, k, x0, w0, x1, w1) => { go(d, 'tiger', k, x0, w0); K.tigerDJ(d, 'R', (s) => s.tiger.grounded || s.tiger.x + 20 >= Z(k, x1), w1, 0.3); K.wait(d, (s) => s.tiger.grounded, w1, 2); go(d, 'tiger', k, x1, w1); };
   // Hổ qua gờ cao 145 ở x: lên bậc băng rồi lên gờ.
   const climb = (d, k, x) => { down(d, 'tiger', k, x - 105, 'Hổ dưới bậc băng'); K.tigerJump(d, '', K.tigerOn(330), 'Hổ lên bậc băng'); hopTo(d, 'tiger', 'R', 0.5, 255, 'Hổ lên gờ'); };
-  return { ...X, hopTo, down, vault, shelf, over, climb };
+  // Hổ nhảy kép từ đất tại x thẳng lên gờ / kệ y ở bên phải.
+  const upTo = (d, k, x, y, what) => { down(d, 'tiger', k, x, what); X.upR(d, y, what); };
+  // Đá xoay gương thứ i của khu về nấc `want` (các khu mở rộng: gương \\). Trên bục: Hổ nhảy kép từ dưới lên; dưới đất: Gấu bước lên.
+  const dialUp = (d, k, x, y, m, i, want = 1) => { down(d, 'tiger', k, x, 'Hổ dưới đá xoay'); X.up(d, K.tigerOn(y), 'Hổ lên đá xoay trên bục'); dialTo(K, d, 'tiger', m.ob[i], want, 'gương trên bục'); };
+  const dialDown = (d, k, x, m, i, want = 1) => { go(d, 'bear', k, x, 'Gấu bước lên đá xoay'); dialTo(K, d, 'bear', m.ob[i], want, 'gương dưới đất'); };
+  const lit = (d, m, i) => K.wait(d, (s) => s.ob[m.ob[i]].ok, 'tia sáng tới pha lê', 0.5);
+  return { ...X, hopTo, down, vault, shelf, over, climb, upTo, dialUp, dialDown, lit };
 }
 
 // ---------------------------------------------------------------- W3-01
@@ -351,8 +357,47 @@ function w3_02(opt = {}) {
     if (opt.extras) wait(d, got('w3b-g-fl-t'), 'bông tuyết 🐯 (lấy lúc nhảy kép)', 0.1);
     station(d, 6, 'cp', 4);
   };
-  const H = (d) => { K.goal(d, Z(7, 820)); };
-  return { zones: [A, B, C, D, E, F, G, H], kit: K };
+  // ---- Khu mở rộng ----
+  const X = ext(K, 'W3-02'), { at, fin, up, go, got: pick, slamAt, dialUp, dialDown, lit } = X, ex = opt.extras;
+  const N8 = (d) => {
+    const m = at(7);
+    dialUp(d, 7, 225, 239, m, 0); if (ex) pick(d, 'w3b-h-fl-t');
+    dialDown(d, 7, 495, m, 1); lit(d, m, 2); if (ex) { d.hold('', '', 0.01, true); wait(d, (s) => s.bear.grounded, 'Gấu nhảy lấy bông tuyết', 2); pick(d, 'w3b-h-fl-b'); }
+    fin(d, 7);
+  };
+  const N9 = (d) => {
+    const m = at(8);
+    go(d, 'tiger', 8, 182, 'Hổ dưới bệ'); up(d, tigerOn(235), 'Hổ lên bệ BẬT TIA'); wait(d, (s) => s.lv[m.lv[0]], 'tia bật', 0.5);
+    dialDown(d, 8, 305, m, 0); lit(d, m, 1); slamAt(d, 8, 730, 'Gấu qua cầu sáng'); wait(d, (s) => s.sw[m.sw[0]], 'cổng mở', 0.5);
+    fin(d, 8);
+  };
+  const N10 = (d) => {
+    const m = at(9);
+    dialUp(d, 9, 210, 236, m, 0); X.vault(d, 9, 510, m, 590); lit(d, m, 1); fin(d, 9);
+  };
+  const N11 = (d) => {
+    const m = at(10);
+    go(d, 'bear', 10, 385, 'Gấu GIỮ CỬA dưới kệ'); X.upTo(d, 10, 240, 253, 'Hổ lên kệ băng'); go(d, 'tiger', 10, 606, 'Hổ chạy tới CHỐT'); wait(d, (s) => s.lv[m.lv[0]], 'lối dưới mở', 0.5);
+    fin(d, 10);
+  };
+  const N12 = (d) => { const m = at(11); dialUp(d, 11, 200, 235, m, 0); lit(d, m, 2); dialDown(d, 11, 620, m, 1); lit(d, m, 3); fin(d, 11); };
+  const N13 = (d) => {
+    const m = at(12);
+    go(d, 'tiger', 12, 172, 'Hổ GIỮ CẦU'); slamAt(d, 12, 553, 'Gấu sang đảo'); wait(d, (s) => s.sw[m.sw[0]], 'cầu chốt', 0.5); fin(d, 12);
+  };
+  const N14 = (d) => {
+    const m = at(13);
+    dialUp(d, 13, 218, 240, m, 0); lit(d, m, 1); X.shelf(d, 13, 540, 681); wait(d, (s) => s.sw[m.sw[0]], 'cổng mở', 0.5);
+    if (ex) go(d, 'bear', 13, 585, 'Gấu cạnh rương'); X.climb(d, 13, 540); if (ex) { go(d, 'tiger', 13, 640, 'Hổ cạnh rương'); pick(d, 'w3b-n-chest'); }
+    fin(d, 13);
+  };
+  const N15 = (d) => { const m = at(14); dialUp(d, 14, 630, 245, m, 0); dialDown(d, 14, 280, m, 1); lit(d, m, 2); fin(d, 14); };
+  const N16 = (d) => {
+    const m = at(15);
+    slamAt(d, 15, 147, 'Gấu thắp nguồn'); dialUp(d, 15, 255, 248, m, 0); dialDown(d, 15, 465, m, 1); lit(d, m, 3); go(d, 'bear', 15, 560, 'Gấu nhường đường'); dialUp(d, 15, 677, 235, m, 2); lit(d, m, 4); fin(d, 15);
+  };
+  const H = (d) => { K.goal(d, Z(16, 820)); };
+  return { zones: [A, B, C, D, E, F, G, N8, N9, N10, N11, N12, N13, N14, N15, N16, H], kit: K };
 }
 // ---------------------------------------------------------------- W3-03
 function w3_03(opt = {}) {
