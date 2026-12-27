@@ -4,6 +4,7 @@
 
 ### Sau v0.6.0
 
+- **World 3 mở rộng** (`docs/WORLD3-EXPANSION.md`): năm màn từ 43 lên 90 khu, 28 lên 49 checkpoint, dài hơn gấp đôi, theo mockup V5 đã duyệt. Thêm cực quang ở ba khu cuối W3-05 và khu trại cuối World 3. Engine và các World khác không đổi; tiến trình đã lưu giữ nguyên.
 - **World 2 mở rộng** (`docs/WORLD2-EXPANSION.md`): năm màn từ 36 lên 83 khu, 24 lên 47 checkpoint, dài hơn gấp đôi. W2-01 theo bản V5 đã duyệt; W2-02 về đèn và mật mã, W2-03 về cân nặng, W2-04 về phản xạ, W2-05 chia năm phần từ khám phá tới thoát hiểm. World 1, 3, 4 không đổi; tiến trình đã lưu giữ nguyên.
 - **Intro điện ảnh trên di động** (`docs/MOBILE-CINEMATIC-INTRO-V4.md`): màn "Chạm để bắt đầu" thành đoạn mở đầu 5 giây (rừng sáng dần, Kuma và Tora chạy vào, Tora nhảy lên đầu Kuma, logo hiện ra). Chạm lúc nào cũng vào game ngay. Máy tính, gameplay và giao thức mạng không đổi.
 - **Nút ↻ Chơi lại đưa về checkpoint gần nhất** thay vì chơi lại cả màn (chưa mở checkpoint thì về đầu màn, giữ điểm). Bỏ nút ⚑ trùng việc trên thanh HUD, nhờ đó nút 💡 không còn bị đẩy sang che chữ trên di động. Chơi lại từ đầu màn vẫn có trong menu tạm dừng và ở kết quả sau khi thắng.
