@@ -383,6 +383,7 @@ function bypass() {   // khai báo hàm (hoisted): dùng được trong vòng l�
       });
   },
   'W2-05': ({ fresh, place, sim, spam }) => {
+    const L5 = LEVELS.find((l) => l.id === 'W2-05'), code = L5.puzzles.findIndex((q) => q.id === 'w2e-code');
     it('A: Gấu một mình (đẩy hộp, nhảy liên tục) không qua cửa lối thấp khi Hổ chưa gạt cần', () => {
       const e = fresh(); sim(e, 'bear', 'R', 20, spam(20));
       assert.ok(e.snapshot().bear.x + BW <= Z(0, 520));
@@ -392,35 +393,57 @@ function bypass() {   // khai báo hàm (hoisted): dùng được trong vòng l�
       assert.ok(e.snapshot().tiger.x + TW <= Z(0, 470));
     });
     it('B: cầu chưa hạ thì Gấu không qua vực (Hổ qua được nhưng Gấu kẹt)', () => {
-      const e = fresh(); place(e, { stage: 1, bear: [Z(1, 20)], tiger: [Z(1, 60)] }); sim(e, 'bear', 'R', 15, spam(15));
-      const s = e.snapshot(); assert.ok(s.bear.x + BW <= Z(1, 140) || s.deathCount > 0); assert.equal(s.pz[0].ok, false);
+      const e = fresh(); place(e, { stage: 3, bear: [Z(3, 20)], tiger: [Z(3, 60)] }); sim(e, 'bear', 'R', 15, spam(15));
+      const s = e.snapshot(); assert.ok(s.bear.x + BW <= Z(3, 140) || s.deathCount > 0); assert.equal(s.pz[code].ok, false);
     });
     it('B: Gấu không nhập được mật mã (chỉ Hổ nhập)', () => {
-      const e = fresh(); place(e, { stage: 1, bear: [Z(1, 600)], tiger: [Z(1, 60)], solved: [] });
-      e.run('bear.x = ' + Z(1, 600) + '; bear.y = 312'); sim(e, 'bear', 'R', 8, spam(8));
-      assert.equal(e.snapshot().pz[0].in, '');
+      const e = fresh(); place(e, { stage: 3, bear: [Z(3, 600)], tiger: [Z(3, 60)], solved: [] });
+      e.run('bear.x = ' + Z(3, 600) + '; bear.y = 312'); sim(e, 'bear', 'R', 8, spam(8));
+      assert.equal(e.snapshot().pz[code].in, '');
     });
     it('C: cổng chặn khi Hổ chưa gạt cần tầng trên', () => {
-      const e = fresh(); place(e, { stage: 2, bear: [Z(2, 20)], tiger: [Z(2, 60)] }); sim(e, 'tiger', 'R', 15, spam(15));
-      assert.ok(e.snapshot().tiger.x + TW <= Z(2, 700));
+      const e = fresh(); place(e, { stage: 6, bear: [Z(6, 20)], tiger: [Z(6, 60)] }); sim(e, 'tiger', 'R', 15, spam(15));
+      assert.ok(e.snapshot().tiger.x + TW <= Z(6, 700));
     });
     it('D: Gấu một mình không qua cửa lối dưới', () => {
-      const e = fresh(); place(e, { stage: 3, bear: [Z(3, 20)], tiger: [Z(3, 60)] }); sim(e, 'bear', 'R', 20, spam(20));
-      assert.ok(e.snapshot().bear.x + BW <= Z(3, 640));
+      const e = fresh(); place(e, { stage: 7, bear: [Z(7, 20)], tiger: [Z(7, 60)] }); sim(e, 'bear', 'R', 20, spam(20));
+      assert.ok(e.snapshot().bear.x + BW <= Z(7, 640));
     });
     it('F: cửa đá chặn khi chưa nhớ đúng chuỗi 5 ký hiệu', () => {
       const e = fresh(); place(e, { stage: 5, bear: [Z(5, 20)], tiger: [Z(5, 60)] }); sim(e, 'tiger', 'R', 15, spam(15));
       assert.ok(e.snapshot().tiger.x + TW <= Z(5, 680));
     });
     it('G: không kích hoạt nước thì không lên được lối thoát (vách 250 px)', () => {
-      const e = fresh(); place(e, { stage: 6, bear: [Z(6, 20)], tiger: [Z(6, 600)] }); sim(e, 'tiger', 'L', 1); sim(e, 'tiger', 'R', 15, spam(15));
-      assert.ok(e.snapshot().tiger.x + TW <= Z(6, 640) || e.snapshot().tiger.y > 100);
-      const t = e.snapshot().tiger; assert.ok(t.x < Z(6, 640));
+      const e = fresh(); place(e, { stage: 14, bear: [Z(14, 20)], tiger: [Z(14, 600)] }); sim(e, 'tiger', 'L', 1); sim(e, 'tiger', 'R', 15, spam(15));
+      assert.ok(e.snapshot().tiger.x + TW <= Z(14, 640) || e.snapshot().tiger.y > 100);
+      const t = e.snapshot().tiger; assert.ok(t.x < Z(14, 640));
     });
     it('H: cổng hẹn giờ không mở khi chỉ có NÚT NẶNG', () => {
-      const e = fresh(); place(e, { stage: 7, bear: [Z(7, 620)], tiger: [Z(7, 640)] }); sim(e, 'tiger', 'R', 10, spam(10));
-      const s = e.snapshot(); assert.equal(s.won, false); assert.ok(s.tiger.x + TW <= Z(7, 760));
+      const e = fresh(); place(e, { stage: 12, bear: [Z(12, 690)], tiger: [Z(12, 664)] }); sim(e, 'tiger', 'R', 10, spam(10));
+      const s = e.snapshot(); assert.equal(s.won, false); assert.ok(s.tiger.x + TW <= Z(12, 768));
     });
+    it('có 18 khu, 10 cờ, mỗi khu một gợi ý nhẹ; ba mảnh chìa nằm cùng khu với cửa (không thể bỏ sót rồi kẹt)', () => {
+      assert.equal(L5.cams.length, 18); assert.equal(L5.cp.length, 10); assert.equal(L5.nudges.length, 18);
+      const keys = L5.items.filter((q) => q.kind === 'piece'); assert.equal(keys.length, 3);
+      for (const q of keys) assert.ok(q.x > Z(1, 0) && q.x < Z(1, 790));
+    });
+    it('Cầu kho báu: Gấu không tự nhảy qua vực 240 khi không ai giữ cầu', () => {
+      const e = fresh(); place(e, { stage: 12, bear: [Z(12, 20)], tiger: [Z(12, 80)] });
+      for (let j = .3; j < .8; j += 1 / 60) { e.run('bear.x = ' + Z(12, 20) + '; bear.y = 312; bear.vy = 0; bear.dead = 0; bear.grounded = true; br = br.map(() => ({ on: false, warn: 0 }))'); const n = e.snapshot().deathCount; for (let i = 0; i < 300 && e.snapshot().deathCount === n; i++) { sim(e, 'bear', 'R', 1 / 120, i === Math.round(j * 120) ? { j: [0] } : {}); const b = e.snapshot().bear; assert.ok(!(b.grounded && !b.dead && b.y < 330 && b.x + BW > Z(12, 352)), 'Gấu đáp sang bờ, nhảy lúc ' + j); } }
+    });
+    it('Thoát hiểm: chỗ hồi sinh ở mọi khu mới an toàn khi đứng yên 25 giây', () => {
+      for (const k of [1, 2, 4, 8, 9, 11, 13, 15, 16, 17]) {
+        const e = fresh(); place(e, { stage: k, bear: [Z(k, 15)], tiger: [Z(k, 50)] }); sim(e, 'bear', '', 25);
+        assert.equal(e.snapshot().deathCount, 0, 'khu ' + (k + 1));
+      }
+    });
+    for (const [k, who, x, why] of [[1, 'bear', 790, 'Lối mật: thiếu mảnh'], [1, 'tiger', 790, 'Lối mật: thiếu mảnh của Gấu'], [2, 'bear', 720, 'Sàn mục: thiếu cần gạt'], [2, 'tiger', 720, 'Sàn mục: thiếu hộp'], [4, 'tiger', 790, 'Hai hành lang: cổng chờ đèn của Gấu'],
+      [4, 'bear', 790, 'Hai hành lang: cổng chờ Hổ'], [8, 'bear', 650, 'Thang cân: Gấu không tự lên vách'], [9, 'tiger', 470, 'Búa đá: Hổ không phá được vách'], [9, 'bear', 470, 'Búa đá: Gấu cần Hổ nâng'], [11, 'tiger', 590, 'Kho báu: Hổ không qua lớp 2'], [11, 'bear', 320, 'Kho báu: Gấu không qua lớp 1'],
+      [17, 'bear', 540, 'Lối ra: cần cả hai'], [17, 'tiger', 540, 'Lối ra: cần cả hai']])
+      it(why + ' (' + (who === 'bear' ? 'Gấu' : 'Hổ') + ' một mình nhảy + kỹ năng liên tục 20 giây)', () => {
+        const e = fresh(); place(e, { stage: k, bear: [Z(k, 20)], tiger: [Z(k, 60)] }); sim(e, who, 'R', 20, spam(20));
+        assert.ok(e.snapshot()[who].x + (who === 'bear' ? BW : TW) <= Z(k, x), 'x = ' + (e.snapshot()[who].x - Z(k, 0)));
+      });
   },
   };
 }

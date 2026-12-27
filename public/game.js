@@ -722,6 +722,7 @@ function drawScene(){
  if(L.id==='W1-01'&&L.follow)drawForestSights();
  (L.levers||[]).forEach((q,i)=>{if(q.label==='BẬT ĐÈN'&&vis(q.x-110,q.x+140))drawMineLamp(q,!!lvOn[i]);});
  for(const q of L.dust||[])if(vis(q.x,q.x+q.w)){const t=performance.now()/1000;c.save();for(let k=0;k<8;k++){const u=(t*.32+k*.137)%1;c.globalAlpha=.42*(1-u);ell(q.x+q.w*((k*.618)%1)+Math.sin(t+k)*5,20+u*250,1.6+k%3,1.4+k%2,'#cdb39a');}c.restore();}   // bụi đá rơi từ trần hang: chỉ để vẽ
+ for(const q of L.snow||[])if(vis(q.x,q.x+q.w)){const t=performance.now()/1000;c.save();c.fillStyle='#f4fbff';for(let k=0;k<26;k++){const u=(t*.09+k*.0385)%1;c.globalAlpha=.85*Math.sin(u*Math.PI);c.beginPath();c.arc(q.x+q.w*(((k*.618)%1+u*.25)%1)+Math.sin(t+k)*8,20+u*370,1.6+k%3*.7,0,Math.PI*2);c.fill();}c.restore();}   // W2-05: gió tuyết từ cửa hang, báo trước World 3
  for(const q of L.lamps||[])if(vis(q.x-120,q.x+120))drawMineLamp({x:q.x-16,y:q.y+65},cond(q.on));
  drawGround(T);
  drawWater(false);drawLakes();drawMud();

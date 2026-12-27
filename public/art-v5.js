@@ -127,7 +127,8 @@ if (ART.v5) (function () {
     const got = ledger && ledger.got ? Object.keys(ledger.got) : [];
     if (fxL !== L) { fxL = L; fxGot = new Set(got); fxGotN = got.length; fxCp = cpHit.slice(); return; }   // đổi màn / vào màn: không bắn hạt cho đồ đã có
     if (got.length !== fxGotN) {
-      if (got.length > fxGotN) for (const id of got) if (!fxGot.has(id)) { const it = (L.items || []).find((q) => String(q.id) === id); if (it) emit('spark', it.x, it.y, 20, { spread: PI2, v: 150, life: .75, r: 3.4, col: '#fff2b0' }); }
+      if (got.length > fxGotN) for (const id of got) if (!fxGot.has(id)) { const it = (L.items || []).find((q) => String(q.id) === id); if (!it) continue; emit('spark', it.x, it.y, 20, { spread: PI2, v: 150, life: .75, r: 3.4, col: '#fff2b0' });
+        if (L.world === 2 && itemScore(it) >= 500) for (const [col, v] of [['#ffd45e', 330], ['#7fe0ff', 260], ['#ff9ab0', 200]]) emit('spark', it.x, it.y - 20, 26, { a: -Math.PI / 2, spread: 2.2, v, life: 1.6, r: 4.6, col }); }   // kho báu lớn W2-05: pháo hoa pha lê
       fxGot = new Set(got); fxGotN = got.length;
     }
     for (let i = 0; i < cpHit.length; i++) if (cpHit[i] && !fxCp[i]) { const x = cpList()[i]; emit('spark', x, ground - 70, 22, { spread: PI2, v: 120, life: .9, r: 2.8, col: '#ffe27a' }); }
@@ -1425,7 +1426,7 @@ if (ART.v5) (function () {
     linkL = L; linkTgt = []; linkCtl = [];
     const ctl = {}, par = {}, find = (a) => (par[a] === a ? a : (par[a] = find(par[a]))), uni = (a, b) => { par[find(a)] = find(b); };
     (L.levers || []).forEach((q, i) => { ctl['l' + i] = () => ({ x: q.x + 16, y: q.y < 20 ? q.y + 58 : q.y - 10 }); });
-    (L.pads || []).forEach((q, i) => { ctl['p' + i] = () => ({ x: q.x + q.w / 2, y: (q.y || ground) - 17 }); });
+    (L.pads || []).forEach((q, i) => { ctl['p' + i] = () => ({ x: q.x + q.w / 2, y: (q.y || ground) - (!q.load && lblCut(padText(q, !!padOn[i])) !== null ? 34 : 17) }); });   // nhãn còn hiện: chấm nằm trên nhãn, không đè chữ
     (L.slamPads || []).forEach((q, i) => { ctl['s' + i] = () => ({ x: q.x + q.w / 2, y: (q.y || ground) - 26 }); });
     const toks = (...es) => [...new Set(es.filter((e) => typeof e === 'string').flatMap((e) => [...e.matchAll(/([lps])(\d+)/g)].map((m) => m[1] + m[2])))].filter((t) => ctl[t]);
     const tg = [];
