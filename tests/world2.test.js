@@ -358,6 +358,29 @@ function bypass() {   // khai báo hàm (hoisted): dùng được trong vòng l�
       sim(e, 'tiger', 'R', 10, { j: [0.2, 0.5, 4.2, 4.5], s: [0.6, 4.6] });
       const s = e.snapshot(); assert.equal(s.won, false); assert.ok(s.tiger.x < Z(6, 760));
     });
+    it('có 17 khu, 10 cờ, mỗi khu một gợi ý nhẹ', () => {
+      const L = LEVELS.find((l) => l.id === 'W2-04'); assert.equal(L.cams.length, 17); assert.equal(L.cp.length, 10); assert.equal(L.nudges.length, 17);
+    });
+    it('H…Q: chỗ hồi sinh an toàn: đứng yên 25 giây (đủ mọi chu kỳ đá rơi, đá lăn, chông) không ai gặp nạn', () => {
+      for (let k = 7; k < 17; k++) {
+        const e = fresh(); place(e, { stage: k, bear: [Z(k, 15)], tiger: [Z(k, 50)] }); sim(e, 'bear', '', 25);
+        assert.equal(e.snapshot().deathCount, 0, 'khu ' + (k + 1));
+      }
+    });
+    it('J: đứng trên bệ trú 20 giây không bị đá lăn trúng; đứng dưới đất giữa đường thì trúng', () => {
+      const e = fresh(); place(e, { stage: 9, bear: [Z(9, 410), 330], tiger: [Z(9, 60)] }); sim(e, 'bear', '', 20); assert.equal(e.snapshot().deathCount, 0);
+      const f = fresh(); place(f, { stage: 9, bear: [Z(9, 410)], tiger: [Z(9, 60)] }); sim(f, 'bear', '', 10); assert.ok(f.snapshot().deathCount > 0);
+    });
+    it('P: chỉ khi có người bước lên phiến ⚠ đá mới đổ, và luôn báo trước', () => {
+      const L = LEVELS.find((l) => l.id === 'W2-04'), i = L.obstacles.findIndex((q) => q.kind === 'boulder' && q.trig);
+      const e = fresh(); place(e, { stage: 15, bear: [Z(15, 15)], tiger: [Z(15, 50)] }); sim(e, 'bear', '', 6); assert.equal(e.snapshot().ob[i].ph, 0);
+      e.run('bear.x = ' + Z(15, 205)); sim(e, 'bear', '', .1); assert.equal(e.snapshot().ob[i].ph, 1); assert.ok(L.obstacles[i].warn >= 1);
+    });
+    for (const [k, who, x, why] of [[7, 'bear', 795, 'H: chưa gạt CHỐT TRẦN'], [10, 'tiger', 520, 'K: Hổ không phá được vách'], [11, 'bear', 720, 'L: chưa hạ cầu đá'], [14, 'tiger', 440, 'O: Hổ không phá được vách'], [16, 'tiger', 500, 'Q: Hổ không phá được vách']])
+      it(why + ' (nhảy + kỹ năng liên tục 20 giây)', () => {
+        const e = fresh(); place(e, { stage: k, bear: [Z(k, 20)], tiger: [Z(k, 60)] }); sim(e, who, 'R', 20, spam(20));
+        assert.ok(e.snapshot()[who].x + (who === 'bear' ? BW : TW) <= Z(k, x));
+      });
   },
   'W2-05': ({ fresh, place, sim, spam }) => {
     it('A: Gấu một mình (đẩy hộp, nhảy liên tục) không qua cửa lối thấp khi Hổ chưa gạt cần', () => {

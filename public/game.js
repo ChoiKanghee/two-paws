@@ -341,6 +341,16 @@ OBD.snowball=(q,s,front)=>{
 // tuyết lở: báo trước (chuông + vệt bóng trên đường lăn), quả cầu lớn đang lăn, tan thành bụi tuyết
 OBD.avalanche=(q,s,front)=>{
  const d=2*q.r,y=q.y;
+ if(q.kind==='boulder'){   // World 2: tảng đá lăn, cùng luật với tuyết lở
+  if(!front){if(s.ph===1){c.save();c.globalAlpha=.22+.12*Math.sin(performance.now()/90);rr(Math.min(q.x0,q.x1),y-6,Math.abs(q.x1-q.x0),7,3,'#2a1a2c');c.restore();}return;}
+  if(s.ph===1&&blinkOn(140))badge('⚠ ĐÁ LĂN!',q.x0+(q.x1>q.x0?70:-70),y-d-30,'#f6d27b','#7a4a1c');
+  if(s.ph===2){const cx=s.x+q.r,cy=y-q.r,a=(s.x-q.x0)/q.r,dn=Math.sign(q.x1-q.x0)||1;
+   c.save();c.globalAlpha=.4;for(let k=1;k<4;k++)ell(cx-dn*(q.r+k*11),y-4-k*3,6+k*2,4,'#d9b48f');c.restore();
+   c.save();c.translate(cx,cy);c.rotate(a);c.beginPath();for(let k=0;k<9;k++){const b=k*Math.PI*2/9,z=q.r*(k%2?.93:1.02);c.lineTo(Math.cos(b)*z,Math.sin(b)*z);}c.closePath();c.fillStyle='#8d7a86';c.fill();c.strokeStyle='#4f3f52';c.lineWidth=3;c.stroke();
+   ell(-q.r*.32,-q.r*.36,q.r*.3,q.r*.18,'#ab98a2');ell(q.r*.35,q.r*.2,q.r*.17,q.r*.12,'#6f5d6c');ell(-q.r*.15,q.r*.5,q.r*.13,q.r*.09,'#6f5d6c');line(q.r*.1,-q.r*.7,q.r*.4,-q.r*.2,'#6f5d6c',2);c.restore();}
+  if(s.ph===3){const e=1-s.t/.4;c.save();c.globalAlpha=1-e;for(let k=-3;k<=3;k++)ell(s.x+q.r+k*(9+e*18),y-q.r-(3-Math.abs(k))*e*14,7-e*3,6-e*3,'#8d7a86');c.restore();}
+  return;
+ }
  if(!front){if(s.ph===1){c.save();c.globalAlpha=.18+.12*Math.sin(performance.now()/90);rr(Math.min(q.x0,q.x1),y-6,Math.abs(q.x1-q.x0),8,4,'#5d7f8c');c.restore();}return;}
  if(s.ph===1&&blinkOn(140))badge('⚠ TUYẾT LỞ!',q.x0+(q.x1>q.x0?60:-60),y-d-30,'#f6d27b','#7a4a1c');
  if(s.ph===2){const cx=s.x+q.r,cy=y-q.r;ell(cx,cy,q.r,q.r,SNOW_C);c.strokeStyle='#b7ccd6';c.lineWidth=3;c.beginPath();c.arc(cx,cy,q.r,0,Math.PI*2);c.stroke();const a=s.x/q.r;for(let k=0;k<4;k++){const b=a+k*1.57;ell(cx+Math.cos(b)*q.r*.55,cy+Math.sin(b)*q.r*.55,q.r*.14,q.r*.1,'#d4e3ea');}
@@ -711,6 +721,7 @@ function drawScene(){
  c.save();c.translate(-camX,0);
  if(L.id==='W1-01'&&L.follow)drawForestSights();
  (L.levers||[]).forEach((q,i)=>{if(q.label==='BẬT ĐÈN'&&vis(q.x-110,q.x+140))drawMineLamp(q,!!lvOn[i]);});
+ for(const q of L.dust||[])if(vis(q.x,q.x+q.w)){const t=performance.now()/1000;c.save();for(let k=0;k<8;k++){const u=(t*.32+k*.137)%1;c.globalAlpha=.42*(1-u);ell(q.x+q.w*((k*.618)%1)+Math.sin(t+k)*5,20+u*250,1.6+k%3,1.4+k%2,'#cdb39a');}c.restore();}   // bụi đá rơi từ trần hang: chỉ để vẽ
  for(const q of L.lamps||[])if(vis(q.x-120,q.x+120))drawMineLamp({x:q.x-16,y:q.y+65},cond(q.on));
  drawGround(T);
  drawWater(false);drawLakes();drawMud();

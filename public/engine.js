@@ -1188,7 +1188,7 @@ OB.avalanche = {
     if (s.ph === 0) {
       const e = !!(c.trig && cond(c.trig));
       if (c.stop && cond(c.stop)) { s.et = e; return; }
-      if (c.trig ? e && !s.et : (s.t -= dt) <= 0) { s.ph = 1; s.t = c.warn ?? 1.5; notice = c.alert || 'Tuyết lở! Trú lên bậc cao!'; noticeTime = 1.4; }
+      if (c.trig ? e && !s.et : (s.t -= dt) <= 0) { s.ph = 1; s.t = c.warn ?? 1.5; const m = c.alert ?? 'Tuyết lở! Trú lên bậc cao!'; if (m) { notice = m; noticeTime = 1.4; } }
       s.et = e; return;
     }
     if (s.ph === 1) { if ((s.t -= dt) <= 0) { s.ph = 2; s.x = c.x0 - (dirn > 0 ? d : 0); } return; }
