@@ -270,6 +270,18 @@ function bypass() {   // khai báo hàm (hoisted): dùng được trong vòng l�
       sim(e, 'tiger', 'R', 12, { j: [0.2, 0.5, 4.2, 4.5, 8.2, 8.5], s: [0.6, 4.6, 8.6] });
       const s = e.snapshot(); assert.equal(s.won, false); assert.ok(s.deathCount > 0); assert.ok(s.tiger.x < Z(6, 790));
     });
+    it('có 16 khu, 9 cờ, mỗi khu một gợi ý nhẹ', () => { assert.equal(LEVELS.find((l) => l.id === 'W2-02').cams.length, 16); assert.equal(LEVELS.find((l) => l.id === 'W2-02').cp.length, 9); assert.equal(LEVELS.find((l) => l.id === 'W2-02').nudges.length, 16); });
+    it('H: bia chỉ sáng khi có đèn (Hổ đứng đọc mà Gấu không giữ đèn thì không thấy mã)', () => {
+      const e = fresh(); place(e, { stage: 7, bear: [Z(7, 130)], tiger: [Z(7, 255)] }); sim(e, 'bear', '', .5);
+      const i = LEVELS.find((l) => l.id === 'W2-02').puzzles.findIndex((q) => q.id === 'w2b-light'); assert.ok(!e.snapshot().pz[i].lit);
+      e.run('bear.x = ' + Z(7, 60)); sim(e, 'bear', '', .5); assert.ok(e.snapshot().pz[i].lit);
+    });
+    for (const [k, who, x, why] of [[7, 'tiger', 790, 'H: cổng chặn khi chưa nhập mã'], [8, 'bear', 330, 'I: Gấu không qua cửa hành lang dưới khi Hổ chưa nhập'], [9, 'bear', 450, 'J: Gấu không lọt khe giữa hai phòng'],
+      [10, 'bear', 744, 'K: Gấu không qua gờ khi chưa bật đèn'], [12, 'tiger', 828, 'M: cổng chặn khi chưa ghép mã'], [13, 'bear', 500, 'N: cổng giữa suối chặn khi chưa bật đèn'], [14, 'bear', 760, 'O: cổng chặn khi chưa nhớ đúng'], [15, 'bear', 776, 'P: cổng cuối chặn khi chưa đủ mã']])
+      it(why + ' (nhảy + kỹ năng liên tục 20 giây)', () => {
+        const e = fresh(); place(e, { stage: k, bear: [Z(k, 20)], tiger: [Z(k, 60)] }); sim(e, who, 'R', 20, spam(20));
+        assert.ok(e.snapshot()[who].x + (who === 'bear' ? BW : TW) <= Z(k, x));
+      });
   },
   'W2-03': ({ fresh, place, sim, spam }) => {
     it('A: Gấu một mình (đẩy hộp, nhảy liên tục) không qua cổng khi Hổ chưa gạt cần', () => {

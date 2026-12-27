@@ -117,6 +117,30 @@ function kit() {
   return { hop, walk, idle, wait, tigerDJ, tigerJump, bearJump, bearOn, tigerOn, slam, dash, station, goal, bf, tf, enterPad, code, scale };
 }
 
+// Khu mở rộng: chỉ số cơ cấu lấy từ TOẠ ĐỘ trong dữ liệu màn (không đếm tay), trạm lấy theo thứ tự khu.
+function ext(K, id) {
+  const L = LEVELS.find((l) => l.id === id), { walk, wait } = K;
+  const st = [...L.cp.map((x, i) => [x, 'cp', i]), ...(L.pass || []).map((x, i) => [x, 'ps', i])].sort((a, b) => a[0] - b[0]);
+  const xOf = (q) => (q.lanes ? q.lanes[0] : q.x0 !== undefined ? q.x0 : Array.isArray(q.a) ? q.a[0] : q.a ? q.a.x : q.show ? q.show.x : q.pads ? q.pads[0].x : q.x);
+  const at = (k) => { const f = (a) => (a || []).map((q, i) => [xOf(q), i]).filter(([x]) => x >= 850 * k && x < 850 * (k + 1)).map(([, i]) => i); return { lv: f(L.levers), pad: f(L.pads), sw: f(L.slamPads), ob: f(L.obstacles), xb: f(L.boxes), pz: f(L.puzzles), crk: f(L.cracks) }; };
+  const fin = (d, k) => K.station(d, k, st[k][1], st[k][2]);
+  const up = (d, cond, what) => { d.hold('', '', 0.01, false, true); d.hold('', '', 0.3); d.hold('', '', 0.01, false, true); d.until('', '', cond, what, { max: 3 }); };   // Hổ nhảy kép thẳng đứng
+  const upR = (d, y, what, dirn = 'R') => { d.hold('', '', 0.01, false, true); d.hold('', '', 0.3); d.hold('', '', 0.01, false, true); d.hold('', '', 0.15); d.until('', dirn, K.tigerOn(y), what, { max: 3 }); };   // …rồi lái ngang lên gờ
+  const low = (who) => (s) => s[who].grounded && (who === 'bear' ? K.bf(s) : K.tf(s)) > 399;
+  const bj = (d, what) => { d.hold('', '', 0.01, true); d.until('', '', (s) => s.bear.grounded && s.bear.vy === 0, what, { max: 2 }); };
+  const tj = (d, what) => { d.hold('', '', 0.01, false, true); d.until('', '', (s) => s.tiger.grounded && s.tiger.vy === 0, what, { max: 3 }); };
+  const go = (d, who, k, x, what, o = {}) => {
+    if (who === 'tiger' && d.s.riding) K.hop(d, 'tiger', d.s.tiger.x + 20 < Z(k, x) ? 'R' : 'L', 0.4, (s) => s.tiger.grounded && !s.riding, 'Hổ xuống khỏi đầu Gấu');
+    walk(d, who, Z(k, x), what, { hopOn: false, ...o });
+  };
+  const got = (d, item) => wait(d, (s) => !!s.ledger.got[item], 'nhặt ' + item, 0.3);
+  const ride = (d, k, x, what = 'Hổ nhảy lên đầu Gấu') => { go(d, 'bear', k, x, 'Gấu đứng chờ Hổ'); go(d, 'tiger', k, x - 55, 'Hổ lùi lấy đà'); K.hop(d, 'tiger', 'R', 0.22, (s) => s.riding, what); };
+  const slamAt = (d, k, x, what) => { go(d, 'bear', k, x, what); K.slam(d); };
+  // Hai người chia nhau một chuỗi: who(pad) chọn người nhập từng nút.
+  const split = (d, i, who) => { const q = pzOf(d.s, i); for (const c of q.seq) { const P = q.pads.find((p) => p.sym === c); K.enterPad(d, who(P), P, q.id + ' ' + c); } wait(d, (s) => s.pz[i].ok, q.id + ' đúng', 1); };
+  return { L, at, fin, up, upR, low, bj, tj, go, got, ride, slamAt, split };
+}
+
 // ---------------------------------------------------------------- W2-01
 function w2_01(opt = {}) {
   const K = kit(), { walk, wait, tigerDJ, tigerJump, bearJump, bearOn, tigerOn, slam, dash, station } = K;
@@ -450,9 +474,105 @@ function w2_02(opt = {}) {
       tigerJump(d, '', (s) => s.riding && s.tiger.vy === 0, 'Hổ nhảy thẳng lên rồi rơi lại đầu Gấu'); wait(d, got('w2b-g-crys-t'), 'pha lê 🐯', 0.1);
     }
     walk(d, 'bear', Z(6, 800), 'Gấu cõng Hổ lội qua suối', { hopOn: false });
-    K.goal(d, Z(6, 820));
+    station(d, 6, 'cp', 4);
   };
-  return { zones: [A, B, C, D, E, F, G], kit: K };
+  const X = ext(K, 'W2-02'), { at, fin, up, upR, low, bj, tj, go, ride, slamAt, split } = X, ex = opt.extras;
+  const pick = (d, id) => X.got(d, id);
+  const H = (d) => {
+    const { pz } = at(7);
+    go(d, 'tiger', 7, 275, 'Hổ tới bia tối'); wait(d, (s) => s.tiger.grounded && !s.pz[pz[0]].lit, 'bia chưa sáng', 1);
+    go(d, 'bear', 7, 105, 'Gấu GIỮ ĐÈN'); wait(d, (s) => s.pz[pz[0]].lit, 'bia sáng', 0.5);
+    if (ex) { bj(d, 'Gấu nhảy lấy pha lê'); pick(d, 'w2b-h-crys-b'); go(d, 'tiger', 7, 370, 'Hổ dưới pha lê'); tj(d, 'Hổ nhảy'); pick(d, 'w2b-h-crys-t'); }
+    K.code(d, 'tiger', pz[0], 'đèn soi bia');
+    go(d, 'tiger', 7, 870, 'Hổ xuống bục', { stop: (s) => low('tiger')(s) && s.tiger.x > Z(7, 740) });
+    fin(d, 7);
+  };
+  const I = (d) => {
+    const { pz } = at(8);
+    go(d, 'bear', 8, 245, 'Gấu đọc bia dưới'); wait(d, (s) => s.pz[pz[0]].lit, 'bia dưới sáng', 0.5);
+    go(d, 'tiger', 8, 110, 'Hổ dưới mép vách'); upR(d, 220, 'Hổ lên hành lang trên');
+    K.code(d, 'tiger', pz[0], 'phòng trên');
+    go(d, 'tiger', 8, 680, 'Hổ đọc bia trên', { stop: (s) => s.pz[pz[1]].lit && s.tiger.x > Z(8, 655) }); wait(d, (s) => s.pz[pz[1]].lit, 'bia trên sáng', 1);
+    if (ex) { go(d, 'tiger', 8, 590, 'Hổ dưới pha lê'); tj(d, 'Hổ nhảy'); pick(d, 'w2b-i-crys-t'); }
+    K.code(d, 'bear', pz[1], 'phòng dưới');
+    fin(d, 8);
+  };
+  const J = (d) => {
+    const { pz } = at(9);
+    go(d, 'bear', 9, 140, 'Gấu đứng đá XEM'); wait(d, (s) => s.pz[pz[0]].t > 0, 'pha lê sáng', 0.5);
+    go(d, 'tiger', 9, 500, 'Hổ chui khe sang phòng phải');
+    split(d, pz[0], (P) => (P.x < Z(9, 450) ? 'bear' : 'tiger'));
+    if (ex) {
+      go(d, 'tiger', 9, 730, 'Hổ xuống dưới pha lê', { stop: (s) => low('tiger')(s) && Math.abs(s.tiger.x + 20 - Z(9, 730)) < 3 }); up(d, low('tiger'), 'Hổ nhảy kép'); pick(d, 'w2b-j-crys-t');
+      go(d, 'bear', 9, 200, 'Gấu dưới pha lê'); bj(d, 'Gấu nhảy'); pick(d, 'w2b-j-crys-b');
+    }
+    fin(d, 9);
+  };
+  const Kk = (d) => {
+    const { lv } = at(10);
+    go(d, 'tiger', 10, 274, 'Hổ dưới bục đèn'); up(d, tigerOn(190), 'Hổ lên bục đèn'); wait(d, (s) => s.lv[lv[0]], 'đèn bật', 0.5);
+    if (ex) {
+      go(d, 'bear', 10, 670, 'Gấu vào hốc'); go(d, 'tiger', 10, 640, 'Hổ vào hốc', { stop: (s) => s.ledger.got['w2b-k-chest'] }); pick(d, 'w2b-k-chest');
+    }
+    go(d, 'bear', 10, 365, 'Gấu trước bậc sáng'); K.hop(d, 'bear', 'R', 0.2, bearOn(330), 'Gấu lên bậc 1');
+    go(d, 'bear', 10, 445, 'Gấu mép bậc 1'); K.hop(d, 'bear', 'R', 0.3, bearOn(262), 'Gấu lên bậc 2');
+    go(d, 'bear', 10, 530, 'Gấu mép bậc 2'); K.hop(d, 'bear', 'R', 0.35, bearOn(195), 'Gấu lên gờ');
+    go(d, 'bear', 10, 830, 'Gấu xuống bên phải gờ', { stop: low('bear') });
+    go(d, 'tiger', 10, 415, 'Hổ dưới bậc 1', { stop: (s) => low('tiger')(s) && Math.abs(s.tiger.x + 20 - Z(10, 415)) < 3 }); tj(d, 'Hổ lên bậc 1');
+    K.hop(d, 'tiger', 'R', 0.3, tigerOn(262), 'Hổ lên bậc 2'); K.hop(d, 'tiger', 'R', 0.4, tigerOn(195), 'Hổ lên gờ');
+    if (ex) { go(d, 'tiger', 10, 660, 'Hổ dưới pha lê'); tj(d, 'Hổ nhảy'); pick(d, 'w2b-k-crys-t'); }
+    fin(d, 10);
+  };
+  const Lk = (d) => {
+    const { ob } = at(11);
+    go(d, 'bear', 11, 125, 'Gấu giữ đèn đầu'); wait(d, (s) => s.ob[ob[0]].k === 0, 'chông 1 thụt', 1);
+    go(d, 'tiger', 11, 455, 'Hổ sang đảo giữ đèn giữa'); wait(d, (s) => s.ob[ob[1]].k === 0, 'chông 2 thụt', 1);
+    go(d, 'bear', 11, 450, 'Gấu sang đảo'); if (ex) { bj(d, 'Gấu nhảy'); pick(d, 'w2b-l-crys-b'); }
+    go(d, 'bear', 11, 775, 'Gấu giữ đèn cuối');
+    if (ex) { go(d, 'tiger', 11, 615, 'Hổ dưới pha lê'); up(d, low('tiger'), 'Hổ nhảy kép'); pick(d, 'w2b-l-crys-t'); }
+    go(d, 'tiger', 11, 840, 'Hổ qua chông 2'); fin(d, 11);
+  };
+  const M = (d) => {
+    const { pz } = at(12), b = (n) => (s) => s.pz[pz[0]].lit & n;
+    go(d, 'bear', 12, 230, 'Gấu GIỮ ĐÈN'); if (ex) { bj(d, 'Gấu nhảy'); pick(d, 'w2b-m-crys-b'); }
+    go(d, 'tiger', 12, 262, 'Hổ dưới mép gờ'); upR(d, 170, 'Hổ lên gờ'); go(d, 'tiger', 12, 335, 'Hổ đọc bia trên'); wait(d, b(2), 'bia trên sáng', 0.5);
+    go(d, 'tiger', 12, 412, 'Hổ GIỮ ĐÈN trên gờ'); if (ex) { tj(d, 'Hổ nhảy'); pick(d, 'w2b-m-crys-t'); }
+    go(d, 'bear', 12, 110, 'Gấu đọc bia dưới'); wait(d, b(1), 'bia dưới sáng', 0.5);
+    go(d, 'tiger', 12, 255, 'Hổ xuống gờ bên trái', { stop: low('tiger') });
+    K.code(d, 'tiger', pz[0], 'đèn cho nhau');
+    go(d, 'tiger', 12, 870, 'Hổ xuống bục', { stop: (s) => low('tiger')(s) && s.tiger.x > Z(12, 790) }); fin(d, 12);
+  };
+  const N = (d) => {
+    const { lv } = at(13);
+    ride(d, 13, 100); go(d, 'bear', 13, 375, 'Gấu cõng Hổ dưới bục đèn');
+    d.hold('', '', 0.01, false, true); d.hold('', '', 0.4); d.hold('', '', 0.01, false, true); wait(d, tigerOn(105), 'Hổ nhảy kép từ đầu Gấu lên bục', 2); wait(d, (s) => s.lv[lv[0]], 'đèn bật: cổng mở', 0.5);
+    go(d, 'bear', 13, 445, 'Gấu đón bên phải bục'); go(d, 'tiger', 13, 470, 'Hổ bước xuống đầu Gấu', { stop: (s) => s.riding }); wait(d, (s) => s.riding, 'Hổ ngồi lại', 1);
+    if (ex) { go(d, 'bear', 13, 660, 'Gấu dưới pha lê'); d.hold('', '', 0.01, false, true); wait(d, (s) => s.riding && s.tiger.vy === 0, 'Hổ nhảy rồi đáp lại', 2); pick(d, 'w2b-n-crys-t'); }
+    go(d, 'bear', 13, 790, 'Gấu cõng Hổ lên bờ'); fin(d, 13);
+  };
+  const O = (d) => {
+    const { pz } = at(14);
+    go(d, 'tiger', 14, 130, 'Hổ dưới đá XEM'); up(d, tigerOn(232), 'Hổ lên đá XEM'); wait(d, (s) => s.pz[pz[0]].t > 0, 'pha lê sáng', 0.5);
+    if (ex) { K.hop(d, 'tiger', 'R', 0.45, low('tiger'), 'Hổ nhảy lấy pha lê'); pick(d, 'w2b-o-crys-t'); go(d, 'tiger', 14, 100, 'Hổ nhường lối'); }
+    K.code(d, 'bear', pz[0], 'ký ức trong tối');
+    if (ex) { go(d, 'bear', 14, 255, 'Gấu dưới pha lê'); bj(d, 'Gấu nhảy'); pick(d, 'w2b-o-crys-b'); }
+    fin(d, 14);
+  };
+  const P = (d) => {
+    const { pz, lv, sw } = at(15), b = (n) => (s) => s.pz[pz[0]].lit & n;
+    go(d, 'tiger', 15, 86, 'Hổ dưới bục đèn'); up(d, tigerOn(200), 'Hổ lên bục đèn'); wait(d, (s) => s.lv[lv[0]], 'đèn 1', 0.5);
+    go(d, 'bear', 15, 190, 'Gấu đọc bia 1'); wait(d, b(1), 'bia 1 sáng', 0.5);
+    slamAt(d, 15, 265, 'Gấu dậm công tắc đèn'); wait(d, (s) => s.sw[sw[0]], 'đèn 2', 0.5);
+    go(d, 'bear', 15, 340, 'Gấu GIỮ ĐÈN'); go(d, 'tiger', 15, 262, 'Hổ dưới mép gờ', { stop: (s) => low('tiger')(s) && Math.abs(s.tiger.x + 20 - Z(15, 262)) < 3 });
+    upR(d, 170, 'Hổ lên gờ'); go(d, 'tiger', 15, 335, 'Hổ đọc bia 2'); wait(d, b(2), 'bia 2 sáng', 0.5);
+    if (ex) { tj(d, 'Hổ nhảy'); pick(d, 'w2b-p-crys-t'); }
+    go(d, 'tiger', 15, 450, 'Hổ đọc bia 3', { stop: (s) => low('tiger')(s) && b(4)(s) }); wait(d, b(4), 'bia 3 sáng', 1);
+    K.code(d, 'tiger', pz[0], 'đại sảnh');
+    if (ex) { go(d, 'bear', 15, 450, 'Gấu dưới pha lê'); bj(d, 'Gấu nhảy'); pick(d, 'w2b-p-crys-b'); }
+    go(d, 'tiger', 15, 870, 'Hổ xuống bục', { stop: (s) => low('tiger')(s) && s.tiger.x > Z(15, 772) })
+    K.goal(d, Z(15, 820));
+  };
+  return { zones: [A, B, C, D, E, F, G, H, I, J, Kk, Lk, M, N, O, P], kit: K };
 }
 
 // ---------------------------------------------------------------- W2-03

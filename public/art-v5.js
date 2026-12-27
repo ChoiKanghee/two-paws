@@ -662,7 +662,7 @@ if (ART.v5) (function () {
     const E = envOf(); if (!E) return basePad(q, i);
     const y = q.y || ground, on = !!padOn[i];
     padV5(q, y, on);
-    pill(on ? 'ĐANG GIỮ' : (q.label || 'NÚT GIỮ'), q.x + q.w / 2, y - 13, on ? '#e3f6e6' : '#fffaf0');
+    pill(padText(q, on), q.x + q.w / 2, q.load ? y + 24 : y - 13, on ? '#e3f6e6' : '#fffaf0');
   };
   function padV5(q, y, on) {
     rr(q.x - 3, y - 3, q.w + 6, 6, 3, '#4a3d36');
@@ -1121,7 +1121,7 @@ if (ART.v5) (function () {
   function card(x, y, w, h, bg = CARD, frame = FRAME) { rr(x, y, w, h, 10, bg); c.strokeStyle = frame; c.lineWidth = 3; c.beginPath(); c.roundRect(x, y, w, h, 10); c.stroke(); }
   const basePz = drawPuzzle;
   drawPuzzle = function (q, s) {
-    if (!envOf() || !['code', 'memory', 'scale'].includes(q.type)) return basePz(q, s);
+    const E = envOf(); if (!E || !['code', 'memory', 'scale'].includes(q.type)) return basePz(q, s);
     if (q.type === 'scale') return scaleV5(q, s);
     const roleIcon = (r) => (r === 'bear' ? '🐻' : r === 'tiger' ? '🐯' : '🐻🐯');
     (q.pads || []).forEach((p, k) => {
@@ -1135,16 +1135,16 @@ if (ART.v5) (function () {
       const sh = q.show, cx = sh.x + sh.w / 2, y = sh.y ?? ground, show = s.t > 0, w = q.seq.length * 44 + 20;
       rr(sh.x, y - 7, sh.w, 9, 4, show ? '#f2b94a' : '#a07a52'); pill('XEM', cx, y + 26);
       if (show) glowAt(cx, 160, w * .6, '#ffe08a'); card(cx - w / 2, 130, w, 60, show ? '#fff6d8' : '#eadfc8');
-      for (let j = 0; j < q.seq.length; j++) { const sx = cx - w / 2 + 32 + j * 44; if (show) sym(q.seq[j], sx, 160, 14, '#fff6d8'); else text('?', sx, 168, 22, '#b3a88f', 'center'); }
+      for (let j = 0; j < q.seq.length; j++) { const sx = cx - w / 2 + 32 + j * 44; if (show && memLit(q, s, j)) { if (q.glow) glowAt(sx, 160, 26, E.crystal); sym(q.seq[j], sx, 160, 14, '#fff6d8'); } else text('?', sx, 168, 22, '#b3a88f', 'center'); }
       if (show) rr(cx - w / 2 + 10, 196, (w - 20) * s.t / (q.time ?? 4), 5, 3, '#e3a93f');
       pill(show ? 'NHỚ THỨ TỰ NÀY!' : 'BƯỚC LÊN ĐÁ "XEM" ĐỂ XEM LẠI', cx, 120, '#fffaf0', '#5f5440', 12);
     }
     if (q.type === 'code') (q.clues || (q.clue ? [q.clue] : [])).forEach((cl, j) => {
-      const cx = cl.x + cl.w / 2, fy = cl.y ?? ground, lit = s.ok || (q.clues ? (s.lit >> j) & 1 : s.lit), nums = cl.nums || q.seq.map((_, n) => n + 1), by = Math.min(130, fy - 118);
+      const cx = cl.x + cl.w / 2, fy = cl.y ?? ground, lit = s.ok || (q.clues ? (s.lit >> j) & 1 : s.lit), nums = cl.nums || q.seq.map((_, n) => n + 1), by = cl.by ?? Math.min(130, fy - 118);
       rr(cl.x, fy - 5, cl.w, 7, 3, lit ? '#f2b94a' : '#a07a52'); line(cx, fy - 6, cx, by + 60, '#5b3a26', 5);
       const w = nums.length * 44 + 20; if (lit) glowAt(cx, by + 30, w * .6, '#ffe08a'); card(cx - w / 2, by, w, 60, lit ? '#fff6d8' : '#eadfc8');
       nums.forEach((n, k) => { const sx = cx - w / 2 + 32 + k * 44; if (lit) sym(q.seq[n - 1], sx, by + 26, 13, '#fff6d8'); else text('?', sx, by + 34, 22, '#b3a88f', 'center'); if (q.clues) text(String(n), sx, by + 55, 10, '#8a7b5c', 'center'); });
-      const lab = q.clues ? (lit ? 'BIA ' + (j + 1) + ' · VỊ TRÍ ' + nums.join(', ') : roleIcon(cl.who || 'any') + ' ĐỌC BIA ' + (j + 1)) : lit ? 'BẢNG MÃ' : roleIcon(cl.who) + ' ĐỨNG ĐÂY ĐỂ ĐỌC MÃ';
+      const lab = clueDark(cl) && !s.ok ? '💡 BIA CHƯA SÁNG' : q.clues ? (lit ? 'BIA ' + (j + 1) + ' · VỊ TRÍ ' + nums.join(', ') : roleIcon(cl.who || 'any') + ' ĐỌC BIA ' + (j + 1)) : lit ? 'BẢNG MÃ' : roleIcon(cl.who) + ' ĐỨNG ĐÂY ĐỂ ĐỌC MÃ';
       if (fy < ground - 1) { c.font = '700 12px system-ui'; pill(lab, cx + w / 2 + 15 + c.measureText(lab).width / 2, by + 34, '#fffaf0', '#5f5440', 12); } else pill(lab, cx, by - 8, '#fffaf0', '#5f5440', 12);   // bia trên gờ cao: nhãn bên phải (phía trên là HUD)
     });
     const P = pzPos(q), n = q.seq.length, w = n * 44 + 20, bad = s.err > 0, bg = s.ok ? '#d9ecd2' : bad && blinkOn(120) ? '#f2d0c4' : CARD;

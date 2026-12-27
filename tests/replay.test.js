@@ -67,9 +67,9 @@ describe('Replayability: danh mục biến thể (Puzzle Variant Catalog)', () =
 });
 
 describe('Replayability · World 2: danh mục và luật cân', () => {
-  it('World 2: 5 mật mã + 3 ghi nhớ + Memory Battle + 3 cân đều random hóa', () => {
+  it('World 2: mọi mật mã, ghi nhớ, Memory Battle + 3 cân đều random hóa', () => {
     assert.deepEqual(W2.map((x) => [x.L.id, x.s.map((o) => o.id + ':' + opts(o).length).join(',')]), [
-      ['W2-01', 'w2a-code:4,w2a-scale:4,w2a-mem:8'], ['W2-02', 'w2b-code:8,w2b-scale:4,w2b-mem:8,w2b-memo:8'],
+      ['W2-01', 'w2a-code:4,w2a-scale:4,w2a-mem:8'], ['W2-02', 'w2b-code:8,w2b-scale:4,w2b-mem:8,w2b-light:8,w2b-twin-a:4,w2b-twin-b:4,w2b-song:8,w2b-swap:8,w2b-dark:8,w2b-final:8,w2b-memo:8'],
       ['W2-03', 'w2c-scale:4,w2c-code:4'], ['W2-04', 'w2d-code:4'], ['W2-05', 'w2e-code:8,w2e-mem:8']]);
   });
   it('mã nhiều bia (W2-02, W2-04, W2-05): mỗi bia hiện đúng phần của chuỗi của biến thể; các bia phủ đủ mọi vị trí', () => {

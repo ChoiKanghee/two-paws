@@ -488,7 +488,7 @@
   const sx = (q, o) => (q ? { ...q, x: q.x + o } : q);
   function shiftPz(q, o) {
     const r = { ...q };
-    for (const k of ['clue', 'show', 'a', 'b']) if (r[k]) r[k] = sx(r[k], o);
+    for (const k of ['clue', 'show', 'a', 'b', 'board']) if (r[k]) r[k] = sx(r[k], o);
     if (r.clues) r.clues = r.clues.map((c) => sx(c, o));
     if (r.pads) r.pads = r.pads.map((c) => sx(c, o));
     return r;
@@ -560,7 +560,7 @@
   }
   function zoneLevel(meta, zones) {
     const L = { ...meta, cp: [], spawns: [], pass: [], passSpawns: [], cams: [], hints: [], zoneNames: [], floors: [], walls: [], plat: [], levers: [], pads: [], bridges: [],
-      items: [], puzzles: [], obstacles: [], cracks: [], slamPads: [], terrain: [], boxes: [], water: [], spikes: [], lakes: [], signs: [], mud: [] };
+      items: [], puzzles: [], obstacles: [], cracks: [], slamPads: [], terrain: [], boxes: [], water: [], spikes: [], lakes: [], signs: [], mud: [], lamps: [], dust: [] };
     const n = zones.length;
     zones.forEach((f, k) => {
       const o = ZW * k, X = (x) => o + x, last = k === n - 1;
@@ -576,6 +576,7 @@
         gate(x, on, w = 24, kind) { L.walls.push({ x: X(x), y: -300, w, h: 700, on, ...(kind ? { kind } : {}) }); },
         plat(x, y, w, h = 16, kind) { L.plat.push({ x: X(x), y, w, h, ...(kind ? { kind } : {}) }); },
         lever(x, y = 361, label) { return sig(L.levers, 'l', { x: X(x), y, w: 32, h: 39, ...(label ? { label } : {}) }); },
+        scalePad(x, w, load, y) { return sig(L.pads, 'p', { x: X(x), w, who: 'any', load, label: '⚖ ' + load, ...(y === undefined ? {} : { y }) }); },   // chỉ bật khi tải đúng bằng `load`
         pad(x, w, who = 'any', label, y) { return sig(L.pads, 'p', { x: X(x), w, who, ...(label ? { label } : {}), ...(y === undefined ? {} : { y }) }); },
         bridge(x, y, w, show, h = 14, kind) { L.bridges.push({ x: X(x), y, w, h, show, ...(kind ? { kind } : {}) }); },
         item(id, kind, x, y, who, score) { return sig(L.items, 'g', { id, kind, x: X(x), y, ...(who ? { who } : {}), ...(score ? { score } : {}) }); },
@@ -583,6 +584,8 @@
         slamPad(x, w, y) { return sig(L.slamPads, 's', { x: X(x), w, ...(y === undefined ? {} : { y }) }); },
         box(x, y = 350, reset, skin) { L.boxes.push({ x: X(x), y, w: 50, h: 50, ...(reset ? { reset } : {}), ...(skin ? { skin } : {}) }); return L.boxes.length - 1; },
         terrain(pts, opt = {}) { L.terrain.push({ pts: pts.map(([x, y]) => [X(x), y]), ...opt }); },
+        lamp(x, y, on) { L.lamps.push({ x: X(x), y, on }); },   // đèn pha lê treo: chỉ để vẽ, sáng theo biểu thức tín hiệu
+        dust(x, w) { L.dust.push({ x: X(x), w }); },            // bụi đá rơi từ trần: chỉ để vẽ
         water(x, w) { L.water.push({ x: X(x), w }); },
         spikes(x, w) { L.spikes.push({ x: X(x), w }); },
         puzzle(q) { return sig(L.puzzles, 'z', shiftPz(q, o)); },
@@ -786,14 +789,24 @@
       z.goal(820);
     },
   ]);
-  //  W2-02 "Mật mã trong bóng tối" · 7 khu · 4 checkpoint · 2 cửa chuyển khu · mini game Đấu trí ghi nhớ (tùy chọn).
+  //  W2-02 "Mật mã trong bóng tối" · 16 khu · 9 checkpoint · 6 cửa chuyển khu · mini game Đấu trí ghi nhớ (tùy chọn).
   //  A Hai hành lang     kệ đá chia hai tầng: Hổ giữ nút trên kệ mở cửa hành lang dưới cho Gấu; Gấu giữ NÚT NẶNG mở vách hành lang trên cho Hổ   → cửa chuyển khu
   //  B Mật mã ghép đôi   bia 1 dưới đất chỉ Gấu đọc (số 1–2), bia 2 trên gờ cao chỉ Hổ đọc (số 3–4); nhập trên bốn bục ký hiệu                    → CP1
   //  C Hốc pha lê ẩn     bậc đá lên lối trên; nhánh Gấu: hộp vào ĐẶT HỘP mở hốc dưới (rương chung); nhánh Hổ: gờ cao; vực 170: Hổ nhảy qua giữ nút → CP2
   //  D Cầu cân trọng lượng hộp trên gờ; Gấu đẩy rơi rồi đẩy lên bàn cân trái; Gấu bàn phải, Hổ trên hộp (3 = 2 + 1) → cầu đá qua vực 300         → CP3
   //  E Hành lang đá rơi  năm làn đá, hai mái trú; Hổ chui khe dưới cửa đá gạt cần, cửa mở hẳn cho Gấu                                          → CP4
   //  F Bia ký ức         chuỗi 4 ký hiệu, bục thấp (ai cũng lên) và bục cao (chỉ Hổ); cửa đá; biển Đấu trí ghi nhớ sau cửa                        → cửa chuyển khu
-  //  G Suối ngầm         suối rộng 650 (Hổ không vượt nổi kể cả nhảy kép + Dash): Hổ ngồi trên đầu Gấu, Gấu lội qua → lửa trại
+  //  G Suối ngầm         suối rộng 650 (Hổ không vượt nổi kể cả nhảy kép + Dash): Hổ ngồi trên đầu Gấu, Gấu lội qua                    → CP5
+  //  Khu mở rộng (ánh sáng điều khiển thông tin: bia `on` chỉ sáng khi có người giữ / bật đèn):
+  //  H Đèn soi bia       Gấu giữ đèn, Hổ đọc và nhập trên bục cao                                       → cửa chuyển khu
+  //  I Hai phòng kín     hai hành lang chồng nhau: Gấu đọc cho Hổ nhập, rồi đổi vai                     → CP6
+  //  J Khúc ca pha lê    chuỗi 5 pha lê sáng lần lượt, bục chia hai phòng                               → cửa chuyển khu
+  //  K Bậc thang ánh sáng Hổ bật đèn hiện bậc cho Gấu; hốc phụ có rương chung                           → CP7
+  //  L Lối chông pha lê  hai bãi chông thụt khi có người giữ đèn ở một đầu                              → cửa chuyển khu
+  //  M Đèn cho nhau      mỗi người giữ đèn soi bia của người kia                                        → CP8
+  //  N Suối đèn ngầm     nhảy kép từ đầu Gấu lên bục giữa suối, bật đèn mở cổng                         → cửa chuyển khu
+  //  O Ký ức trong tối   Hổ xem trên gờ, Gấu nhập chuỗi 5 ký hiệu                                       → CP9
+  //  P Đại sảnh ánh sáng ba bia, ba cách thắp đèn, mật mã 5 ký hiệu                                     → lửa trại
   const W2_02 = zoneLevel({ id: 'W2-02', name: 'Mật mã trong bóng tối', start: [60, 20], hint: 'Kệ đá chia hai hành lang: mỗi người mở đường cho người kia (GIỮ CỬA, NÚT NẶNG).' }, [
     (z) => {
       z.name('Hai hành lang');
@@ -877,6 +890,118 @@
       z.hint('Suối quá rộng cho Hổ: ngồi trên đầu Gấu. Pha lê trên cao: Hổ nhảy thẳng lên từ đầu Gấu.');
       z.water(140, 650);
       z.item('w2b-g-crys-b', 'crystal', 300, 375, 'bear'); z.item('w2b-g-crys-t', 'crystal', 470, 200, 'tiger');
+      z.cp();
+    },
+    (z) => {
+      z.name('Đèn soi bia');
+      z.hint('Gấu đứng GIỮ ĐÈN thì bia của Hổ mới sáng. Hổ đọc ba ký hiệu rồi nhảy lên các bục cao theo đúng thứ tự.');
+      const hold = z.pad(60, 60, 'bear', 'GIỮ ĐÈN'); z.lamp(170, 110, hold);
+      const xs = [420, 510, 600, 690], syms = ['moon', 'tri', 'sq', 'cir'];
+      xs.forEach((x) => z.plat(x, 290, 44, 12, 'stone'));
+      const code = z.puzzle({ id: 'w2b-light', type: 'code', input: 'tiger', seq: ['sq', 'moon', 'cir'], done: 'Đọc đúng dưới ánh đèn! Cổng đá đã mở',
+        clue: { x: 220, w: 110, who: 'tiger', on: hold }, pads: xs.map((x, i) => ({ x, w: 44, y: 290, sym: syms[i] })) });
+      z.gate(790, '!' + code);
+      z.item('w2b-h-crys-b', 'crystal', 122, 300, 'bear'); z.item('w2b-h-crys-t', 'crystal', 370, 215, 'tiger');
+      z.pass();
+    },
+    (z) => {
+      z.name('Hai phòng kín');
+      z.hint('Gấu ở hành lang dưới đọc bia cho Hổ nhập ở trên. Cửa mở thì đổi vai: Hổ đọc bia trên, Gấu nhập ở dưới.');
+      z.wall(150, 220, 610, 24);                         // vách ngăn hai hành lang: mặt trên y 220 (chỉ Hổ lên được), dưới cao 156
+      const a = z.puzzle({ id: 'w2b-twin-a', type: 'code', input: 'tiger', seq: ['tri', 'sq', 'cir'], done: 'Hổ nhập đúng! Cửa hành lang dưới đã mở',
+        clue: { x: 200, w: 90, who: 'bear', by: 250 }, board: { x: 500, y: 130 }, pads: [190, 270, 350].map((x, i) => ({ x, w: 44, y: 170, sym: ['cir', 'tri', 'sq'][i] })) });
+      [190, 270, 350].forEach((x) => z.plat(x, 170, 44, 12, 'stone'));
+      z.wall(330, 244, 20, 156, '!' + a);
+      const b = z.puzzle({ id: 'w2b-twin-b', type: 'code', input: 'bear', seq: ['moon', 'flower', 'tri'], done: 'Gấu nhập đúng! Cổng cuối đã mở',
+        clue: { x: 640, w: 80, y: 220, who: 'tiger' }, board: { x: 522, y: 270 }, pads: [390, 500, 610].map((x, i) => ({ x, w: 44, y: 372, sym: ['tri', 'moon', 'flower'][i] })) });
+      [390, 500, 610].forEach((x) => z.plat(x, 372, 44, 12, 'stone'));
+      z.gate(800, '!' + b);
+      z.lamp(110, 90, a); z.lamp(800, 110, b);
+      z.item('w2b-i-crys-b', 'crystal', 700, 330, 'bear'); z.item('w2b-i-crys-t', 'crystal', 590, 150, 'tiger');
+      z.cp();
+    },
+    (z) => {
+      z.name('Khúc ca pha lê');
+      z.hint('Đá XEM làm pha lê sáng lần lượt. Hổ chui khe sang phòng phải, Gấu ở phòng trái: chia nhau nhảy lên bục theo thứ tự đã sáng.');
+      const xs = [240, 350, 530, 640], syms = ['sq', 'moon', 'cir', 'tri'];
+      xs.forEach((x) => z.plat(x, 340, 50, 12, 'stone'));
+      const mem = z.puzzle({ id: 'w2b-song', type: 'memory', glow: true, show: { x: 110, w: 60 }, time: 6, input: 'any', seq: ['moon', 'tri', 'sq', 'cir', 'moon'], done: 'Khúc ca vang lên! Vách và cổng đã mở',
+        pads: xs.map((x, i) => ({ x, w: 50, y: 340, sym: syms[i] })) });
+      z.wall(450, -300, 24, 640, '!' + mem);             // vách giữa hai phòng, khe thấp 60 (chỉ Hổ)
+      z.gate(780, '!' + mem);
+      z.item('w2b-j-crys-b', 'crystal', 200, 300, 'bear'); z.item('w2b-j-crys-t', 'crystal', 730, 235, 'tiger');
+      z.pass();
+    },
+    (z) => {
+      z.name('Bậc thang ánh sáng');
+      z.hint('Hổ lên bục cao BẬT ĐÈN: bậc pha lê hiện ra cho Gấu leo lên gờ. Hốc dưới gờ là đường phụ, có rương chung.');
+      const l = (z.plat(230, 190, 90), z.lever(258, 151, 'BẬT ĐÈN'));
+      z.bridge(380, 330, 70, l, 12, 'step'); z.bridge(470, 262, 70, l, 12, 'step');
+      z.wall(560, 195, 200, 24); z.wall(744, 219, 16, 181);   // gờ đá cao 205 chắn đường; bên dưới là hốc cụt
+      z.lamp(652, 290, l);
+      z.item('w2b-k-chest', 'chest', 705, 380, 'both');
+      z.item('w2b-k-crys-b', 'crystal', 610, 375, 'bear'); z.item('w2b-k-crys-t', 'crystal', 660, 110, 'tiger');
+      z.cp();
+    },
+    (z) => {
+      z.name('Lối chông pha lê');
+      z.hint('Chông thụt xuống khi có người đứng GIỮ ĐÈN ở một trong hai đầu. Người qua trước giữ đèn cho người sau.');
+      const p0 = z.pad(100, 50, 'any', 'GIỮ ĐÈN'), p1 = z.pad(430, 50, 'any', 'GIỮ ĐÈN'), p2 = z.pad(750, 50, 'any', 'GIỮ ĐÈN');
+      z.ob({ type: 'spikes', x: 190, w: 220, down: p0 + '|' + p1 }); z.ob({ type: 'spikes', x: 505, w: 220, down: p1 + '|' + p2 });
+      z.lamp(125, 150, p0); z.lamp(455, 150, p1); z.lamp(775, 150, p2);
+      z.item('w2b-l-crys-b', 'crystal', 455, 300, 'bear'); z.item('w2b-l-crys-t', 'crystal', 615, 230, 'tiger');
+      z.pass();
+    },
+    (z) => {
+      z.name('Đèn cho nhau');
+      z.hint('Đèn của Gấu soi bia trên gờ cho Hổ, đèn của Hổ soi bia dưới đất cho Gấu. Lần lượt giữ đèn rồi ghép bốn ký hiệu.');
+      z.plat(290, 170, 150);
+      const pb = z.pad(200, 60, 'bear', 'GIỮ ĐÈN'), pt = z.pad(390, 44, 'tiger', 'GIỮ ĐÈN', 170);
+      const xs = [480, 570, 660, 750], syms = ['cir', 'sq', 'tri', 'flower'];
+      xs.forEach((x) => z.plat(x, 340, 44, 12, 'stone'));
+      const code = z.puzzle({ id: 'w2b-swap', type: 'code', input: 'any', seq: ['flower', 'cir', 'tri', 'sq'], done: 'Ghép mã đúng! Cổng đá đã mở',
+        clues: [{ x: 60, w: 100, who: 'bear', nums: [1, 2], on: pt }, { x: 295, w: 80, who: 'tiger', y: 170, by: 74, nums: [3, 4], on: pb }],
+        pads: xs.map((x, i) => ({ x, w: 44, y: 340, sym: syms[i] })) });
+      z.gate(828, '!' + code, 20);
+      z.lamp(230, 240, pb); z.lamp(450, 100, pt);
+      z.item('w2b-m-crys-b', 'crystal', 230, 300, 'bear'); z.item('w2b-m-crys-t', 'crystal', 412, 62, 'tiger');
+      z.cp();
+    },
+    (z) => {
+      z.name('Suối đèn ngầm');
+      z.hint('Hổ ngồi đầu Gấu lội ra giữa suối, nhảy kép từ đầu Gấu lên bục BẬT ĐÈN để mở cổng, rồi đáp lại đầu Gấu.');
+      z.water(140, 580);
+      z.plat(330, 105, 90); const l = z.lever(358, 66, 'BẬT ĐÈN');
+      z.gate(500, '!' + l); z.lamp(600, 110, l);
+      z.item('w2b-n-crys-b', 'crystal', 620, 375, 'bear'); z.item('w2b-n-crys-t', 'crystal', 660, 210, 'tiger');
+      z.pass();
+    },
+    (z) => {
+      z.name('Ký ức trong tối');
+      z.hint('Chỉ Hổ lên được đá XEM trên gờ. Hổ nhớ thứ tự pha lê sáng rồi báo cho Gấu nhảy lên bốn bục dưới.');
+      z.plat(80, 232, 110);
+      const xs = [300, 410, 520, 630], syms = ['tri', 'cir', 'moon', 'sq'];
+      xs.forEach((x) => z.plat(x, 340, 44, 12, 'stone'));
+      const mem = z.puzzle({ id: 'w2b-dark', type: 'memory', glow: true, show: { x: 100, w: 60, y: 232 }, time: 6, input: 'bear', seq: ['cir', 'sq', 'moon', 'tri', 'cir'], done: 'Nhớ trọn khúc cuối! Cổng đá đã mở',
+        pads: xs.map((x, i) => ({ x, w: 44, y: 340, sym: syms[i] })) });
+      z.gate(760, '!' + mem);
+      z.item('w2b-o-crys-b', 'crystal', 255, 310, 'bear'); z.item('w2b-o-crys-t', 'crystal', 270, 215, 'tiger');
+      z.cp();
+    },
+    (z) => {
+      z.name('Đại sảnh ánh sáng');
+      z.hint('Ba ngọn đèn, ba bia: Hổ BẬT ĐÈN trên cao, Gấu dậm công tắc, một người GIỮ ĐÈN cho người kia. Hổ nhập đủ năm ký hiệu.');
+      z.plat(40, 200, 90); const l = z.lever(70, 161, 'BẬT ĐÈN');
+      z.plat(290, 170, 90);
+      const s = z.slamPad(240, 50), h = z.pad(315, 50, 'any', 'GIỮ ĐÈN');
+      const xs = [495, 568, 641, 714], syms = ['sq', 'moon', 'tri', 'cir'];
+      xs.forEach((x) => z.plat(x, 340, 44, 12, 'stone'));
+      const code = z.puzzle({ id: 'w2b-final', type: 'code', input: 'tiger', seq: ['tri', 'sq', 'cir', 'moon', 'tri'], done: 'Đại sảnh bừng sáng! Lối ra đã mở',
+        clues: [{ x: 150, w: 80, who: 'bear', nums: [1, 2], on: l }, { x: 295, w: 80, who: 'tiger', y: 170, by: 74, nums: [3, 4], on: s }, { x: 410, w: 80, by: 155, nums: [5], on: h }],
+        pads: xs.map((x, i) => ({ x, w: 44, y: 340, sym: syms[i] })) });
+      z.gate(776, '!' + code, 20);
+      z.lamp(265, 250, s); z.lamp(395, 250, h); z.lamp(870, 130, code);
+      z.item('w2b-p-crys-b', 'crystal', 450, 300, 'bear'); z.item('w2b-p-crys-t', 'crystal', 335, 45, 'tiger');
       z.goal(820);
     },
   ]);
@@ -2248,7 +2373,8 @@
       'Có hai dấu hiệu trên và dưới. Ai với tới đèn?', 'Hộp kê được dưới chân ai?', 'Hai nửa cầu cần hai người.',
       'Giữ nút cho đến khi bạn qua hẳn.', 'Ánh đèn có thể làm hiện bậc đá.', 'Dốc sẽ đưa hộp tới đâu?',
       'Khe nhỏ vừa cho ai? Pha lê trên cao là phần thưởng thêm.', 'Giữ cầu cho đến khi Gấu khóa được nó.', 'Lần này bắt đầu từ dưới đất.'],
-    'W2-02': ['Hai hành lang, hai người. Cửa của bạn do người kia mở.', 'Mỗi bia chỉ có nửa mã.', 'Vực cần cầu, cầu cần người giữ.', 'Bàn cân cần đúng số. Gần đây có gì đặt lên được?', 'Bóng đen báo trước chỗ nguy hiểm. Có mái để trú.', 'Nhớ thật kỹ. Có bục chỉ một người với tới.', 'Suối rộng quá sức Hổ. Đi cùng nhau thì sao?'],
+    'W2-02': ['Hai hành lang, hai người. Cửa của bạn do người kia mở.', 'Mỗi bia chỉ có nửa mã.', 'Vực cần cầu, cầu cần người giữ.', 'Bàn cân cần đúng số. Gần đây có gì đặt lên được?', 'Bóng đen báo trước chỗ nguy hiểm. Có mái để trú.', 'Nhớ thật kỹ. Có bục chỉ một người với tới.', 'Suối rộng quá sức Hổ. Đi cùng nhau thì sao?',
+      'Bia tối om. Ai giữ đèn, ai đọc?', 'Người này thấy mã, người kia thấy bục. Rồi đổi vai.', 'Khe thấp chỉ vừa một người. Mỗi phòng có vài nốt của khúc ca.', 'Gấu cần bậc để leo. Ánh sáng làm hiện ra điều gì?', 'Chông sợ ánh đèn. Đừng để bạn ở lại trong tối.', 'Đèn bên này soi bia bên kia.', 'Bục giữa suối cao quá tầm Hổ. Đứng trên đầu ai thì với tới?', 'Một người xem, một người nhảy.', 'Ba ngọn đèn, ba cách thắp. Thắp đủ rồi mới đọc.'],
     'W2-03': ['Con dốc sẽ giúp bạn chuyển hộp.', 'Cân nặng của Gấu, Hổ và hộp khác nhau. Thử cộng lại.', 'Một bên xuống thì bên kia lên.', 'Bập bênh cần một cú thật mạnh.', 'Cửa mở không lâu. Bấm xong là phải chạy.', null, 'Hốc thấp chỉ vừa một người, và ở đó có thứ để đọc.'],
     'W2-04': ['Sàn yếu lắm, đừng đứng lâu. Có một ô khác hẳn các ô kia.', 'Để ý bóng đen. Cụm đá cuối cần người giúp.', 'Mã bị tách ra hai tầng. Gọi cho nhau nghe nhé.', 'Bệ nâng cần người giữ. Người lên trước đừng quên bạn.', 'Chông có nhịp riêng. Nhìn vài lần rồi hãy đi.', 'Cửa thoát phụ thuộc vào mực nước.', 'Cầu cần người đứng giữ. Thay phiên nhau qua.'],
     'W2-05': ['Lối này mở đường cho lối kia. Tách ra đi.', 'Mã nằm ở ba bia. Tìm cho đủ đã.', 'Tầng giữa cần nhờ sức nặng của bạn mình.', 'Bập bênh đưa một người lên đường trên.', null, 'Chuỗi dài hơn mọi khi. Mỗi người nhớ một nửa?', 'Nước dâng thì thứ gì sẽ nổi lên?', 'Hai nút phải cùng lúc, rồi chạy thật nhanh.'],
