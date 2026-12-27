@@ -109,7 +109,7 @@ Chạy lại: `NODE_PATH=<node_modules có playwright-core> node tools/mobile-in
 
 ## Vấn đề đã biết
 
-- **Logo ở màn hướng dẫn xoay bị kéo cao.** Có sẵn trên `main` từ trước, thấy rõ trong `docs/evidence/mobile-experience/03-orientation-intro-390x844.jpg`. `#rotBadge` thiếu `height:auto`. Chưa sửa vì brief yêu cầu giữ nguyên màn này.
+- **Đã sửa: logo ở màn hướng dẫn xoay bị kéo cao.** Có sẵn trên `main`; `#rotBadge` thiếu `height:auto`. Chủ dự án duyệt sửa ngày 2026-12-27. Đo trên Chromium giả lập ở 7 cỡ màn dọc: tỉ lệ đúng 2:1, nội dung không tràn. Vì logo thấp lại, các phần còn lại của màn dồn vào giữa hơn; hoạt cảnh và thời lượng 3 giây không đổi.
 - Mạng chậm: trong lúc tải, người chơi thấy màn xanh đậm, tối đa 5 giây, rồi hiện màn tĩnh có nút. Chạm trong lúc chờ vẫn được nhận.
 - Đang nối lại phòng: nhạc của trận bật ngay khi chạm, sớm hơn hình khoảng nửa giây.
 
