@@ -41,6 +41,21 @@ function place(e, { stage = 0, bear, tiger }) {
   if (tiger) put('tiger', tiger[0], tiger[1] ?? 400, 48);
 }
 
+// Bấm ngẫu nhiên (hạt giống cố định): đổi hướng mỗi 0,2–1 giây (thiên phải), nhảy, nhảy kép và kỹ năng xen kẽ.
+function wander(e, who, sec, seed) {
+  let a = seed, hold = 0, dir = true; const r = () => ((a = Math.imul(a ^ (a >>> 15), 2246822519) + 0x6d2b79f5 | 0) >>> 0) / 4294967296, other = who === 'bear' ? 'tiger' : 'bear';
+  for (let i = 0; i < sec * 120; i++) {
+    if (--hold <= 0) { dir = r() < 0.8; hold = 24 + r() * 96; }
+    e.input(who, [!dir, dir, false], r() < 0.02, r() < 0.01); e.input(other, [false, false, false], false, false); e.step(1 / 120);
+  }
+}
+// Khu mở rộng: [khu (từ 0), ai đi một mình, mép không được vượt (theo khu), vì sao].
+const SOLO_LIMIT = {
+  'W3-01': [[7, 'bear', 805, 'thiếu cần gạt trên cao'], [7, 'tiger', 805, 'thiếu cú dậm'], [8, 'bear', 225, 'khe thấp'], [8, 'tiger', 626, 'thiếu người giữ cửa'], [9, 'tiger', 790, 'thiếu cú dậm'],
+    [10, 'bear', 822, 'cần gạt của Hổ'], [11, 'bear', 455, 'thiếu người giữ cầu'], [11, 'tiger', 839, 'thiếu cú dậm'], [12, 'bear', 545, 'bậc còn ẩn'], [12, 'tiger', 802, 'thiếu cú dậm'],
+    [13, 'bear', 565, 'cần gạt trên bệ'], [13, 'tiger', 565, 'thiếu người giữ cửa'], [14, 'bear', 753, 'khe thấp']],
+};
+
 for (const L of W3) {
   const I = LEVELS.indexOf(L), id = L.id, solve = SOL[id.replace('-', '_').toLowerCase()];
   const pair = (opt) => new Driver([createGame(undefined, I), createClientEngine({ startIndex: I })], opt);
@@ -110,7 +125,8 @@ for (const L of W3) {
         d.expectWon(I);
         assert.equal(d.s.deathCount, 0);
         assert.deepEqual(Object.keys(d.s.ledger.solved).sort(), solved.map((p) => p.id).sort());
-        assert.equal(d.s.ledger.score.team, solved.reduce((a, p) => a + p.r, 0));
+        const chest = L.items.filter((it) => it.who === 'both' && d.s.ledger.got[it.id]).reduce((a, it) => a + pts(it), 0);   // rương chung nằm ngay trên đường chính (khu mở rộng): tính đúng một lần
+        assert.equal(d.s.ledger.score.team, solved.reduce((a, p) => a + p.r, 0) + chest);
       });
       it(`${mode}: đi cả đường phụ: nhặt hết vật phẩm, Gấu = Hổ`, () => {
         const d = pair({ solo: mode === 'solo' });
@@ -208,6 +224,14 @@ for (const L of W3) {
         if (k) { place(e, { stage: k }); e.run('spawn(bear, true); spawn(tiger, true)'); }
         sim(e, 'bear', '', 8);
         assert.equal(e.snapshot().deathCount, 0, `chết khi đứng yên ở chỗ hồi sinh ${k}`);
+      }
+    });
+    for (const [k, who, wall, why] of SOLO_LIMIT[id] || []) it(`khu ${k + 1} "${L.zoneNames[k]}": ${who === 'bear' ? 'Gấu' : 'Hổ'} một mình không qua được x ${wall} (${why})`, () => {
+      for (let seed = 0; seed < 4; seed++) {   // 0: chạy phải + nhảy + kỹ năng đều nhịp; 1–3: bấm ngẫu nhiên có hạt giống, thiên về bên phải
+        const e = fresh(); place(e, { stage: k, bear: [850 * k + 15], tiger: [850 * k + 50] });
+        if (seed) wander(e, who, 15, seed * 97 + k); else sim(e, who, 'R', 15, spam(15));
+        const p = e.snapshot()[who], sinking = p.y + (who === 'bear' ? 88 : 48) > 402;   // đang rơi xuống hồ (dưới mặt đất) thì chưa phải đã qua
+        assert.ok(p.x <= 850 * k + wall || sinking, `hạt giống ${seed}: x ${Math.round(p.x - 850 * k)}`);
       }
     });
     const extra = bypass()[id];

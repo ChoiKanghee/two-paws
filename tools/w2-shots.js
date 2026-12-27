@@ -1,5 +1,5 @@
 'use strict';
-// Ảnh duyệt hình World 2 (không phải bằng chứng chơi được): đặt hai nhân vật ở đầu từng khu rồi vẽ bằng chính trình vẽ của game, ghép thành một tấm.
+// Ảnh duyệt hình World 2 / World 3 (không phải bằng chứng chơi được): đặt hai nhân vật ở đầu từng khu rồi vẽ bằng chính trình vẽ của game, ghép thành một tấm.
 // NODE_PATH=<node_modules có playwright-core> node tools/w2-shots.js <W2-02> <thư mục> [khu đầu] [khu cuối]
 const { chromium } = require('playwright-core'), { spawn } = require('node:child_process'), path = require('node:path'), fs = require('node:fs');
 const [id, out, a = 1, b = 99] = process.argv.slice(2), PORT = 4900 + (process.pid % 90);
