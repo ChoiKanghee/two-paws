@@ -596,7 +596,7 @@
         mud(x, w, opt) { L.mud.push({ x: X(x), w, ...opt }); },   // World 4: bùn lầy trên mặt đất (engine mudK: chậm, Hổ không nhảy được)
         sign(q) { L.signs.push({ ...q, x: X(q.x), ...(q.bx !== undefined ? { bx: X(q.bx) } : {}) }); },
         // Cầu tuyết / tuyết lở có vách băng phá được: vách là tường có `on: '!o<k>'` (mất khi obstacle k đã phá vách), cùng hình chữ nhật với `target`.
-        breaker(q) { const id = 'o' + L.obstacles.length; if (q.target) { const t = q.target; L.walls.push({ x: X(t.x), y: t.y, w: t.w, h: t.h, on: '!' + id, kind: 'icewall' }); } L.obstacles.push(shiftOb(q, o)); return id; },
+        breaker(q) { const id = 'o' + L.obstacles.length; if (q.target) { const t = q.target; L.walls.push({ x: X(t.x), y: t.y, w: t.w, h: t.h, on: '!' + id, kind: 'icewall' }); } L.obstacles.push(shiftOb(q.once ? { ...q, stop: id } : q, o)); return id; },
         cp(sp = [865, 900]) { L.cp.push(X(895)); L.spawns.push(sp.map(X)); },
         pass(sp = [865, 900]) { L.pass.push(X(895)); L.passSpawns.push(sp.map(X)); },
         goal(x = 820) { L.goal = X(x); },
@@ -2272,7 +2272,7 @@
       z.goal(820);
     },
   ]);
-  //  W3-04 "Đỉnh núi gió" — 9 khu · 6 checkpoint · 2 cửa chuyển khu. Gió có cờ báo (bật / lặng theo nhịp), Gấu nặng gần như không bị gió đẩy.
+  //  W3-04 "Đỉnh núi gió" — 18 khu · 10 checkpoint · 7 cửa chuyển khu (khu 9–17: docs/WORLD3-EXPANSION.md). Gió có cờ báo (bật / lặng theo nhịp), Gấu nặng gần như không bị gió đẩy.
   //  A Gió đầu núi          gió giật theo nhịp trên vực; Hổ nhảy qua lúc lặng gió, gạt CẦU ĐÁ cho Gấu                                → CP1
   //  B Gấu chắn gió         gió ngược rất mạnh: Hổ đứng sau lưng Gấu (hoặc ngồi trên đầu) mới tiến được; Hổ gạt cần cổng cuối      → CP2
   //  C Bệ nâng trong bão    Gấu đứng bệ nâng, Hổ nhảy kép lên vách giữ GIỮ THANG: bệ đưa Gấu lên                                → CP3
@@ -2282,6 +2282,10 @@
   //  G Avalanche Survival   biển mini game (tùy chọn)                                                                             → cửa chuyển khu
   //  H Vượt đỉnh núi        dốc băng lên đỉnh, gió giật; Gấu bật CÔNG TẮC 1 trên đỉnh, Hổ gạt CÔNG TẮC 2 trên gờ: cổng chốt mở       → CP6
   //  I Lửa trại trên đỉnh
+  const gust = (z, x, w, fx) => z.ob({ type: 'wind', x, y: 0, w, h: 400, fx, cycle: [2.1, 2.6], bearK: .23, reach: 220, skin: 'flag' });   // gió theo nhịp, có cờ báo hướng và lúc lặng
+  const slide = (z, a, h) => { z.terrain([[110, 400], [a, h], [a + 55, h]], SNOW); z.terrain([[a + 55, h], [a + 295, 400]], ICE); };
+  // Tuyết lở phá vách ở x 740: `stop` là chính tín hiệu "vách đã vỡ" nên phá xong thì không bao giờ lăn nữa. Quả cầu hiện ra từ x0 − 76.
+  const blast = (z, id, trig, x0) => z.breaker({ type: 'avalanche', id, reward: 100, x0, x1: 837, y: 400, r: 38, v: 280, trig, warn: 1.45, once: true, target: { x: 740, y: -300, w: 28, h: 700 } });
   const W3_04 = zoneLevel({ id: 'W3-04', name: 'Đỉnh núi gió', start: [100, 40], bg: 'storm', hint: 'Gió núi giật theo nhịp: cờ bay phần phật là gió đang thổi. Chờ lặng gió rồi mới nhảy.' }, [
     (z) => {
       z.name('Gió đầu núi');
@@ -2367,6 +2371,69 @@
       z.item('w3d-h-fl-b', 'flake', 300, 240, 'bear'); z.item('w3d-h-fl-t', 'flake', 655, 80, 'tiger');
       z.item('w3d-h-chest', 'chest', 520, 230, 'both');   // rương treo trên đỉnh: Gấu đứng dưới, Hổ nhảy lên cùng lúc mới mở
       z.cp();
+    },
+    (z) => {
+      z.name('Cờ đầu gió');
+      z.hint('Quan sát cờ. Gấu giữ công tắc bên kia luồng gió cho Hổ qua chốt.');
+      gust(z, 130, 248, -185); relay(z, 461, 747);
+      z.item('w3d-i-fl-b', 'flake', 410, 300, 'bear'); z.item('w3d-i-fl-t', 'flake', 685, 375, 'tiger');
+      z.pass();
+    },
+    (z) => {
+      z.name('Hốc trú tuyết');
+      z.hint('Đứng bên trái, Gấu bước lên THẢ TUYẾT. Đợi quả cầu tuyết phá vách băng rồi hãy đi.');
+      blast(z, 'w3d-blast-j', z.pad(145, 87, 'bear', 'THẢ TUYẾT'), 400);
+      z.cp();
+    },
+    (z) => {
+      z.name('Đèn trong mây');
+      z.hint('Hổ bật đèn trên cao khi gió lặng. Gấu dậm phía bên kia để mở cửa.');
+      gust(z, 310, 274, 155); lockIce(z, lampUp(z, 195, 232), z.slamPad(645, 103));
+      z.pass();
+    },
+    (z) => {
+      z.name('Sườn núi nứt');
+      z.hint('Hổ băng qua trước, gạt cần gọi cầu từ bờ bên kia. Gấu có thể chạy qua khi gió thuận.');
+      pool(z, 259, 615); gust(z, 230, 348, 126); thinIce(z, 259, 356, 1.95);
+      const l = z.lever(703); z.bridge(259, 400, 356, l, 14, 'ice'); lockIce(z, l);
+      z.cp();
+    },
+    (z) => {
+      z.name('Cánh cửa lưng trời');
+      z.hint('Hổ lên tầng tuyết, Gấu giữ nút bên dưới. Hổ gạt cần trên kệ để giải phóng đường hầm.');
+      z.wall(270, 253, 395, 36, null, 'ice');
+      const p = z.pad(330, 100, 'bear', 'GIỮ CỬA'), l = z.lever(590, 214, 'CHỐT');
+      z.wall(475, -300, 22, 553, '!' + p + '&!' + l, 'ice'); z.wall(480, 289, 24, 111, '!' + l, 'ice');
+      gust(z, 685, 110, -125); lockIce(z, l);
+      z.pass();
+    },
+    (z) => {
+      z.name('Tiếng vọng sườn đông');
+      z.hint('Hổ lên bệ trái bật chốt an toàn. Gấu dậm dưới chân bệ gọi tuyết lở. Cả hai trú bên trái.');
+      const l = lampUp(z, 196, 235), s = z.slamPad(155, 92);
+      blast(z, 'w3d-blast-n', z.ob({ type: 'latch', on: l + '&' + s }), 420);
+      z.cp();
+    },
+    (z) => {
+      z.name('Đường trượt ngược gió');
+      z.hint('Trượt xuống đồi, qua luồng gió ngược rồi chui khe băng mở cổng cho Gấu.');
+      slide(z, 244, 306); gust(z, 530, 124, -190);
+      z.wall(684, -300, 22, 640, '!' + z.lever(738), 'ice');
+      z.item('w3d-o-fl-b', 'flake', 272, 282, 'bear'); z.item('w3d-o-fl-t', 'flake', 805, 375, 'tiger');
+      z.pass();
+    },
+    (z) => {
+      z.name('Gác chuông bão tuyết');
+      z.hint('Gấu kê khối pha lê, leo lên gờ và dậm. Hổ nhảy kép lên bật chuông. Khối kẹt: GỌI KHỐI.');
+      gust(z, 668, 118, -129); lockIce(z, vaultUp(z, 488), lampUp(z, 198, 227));
+      z.cp();
+    },
+    (z) => {
+      z.name('Đón bình minh');
+      z.hint('Gấu dậm ở chân núi, Hổ lên bệ cao bật đèn. Cùng qua cầu khi cờ đổi hướng.');
+      pool(z, 388, 743); const l = lampUp(z, 202, 240), s = z.slamPad(264, 94);
+      gust(z, 416, 278, -158); z.bridge(388, 400, 355, l + '&' + s, 14, 'ice'); lockIce(z, l, s);
+      z.pass();
     },
     (z) => {
       z.name('Lửa trại trên đỉnh');
@@ -2963,7 +3030,8 @@
       'Hai gương, một trên một dưới. Nhìn tia sáng bẻ đi đâu.', 'Ánh sáng có thể thành cầu. Nhưng ai bật nguồn?', 'Nguồn sáng đang ngủ trên gờ cao.', 'Hai tầng đường, hai việc. Đừng rời nút vội.', 'Sao này sáng thì sao kia mới thức.', 'Giữ cầu cho đến khi có người chốt được nó.', 'Bậc lên tháp làm bằng gì nhỉ? Nhìn đầu nhận sáng.', 'Lần này tia sáng đi ngược chiều.', 'Nguồn, cặp gương, rồi viên cuối. Từng bước một.', null],
     'W3-03': ['Để người nhẹ đi dò đường trước.', 'Trên đài cao có thứ giúp Gấu đi an toàn.', 'Hộp đang kẹt trên lớp băng. Làm sao cho nó rơi?', 'Bè nhỏ lắm. Đi từng người thôi.', 'Cầu băng cần người giữ ở một bờ.', 'Dưới mái băng có kho báu. Đường chính vẫn ở trên.', null,
       'Đèn trên cao gọi được thứ gì đó giữa hồ.', 'Nghe tiếng nứt là phải chạy. Đảo mới là chỗ đứng.', 'Người nặng giữ, người nhẹ chạy. Rồi đổi vai.', 'Khối băng mắc cạn vẫn còn dùng được.', 'Đảo giữa hồ chờ một cú dậm.', 'Vòm băng có hai cửa. Mỗi người mở một cửa.', 'Ánh đèn này không chỉ để nhìn.', 'Đợi băng liền lại rồi hãy theo sau.', 'Bậc băng đang ngủ. Rương thì cần cả hai.', 'Một cú dậm, một cần gạt, rồi về nhà thôi.', null],
-    'W3-04': ['Nhìn lá cờ trước khi nhảy.', 'Gió đẩy Hổ, nhưng có đẩy nổi Gấu không?', 'Bệ nâng cần người giữ từ trên vách.', 'Nhũ băng rung trước khi rơi. Có cách làm chúng ngừng.', 'Bè này chạy bằng gió.', 'Tuyết cần đường lăn thông suốt. Tìm chỗ cao mà đứng.', null, 'Cổng cần hai công tắc. Đừng leo lúc gió giật.', null],
+    'W3-04': ['Nhìn lá cờ trước khi nhảy.', 'Gió đẩy Hổ, nhưng có đẩy nổi Gấu không?', 'Bệ nâng cần người giữ từ trên vách.', 'Nhũ băng rung trước khi rơi. Có cách làm chúng ngừng.', 'Bè này chạy bằng gió.', 'Tuyết cần đường lăn thông suốt. Tìm chỗ cao mà đứng.', null, 'Cổng cần hai công tắc. Đừng leo lúc gió giật.',
+      'Cờ bay về đâu, gió đẩy về đó. Ai đi trước?', 'Tuyết trên cao có thể làm việc giúp bạn.', 'Đèn ở một bên gió, dấu dậm ở bên kia.', 'Băng dài quá sức một hơi chạy. Ai sang trước?', 'Hai tầng, hai người. Đừng rời nút sớm.', 'Phải bật chốt an toàn trước khi gọi tuyết.', 'Khe thấp ở cuối đường gió chỉ vừa một người.', 'Chuông ở trên cao, dấu dậm ở trên gờ.', 'Cầu chỉ hiện khi cả hai cùng làm xong phần mình.', null],
     'W3-05': ['Bậc đá cao quá. Tìm thứ kê chân cho Gấu.', 'Đọc biển báo trước khi chọn đường.', 'Mê cung có sơ đồ. Tìm chỗ cao.', 'Nguồn sáng đang bị khóa. Nó cần một tinh thể.', 'Giữa hồ có đảo, trên đảo có hai nút.', 'Xem thanh chắn trước khi đẩy tuyết.', 'Kho báu tùy chọn: mỗi mảnh hợp với một người.', null, 'Gió, gương, rồi nút cuối. Từng thứ một.', null],
     'W4-01': [N_MUD, 'Hồ rộng quá. Có thứ gì nổi lên làm cầu được không?', N_CRATE, 'Ván nào chắc, ván nào không? Trên chòi có thứ để đọc.', N_VALVE, 'Bè chở được cả hai. Bến cần mở chốt trước.', null, null],
     'W4-02': [N_VALVE, N_PUMP, N_FLOW, N_LOAD, N_LOCK, null, N_MAP2, null],

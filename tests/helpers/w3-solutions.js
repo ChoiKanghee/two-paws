@@ -647,8 +647,30 @@ function w3_04(opt = {}) {
     if (opt.extras) tjump(d, 'w3d-h-fl-t', 'Hổ nhảy lấy bông tuyết');
     station(d, 7, 'cp', 5);
   };
-  const I = (d) => { K.goal(d, Z(8, 820)); };
-  return { zones: [A, B, C, D, E, F, G, H, I], kit: K };
+  // ---- Khu mở rộng ----
+  const X = ext(K, 'W3-04'), { at, fin, go, got: pick, slamAt, lamp } = X, ex = opt.extras, blown = (d, m, i) => wait(d, (s) => s.ob[m.ob[i]].out, 'tuyết lở phá vách', 6);
+  const N9 = (d) => {
+    const m = at(8);
+    if (ex) { go(d, 'bear', 8, 410, 'Gấu dưới bông tuyết'); bjump(d, 'w3d-i-fl-b', 'Gấu nhảy lấy bông tuyết'); }
+    X.relay(d, 8, 461, 763, m, 0); if (ex) pick(d, 'w3d-i-fl-t'); fin(d, 8);
+  };
+  const N10 = (d) => { const m = at(9); go(d, 'bear', 9, 188, 'Gấu THẢ TUYẾT'); blown(d, m, 0); fin(d, 9); };
+  const N11 = (d) => { const m = at(10); lamp(d, 10, 195, 232, m, 0); slamAt(d, 10, 696, 'Gấu qua luồng gió'); wait(d, (s) => s.sw[m.sw[0]], 'cửa mở', 0.5); fin(d, 10); };
+  const N12 = (d) => { const m = at(11); go(d, 'tiger', 11, 719, 'Hổ băng qua gạt cần'); wait(d, (s) => s.lv[m.lv[0]], 'cầu hiện', 0.5); fin(d, 11); };
+  const N13 = (d) => {
+    const m = at(12);
+    go(d, 'bear', 12, 380, 'Gấu GIỮ CỬA dưới kệ'); X.upTo(d, 12, 235, 253, 'Hổ lên kệ'); go(d, 'tiger', 12, 606, 'Hổ chạy tới CHỐT'); wait(d, (s) => s.lv[m.lv[0]], 'đường hầm mở', 0.5); fin(d, 12);
+  };
+  const N14 = (d) => { const m = at(13); lamp(d, 13, 196, 235, m, 0); slamAt(d, 13, 201, 'Gấu tới dấu tròn'); blown(d, m, 0); fin(d, 13); };
+  const N15 = (d) => {
+    const m = at(14);
+    go(d, 'tiger', 14, 754, 'Hổ trượt xuống, chui khe, gạt cần'); wait(d, (s) => s.lv[m.lv[0]], 'vách mở', 0.5); if (ex) { go(d, 'tiger', 14, 805, 'Hổ lấy bông tuyết'); pick(d, 'w3d-o-fl-t'); go(d, 'bear', 14, 272, 'Gấu trên đỉnh đồi'); pick(d, 'w3d-o-fl-b'); }
+    fin(d, 14);
+  };
+  const N16 = (d) => { const m = at(15); lamp(d, 15, 198, 227, m, 0); X.vault(d, 15, 488, m, 563); X.hurdle(d, 15, 488, m); fin(d, 15); };
+  const N17 = (d) => { const m = at(16); lamp(d, 16, 202, 240, m, 0); slamAt(d, 16, 311, 'Gấu tới dấu tròn'); wait(d, (s) => s.sw[m.sw[0]], 'cầu hiện', 0.5); fin(d, 16); };
+  const I = (d) => { K.goal(d, Z(17, 820)); };
+  return { zones: [A, B, C, D, E, F, G, H, N9, N10, N11, N12, N13, N14, N15, N16, N17, I], kit: K };
 }
 // ---------------------------------------------------------------- W3-05
 function w3_05(opt = {}) {
