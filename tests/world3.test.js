@@ -246,10 +246,37 @@ for (const L of W3) {
         assert.ok(p.x <= 850 * k + wall || sinking, `hạt giống ${seed}: x ${Math.round(p.x - 850 * k)}`);
       }
     });
+    (L.boxes || []).forEach((b, i) => {   // khối tinh thể đẩy nhầm chỗ: bấm GỌI KHỐI là về chỗ cũ, không khóa màn
+      const m = b.skin === 'crystal' && /^p(\d+)$/.exec(b.reset || ''), pad = m && L.pads[+m[1]]; if (!pad || pad.label !== 'GỌI KHỐI') return;
+      it(`khu ${Math.floor(b.x / 850) + 1} "${L.zoneNames[Math.floor(b.x / 850)]}": GỌI KHỐI đưa khối tinh thể về chỗ cũ`, () => {
+        const k = Math.floor(b.x / 850), e = fresh(); place(e, { stage: k, bear: [850 * k + 15], tiger: [850 * k + 70] });
+        e.run(`xb[${i}].x -= 60`); sim(e, 'tiger', '', 0.5); assert.ok(Math.abs(e.snapshot().xb[i].x - b.x) > 50, 'khối chưa dời');
+        const s = e.snapshot(); Object.assign(s.tiger, { x: pad.x + pad.w / 2 - 20, y: pad.y - 48, vy: 0 }); e.run('loadState(' + JSON.stringify(s) + ')');
+        sim(e, 'tiger', '', 1); assert.ok(Math.abs(e.snapshot().xb[i].x - b.x) < 2, 'khối chưa về chỗ cũ');
+      });
+    });
+    L.obstacles.forEach((o, i) => {   // tuyết lở một lần: vách đã vỡ thì dậm / đứng nút lại không lăn nữa, cả sau Chơi lại
+      if (o.type !== 'avalanche' || !o.once) return;
+      it(`${o.id}: tuyết lở chỉ lăn một lần (kể cả sau Chơi lại)`, () => {
+        const k = Math.floor(o.x0 / 850);   // nối thẳng vào tín hiệu kích hoạt của quả cầu: tắt 0,3 giây rồi bật (đúng sườn lên như khi dậm / đứng nút)
+        const run = (e, sec) => { e.run(`if (!globalThis.cond0) globalThis.cond0 = cond; cond = (x) => (x === '${o.trig}' ? !!globalThis.fire : cond0(x))`); let rolled = false; for (let t = 0; t < sec; t += 0.1) { e.run(`globalThis.fire = ${t > 0.3}`); sim(e, 'bear', '', 0.1); if (e.snapshot().ob[i].ph === 2) rolled = true; } return rolled; };
+        const e = fresh(); place(e, { stage: k, bear: [850 * k + 15], tiger: [850 * k + 60] }); assert.equal(run(e, 5), true, 'lần đầu phải lăn');
+        const f = fresh(); place(f, { stage: k, bear: [850 * k + 15], tiger: [850 * k + 60] }); f.run(`obs[${i}].out = true`); assert.equal(run(f, 5), false, 'vách đã vỡ mà vẫn lăn');
+        f.run('cpSnap = puzzleState(); retry()');   // checkpoint kế tiếp đã lưu sau khi vách vỡ
+        assert.equal(f.snapshot().ob[i].out, true); assert.equal(run(f, 5), false, 'lăn lại sau Chơi lại');
+      });
+    });
     const extra = bypass()[id];
     if (extra) extra({ fresh, place, sim, spam, L });
   });
 }
+
+describe('World 3 mở rộng: quy mô', () => {
+  it('90 khu, 49 checkpoint, 85 trạm; khu mới nằm ngay trước lửa trại; tổng tới đích 76.350 px', () => {
+    assert.deepEqual(W3.map((L) => [L.id, L.cams.length, L.cp.length, L.goal]), [['W3-01', 17, 9, 14420], ['W3-02', 17, 9, 14420], ['W3-03', 18, 10, 15270], ['W3-04', 18, 10, 15270], ['W3-05', 20, 11, 16970]]);
+    assert.equal(W3.reduce((n, L) => n + stopsOf(L).length, 0), 85); assert.equal(W3.reduce((n, L) => n + L.goal, 0), 76350);
+  });
+});
 
 // ---- kiểm tra riêng từng màn (toạ độ khu: Z(k, x) = 850k + x) ----
 function bypass() {

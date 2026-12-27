@@ -322,7 +322,7 @@ if (ART.v5) (function () {
     'W3-02': cave('W3-02', ['#233877', '#70e5ee', '#202e62', '#459dc3', '#193967'], { ground: SNOW_GROUND, lamp: 'snow', camp: 'tent' }),
     'W3-03': snowy('W3-03', ['#a99edf', '#ffe1da', '#45558b', '#b4e1ed', '#5b70ba']),
     'W3-04': snowy('W3-04', ['#526683', '#caddeb', '#233552', '#9ebacf', '#31496a']),
-    'W3-05': snowy('W3-05', ['#242954', '#dd93ad', '#262449', '#857fbb', '#262c56']),
+    'W3-05': { ...snowy('W3-05', ['#242954', '#dd93ad', '#262449', '#857fbb', '#262c56']), aurora: 17 },   // cực quang từ khu 18
   });
   Object.assign(ENV['W3-02'], { tent: TENT_SNOW, stone: ['#6f8ea3', '#dff1f8', '#557489', '#ffffff'] });
   // World 4 · đầm lầy: mockup dùng lại bố cục rừng World 1 (cây khung + rễ đước, dây leo), chỉ đổi màu; W4-04 có mưa và mặt nước dâng.
@@ -460,10 +460,31 @@ if (ART.v5) (function () {
       rr(29, 168, 32, 46, 5, '#f6a048'); rr(38, 172, 14, 37, 5, '#fff0ac'); c.restore();
     }
   }
-  function snowBack(E) {
+  // Cực quang World 3 (W3-05 khu 18–20 và khu trại cuối World 3): vẽ sau núi nên không che nhân vật, vật phẩm hay chướng ngại. k = độ hiện 0…1.
+  // Dải sáng trôi rất chậm nên chỉ vẽ lại 12 lần/giây vào canvas nhỏ (nửa độ phân giải), mỗi khung chỉ dán một ảnh.
+  const auroraCv = { cv: null, at: -1 };
+  function aurora(k, t) {
+    const at = Math.floor(t * 12), A = auroraCv;
+    if (!A.cv) { A.cv = document.createElement('canvas'); A.cv.width = 480; A.cv.height = 90; }
+    if (A.at !== at) {
+      const g = A.cv.getContext('2d'); A.at = at; g.setTransform(.5, 0, 0, .5, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, 960, 180); g.globalCompositeOperation = 'lighter';
+      for (const [j, col, edge] of [[0, '#4dffce', '#adffed'], [1, '#c289ff', '#e0cfff']]) {
+        const wave = (x) => x * .012 + at / 12 * .36 + j * 2, y = (x) => 94 + S(wave(x)) * 23 + S(wave(x) * .49) * 16 + j * 21;
+        const lg = g.createLinearGradient(0, 0, 0, 165); lg.addColorStop(0, '#8e87ff00'); lg.addColorStop(.55, col + (j ? '57' : '7a')); lg.addColorStop(1, '#54d7ff00'); g.fillStyle = lg;
+        for (let x = 0; x < 960; x += 6) { g.globalAlpha = .54 + .17 * S(x * .73) + .24 * S(wave(x) * 1.8); g.fillRect(x, y(x) - 88, 6, 88); }
+        g.globalAlpha = .22; g.strokeStyle = edge; g.lineWidth = 4; g.beginPath(); for (let x = 0; x <= 960; x += 24) g.lineTo(x, y(x)); g.stroke();
+      }
+    }
+    c.save(); c.globalAlpha = k; c.drawImage(A.cv, 0, 0, 960, 180); c.restore();
+  }
+  // Hiện dần theo camera khi đi từ khu ngay trước vào khu E.aurora; chỉ phụ thuộc vị trí nên đúng cả sau Chơi lại và nối lại mạng.
+  const auroraK = (E) => { if (!E.aurora || !L.cams) return 0; const a = L.cams[E.aurora - 1], b = L.cams[E.aurora]; return Math.max(0, Math.min(1, (camX - a) / (b - a))); };
+  function snowBack(E, sky = 0) {
     if (cacheEnv !== E) { caches.clear(); cacheEnv = E; }
     const t = now(), live = motionOn();
-    c.fillStyle = lg('sky' + E.id, 0, 400, E.sky); c.fillRect(0, 0, 960, 470);
+    const night = Math.round(sky * 10) / 20;   // cực quang: trời ngả xanh đêm, trộn thẳng vào màu nền (không phủ thêm lớp toàn màn)
+    c.fillStyle = lg('sky' + E.id + night, 0, 400, night ? E.sky.map((h) => mix(h, '#10204f', night)) : E.sky); c.fillRect(0, 0, 960, 470);
+    if (sky > 0) aurora(sky, live ? t : 0);
     if (E.sunAt) { const x = 63 + E.sunAt[0] * .96 - camX * .03, y = 63 + E.sunAt[1] * .96 - 63; c.globalAlpha = .22; oval(x, y, 98, 98, '#fff4c5'); oval(x, y, 60, 60, '#fff4c5'); c.globalAlpha = 1; oval(x, y, 36, 36, '#fff4c5'); }
     blitTiled(cached('far', 960, 470, 1.25, MK(() => { for (const dx of [-1000, 0, 1000]) for (const [x, y] of E.mts) {   // sườn núi + mũ tuyết
       c.globalAlpha = .55; c.fillStyle = E.rock; c.beginPath(); c.moveTo(x + dx, y); c.lineTo(x + dx + 240, y + 357); c.lineTo(x + dx - 240, y + 357); c.fill(); c.globalAlpha = 1;
@@ -478,7 +499,7 @@ if (ART.v5) (function () {
     }
     c.globalAlpha = 1;
   }
-  drawBackdrop = function (o1, o2, T) { const E = envOf(); if (!E) return baseBackdrop(o1, o2, T); if (E.kind === 'cave') caveBack(E); else if (E.kind === 'snow') snowBack(E); else forestBack(E); };
+  drawBackdrop = function (o1, o2, T) { const E = envOf(); if (!E) return baseBackdrop(o1, o2, T); if (E.kind === 'cave') caveBack(E); else if (E.kind === 'snow') snowBack(E, auroraK(E)); else forestBack(E); };
 
   // ---------- PlatformRenderer: mặt đất / bục / tường. Hình vẽ khớp đúng hộp va chạm (chỉ có cỏ lún xuống dưới mép) ----------
   function groundTile(E) {
@@ -1181,7 +1202,7 @@ if (ART.v5) (function () {
     const oc = c, or = riding, ocx = camX; c = ctx; riding = false; camX = 0;
     try {
       ctx.save();
-      if (E.kind === 'cave') caveBack(E); else if (E.kind === 'snow') snowBack(E); else forestBack(E);
+      if (E.kind === 'cave') caveBack(E); else if (E.kind === 'snow') snowBack(E, opts.n === 3 && opts.final ? 1 : 0); else forestBack(E);
       groundStrip(-20, 1000, E);
       const sx = E.camp === 'pavilion' ? 486 : 471, sk = E.camp === 'pavilion' ? 1.5 : 2.4;
       c.save(); c.translate(sx, ground); c.scale(sk, sk); shelter(E, S.lights); c.restore();
