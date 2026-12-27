@@ -310,6 +310,24 @@ function bypass() {   // khai báo hàm (hoisted): dùng được trong vòng l�
       const e = fresh(); place(e, { stage: 6, bear: [Z(6, 20)], tiger: [Z(6, 60)] }); sim(e, 'tiger', 'R', 15, spam(15));
       assert.ok(e.snapshot().tiger.x + TW <= Z(6, 300));
     });
+    it('có 16 khu, 9 cờ; mọi hộp có nút RESET', () => {
+      const L = LEVELS.find((l) => l.id === 'W2-03');
+      assert.equal(L.cams.length, 16); assert.equal(L.cp.length, 9); assert.equal(L.nudges.length, 16);
+      for (const b of L.boxes) assert.ok(b.reset, 'hộp x ' + b.x + ' thiếu RESET');
+    });
+    it('công tắc ⚖ chỉ bật khi ĐÚNG tải: Gấu trên hộp = 5 bật, thêm Hổ = 6 thì tắt', () => {
+      const L = LEVELS.find((l) => l.id === 'W2-03'), p = L.pads.findIndex((q) => q.load === 5), P = L.pads[p], x = P.x + 20;
+      const b = L.boxes.findIndex((q) => q.x > Z(7, 0) && q.x < Z(7, 850)), e = fresh();
+      place(e, { stage: 7, bear: [x - 6, 350], tiger: [Z(7, 60)] }); e.run('xb[' + b + '].x = ' + x); sim(e, 'bear', '', .3);
+      assert.equal(e.snapshot().pad[p], true);
+      e.run('tiger.x = ' + (P.x + P.w - 30)); sim(e, 'bear', '', .3); assert.equal(e.snapshot().pad[p], false);
+    });
+    for (const [k, who, x, why] of [[7, 'bear', 770, 'H'], [7, 'tiger', 770, 'H'], [8, 'bear', 775, 'I'], [8, 'tiger', 775, 'I'], [10, 'bear', 790, 'K'], [10, 'tiger', 790, 'K'], [11, 'bear', 500, 'L'],
+      [12, 'bear', 495, 'M'], [12, 'tiger', 495, 'M'], [13, 'bear', 590, 'N'], [13, 'tiger', 590, 'N'], [14, 'bear', 540, 'O'], [14, 'tiger', 665, 'O'], [15, 'bear', 776, 'P'], [15, 'tiger', 776, 'P']])
+      it(why + ': ' + (who === 'bear' ? 'Gấu' : 'Hổ') + ' một mình (nhảy + kỹ năng liên tục 20 giây) không qua cửa', () => {
+        const e = fresh(); place(e, { stage: k, bear: [Z(k, 20)], tiger: [Z(k, 60)] }); sim(e, who, 'R', 20, spam(20));
+        assert.ok(e.snapshot()[who].x + (who === 'bear' ? BW : TW) <= Z(k, x), 'x = ' + (e.snapshot()[who].x - Z(k, 0)));
+      });
   },
   'W2-04': ({ fresh, place, sim, spam }) => {
     it('A: Hổ một mình không mở vách (ô ĐÁNH DẤU chỉ nhận cú dậm của Gấu)', () => {

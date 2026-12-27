@@ -1005,14 +1005,24 @@
       z.goal(820);
     },
   ]);
-  //  W2-03 "Ai nặng hơn?" · 7 khu · 5 checkpoint · 1 cửa chuyển khu · Coin Rush (tùy chọn). Hệ thống cơ khí nhiều tầng: trọng lượng Gấu 3, Hổ 1, hộp 2.
+  //  W2-03 "Ai nặng hơn?" · 16 khu · 9 checkpoint · 6 cửa chuyển khu · Coin Rush (tùy chọn). Hệ thống cơ khí nhiều tầng: trọng lượng Gấu 3, Hổ 1, hộp 2.
   //  A Kho hộp đá        dốc trượt: Gấu đẩy hộp, hộp tự trượt xuống ĐẶT HỘP; Hổ nhảy kép lên bục gạt cần; cổng mở khi đủ cả hai          → CP1
   //  B Cân đá cổ         hộp nằm sau bàn cân: Gấu nhảy qua, đẩy ngược hộp lên bàn trái; Gấu bàn phải, Hổ trên hộp (3 = 2 + 1)         → CP2
   //  C Giếng đối trọng   Gấu đứng bệ đối trọng trái nâng Hổ lên tầng trên (Hổ tự nhảy không tới); Hổ đứng nút GỌI BỆ đưa bệ nâng chở Gấu lên → CP3
   //  D Bập bênh trong mỏ Hổ đứng đầu phải, Gấu nhảy lên đầu trái và dậm: Hổ được phóng lên bục cần gạt; cần mở cổng cho Gấu              → CP4
   //  E Cầu vận tải       cổng hẹn giờ cần NÚT NẶNG (Gấu) và NÚT CAO (Hổ) cùng lúc; bệ chở qua vực 500, gọi bệ ở hai bờ                → cửa chuyển khu
   //  F Hòm kho báu       rương chung trên tảng đá, Coin Rush (tùy chọn)                                                              → CP5
-  //  G Cửa cân cuối      Gấu đứng trong hốc thấp: đọc bia (■ ▲ ●) và giữ cửa buồng nút cho Hổ; Hổ nhập trên ba bục; rương chung trên đá → lửa trại
+  //  G Cửa cân cuối      Gấu đứng trong hốc thấp: đọc bia (■ ▲ ●) và giữ cửa buồng nút cho Hổ; Hổ nhập trên ba bục; rương chung trên đá → cửa chuyển khu
+  //  Khu mở rộng (công tắc ⚖ n: chỉ bật khi tải ĐÚNG bằng n; chốt latch giữ cửa mở; mọi hộp đều có RESET):
+  //  H Cân đúng số       ⚖ 5 (Gấu + hộp) và ⚖ 1 (Hổ) cùng lúc                                            → CP6
+  //  I Thang chở hộp     Hổ giữ nâng, bệ chở Gấu và hộp lên tầng trên                                     → cửa chuyển khu
+  //  J Cầu thăng bằng    bập bênh dài qua vực: Hổ làm nghiêng trước, Gấu chạy qua kịp lúc                → CP7
+  //  K Cửa đá nặng bốn   đẩy hộp rơi trúng ⚖ 2; Gấu cõng Hổ lên ⚖ 4                                      → cửa chuyển khu
+  //  L Kho hai hộp       một hộp làm bậc, một hộp giữ cửa                                               → CP8
+  //  M Phóng lên vách    dậm bập bênh phóng Hổ lên đỉnh vách giữ cửa cho Gấu                             → cửa chuyển khu
+  //  N Kho cân bí mật    hai ⚖ 3; đường phụ ⚖ 6 hiện bậc tới rương chung                                 → cửa chuyển khu
+  //  O Thang đối trọng sâu hộp làm đối trọng nâng Hổ, Gấu giữ NÚT NẶNG mở vách trên                       → CP9
+  //  P Đại cân cổ        ⚖ 5 và ⚖ 3 cùng lúc với hai hộp                                                 → lửa trại
   const W2_03 = zoneLevel({ id: 'W2-03', name: 'Ai nặng hơn?', start: [80, 30], hint: 'Đẩy hộp xuống dốc, hộp tự trượt vào ĐẶT HỘP. Cần gạt trên bục cao. Hộp kẹt: RESET HỘP trên đỉnh dốc.' }, [
     (z) => {
       z.name('Kho hộp đá');
@@ -1082,7 +1092,7 @@
       z.cp();
     },
     (z) => {
-      z.name('Cửa cân cuối');
+      z.name('Buồng khóa đôi');
       z.hint('Hốc thấp chỉ Gấu chui vừa: đọc bia, giữ NÚT GIỮ CỬA. Hổ nhập ký hiệu trên bục đúng thứ tự.');
       z.wall(80, -300, 170, 600);                        // trần hốc thấp: cao 100, Gấu vừa lọt
       const hold = z.pad(170, 60, 'bear', 'GIỮ CỬA');
@@ -1095,6 +1105,95 @@
       z.gate(720, '!' + code);
       z.item('w2c-g-chest', 'chest', 655, 280, 'both');
       z.item('w2c-g-crys-b', 'crystal', 130, 330, 'bear'); z.item('w2c-g-crys-t', 'crystal', 487, 260, 'tiger');
+      z.pass();
+    },
+    (z) => {
+      z.name('Cân đúng số');
+      z.hint('Công tắc ⚖ chỉ bật khi tải ĐÚNG bằng số ghi: Gấu 3, Hổ 1, hộp 2. Bật cả hai cùng lúc thì cửa đá mở hẳn.');
+      const a = z.scalePad(330, 110, 5), b = z.scalePad(560, 60, 1);
+      z.plat(690, 345, 50, 12, 'stone'); z.box(180, 350, z.pad(695, 40, 'any', 'RESET HỘP', 345));
+      const k = z.ob({ type: 'latch', on: a + '&' + b }); z.gate(770, '!' + k);
+      z.item('w2c-h-crys-b', 'crystal', 385, 225, 'bear'); z.item('w2c-h-crys-t', 'crystal', 590, 215, 'tiger');
+      z.cp();
+    },
+    (z) => {
+      z.name('Thang chở hộp');
+      z.hint('Gấu đẩy hộp lên bệ rồi đứng sau hộp; Hổ GIỮ NÂNG cho cả hai lên tầng trên. Đẩy hộp vào ĐẶT HỘP để mở cổng.');
+      const h = z.pad(110, 50, 'tiger', 'GIỮ NÂNG');
+      z.ob({ type: 'mover', mode: 'hold', a: [330, 400], b: [330, 260], w: 130, speed: 90, on: h, release: 'return', cargo: true });
+      z.plat(460, 260, 240); const slot = z.pad(590, 80, 'box', 'ĐẶT HỘP', 260);
+      z.plat(165, 330, 50, 12, 'stone'); z.box(220, 350, z.pad(170, 40, 'any', 'RESET HỘP', 330));
+      z.gate(775, '!' + z.ob({ type: 'latch', on: slot }));
+      z.item('w2c-i-crys-b', 'crystal', 500, 130, 'bear'); z.item('w2c-i-crys-t', 'crystal', 140, 200, 'tiger');
+      z.pass();
+    },
+    (z) => {
+      z.name('Cầu thăng bằng');
+      z.hint('Cầu nghiêng dần về phía nặng, đừng đứng lâu. Hổ nhảy kép ra nửa xa trước thì nửa gần nhổng lên, Gấu có thêm thời gian chạy qua.');
+      z.ground([0, 180], [700, 150]);                    // khe 65 px mỗi bờ: không ai đứng gác cả bờ lẫn cầu đang hạ
+      z.ob({ type: 'seesaw', x: 440, y: 400, len: 390, amp: 50, h: 12, launch: 600, drift: 1.2 });
+      z.item('w2c-j-crys-b', 'crystal', 765, 300, 'bear'); z.item('w2c-j-crys-t', 'crystal', 555, 270, 'tiger');
+      z.cp();
+    },
+    (z) => {
+      z.name('Cửa đá nặng bốn');
+      z.hint('Đẩy hộp trên gờ rơi đúng xuống công tắc ⚖ 2. Công tắc ⚖ 4 cần Gấu cõng Hổ. Đủ cả hai thì cửa đá nâng lên.');
+      const a = z.scalePad(260, 90, 4), b = z.scalePad(675, 75, 2);
+      z.plat(430, 325, 70); z.plat(540, 250, 130); z.plat(120, 345, 50, 12, 'stone'); z.box(580, 200, z.pad(125, 40, 'any', 'RESET HỘP', 345));
+      const k = z.ob({ type: 'latch', on: a + '&' + b }); z.gate(790, '!' + k);
+      z.item('w2c-k-crys-b', 'crystal', 465, 210, 'bear'); z.item('w2c-k-crys-t', 'crystal', 605, 115, 'tiger');
+      z.pass();
+    },
+    (z) => {
+      z.name('Kho hai hộp');
+      z.hint('Hổ GIỮ CỬA trên cao cho Gấu đẩy hộp thứ nhất tới chân gờ làm bậc. Hộp thứ hai vào ĐẶT HỘP giữ cửa cho Hổ.');
+      z.plat(165, 195, 155); const h = z.pad(245, 60, 'tiger', 'GIỮ CỬA', 195), slot = z.pad(400, 70, 'box', 'ĐẶT HỘP');
+      const rs = z.pad(170, 40, 'tiger', 'RESET HỘP', 195);
+      z.box(150, 350, rs); z.box(300, 350, rs);
+      z.gate(500, '!' + h + '&!' + slot, 20);
+      z.wall(650, 285, 100, 115);
+      z.item('w2c-l-crys-b', 'crystal', 700, 160, 'bear'); z.item('w2c-l-crys-t', 'crystal', 275, 70, 'tiger');
+      z.cp();
+    },
+    (z) => {
+      z.name('Phóng lên vách');
+      z.hint('Gấu dậm đầu trái bập bênh phóng Hổ lên đỉnh vách. Hổ đứng GIỮ CỬA trên đó cho Gấu chui qua chân vách.');
+      z.ob({ type: 'seesaw', x: 230, y: 370, len: 260, amp: 26, h: 10, launch: 840, drift: 1.5 });
+      z.wall(460, 40, 90, 250); const h = z.pad(475, 60, 'any', 'GIỮ CỬA', 40);
+      z.wall(495, 290, 20, 110, '!' + h);
+      z.item('w2c-m-crys-b', 'crystal', 640, 300, 'bear'); z.item('w2c-m-crys-t', 'crystal', 700, 200, 'tiger');
+      z.pass();
+    },
+    (z) => {
+      z.name('Kho cân bí mật');
+      z.hint('Hai công tắc ⚖ 3: Gấu một bên, Hổ cùng hộp một bên. Đường phụ ⚖ 6: cả hai và hộp cùng lên một chỗ để hiện bậc tới rương.');
+      const s6 = z.scalePad(160, 80, 6), a = z.scalePad(300, 70, 3), b = z.scalePad(470, 80, 3);
+      z.plat(385, 200, 50, 12, 'stone'); z.box(175, 350, z.pad(390, 40, 'tiger', 'RESET HỘP', 200));
+      const k = z.ob({ type: 'latch', on: a + '&' + b }), v = z.ob({ type: 'latch', on: s6 }); z.gate(590, '!' + k);
+      z.bridge(630, 325, 60, v, 12, 'step'); z.plat(705, 250, 100); z.lamp(755, 90, v);
+      z.item('w2c-n-chest', 'chest', 755, 230, 'both');
+      z.item('w2c-n-crys-b', 'crystal', 420, 300, 'bear'); z.item('w2c-n-crys-t', 'crystal', 755, 140, 'tiger');
+      z.pass();
+    },
+    (z) => {
+      z.name('Thang đối trọng sâu');
+      z.hint('Hổ chui vào giếng đứng lên bệ trước. Gấu đẩy hộp lên bệ kia làm đối trọng, rồi đứng NÚT NẶNG mở vách trên cho Hổ tới cần gạt.');
+      z.plat(60, 330, 80); z.plat(150, 260, 150); z.plat(460, 300, 50, 12, 'stone'); z.box(215, 210, z.pad(465, 40, 'any', 'RESET HỘP', 300));
+      z.ob({ type: 'counter', a: { x: 300, w: 80, y: 260, d: 140 }, b: { x: 562, w: 58, y: 400, d: 270 }, min: 0, speed: 90, pulley: 50, cargo: true });
+      const heavy = z.pad(440, 70, 'bear', 'NÚT NẶNG');
+      z.plat(620, 130, 130); const l = z.lever(705, 91);
+      z.wall(540, -300, 20, 640, '!' + l); z.wall(665, -300, 20, 430, '!' + heavy + '&!' + l);
+      z.item('w2c-o-crys-b', 'crystal', 100, 230, 'bear'); z.item('w2c-o-crys-t', 'crystal', 720, 250, 'tiger');
+      z.cp();
+    },
+    (z) => {
+      z.name('Đại cân cổ');
+      z.hint('Hai công tắc, hai hộp, hai người: ⚖ 5 và ⚖ 3 phải cùng đúng. Một hộp nằm trên gờ, đẩy nó rơi xuống trước.');
+      const a = z.scalePad(250, 100, 5), b = z.scalePad(590, 90, 3);
+      z.plat(110, 225, 50, 12, 'stone'); const rs = z.pad(115, 40, 'tiger', 'RESET HỘP', 225);
+      z.box(150, 350, rs); z.plat(410, 330, 100); z.box(445, 280, rs);
+      const k = z.ob({ type: 'latch', on: a + '&' + b }); z.gate(776, '!' + k, 20); z.lamp(300, 120, a); z.lamp(635, 120, b);
+      z.item('w2c-p-crys-b', 'crystal', 300, 220, 'bear'); z.item('w2c-p-crys-t', 'crystal', 520, 200, 'tiger');
       z.goal(820);
     },
   ]);
@@ -2375,7 +2474,8 @@
       'Khe nhỏ vừa cho ai? Pha lê trên cao là phần thưởng thêm.', 'Giữ cầu cho đến khi Gấu khóa được nó.', 'Lần này bắt đầu từ dưới đất.'],
     'W2-02': ['Hai hành lang, hai người. Cửa của bạn do người kia mở.', 'Mỗi bia chỉ có nửa mã.', 'Vực cần cầu, cầu cần người giữ.', 'Bàn cân cần đúng số. Gần đây có gì đặt lên được?', 'Bóng đen báo trước chỗ nguy hiểm. Có mái để trú.', 'Nhớ thật kỹ. Có bục chỉ một người với tới.', 'Suối rộng quá sức Hổ. Đi cùng nhau thì sao?',
       'Bia tối om. Ai giữ đèn, ai đọc?', 'Người này thấy mã, người kia thấy bục. Rồi đổi vai.', 'Khe thấp chỉ vừa một người. Mỗi phòng có vài nốt của khúc ca.', 'Gấu cần bậc để leo. Ánh sáng làm hiện ra điều gì?', 'Chông sợ ánh đèn. Đừng để bạn ở lại trong tối.', 'Đèn bên này soi bia bên kia.', 'Bục giữa suối cao quá tầm Hổ. Đứng trên đầu ai thì với tới?', 'Một người xem, một người nhảy.', 'Ba ngọn đèn, ba cách thắp. Thắp đủ rồi mới đọc.'],
-    'W2-03': ['Con dốc sẽ giúp bạn chuyển hộp.', 'Cân nặng của Gấu, Hổ và hộp khác nhau. Thử cộng lại.', 'Một bên xuống thì bên kia lên.', 'Bập bênh cần một cú thật mạnh.', 'Cửa mở không lâu. Bấm xong là phải chạy.', null, 'Hốc thấp chỉ vừa một người, và ở đó có thứ để đọc.'],
+    'W2-03': ['Con dốc sẽ giúp bạn chuyển hộp.', 'Cân nặng của Gấu, Hổ và hộp khác nhau. Thử cộng lại.', 'Một bên xuống thì bên kia lên.', 'Bập bênh cần một cú thật mạnh.', 'Cửa mở không lâu. Bấm xong là phải chạy.', null, 'Hốc thấp chỉ vừa một người, và ở đó có thứ để đọc.',
+      'Ba, một, hai. Cộng sao cho đúng số trên công tắc?', 'Hộp cũng đi thang máy được, miễn có người giữ nút.', 'Đứng lâu thì cầu đổ. Ai nên ra đầu xa trước?', 'Có công tắc cần cả hai người ở cùng một chỗ.', 'Hai hộp, hai việc khác nhau: một để đè, một để trèo.', 'Vách cao quá. Cái bập bênh vẫn còn dùng được.', 'Số ba có hai cách cộng. Còn số sáu?', 'Không phải lúc nào đối trọng cũng cần Gấu.', 'Mọi thứ đã học về cân nặng, dùng cùng một lúc.'],
     'W2-04': ['Sàn yếu lắm, đừng đứng lâu. Có một ô khác hẳn các ô kia.', 'Để ý bóng đen. Cụm đá cuối cần người giúp.', 'Mã bị tách ra hai tầng. Gọi cho nhau nghe nhé.', 'Bệ nâng cần người giữ. Người lên trước đừng quên bạn.', 'Chông có nhịp riêng. Nhìn vài lần rồi hãy đi.', 'Cửa thoát phụ thuộc vào mực nước.', 'Cầu cần người đứng giữ. Thay phiên nhau qua.'],
     'W2-05': ['Lối này mở đường cho lối kia. Tách ra đi.', 'Mã nằm ở ba bia. Tìm cho đủ đã.', 'Tầng giữa cần nhờ sức nặng của bạn mình.', 'Bập bênh đưa một người lên đường trên.', null, 'Chuỗi dài hơn mọi khi. Mỗi người nhớ một nửa?', 'Nước dâng thì thứ gì sẽ nổi lên?', 'Hai nút phải cùng lúc, rồi chạy thật nhanh.'],
     'W3-01': ['Băng trơn lắm, phanh sớm nhé. Gấu cần một bậc kê.', 'Đừng lo trượt quá đà. Một bạn sẽ qua vực trước.', 'Hồ quá rộng cho Hổ. Cầu băng cần người giữ.', 'Băng mỏng chịu được ai?', 'Hai đá xoay điều khiển hai thứ. Thử xoay và nhìn quanh.', 'Có tầng băng chắc, có tầng không. Tìm nơi nhìn được từ trên cao.', null, null],
