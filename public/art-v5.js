@@ -333,7 +333,7 @@ if (ART.v5) (function () {
     'W4-02': Object.assign(forest('W4-02', ['#819fac', '#ffd396', '#254656', '#68bfc2', '#194059'], W4), { lamp: 'lotus' }),
     'W4-03': Object.assign(forest('W4-03', ['#ff9a91', '#ffe1a9', '#653e61', '#8e8aca', '#343963'], W4), { lamp: 'lotus' }),
     'W4-04': Object.assign(forest('W4-04', ['#465876', '#9dc6ce', '#203c50', '#5893a3', '#142842'], { ...W4, sun: null, pond: true, rain: true }), { lamp: 'lotus' }),
-    'W4-05': Object.assign(forest('W4-05', ['#302859', '#b07999', '#262344', '#605dac', '#171b42'], W4), { lamp: 'lotus' }),
+    'W4-05': Object.assign(forest('W4-05', ['#302859', '#b07999', '#262344', '#605dac', '#171b42'], W4), { lamp: 'lotus', lanterns: 19 }),   // đêm hội hoa đăng từ khu 20
   });
   // Tutorial T01–T08: rừng World 1 lúc sáng sớm, mỗi màn trời ấm và lá đậm dần tới đúng màu W1-01 (nối liền sang World 1). Nhãn chữ vẫn giữ (màn dạy chơi).
   for (let i = 0; i < 8; i++) {
@@ -378,10 +378,33 @@ if (ART.v5) (function () {
     const LEAF = E.leaf; MK(() => { for (const dx of [-1000, 0, 1000]) for (const [x, y] of E.bushes) { if (x + dx < -60 || x + dx > 1060) continue; c.globalAlpha = .6; oval(x + dx, y, 42, 36, LEAF); c.globalAlpha = 1; glowDot(x + dx, y - 20); } })();
   }
   function glowDot(x, y) { oval(x, y, 9, 9, '#ffe7901f'); oval(x, y, 4, 4, '#ffe790'); }
-  function forestBack(E) {
+  // Đêm hội hoa đăng (W4-05 khu 20–21 và khu trại cuối World 4): mặt nước lặng soi bóng, đèn lồng thả trôi trên trời, hoa đăng trên nước. k = độ hiện 0…1.
+  // Vẽ sau lưng gameplay; đèn là một ảnh đệm dán lại nên không tạo gradient mỗi khung.
+  function lanternSprite() {
+    const g = c.createRadialGradient(0, 0, 2, 0, 0, 45); g.addColorStop(0, '#ffe68c99'); g.addColorStop(1, '#ffc94c00'); c.save(); c.translate(48, 48); c.fillStyle = g; c.fillRect(-46, -46, 92, 92);
+    rr(-10, -12, 20, 24, 6, '#f28153'); rr(-6, -11, 12, 21, 5, '#ffe0a1'); rr(-6, -14, 12, 4, 1, '#804742'); rr(-6, 10, 12, 4, 1, '#804742'); rr(-1, 13, 2, 7, 1, '#804742'); c.restore();
+  }
+  function lanternNight(E, k, t) {
+    const sp = cached('lantern', 96, 96, 2, lanternSprite), y0 = 352, sh = camX * .3, few = lowFx(), wrap = (x) => ((x % 1040) + 1040) % 1040 - 40;
+    c.save(); c.globalAlpha = .8 * k; c.fillStyle = lg('night-water', y0, 470, ['#4a5b9c', '#1b2350']); c.fillRect(0, y0, 960, 470 - y0); c.globalAlpha = .5 * k; line(0, y0, 960, y0, '#ffd9a0', 2);
+    for (let j = 0; j < (few ? 4 : 8); j++) {   // đèn trên trời và bóng của nó dưới nước
+      const x = wrap(47 + j * 130 + 9 * C(t * .28 + j) - sh), y = 96 + (j * 47 % 95) + 7 * S(t * .6 + j);
+      c.globalAlpha = .84 * k; c.drawImage(sp.cv, x - 48, y - 48, 96, 96);
+      c.globalAlpha = .28 * k; for (let n = 0; n < 3; n++) oval(x + S(t * 1.3 + j + n) * 3, y0 + 9 + n * 11, 13 - n * 3, 2, '#ffd27a');
+    }
+    for (let j = 0; j < (few ? 3 : 6); j++) {   // hoa đăng trên mặt nước
+      const x = wrap(120 + j * 173 + t * 5 - camX * .5), y = y0 + 14 + (j * 17 % 22) + S(t * 1.1 + j) * 1.5;
+      c.globalAlpha = .5 * k; glowAt(x, y - 4, 26, '#ffc774'); c.globalAlpha = .95 * k; oval(x, y + 2, 14, 4, '#3f7a64');
+      for (const u of [-1, 0, 1]) { c.save(); c.translate(x + u * 6, y); c.rotate(u * .55); oval(0, -4, 3.6, 7, u ? '#f29bb4' : '#ffc4d2'); c.restore(); } oval(x, y - 5, 2.4, 4, '#fff0b0');
+    }
+    for (let i = 0; i < (few ? 8 : 28); i++) { const x = wrap(30 + i * 113.7 + 14 * C(t * .67 + i) - sh), y = 95 + (i * 79 % 215) + 10 * S(t + i); c.globalAlpha = (.45 + .33 * S(1.4 * t + i * 3)) * k; glowDot(x, y); }
+    c.restore();
+  }
+  function forestBack(E, fest = 0) {
     if (cacheEnv !== E) { caches.clear(); cacheEnv = E; }
     const t = now(), live = motionOn();
-    c.fillStyle = lg('sky' + E.id, 0, 400, E.sky); c.fillRect(0, 0, 960, 470);
+    const night = Math.round(fest * 10) / 20;   // đêm hội: trời ngả tối dần, trộn thẳng vào màu nền
+    c.fillStyle = lg('sky' + E.id + night, 0, 400, night ? E.sky.map((h) => mix(h, '#141a44', night)) : E.sky); c.fillRect(0, 0, 960, 470);
     if (E.sun) { const [sx, sy] = E.sun;
     c.save(); c.globalAlpha = .07; c.fillStyle = '#fff8cb';   // tia nắng xuyên lá
     for (const [a, w] of [[-.55, 60], [-.25, 40], [.05, 70], [.35, 46]]) { c.beginPath(); c.moveTo(sx - 8, sy); c.lineTo(sx + 470 * S(a) - w, sy + 470 * C(a)); c.lineTo(sx + 470 * S(a) + w, sy + 470 * C(a)); c.closePath(); c.fill(); }
@@ -401,6 +424,7 @@ if (ART.v5) (function () {
       const y0 = 63 + 303 * .96; c.fillStyle = lg('pond' + E.id, y0, 470, [E.water.mid, E.water.deep]); c.fillRect(0, y0, 960, 470 - y0); line(0, y0, 960, y0, '#c0ffdd', 3);
       c.save(); c.globalAlpha = .32; for (let k = 0; k < 14; k++) { const x = ((k * 137 - camX * .6 + (live ? t * 8 : 0)) % 1000 + 1000) % 1000 - 30; line(x, y0 + 8 + (k * 13) % 38, x + 20 + (k * 7) % 22, y0 + 8 + (k * 13) % 38, k % 3 ? '#dbffff' : '#ffeeac', 2); } c.restore();
     }
+    if (fest > 0) lanternNight(E, fest, live ? t : 0);
     // bụi sáng + đom đóm trôi nhẹ (sau lưng gameplay; tắt chuyển động khi giảm chuyển động)
     const n = heroFx ? 0 : lowFx() ? 12 : E.flies.length, sh = camX * .3;   // ảnh nền tĩnh của sảnh: đom đóm do lớp động vẽ
     for (let i = 0; i < n; i++) {
@@ -478,7 +502,7 @@ if (ART.v5) (function () {
     c.save(); c.globalAlpha = k; c.drawImage(A.cv, 0, 0, 960, 180); c.restore();
   }
   // Hiện dần theo camera khi đi từ khu ngay trước vào khu E.aurora; chỉ phụ thuộc vị trí nên đúng cả sau Chơi lại và nối lại mạng.
-  const auroraK = (E) => { if (!E.aurora || !L.cams) return 0; const a = L.cams[E.aurora - 1], b = L.cams[E.aurora]; return Math.max(0, Math.min(1, (camX - a) / (b - a))); };
+  const auroraK = (E, at = E.aurora) => { if (!at || !L.cams) return 0; const a = L.cams[at - 1], b = L.cams[at]; return Math.max(0, Math.min(1, (camX - a) / (b - a))); };
   function snowBack(E, sky = 0) {
     if (cacheEnv !== E) { caches.clear(); cacheEnv = E; }
     const t = now(), live = motionOn();
@@ -499,7 +523,7 @@ if (ART.v5) (function () {
     }
     c.globalAlpha = 1;
   }
-  drawBackdrop = function (o1, o2, T) { const E = envOf(); if (!E) return baseBackdrop(o1, o2, T); if (E.kind === 'cave') caveBack(E); else if (E.kind === 'snow') snowBack(E, auroraK(E)); else forestBack(E); };
+  drawBackdrop = function (o1, o2, T) { const E = envOf(); if (!E) return baseBackdrop(o1, o2, T); if (E.kind === 'cave') caveBack(E); else if (E.kind === 'snow') snowBack(E, auroraK(E)); else forestBack(E, auroraK(E, E.lanterns)); };
 
   // ---------- PlatformRenderer: mặt đất / bục / tường. Hình vẽ khớp đúng hộp va chạm (chỉ có cỏ lún xuống dưới mép) ----------
   function groundTile(E) {
@@ -868,6 +892,15 @@ if (ART.v5) (function () {
     if (!envOf() || q.kind !== 'raft' || front || s.gone > 0) return mover0(q, s, front);
     const h = q.h || 14, w = q.w, ax = q.a[0], ay = q.a[1], bx = q.b[0], by = q.b[1], moving = s.t !== s.goal && !(q.mode === 'auto' && s.wait > 0);
     const sh = s.sk > 0 ? Math.sin(performance.now() / 30) * 2 : 0;
+    if (L.world === 4 && q.a[1] === q.b[1]) {   // World 4: vệt sóng kéo sau bè, bọt trắng hai mép
+      const dir = Math.sign(s.x - s.px), tm = motionOn() ? now() : 0; c.save();
+      if (dir) for (let n = 0; n < 4; n++) { const u = (tm * 1.6 + n / 4) % 1; c.globalAlpha = .5 * (1 - u); line((dir > 0 ? s.x : s.x + w) - dir * (6 + u * 46), s.y + 17 + n % 2 * 5, (dir > 0 ? s.x : s.x + w) - dir * (24 + u * 60), s.y + 17 + n % 2 * 5, '#effffb', 2.5); }
+      c.globalAlpha = .6; for (const u of [0, w]) oval(s.x + u, s.y + 15 + S(tm * 3 + u) * .8, 9, 2.6, '#effffb');
+      for (const p of [bear, tiger]) if (!p.dead && p.grounded && p.motion && p.motion.impact > .06 && p.on >= 0 && obCfg()[p.on >> 3] === q) {   // vừa đáp xuống bè: nước bắn hai bên
+        const u = 1 - Math.min(1, p.motion.impact / .25); c.globalAlpha = .8 * (1 - u); for (const e of [-1, 1]) for (let n = 1; n < 4; n++) oval((e < 0 ? s.x : s.x + w) + e * u * n * 9, s.y + 12 - S(u * Math.PI) * (6 + n * 6), 2.6, 2.6, '#effffb');
+      }
+      c.restore();
+    }
     c.save(); if ((s.sk > 0 || s.warn > 0) && !blinkOn(90)) c.globalAlpha = .55;
     plank(s.x + sh, s.y, w, h + 2); for (const u of [.2, .8]) rr(s.x + sh + w * u - 3, s.y - 1, 6, h + 4, 2, '#e2cf9a');   // bè gỗ (mockup W4-02) + dây buộc
     c.restore();
@@ -932,25 +965,44 @@ if (ART.v5) (function () {
     lblKeep++; try { pill(nm, cx, y - 60, '#fff6e0', ok && L.world !== 4 ? '#3f7a52' : '#35594e', 11); } finally { lblKeep--; }   // nấc đang chọn là trạng thái (đối chiếu bảng mã), không phải nhãn gợi ý
     pill(who, cx, y + 24, '#fff6e0', '#35594e', 10);
   };
+  const heartSeen = { lvl: -1, out: false };
+  OBD.latch = (q, s, front) => {   // trái tim con đập (W4-05): bốn bước sáng dần quanh lõi nước; đủ thì lõi vàng tỏa sóng và thả hoa đăng
+    if (!envOf() || q.skin !== 'heart' || front) return;
+    const t = motionOn() ? now() : 0, on = s.out, x = q.x, y = q.y, n = q.steps.length, done = q.steps.map((e) => on || !!cond(e)), k = done.filter(Boolean).length / n;
+    if (heartSeen.lvl === index && on && !heartSeen.out) { emit('spark', x, y, 40, { spread: PI2, v: 210, life: 1.3, r: 3, col: '#ffe08a' }); emit('heart', x, y, 5, { v: 70, life: 1.6, r: 8, col: '#ff9fb0' }); }
+    heartSeen.lvl = index; heartSeen.out = on;
+    glowAt(x, y, 70 + 10 * S(t * 2.4), on ? '#ffd27a' : k ? '#7fd8e6' : '#5a6aa0');
+    if (on) for (let r = 0; r < 3; r++) { const u = (t * .45 + r / 3) % 1; c.save(); c.globalAlpha = .5 * (1 - u); c.strokeStyle = '#ffe9b0'; c.lineWidth = 3; c.beginPath(); c.arc(x, y, 34 + u * 90, 0, PI2); c.stroke(); c.restore(); }
+    oval(x, y, 35, 35, '#5d6a5c'); oval(x, y, 31, 31, '#2a3054');
+    done.forEach((v, j) => { c.strokeStyle = v ? '#ffd76a' : '#6d79a0'; c.lineWidth = v ? 7 : 4; c.beginPath(); c.arc(x, y, 33, -Math.PI / 2 + j * PI2 / n + .12, -Math.PI / 2 + (j + 1) * PI2 / n - .12); c.stroke(); });
+    heart(x, y + 9, 2.1 + .5 * k + .12 * S(t * (on ? 6 : 3)), on ? '#ffb45c' : mix('#4c6fa8', '#7fe3ee', k));
+  };
   const fragile0 = OBD.fragile;
   OBD.fragile = (q, s, front) => {   // sàn mục World 4: tấm ván bạc màu có rêu (khác tấm ván cam chắc chắn)
     if (!envOf() || !q.skin || L.world !== 4) return fragile0(q, s, front);
+    if (q.skin === 'lily') {   // lá sen nổi trên mặt đầm: trũng dần khi có người đứng, viền đỏ khi sắp chìm; đã chìm thì còn vành nước chờ mọc lại
+      if (front) return;
+      const cx = q.x + q.w / 2, dip = s.ph === 0 ? s.k * 5 : 0, y = q.y + 4 + dip + (motionOn() && s.ph === 0 && !s.k ? S(now() * 1.4 + q.x) : 0);
+      if (s.ph !== 0) { const k = s.ph === 1 ? 1 : Math.max(0, Math.min(1, 1 - s.t / (q.regrow ?? 4))); c.save(); c.globalAlpha = .55; c.strokeStyle = '#d9f4ec'; c.lineWidth = 2; c.beginPath(); c.ellipse(cx, q.y + 5, q.w * .5 * (.35 + .65 * k), 5, 0, 0, PI2); c.stroke(); c.restore(); return; }
+      oval(cx, y + 4, q.w * .53, 8, '#1f5a4a66'); oval(cx, y + 1.5, q.w * .52, 8, s.k > .6 ? '#a9553f' : '#2f7a55'); oval(cx, y, q.w * .5, 7, '#58ab6f'); oval(cx - q.w * .1, y - 1.5, q.w * .28, 3, '#86cf8c');
+      for (const u of [-.36, -.14, .14, .36]) line(cx, y, cx + q.w * u, y + (u < 0 ? -3 : 3), '#3d8a5a', 1.5); return;
+    }
     const p0 = window.plank; window.plank = (x, y, w, h) => { rr(x, y, w, h, Math.min(6, h / 2), '#5a4a3a'); rr(x, y, w, h - 3, Math.min(6, h / 2), '#8f7a5c'); rr(x + 2, y, w - 4, Math.min(4, h / 2), 2, '#b8a47e'); };
     try { fragile0(q, s, front); } finally { window.plank = p0; }
   };
   const wind0 = OBD.wind;
   OBD.wind = (q, s, front) => {   // cờ gió World 3: cột gỗ, cờ đỏ có sọc trắng; nhãn trên nhãn nền kem
     if (envOf() && q.skin === 'current') {   // dòng nước xiết World 4: dải nước đậm hơn, vệt sóng trắng có bóng, mũi tên kem chỉ hướng; nhịp + vùng như bản cũ
-      const d = Math.sign(q.fx) || 1, now = performance.now() / 1000;
+      const d = Math.sign(q.fx) || 1, now = performance.now() / 1000, base = q.y + q.h;   // đáy dòng nước: mặt đất, lòng ống trên cao hoặc dưới mặt hồ
       if (!front) {
-        c.save(); c.globalAlpha = s.on ? .28 : .12; rr(q.x, ground - 46, q.w, 46, 10, '#4f9fb3'); c.restore();
-        pill(s.on ? 'NƯỚC XIẾT' : 'NƯỚC ÊM', q.x + q.w / 2, ground - 58, '#fff6e0', s.on ? '#2f6470' : '#4f6b50', 11);
-        if (q.cycle && s.t > 0) { const T = s.on ? q.cycle[0] : q.cycle[1], cx = q.x + q.w / 2; rr(cx - 20, ground - 50, 40, 4, 2, '#d6e2e8'); rr(cx - 20, ground - 50, 40 * Math.min(1, s.t / T), 4, 2, s.on ? '#2f8aa0' : '#5f9a6a'); }
+        c.save(); c.globalAlpha = s.on ? .28 : .12; rr(q.x, base - 46, q.w, 46, 10, '#4f9fb3'); c.restore();
+        pill(s.on ? 'NƯỚC XIẾT' : 'NƯỚC ÊM', q.x + q.w / 2, base - 58, '#fff6e0', s.on ? '#2f6470' : '#4f6b50', 11);
+        if (q.cycle && s.t > 0) { const T = s.on ? q.cycle[0] : q.cycle[1], cx = q.x + q.w / 2; rr(cx - 20, base - 50, 40, 4, 2, '#d6e2e8'); rr(cx - 20, base - 50, 40 * Math.min(1, s.t / T), 4, 2, s.on ? '#2f8aa0' : '#5f9a6a'); }
         return;
       }
       if (!s.on) return;
       for (let k = 0; k < 12; k++) {
-        const u = ((k * .137 + now * Math.abs(q.fx) / q.w * .9) % 1), x = d > 0 ? q.x + u * q.w : q.x + q.w - u * q.w, y = ground - 8 - ((k * 13) % 34);
+        const u = ((k * .137 + now * Math.abs(q.fx) / q.w * .9) % 1), x = d > 0 ? q.x + u * q.w : q.x + q.w - u * q.w, y = base - 8 - ((k * 13) % 34);
         line(x, y + 1.5, x - d * 28, y + 1.5, 'rgba(45,58,92,.3)', 4); line(x, y, x - d * 28, y, '#f4fdff', 3);
         if (k % 4 === 0) { tri(x + d * 12, y, x + d * 2, y - 7, x + d * 2, y + 7, NAVY); tri(x + d * 9.5, y, x + d * 3.5, y - 4.5, x + d * 3.5, y + 4.5, '#fff6e0'); }
       }
@@ -1000,10 +1052,16 @@ if (ART.v5) (function () {
     oval(cx - r * .38, cy - r * .42, r * .24, r * .15, '#ffffff');
     if (!s.vx && !s.out) pill('🐻 ĐẨY', cx, s.y - 10, '#fff6e0', NAVY, 11);
   });
-  const baseMud = drawMud, baseLakes = drawLakes;
+  const baseMud = drawMud, baseLakes = drawLakes, mudX = new Map();
   drawMud = function () {
     if (!envOf()) return baseMud();
     hideLbl = /^BÙN LẦY$/; try { baseMud(); } finally { hideLbl = null; }
+    if (motionOn()) for (const p of [bear, tiger]) {   // bùn bắn nhẹ theo bước chân + dấu chân lún
+      if (p.dead || !p.grounded || (p === tiger && riding) || Math.abs(p.y + p.h - ground) > 2) continue; const cx = p.x + p.w / 2;
+      if (!(L.mud || []).some((m) => cx > m.x && cx < m.x + m.w)) continue;
+      const ph = Math.abs(S(p.x * .09)), d = p.face || 1; c.save(); c.globalAlpha = .7; for (const u of [14, 30, 46]) { const fx = cx - d * u - (((cx - d * u) % 16) + 16) % 16 + 8; oval(fx, ground + 1, 6, 2, '#3c2d20'); }
+      if (Math.abs(p.x - (mudX.get(p) ?? p.x)) > .05) for (const u of [-1, 0, 1]) oval(cx - d * (12 + ph * 8) + u * 6, ground - 3 - ph * (9 + u * 3), 2.4, 2.4, '#7a5f45'); c.restore(); mudX.set(p, p.x);
+    }
     for (const m of L.mud || []) if (m.w >= 140 && vis(m.x, m.x + m.w)) pill('BÙN LẦY', m.x + m.w / 2, ground + 30, '#fff6e0', '#5a4633', 12);
   };
   drawLakes = function () {
@@ -1202,7 +1260,7 @@ if (ART.v5) (function () {
     const oc = c, or = riding, ocx = camX; c = ctx; riding = false; camX = 0;
     try {
       ctx.save();
-      if (E.kind === 'cave') caveBack(E); else if (E.kind === 'snow') snowBack(E, opts.n === 3 && opts.final ? 1 : 0); else forestBack(E);
+      if (E.kind === 'cave') caveBack(E); else if (E.kind === 'snow') snowBack(E, opts.n === 3 && opts.final ? 1 : 0); else forestBack(E, opts.n === 4 && opts.final ? 1 : 0);
       groundStrip(-20, 1000, E);
       const sx = E.camp === 'pavilion' ? 486 : 471, sk = E.camp === 'pavilion' ? 1.5 : 2.4;
       c.save(); c.translate(sx, ground); c.scale(sk, sk); shelter(E, S.lights); c.restore();
