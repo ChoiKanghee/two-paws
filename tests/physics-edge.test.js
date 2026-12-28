@@ -165,3 +165,30 @@ describe('RC-07 · parity server ↔ client (hành vi thật, so từng tick)', 
     });
   }
 });
+
+// W1-02 khu 5: bục từng gần bít kín khe giữa hai cửa đang đóng, Hổ nhảy lên lấy pha lê là kẹt luôn.
+describe('Không bục nào nhốt Hổ (cửa ở trạng thái đầu màn, mọi màn Tutorial + World 1–4)', () => {
+  const LV = require('../public/levels.js'), mk = require('./helpers/client-engine');
+  for (const L of LV.filter((l) => /^(T|W)\d/.test(l.id) && (l.plat || []).length)) it(`${L.id}: ${L.plat.length} bục đều rời được`, () => {
+    const I = LV.indexOf(L), e = mk({ startIndex: I }), held = [];
+    L.plat.forEach((q, i) => {
+      const k = Math.max(0, (L.cams || [0]).filter((c) => c <= q.x + q.w / 2).length - 1), y = q.y - 48;
+      e.setLevel(I);
+      if (L.cams) e.run(`stops().forEach((s, n) => { if (n < ${k}) { if (s.cp >= 0) cpHit[s.cp] = true; else psHit[s.ps] = true; } }); checkpoint = cpHit.some(Boolean); if (${k}) { spawn(bear, true); spawn(tiger, true); }`);
+      const s0 = JSON.stringify(e.snapshot());
+      let tried = 0, free = false;
+      for (const x of [q.x + (q.w - 40) / 2, q.x, q.x + q.w - 40]) for (const d of [0, 1]) for (const jumps of [0, 1, 2]) {
+        if (free) continue;
+        e.run(`loadState(${s0}); Object.assign(tiger, { x: ${x}, y: ${y}, vy: 0, grounded: true })`);
+        if (e.run('solids().some((r) => overlap(tiger, r))')) continue;
+        tried++;
+        for (let n = 0; n < 240 && !free; n++) {
+          e.input('tiger', [!d, !!d, false], (jumps > 0 && n === 3) || (jumps > 1 && n === 40), false); e.input('bear', [false, false, false], false, false); e.step(1 / 120);
+          const t = JSON.parse(e.run('JSON.stringify([tiger.x, tiger.y, tiger.dead])')); free = t[2] || t[1] > y + 3 || t[0] + 40 < q.x || t[0] > q.x + q.w;
+        }
+      }
+      if (tried && !free) held.push(`bục ${i} (x ${q.x}, y ${q.y})`);
+    });
+    assert.deepEqual(held, []);
+  });
+});
