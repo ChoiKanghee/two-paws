@@ -55,6 +55,8 @@ const SOLO_LIMIT = {
   'W4-01': [[7, 'bear', 192, 'lá sen không đỡ Gấu'], [9, 'bear', 240, 'bậc rễ của Hổ'], [9, 'tiger', 805, 'thiếu cú dậm'], [10, 'bear', 805, 'cần gạt trên cành'], [10, 'tiger', 805, 'thiếu thùng kê bậc'],
     [11, 'bear', 335, 'bè ở bờ kia'], [11, 'tiger', 805, 'thiếu thùng'], [12, 'bear', 815, 'cần gạt trong tổ chim'], [12, 'tiger', 815, 'thiếu người giữ cành'], [13, 'bear', 805, 'cần gạt cuối lạch'], [13, 'tiger', 805, 'nước đẩy ngược'],
     [14, 'bear', 170, 'thiếu người giữ cầu'], [15, 'bear', 340, 'thiếu người mở cổng'], [15, 'tiger', 460, 'thiếu người mở cổng'], [16, 'bear', 805, 'Hổ nhập mã']],
+  'W4-02': [[7, 'bear', 382, 'van của Hổ'], [8, 'bear', 250, 'ống dưới đang ngập'], [8, 'tiger', 700, 'thiếu cú dậm'], [9, 'bear', 353, 'hồ trái cạn'], [10, 'bear', 713, 'vũng ngập'], [11, 'bear', 300, 'cửa 1 của Hổ'], [11, 'tiger', 620, 'cửa 2 của Gấu'],
+    [12, 'bear', 650, 'thiếu người mở van'], [13, 'bear', 703, 'rời bệ là bè gỗ chìm'], [14, 'bear', 718, 'van của Hổ'], [15, 'bear', 215, 'khe thấp'], [15, 'tiger', 805, 'thiếu Gấu'], [16, 'bear', 728, 'ngã ống trên bục']],
 };
 for (const L of W4) {
   const I = LEVELS.indexOf(L), id = L.id, solve = SOL[id.replace('-', '_').toLowerCase()];
