@@ -3362,7 +3362,7 @@
     },
     (z) => {
       z.name('Sau cơn mưa');
-      z.hint('Mưa ngớt rồi, không còn câu đố. Cùng nhặt hoa sen, mở rương rồi thong thả đi tiếp nhé!');
+      z.hint('Mưa ngớt rồi, không còn câu đố. Hoa sen và rương không bắt buộc, cứ thong thả đi tiếp nhé!');
       z.plat(180, 330, 110, 14, 'log'); z.plat(330, 265, 110, 14, 'log'); z.wall(480, 340, 170, 60, null, 'mound');
       lotus(z, 'w4d-r', [235, 300], [385, 235]); z.item('w4d-r-chest', 'chest', 565, 320, 'both');
       z.pass();
@@ -3414,7 +3414,7 @@
     },
     (z) => {
       z.name('Buồng áp suất');
-      z.hint('Hai buồng cùng cần đúng ⚖3. Thùng 2 cộng Hổ 1 giữ buồng trái, Gấu qua cửa giữa sang buồng phải. Kẹt: GỌI THÙNG.');
+      z.hint('Hai buồng cần đúng ⚖3. Thùng 2 cộng Hổ 1 giữ buồng trái; Gấu qua cửa giữa sang buồng phải. Kẹt: GỌI THÙNG.');
       z.box(210, 350, callCrate(z), 'crate'); const a = z.scalePad(300, 130, 3), b = z.scalePad(610, 120, 3); z.wall(432, 370, 14, 30, null, 'stone'); const t = z.ob({ type: 'latch', on: a + '&' + b });
       z.wall(500, -300, 20, 700, `!${a}&!${t}`, 'sluice'); z.lamp(560, 200, a); z.lamp(760, 200, b); reedGate(z, '!' + t, 805, 'sluice');
       lotus(z, 'w4e-l', [560, 372], [455, 300]);
@@ -3492,7 +3492,7 @@
     },
     (z) => {
       z.name('Đêm hội hoa đăng');
-      z.hint('Không còn câu đố nào nữa. Thả bước qua cầu gỗ, ngắm hoa đăng, mở rương rồi cùng về bên lửa trại.');
+      z.hint('Không còn câu đố nào nữa. Ngắm hoa đăng rồi về bên lửa trại nhé; hoa sen và rương không bắt buộc.');
       pool(z, 230, 640); z.plat(230, 400, 410, 14, 'plank'); z.plat(300, 285, 90, 14, 'log'); z.plat(470, 285, 90, 14, 'log');
       lotus(z, 'w4e-t', [345, 340], [515, 255]); z.item('w4e-t-chest', 'chest', 720, 380, 'both');
       z.cp();
