@@ -4,6 +4,8 @@
 
 ### Sau v0.6.0
 
+- **Khung chơi lấp đầy cửa sổ trên máy tính:** HUD và dòng phím nổi lên trên cảnh như ở di động; cửa sổ rộng hơn tỉ lệ game một chút thì cắt mỏng trên / dưới (tối đa 24 đơn vị) thay vì để dải mờ hai bên. Di động và khu cắm trại không đổi.
+- **Sửa W1-02 khu 5:** Hổ nhảy lên bục giữa hai cửa đóng không còn bị kẹt.
 - **World 4 mở rộng** (`docs/WORLD4-EXPANSION.md`): năm màn từ 44 lên 95 khu, 29 lên 55 checkpoint, dài hơn gấp đôi, theo mockup V5. Thêm đêm hội hoa đăng ở hai khu cuối W4-05 và khu trại cuối World 4. Sửa lỗi người đứng trên thùng bị bỏ lại khi bè chạy, và dòng nước vẽ sai độ cao. World 1–3 không đổi; tiến trình đã lưu giữ nguyên.
 - **World 3 mở rộng** (`docs/WORLD3-EXPANSION.md`): năm màn từ 43 lên 90 khu, 28 lên 49 checkpoint, dài hơn gấp đôi, theo mockup V5 đã duyệt. Thêm cực quang ở ba khu cuối W3-05 và khu trại cuối World 3. Engine và các World khác không đổi; tiến trình đã lưu giữ nguyên.
 - **World 2 mở rộng** (`docs/WORLD2-EXPANSION.md`): năm màn từ 36 lên 83 khu, 24 lên 47 checkpoint, dài hơn gấp đôi. W2-01 theo bản V5 đã duyệt; W2-02 về đèn và mật mã, W2-03 về cân nặng, W2-04 về phản xạ, W2-05 chia năm phần từ khám phá tới thoát hiểm. World 1, 3, 4 không đổi; tiến trình đã lưu giữ nguyên.

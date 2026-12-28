@@ -298,7 +298,7 @@
   };
   w1More('W1-02', ['Khe rễ cây', 'Bè kéo tay', 'Đường gai', 'Chốt hành lý'], ({ room, log, gem, roof, gate, lever, stomp, pad, bridge, clock, ferry, stairs, timedSpikes, tunnel, code }) => {   // "Hổ đừng nhảy!"
     room('Đường rễ cong', 'Hổ đi dưới hai rễ cây, chạm cần gạt ở cuối để nâng cả hai cánh cửa.', 'Chỉ Hổ vừa khe hẹp.');
-    let l = lever(709); gate(245, '!' + l, 143, 340); gate(507, '!' + l, 135, 340); log(417, 255, 82); gem(454, 213, 'tiger');
+    let l = lever(709); gate(245, '!' + l, 143, 340); gate(507, '!' + l, 135, 340); log(440, 255, 59); gem(454, 213, 'tiger');   // chừa 52 px bên trái: Hổ (rộng 40) phải rơi xuống lại được khi hai cửa còn đóng
     room('Hốc gỗ', 'Leo các cành cây lấy pha lê hoặc đi thẳng bên dưới. Hổ gạt cần ở tầng giữa mở đường.', 'Tìm cần gạt ở cành thứ hai.');
     stairs(154, 4); gate(755, '!' + lever(324, 286)); gem(604, 132, 'tiger'); gem(462, 191, 'bear');
     room('Gai dưới mái', 'Giữ nút ở một trong hai bờ để thu gai. Đổi người giữ nút khi bạn qua hết mái.', 'Đừng nhảy dưới mái thấp.');
