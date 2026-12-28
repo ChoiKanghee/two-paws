@@ -14,6 +14,7 @@ const LEVELS = require('../public/levels.js');
 
 const W4 = LEVELS.filter((l) => l.group === 'w4');
 const BW = 62, TW = 40;
+const TPL_NEW = (id) => SOL.TPL[id].indexOf('new');   // khu mở rộng đầu tiên
 const ITEM_SCORE = { berry: 10, coin: 20, honey: 50, crystal: 100, chest: 200, piece: 0, flake: 100, lotus: 100 };   // như engine
 const pts = (it) => it.score ?? ITEM_SCORE[it.kind];
 const puzzlesOf = (L) => L.puzzles || [];
@@ -41,6 +42,20 @@ function place(e, { stage = 0, bear, tiger }) {
   if (tiger) put('tiger', tiger[0], tiger[1] ?? 400, 48);
 }
 
+// Bấm ngẫu nhiên (hạt giống cố định): đổi hướng mỗi 0,2–1 giây (thiên phải), nhảy, nhảy kép và kỹ năng xen kẽ.
+function wander(e, who, sec, seed) {
+  let a = seed, hold = 0, dir = true; const r = () => ((a = Math.imul(a ^ (a >>> 15), 2246822519) + 0x6d2b79f5 | 0) >>> 0) / 4294967296, other = who === 'bear' ? 'tiger' : 'bear';
+  for (let i = 0; i < sec * 120; i++) {
+    if (--hold <= 0) { dir = r() < 0.8; hold = 24 + r() * 96; }
+    e.input(who, [!dir, dir, false], r() < 0.02, r() < 0.01); e.input(other, [false, false, false], false, false); e.step(1 / 120);
+  }
+}
+// Khu mở rộng: [khu (từ 0), ai đi một mình, mép không được vượt (theo khu), vì sao]. Có hồ thì mép là bờ BÊN KIA (nhảy ra giữa hồ rồi rơi không tính là qua).
+const SOLO_LIMIT = {
+  'W4-01': [[7, 'bear', 192, 'lá sen không đỡ Gấu'], [9, 'bear', 240, 'bậc rễ của Hổ'], [9, 'tiger', 805, 'thiếu cú dậm'], [10, 'bear', 805, 'cần gạt trên cành'], [10, 'tiger', 805, 'thiếu thùng kê bậc'],
+    [11, 'bear', 335, 'bè ở bờ kia'], [11, 'tiger', 805, 'thiếu thùng'], [12, 'bear', 815, 'cần gạt trong tổ chim'], [12, 'tiger', 815, 'thiếu người giữ cành'], [13, 'bear', 805, 'cần gạt cuối lạch'], [13, 'tiger', 805, 'nước đẩy ngược'],
+    [14, 'bear', 170, 'thiếu người giữ cầu'], [15, 'bear', 340, 'thiếu người mở cổng'], [15, 'tiger', 460, 'thiếu người mở cổng'], [16, 'bear', 805, 'Hổ nhập mã']],
+};
 for (const L of W4) {
   const I = LEVELS.indexOf(L), id = L.id, solve = SOL[id.replace('-', '_').toLowerCase()];
   const pair = (opt) => new Driver([createGame(undefined, I), createClientEngine({ startIndex: I })], opt);
@@ -111,7 +126,8 @@ for (const L of W4) {
         d.expectWon(I);
         assert.equal(d.s.deathCount, 0);
         assert.deepEqual(Object.keys(d.s.ledger.solved).sort(), solved.map((p) => p.id).sort());
-        assert.equal(d.s.ledger.score.team, solved.reduce((a, p) => a + p.r, 0));
+        const chest = L.items.filter((it) => it.who === 'both' && d.s.ledger.got[it.id]).reduce((a, it) => a + pts(it), 0);   // rương nằm ngay trên đường chính
+        assert.equal(d.s.ledger.score.team, solved.reduce((a, p) => a + p.r, 0) + chest);
       });
       it(`${mode}: đi cả đường phụ: nhặt hết vật phẩm, Gấu = Hổ`, () => {
         const d = pair({ solo: mode === 'solo' });
@@ -210,6 +226,23 @@ for (const L of W4) {
         sim(e, 'bear', '', 8);
         assert.equal(e.snapshot().deathCount, 0, `chết khi đứng yên ở chỗ hồi sinh ${k}`);
       }
+    });
+    for (const [k, who, wall, why] of SOLO_LIMIT[id] || []) it(`khu ${k + 1} "${L.zoneNames[k]}": ${who === 'bear' ? 'Gấu' : 'Hổ'} một mình không qua được x ${wall} (${why})`, () => {
+      for (let seed = 0; seed < 4; seed++) {   // 0: chạy phải + nhảy + kỹ năng đều nhịp; 1–3: bấm ngẫu nhiên có hạt giống, thiên về bên phải
+        const e = fresh(); place(e, { stage: k, bear: [850 * k + 15], tiger: [850 * k + 50] });
+        if (seed) wander(e, who, 15, seed * 97 + k); else sim(e, who, 'R', 15, spam(15));
+        const p = e.snapshot()[who], sinking = p.y + (who === 'bear' ? 88 : 48) > 402;   // đang rơi xuống hồ (dưới mặt đất) thì chưa phải đã qua
+        assert.ok(p.x <= 850 * k + wall || sinking, `hạt giống ${seed}: x ${Math.round(p.x - 850 * k)}`);
+      }
+    });
+    (L.boxes || []).forEach((b, i) => {   // thùng đẩy nhầm chỗ: bấm GỌI THÙNG là về chỗ cũ, không khóa màn
+      const m = /^p(\d+)$/.exec(b.reset || ''), pad = m && L.pads[+m[1]], k = Math.floor(b.x / 850); if (!pad || k < TPL_NEW(id)) return;
+      it(`khu ${k + 1} "${L.zoneNames[k]}": GỌI THÙNG đưa thùng về chỗ cũ`, () => {
+        const e = fresh(); place(e, { stage: k, bear: [850 * k + 15], tiger: [850 * k + 70] });
+        e.run(`xb[${i}].x -= 60`); sim(e, 'tiger', '', 0.5); assert.ok(Math.abs(e.snapshot().xb[i].x - b.x) > 50, 'thùng chưa dời');
+        const s = e.snapshot(); Object.assign(s.tiger, { x: pad.x + pad.w / 2 - 20, y: (pad.y ?? 400) - 48, vy: 0 }); e.run('loadState(' + JSON.stringify(s) + ')');
+        sim(e, 'tiger', '', 1); assert.ok(Math.abs(e.snapshot().xb[i].x - b.x) < 2, 'thùng chưa về chỗ cũ');
+      });
     });
     const extra = bypass()[id];
     if (extra) extra({ fresh, place, sim, spam, L });
