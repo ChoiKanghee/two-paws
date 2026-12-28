@@ -57,6 +57,8 @@ const SOLO_LIMIT = {
     [14, 'bear', 170, 'thiếu người giữ cầu'], [15, 'bear', 340, 'thiếu người mở cổng'], [15, 'tiger', 460, 'thiếu người mở cổng'], [16, 'bear', 805, 'Hổ nhập mã']],
   'W4-02': [[7, 'bear', 382, 'van của Hổ'], [8, 'bear', 250, 'ống dưới đang ngập'], [8, 'tiger', 700, 'thiếu cú dậm'], [9, 'bear', 353, 'hồ trái cạn'], [10, 'bear', 713, 'vũng ngập'], [11, 'bear', 300, 'cửa 1 của Hổ'], [11, 'tiger', 620, 'cửa 2 của Gấu'],
     [12, 'bear', 650, 'thiếu người mở van'], [13, 'bear', 703, 'rời bệ là bè gỗ chìm'], [14, 'bear', 718, 'van của Hổ'], [15, 'bear', 215, 'khe thấp'], [15, 'tiger', 805, 'thiếu Gấu'], [16, 'bear', 728, 'ngã ống trên bục']],
+  'W4-03': [[8, 'bear', 678, 'bè ở bờ kia'], [9, 'bear', 650, 'cầu của Hổ'], [9, 'tiger', 650, 'thiếu người thả bè'], [10, 'bear', 805, 'cần gạt trên cành'], [10, 'tiger', 805, 'thiếu người giữ cọc'], [11, 'bear', 728, 'neo của Hổ'],
+    [12, 'bear', 430, 'cẩu của Hổ'], [12, 'tiger', 805, 'thiếu thùng'], [13, 'bear', 728, 'cầu của Hổ'], [14, 'bear', 708, 'bè ở bờ kia'], [15, 'bear', 805, 'thanh chắn của Hổ'], [15, 'tiger', 805, 'thiếu thùng'], [16, 'bear', 440, 'cửa âu của Hổ'], [17, 'tiger', 805, 'thiếu Gấu']],
 };
 for (const L of W4) {
   const I = LEVELS.indexOf(L), id = L.id, solve = SOL[id.replace('-', '_').toLowerCase()];
@@ -383,3 +385,21 @@ function bypass() {
   for (const id of Object.keys(TPL)) out[id] = (ctx) => TPL[id].forEach((t, k) => { if (KIND[t]) KIND[t](ctx, k); });
   return out;
 }
+
+describe('Bè chở thùng: người đứng TRÊN THÙNG (sửa lỗi engine: trước đây bị bỏ lại giữa hồ và không tính vào tải)', () => {
+  const I = LEVELS.findIndex((l) => l.id === 'W4-03'), L = LEVELS[I], K = 9, Z = 850 * K, R = SOL.obsIn(L, K, 'mover')[0], B = SOL.boxIn(L, K);
+  const setup = (bear) => {   // thùng nằm trên bè, Hổ đứng trên thùng, Gấu ở `bear`
+    const e = createClientEngine({ startIndex: I }); place(e, { stage: K, bear, tiger: [Z + 385, 350] });
+    e.run(`xb[${B}].x = ${Z + 380}`); e.step(1 / 120); return e;
+  };
+  it('bè chạy thì Hổ đi theo thùng, không trượt, không rơi', () => {
+    const e = setup([Z + 160]); sim(e, 'bear', '', 4);
+    const s = e.snapshot(), dx = s.xb[B].x - (Z + 380);
+    assert.ok(dx > 150, 'bè chưa chạy: ' + dx); assert.ok(Math.abs(s.tiger.x - (Z + 385) - dx) < 2, `Hổ lệch thùng ${s.tiger.x - (Z + 385) - dx}`); assert.equal(s.deathCount, 0);
+  });
+  it('tải tính cả người đứng trên thùng: thùng 2 + Hổ 1 = 3 (đúng sức bè); thêm Gấu là quá tải, bè chìm', () => {
+    assert.equal(setup([Z + 50]).run(`obLoad(${R}, 0)`), 3);
+    const e = setup([Z + 340]); e.step(1 / 120); assert.equal(e.run(`obLoad(${R}, 0)`), 6);
+    sim(e, 'bear', '', 3); assert.ok(e.snapshot().deathCount > 0, 'quá tải mà bè không chìm');
+  });
+});
