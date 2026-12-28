@@ -1,5 +1,5 @@
 'use strict';
-// Quay video trọn một màn World 2 / World 3: ghi chuỗi phím của lời giải (engine, Chơi cùng thiết bị), rồi phát lại TỪNG tick trong vòng lặp thật của trang game
+// Quay video trọn một màn World 2 / 3 / 4: ghi chuỗi phím của lời giải (engine, Chơi cùng thiết bị), rồi phát lại TỪNG tick trong vòng lặp thật của trang game
 // (engine, camera, HUD, trại của trình duyệt; không ghi trạng thái). Cuối màn bấm nút sang màn sau để kiểm tra nối màn.
 // NODE_PATH=<node_modules có playwright-core> node tools/w2-video.js W2-02 <thư mục> [giây tối đa]   (thời gian thật, ~4–5 phút mỗi màn)
 const { chromium } = require('playwright-core'), { spawn } = require('node:child_process'), path = require('node:path'), fs = require('node:fs'), assert = require('node:assert/strict');
@@ -22,7 +22,7 @@ const [id, out, maxS = 420] = process.argv.slice(2), SOL = require(`../tests/hel
     const t0 = Date.now(); let st;
     do { await p.waitForTimeout(500); st = await p.evaluate(() => ({ i: window.__i, won, id: L.id, dead: deathCount, items: Object.keys(ledger.got).length })); } while (!st.won && st.i < rec.length && Date.now() - t0 < maxS * 1000);
     await p.waitForTimeout(6000); let nx = '';
-    if (st.won) { assert.equal(await p.evaluate(() => campOn), true, 'chưa vào khu cắm trại'); await p.screenshot({ path: path.join(out, id + '-trai.jpg'), type: 'jpeg', quality: 75 }); nx = await p.evaluate(() => { next(); return L.id; }); assert.equal(nx, LEVELS[I + 1].id); }
+    if (st.won) { assert.equal(await p.evaluate(() => campOn), true, 'chưa vào khu cắm trại'); await p.screenshot({ path: path.join(out, id + '-trai.jpg'), type: 'jpeg', quality: 75 }); nx = await p.evaluate(() => { next(); return L.id; }); assert.equal(nx, LEVELS[I + 1].group === 'lab' ? LEVELS[0].id : LEVELS[I + 1].id); }
     const v = p.video(); await ctx.close(); fs.renameSync(await v.path(), path.join(out, id + '.webm'));
     console.log(id, st.won ? 'THẮNG trong trình duyệt, tới khu cắm trại, nối sang ' + nx : 'CHƯA THẮNG ' + JSON.stringify(st), `· ${((Date.now() - t0) / 1000).toFixed(0)} s · chết ${st.dead} · vật phẩm ${st.items}/${LEVELS[I].items.length}`, errs.join('|') || '· không lỗi trang'); process.exitCode = st.won && !errs.length ? 0 : 1;
   } finally { if (br) await br.close(); srv.kill(); }

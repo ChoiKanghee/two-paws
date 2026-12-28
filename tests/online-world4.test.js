@@ -66,7 +66,7 @@ describe('Online: W4-01 qua server thật', () => {
   it('phòng bắt đầu ở W4-01: đủ trạng thái chướng ngại World 4, biến thể do server chọn (đường chìm, van, Raft Race), sổ điểm trống; server đang tick', async () => {
     assert.equal(g().index, I);
     assert.equal(g().ob.length, LEVELS[I].obstacles.length);
-    assert.deepEqual(Object.keys(g().pv).sort(), ['w4a-d-map', 'w4a-e-valve', 'w4a-race']);
+    assert.deepEqual(Object.keys(g().pv).sort(), ['w4a-d-map', 'w4a-e-valve', 'w4a-fly', 'w4a-race']);
     assert.deepEqual(ct.last().game.pv, g().pv, 'hai client nhận khác biến thể');
     assert.deepEqual(g().ledger.score, { bear: 0, tiger: 0, team: 0 });
     const t0 = cb.last().tick; await wait(400);

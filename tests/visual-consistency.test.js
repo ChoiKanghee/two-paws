@@ -160,4 +160,11 @@ describe('Cực quang World 3', () => {
     assert.ok(ART.includes('snowBack(E, opts.n === 3 && opts.final ? 1 : 0)'));
     assert.ok(ART.includes('aurora(sky, live ? t : 0)'));
   });
+  it('đêm hội hoa đăng: chỉ W4-05 từ khu 20 và khu trại cuối World 4; cực quang không đổi; giảm chuyển động thì đứng yên', () => {
+    const W = LEVELS.find((l) => l.id === 'W4-05'), F = eval('(L, camX, E) => {' + cut(ART, '  const auroraK = ', '  function snowBack(') + 'return auroraK(E, E.lanterns); }');
+    W.cams.forEach((x, k) => assert.equal(F(W, x, { lanterns: 19 }), k >= 19 ? 1 : 0, 'khu ' + (k + 1)));
+    assert.equal(F(W, W.cams[20], {}), 0);
+    assert.deepEqual(ART.match(/'W\d-\d\d': [^\n]*lanterns: \d+/g).map((s) => s.slice(1, 6)), ['W4-05']);
+    assert.ok(ART.includes('forestBack(E, opts.n === 4 && opts.final ? 1 : 0)')); assert.ok(ART.includes('lanternNight(E, fest, live ? t : 0)'));
+  });
 });

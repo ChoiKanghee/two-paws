@@ -641,9 +641,10 @@ function obRiders(i, k) {   // người đứng trên phần k của obstacle i.
   return out;
 }
 function obWeight(p) { return p === bear ? OB_W.bear + (riding && !tiger.dead ? OB_W.tiger : 0) : OB_W.tiger; }
-function obLoad(i, k) { return obRiders(i, k).reduce((w, p) => w + obWeight(p), 0) + (obCfg()[i].cargo ? boxAll().filter((b) => b.on === obKey(i, k)).length * PZ_W.box : 0); }   // bè chở thùng (World 4, `cargo`): mỗi thùng nặng 2
+function obLoad(i, k) { return obRiders(i, k).reduce((w, p) => w + obWeight(p), 0) + (obCfg()[i].cargo ? boxAll().filter((b) => b.on === obKey(i, k)).length * PZ_W.box + [bear, tiger].reduce((w, p) => { const b = cargoUnder(p); return b && b.on === obKey(i, k) ? w + obWeight(p) : w; }, 0) : 0); }   // bè chở thùng (World 4, `cargo`): mỗi thùng nặng 2
 // Bè chở thùng (World 4): mover có `cargo` là mặt đỡ của hộp; hộp nằm trên bè (tâm hộp trong bè) có b.on = obKey → đi theo bè, tính vào tải. Màn không có `cargo`: hộp không có khóa `on`.
 function cargoLvl() { return obCfg().some((c) => c.cargo); }
+function cargoUnder(p) { return p.dead || !p.grounded || p.on >= 0 || (p === tiger && riding) ? null : boxAll().find((b) => b.on >= 0 && onTop(p, b)) || null; }   // thùng nằm trên bè mà p đang đứng lên: đi theo bè và tính vào tải như đứng thẳng trên bè
 function onTop(p, q) { return !p.dead && p.grounded && !(p === tiger && riding) && Math.abs(p.y + p.h - q.y) < 1.5 && p.x + p.w > q.x && p.x < q.x + q.w; }
 // Bệ đi lên dy (<0): người đứng trên (kể cả Hổ trên đầu Gấu) có bị ép vào tường/trần không? Có thì bệ dừng tại chỗ — không nghiền, không đẩy vào vật rắn.
 function obCanLift(i, k, dy) {
@@ -660,14 +661,16 @@ function obHazard(p) { const c = obCfg(); for (let i = 0; i < c.length; i++) { c
 function obRetry(c, saved) { const t = obType(c); if (!saved) return t.init(c); const s = { ...saved }; return t.retry ? t.retry(c, s) : s; }
 // Chở người đứng trên bệ theo độ dời THỰC của bệ trong tick này (ngang qua moveX nên không xuyên tường; dọc cộng thẳng).
 function carry() {
+  const via = L.boxes && cargoLvl() ? [bear, tiger].map((p) => { const b = cargoUnder(p); return b ? b.on : -1; }) : null;   // trước khi thùng dời: ai đang đứng trên thùng của bè nào
   if (L.boxes && cargoLvl()) for (const b of boxAll()) if (b.on >= 0) {   // thùng trên bè đi trước người: Gấu đứng sau thùng không đẩy thùng trượt khỏi bè
     const i = b.on >> 3, c = obCfg()[i], d = c && OB[c.type].delta ? OB[c.type].delta(c, obs[i], b.on & 7) : null;
     if (!d) { b.on = -1; continue; }
     b.x += d[0]; b.y += d[1];
   }
   for (const p of [bear, tiger]) {
-    if (p.dead || p.on < 0 || (p === tiger && riding)) continue;
-    const i = p.on >> 3, c = obCfg()[i], d = c && OB[c.type].delta ? OB[c.type].delta(c, obs[i], p.on & 7) : null;
+    const on = p.on < 0 && via ? via[p === bear ? 0 : 1] : p.on;
+    if (p.dead || on < 0 || (p === tiger && riding)) continue;
+    const i = on >> 3, c = obCfg()[i], d = c && OB[c.type].delta ? OB[c.type].delta(c, obs[i], on & 7) : null;
     if (!d) { p.on = -1; continue; }   // bệ không còn (sàn vỡ): rơi theo vật lý thường
     const x0 = p.x;
     if (d[0]) moveX(p, d[0]);
@@ -992,7 +995,7 @@ OB.tank = {
     if (bad && !s.nd) { notice = bad; noticeTime = 1.6; }
     s.nd = !!bad;
     if (c.cycle && (s.t -= dt) <= 0) {
-      if (s.ph === 0) { s.ph = 1; s.t = c.warn ?? 1.5; notice = '⚠ Nước sắp dâng!'; noticeTime = 1.4; } else if (s.ph === 1) { s.ph = 2; s.t = c.cycle[1]; } else { s.ph = 0; s.t = c.cycle[0]; }
+      if (s.ph === 0) { s.ph = 1; s.t = c.warn ?? 1.5; if ([bear, tiger].some((p) => p.x + p.w > c.x - 200 && p.x < c.x + c.w + 200)) { notice = '⚠ Nước sắp dâng!'; noticeTime = 1.4; } } else if (s.ph === 1) { s.ph = 2; s.t = c.cycle[1]; } else { s.ph = 0; s.t = c.cycle[0]; }
     }
     const goal = dr && ok ? c.low : fl && okF ? c.high : c.cycle ? (s.ph === 2 ? c.high : c.low) : c.rest ? c[c.rest] : s.lv;
     if (goal !== s.lv) {
@@ -1034,7 +1037,7 @@ OB.dial = {
   retry(c, s) { s.qb = s.qt = false; return s; },
 };
 // ---- latch: chốt {on}: biểu thức đúng một lần → out giữ mãi tới hết lượt (Retry về đúng lúc lưu checkpoint). Dùng cho "cửa mở khi đủ hai dấu".
-OB.latch = { init() { return { out: false }; }, update(c, s) { if (!s.out && cond(c.on)) s.out = true; } };
+OB.latch = { init() { return { out: false }; }, update(c, s) { if (!s.out && cond(c.on)) { s.out = true; if (c.done) { notice = c.done; noticeTime = 2.4; } } } };
 
 // ---- beam: tia sáng phản chiếu {src: [x, y, hướng], on?, mirrors: [{x, y, dial: 'o<k>' | ori}], recv: [{x, y}], range?}. Hướng: 0 phải · 1 xuống · 2 trái · 3 lên.
 // Gương có hai hướng rời rạc đọc từ nút xoay `dial` (nấc 0 = '/', 1 = '\'), hoặc cố định `ori`. Tia đi thẳng tới vật gần nhất: gương (đổi hướng),

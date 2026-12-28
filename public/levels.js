@@ -502,7 +502,7 @@
     else if (r.type === 'shards') { r.items = r.items.map((m) => sx(m, o)); r.sockets = r.sockets.map((m) => sx(m, o)); }
     else if (r.type === 'snowball') { r.x += o; if (r.target) r.target = sx(r.target, o); }
     else if (r.type === 'avalanche') { r.x0 += o; r.x1 += o; if (r.target) r.target = sx(r.target, o); }
-    else if (r.type !== 'latch') r.x += o;
+    else if (r.x !== undefined) r.x += o;   // latch chỉ có x khi được vẽ (trái tim con đập)
     // Replayability: bản vá biến thể mang toạ độ cũng dời theo khu (đầu nhận, ổ ghép, mảnh, x)
     if (r.vary) r.vary = r.vary.map((v) => {
       const t = { ...v };
@@ -2910,6 +2910,11 @@
   const floodVary = (m) => ({ type: 'survival', skin: 'flood', title: 'Flood Survival', time: 40, pts: 5, rest: .6, warn: .9, fall: .45, ...m, waves: FLOOD_WAVES[0], ans: 'đợt-0', vary: [1, 2].map((k) => ({ waves: FLOOD_WAVES[k], ans: 'đợt-' + k })) });
   const w4Camp = (z, name, hint) => { z.name(name); z.hint(hint); z.goal(820); };
   const W4_META = { start: [100, 40], lakeMsg: 'Rơi xuống nước!' };
+  // Khối dùng chung cho các khu mở rộng World 4 (docs/WORLD4-EXPANSION.md): cổng lau, cần gạt trên cành, lá sen chỉ đỡ Hổ, nút GỌI THÙNG.
+  const reedGate = (z, on, x = 805, kind = 'reed') => z.gate(x, on, 22, kind);
+  const branch = (z, x, y, label) => { z.plat(x - 55, y, 110, 16, 'log'); return z.lever(x - 16, y - 39, label); };
+  const lily = (z, x, w = 70) => z.ob({ type: 'fragile', x, y: 412, w, light: true, bear: .008, regrow: 2, sink: true, slam: false, sinkMsg: 'Lá sen chỉ đỡ nổi Hổ!', skin: 'lily' });   // bear < 1 tick: Gấu chạm là chìm, không nhảy chuyền qua lá được; lá thấp hơn mặt cầu 12 px nên đi trên cầu không chạm lá
+  const callCrate = (z) => callBox(z, 'GỌI THÙNG');
 
   //  W4-01 "Lối mòn trong đầm" — 8 khu · 5 checkpoint · 2 cửa chuyển khu. Làm quen bùn, cầu gỗ nổi, thùng hàng, đường chìm, van, bè.
   //  A bùn (Hổ cưỡi Gấu) → CP1 · B cầu gỗ nổi → cửa · C thùng hàng qua bùn → CP2 · D đường chìm (bản đồ) → CP3 · E van điều tiết → CP4
@@ -2928,6 +2933,96 @@
       z.mini(raftVary({ id: 'w4a-race', x: 450, w: 90 }));
       lotus(z, 'w4a-g', [250, 300], [260, 220]);
       z.item('w4a-g-chest', 'chest', 760, 310, 'both');
+      z.pass();
+    },
+    (z) => {
+      z.name('Cầu sen hai đầu');
+      z.hint('Lá sen chỉ đỡ nổi Hổ. Hổ nhảy theo lá sang bờ kia; hai bạn cùng đứng hai ĐẦU SEN thì cầu sen nở.');
+      pool(z, 190, 740); for (const x of [265, 420, 575]) lily(z, x);
+      const a = z.pad(110, 60, 'bear', 'ĐẦU SEN'), b = z.pad(765, 60, 'tiger', 'ĐẦU SEN');
+      z.bridge(190, 400, 550, z.ob({ type: 'latch', on: a + '&' + b }), 14, 'plank');
+      lotus(z, 'w4a-h', [470, 372], [455, 250]);
+      z.cp();
+    },
+    (z) => {
+      z.name('Bến đò lá súng');
+      z.hint('Đò nhỏ, mỗi chuyến chỉ chở được một bạn; hai bạn cùng lên là chìm. Bạn còn lại GỌI ĐÒ quay về.');
+      pool(z, 180, 780); const a = z.pad(100, 60, 'any', 'GỌI ĐÒ'), b = z.pad(785, 45, 'any', 'GỌI ĐÒ');
+      z.ob({ type: 'mover', mode: 'call', a: [180, 400], b: [670, 400], w: 110, speed: 130, toA: a, toB: b, ride: .7, max: 3, kind: 'raft' });
+      lotus(z, 'w4a-i', [560, 330], [390, 368]);
+      z.pass();
+    },
+    (z) => {
+      z.name('Đường dưới rễ cây');
+      z.hint('Hổ chui đường hầm rễ thả BẬC RỄ cho Gấu leo. Gấu dậm trên gò thì nút rễ cuối hầm bung ra.');
+      z.wall(240, 270, 400, 70, null, 'mound'); const l = z.lever(440, 361, 'BẬC RỄ'); z.bridge(125, 335, 100, l, 14, 'log');
+      const s = z.slamPad(530, 80, 270); z.wall(616, 340, 24, 60, '!' + s, 'reed'); reedGate(z, '!' + s);
+      lotus(z, 'w4a-j', [380, 225], [540, 372]);
+      z.cp();
+    },
+    (z) => {
+      z.name('Kiện hàng mắc cạn');
+      z.hint('Gấu trèo qua kiện hàng rồi đẩy NGƯỢC về bệ ĐẶT THÙNG: bậc gỗ hiện ra cho Hổ lên cành cao. Kẹt: GỌI THÙNG.');
+      z.box(560, 350, callCrate(z), 'crate'); z.mud(310, 220);
+      const p = z.pad(195, 90, 'box', 'ĐẶT THÙNG'); z.bridge(560, 250, 100, p, 14, 'log');
+      reedGate(z, '!' + branch(z, 720, 85, 'CỔNG ĐẦM'));
+      lotus(z, 'w4a-k', [420, 372], [690, 55]);
+      z.pass();
+    },
+    (z) => {
+      z.name('Chuyến hàng đầu tiên');
+      z.hint('Bè lớn đậu bờ kia: Hổ nhảy lên gốc cây GỌI BÈ. Bè này chở được Gấu cùng thùng. Thùng kẹt: GỌI THÙNG.');
+      pool(z, 330, 735); z.box(272, 350, callCrate(z), 'crate');
+      z.plat(165, 200, 90, 16, 'log'); const c = z.pad(175, 70, 'tiger', 'GỌI BÈ', 200);
+      z.ob({ type: 'mover', mode: 'call', start: 1, a: [330, 400], b: [605, 400], w: 130, speed: 80, toA: c, ride: 1.1, max: 6, cargo: true, kind: 'raft' });
+      reedGate(z, '!' + z.pad(742, 62, 'box', 'ĐẶT THÙNG'));
+      lotus(z, 'w4a-l', [480, 330], [210, 165]);
+      z.cp();
+    },
+    (z) => {
+      z.name('Tổ chim trên cao');
+      z.hint('Gấu giữ NÂNG CÀNH cho Hổ nhảy lên tổ chim. Bậc gỗ hiện ra: cùng leo lên mở rương chung nếu thích.');
+      z.bridge(510, 180, 110, z.pad(190, 70, 'bear', 'NÂNG CÀNH'), 14, 'log');
+      z.plat(330, 50, 120, 16, 'log'); const l = z.lever(360, 11, 'TỔ CHIM');   /* từ đầu Gấu ở đầu khu Hổ chỉ tới 60 */
+      z.bridge(590, 330, 90, l, 14, 'log'); z.bridge(690, 255, 110, l, 14, 'log'); reedGate(z, '!' + l, 815);
+      lotus(z, 'w4a-m', [560, 372], [425, 22]); z.item('w4a-m-chest', 'chest', 755, 235, 'both');
+      z.pass();
+    },
+    (z) => {
+      z.name('Lạch nước ngầm');
+      z.hint('Nước ngầm đẩy Hổ ngược ra. Gấu nhảy từ gốc cây lên gò, đứng CHẶN MẠCH cho Hổ chui vào gạt cần cuối lạch.');
+      z.wall(212, 350, 45, 50, null, 'stump'); z.wall(300, 300, 340, 40, null, 'mound'); z.wall(616, 340, 24, 60, null, 'mound');
+      const p = z.pad(450, 80, 'bear', 'CHẶN MẠCH', 300), l = z.lever(572, 361, 'CỔNG LẠCH');
+      z.ob({ type: 'wind', x: 262, y: 340, w: 354, h: 60, skin: 'current', fx: -420, bearK: .5, on: '!' + p + '&!' + l });
+      reedGate(z, '!' + l);
+      lotus(z, 'w4a-n', [560, 260], [430, 372]);
+      z.cp();
+    },
+    (z) => {
+      z.name('Đảo sen đơn độc');
+      z.hint('Hổ nhảy sang đảo sen một mình, đứng GIỮ CẦU cho Gấu qua. Sang bờ kia, Gấu dậm chốt để đón Hổ về cùng.');
+      isle(z, 165, 415, 525, 775); const p = z.pad(435, 70, 'tiger', 'GIỮ CẦU'), s = z.slamPad(780, 66);
+      z.bridge(165, 400, 250, p + '|' + s, 14, 'plank'); z.bridge(525, 400, 250, p + '|' + s, 14, 'plank');
+      lotus(z, 'w4a-o', [650, 372], [470, 235]);
+      z.pass();
+    },
+    (z) => {
+      z.name('Cổng tre song sinh');
+      z.hint('Hổ đi tầng trên, Gấu đi dưới. Nút của bạn mở cổng cho người kia: đứng giữ, đợi bạn qua rồi hãy đi tiếp.');
+      z.wall(210, 240, 590, 16, null, 'log');
+      z.wall(340, 256, 20, 144, '!' + z.pad(245, 70, 'tiger', 'MỞ DƯỚI', 240), 'reed'); z.wall(460, -300, 20, 540, '!' + z.pad(380, 70, 'bear', 'MỞ TRÊN'), 'reed');
+      z.wall(620, 256, 20, 144, '!' + z.pad(520, 70, 'tiger', 'MỞ DƯỚI', 240), 'reed'); z.wall(745, -300, 20, 540, '!' + z.pad(660, 70, 'bear', 'MỞ TRÊN'), 'reed');
+      lotus(z, 'w4a-p', [540, 372], [650, 205]);
+      z.cp();
+    },
+    (z) => {
+      z.name('Đom đóm gọi đường');
+      z.hint('Gấu đứng ĐỌC MÃ: đom đóm vẽ ba ký hiệu. Hổ nhảy qua các khúc gỗ theo đúng thứ tự đó để mở lối về bến.');
+      for (const x of [330, 480, 630]) z.plat(x, 290, 80, 16, 'log');
+      const q = z.puzzle({ id: 'w4a-fly', type: 'code', clue: { x: 110, w: 100, who: 'bear' }, input: 'tiger', seq: ['flower', 'moon', 'gem'], done: 'Đom đóm sáng cả lối! Cổng lau đã mở',
+        pads: [{ x: 340, w: 60, y: 290, sym: 'gem' }, { x: 490, w: 60, y: 290, sym: 'flower' }, { x: 640, w: 60, y: 290, sym: 'moon' }] });
+      reedGate(z, '!' + q);
+      lotus(z, 'w4a-q', [270, 300], [595, 215]);
       z.pass();
     },
     (z) => w4Camp(z, 'Bến nghỉ đầm sen', 'Bến gỗ nhỏ giữa đầm sen. Cả hai cùng tới bến nghỉ nhé!'),
@@ -2949,6 +3044,106 @@
       z.pass();
     },
     (z) => w4Sunken(z, 'w4b-g', { name: 'Bản đồ chia đôi', split: true, safe: [[0, 1], [1, 0], [0, 1], [0, 1]] }),
+    (z) => {
+      z.name('Khóa nước hai tầng');
+      z.hint('Gấu đứng phao, Hổ mở VAN 1 cho phao lên. Gấu bước sang phao bên; Hổ theo lên bờ cao mở VAN 2.');
+      z.ground([0, 250], [510, 340]); z.wall(240, 400, 10, 90, null, 'stone'); z.wall(510, 140, 220, 260, null, 'bank');
+      const v = (x, n, y) => z.ob({ type: 'dial', x, w: 50, ...(y ? { y } : {}), who: 'tiger', n: 2, start: 0, ok: 1, names: [`VAN ${n} · ĐÓNG`, `VAN ${n} · MỞ`] }), v1 = v(150, 1), v2 = v(585, 2, 140);
+      const a = z.ob({ type: 'tank', x: 250, w: 130, low: 460, high: 286, start: 'low', fill: v1, rest: 'low', float: {}, speed: 70, safe: true });
+      z.ob({ type: 'tank', x: 380, w: 130, low: 286, high: 146, start: 'low', fill: v2, fillNeed: a, fillMsg: 'Tầng dưới chưa đầy: mở VAN 1 trước!', rest: 'low', float: {}, speed: 70, safe: true });
+      lotus(z, 'w4b-h', [680, 100], [315, 250]);
+      z.cp();
+    },
+    (z) => {
+      z.name('Đường ống song song');
+      z.hint('Nước chỉ chảy một trong hai ống. Hổ đi ống trên, xoay VAN cho nước đổi ống; Gấu chạy ống dưới rồi dậm mở lối.');
+      z.wall(220, 250, 500, 16, null, 'stone'); const s = z.slamPad(735, 64); z.wall(700, -300, 20, 550, '!' + s, 'sluice');
+      const v = z.ob({ type: 'dial', x: 600, w: 50, y: 250, who: 'tiger', n: 2, start: 0, ok: 1, names: ['NƯỚC · ỐNG DƯỚI', 'NƯỚC · ỐNG TRÊN'] });
+      z.ob({ type: 'wind', x: 235, y: 330, w: 465, h: 70, skin: 'current', fx: -420, bearK: 1, on: '!' + v }); z.ob({ type: 'wind', x: 250, y: 190, w: 280, h: 60, skin: 'current', fx: -420, on: v });
+      reedGate(z, '!' + s, 805, 'sluice');
+      lotus(z, 'w4b-i', [450, 372], [555, 225]);
+      z.pass();
+    },
+    (z) => {
+      z.name('Hồ điều áp');
+      z.hint('Hai hồ chung một dòng nước: hồ này đầy thì hồ kia cạn. Hổ xoay VAN cho từng phao nổi khi Gấu đi tới.');
+      z.ground([0, 170], [415, 110], [770, 80]); z.plat(35, 190, 100, 16, 'log'); const s = z.slamPad(784, 60);
+      const v = z.ob({ type: 'dial', x: 60, w: 50, y: 190, who: 'tiger', n: 2, start: 0, ok: 1, names: ['NƯỚC · HỒ PHẢI', 'NƯỚC · HỒ TRÁI'] });
+      z.ob({ type: 'tank', x: 170, w: 245, low: 600, high: 406, start: 'low', fill: v + '|' + s, rest: 'low', float: {}, speed: 130 });
+      z.ob({ type: 'tank', x: 525, w: 245, low: 600, high: 406, start: 'high', fill: '!' + v + '|' + s, rest: 'low', float: {}, speed: 130 });
+      lotus(z, 'w4b-j', [650, 372], [470, 235]);
+      z.cp();
+    },
+    (z) => {
+      z.name('Van trên ngọn cây');
+      z.hint('Gấu BƠM NƯỚC đưa phao và Hổ lên cao. Hổ nhảy lên ngọn cây xoay van: vũng ngập phía trước sẽ cạn.');
+      z.ground([0, 250], [370, 480]); for (const x of [240, 370]) z.wall(x, 400, 10, 90, null, 'stone');
+      z.ob({ type: 'tank', x: 250, w: 120, low: 460, high: 246, start: 'low', fill: z.pad(150, 65, 'bear', 'BƠM NƯỚC'), rest: 'low', float: {}, speed: 90, safe: true });
+      z.plat(400, 80, 110, 16, 'log'); const v = z.ob({ type: 'dial', x: 430, w: 50, y: 80, who: 'tiger', n: 2, start: 0, ok: 1, names: ['VAN · ĐÓNG', 'VAN · XẢ VŨNG'] });
+      for (const x of [500, 775]) z.wall(x, 330, 20, 70, null, 'bank');
+      z.ob({ type: 'tank', x: 520, w: 255, low: 400, high: 342, start: 'high', drain: v, rest: 'high', deep: .5, speed: 45 });
+      lotus(z, 'w4b-k', [650, 372], [487, 52]);
+      z.pass();
+    },
+    (z) => {
+      z.name('Cửa xả liên động');
+      z.hint('Hai cửa không bao giờ cùng mở. Hổ mở CỬA 1 cho Gấu vào rồi đóng lại; Gấu mở CỬA 2, ra ngoài dậm mở hết.');
+      z.plat(130, 190, 90, 16, 'log'); const s = z.slamPad(690, 90);
+      const a = z.ob({ type: 'dial', x: 150, w: 50, y: 190, who: 'tiger', n: 2, start: 0, ok: 1, names: ['CỬA 1 · ĐÓNG', 'CỬA 1 · MỞ'] }), b = z.ob({ type: 'dial', x: 440, w: 50, who: 'bear', n: 2, start: 0, ok: 1, names: ['CỬA 2 · ĐÓNG', 'CỬA 2 · MỞ'] });
+      reedGate(z, `!${a}&!${s}`, 300, 'sluice'); reedGate(z, `${a}&!${s}|!${b}&!${s}`, 620, 'sluice');
+      z.ob({ type: 'tank', x: 322, w: 298, low: 400, high: 384, start: 'low', fill: a, rest: 'low', speed: 14, safe: true });   // nước nông trong buồng: chỉ báo cửa 1 đang mở
+      lotus(z, 'w4b-l', [555, 372], [175, 128]);
+      z.cp();
+    },
+    (z) => {
+      z.name('Thùng gỗ bịt cống');
+      z.hint('Gấu đẩy thùng BỊT CỐNG rồi đứng lên phao. Hổ xoay VAN trên cành: nước dâng, phao nâng Gấu. Kẹt: GỌI THÙNG.');
+      z.ground([0, 520], [650, 200]); z.box(255, 350, callCrate(z), 'crate'); z.plat(160, 180, 100, 16, 'log');
+      const l = z.ob({ type: 'dial', x: 185, w: 50, y: 180, who: 'tiger', n: 2, start: 0, ok: 1, names: ['VAN · ĐÓNG', 'VAN · MỞ'] });
+      z.ob({ type: 'tank', x: 520, w: 130, low: 406, high: 246, start: 'low', fill: z.pad(395, 80, 'box', 'BỊT CỐNG'), fillNeed: l, fillMsg: 'Chưa có nước: Hổ xoay VAN trên cành nhé!', rest: 'low', float: {}, speed: 60, safe: true });
+      z.wall(650, 240, 150, 160, null, 'bank');   // cao hơn tầm Gấu nhảy từ nóc thùng
+      lotus(z, 'w4b-m', [720, 195], [235, 150]);
+      z.pass();
+    },
+    (z) => {
+      z.name('Bơm nước bằng sức nặng');
+      z.hint('Bệ bơm cần đúng ⚖5: Gấu 3 cộng thùng 2. Nước nâng bè gỗ lên; Hổ qua trước gạt CHỐT BƠM. Kẹt: GỌI THÙNG.');
+      z.ground([0, 440], [765, 85]); z.box(200, 350, callCrate(z), 'crate');
+      const p = z.scalePad(280, 135, 5), l = z.lever(795, 361, 'CHỐT BƠM');
+      z.ob({ type: 'tank', x: 440, w: 325, low: 600, high: 406, start: 'low', fill: p + '|' + z.ob({ type: 'latch', on: p + '&' + l }), rest: 'low', float: {}, speed: 130 });
+      lotus(z, 'w4b-n', [600, 372], [600, 235]);
+      z.cp();
+    },
+    (z) => {
+      z.name('Dòng chảy sau van');
+      z.hint('Bè trôi theo dòng nước. Hổ xoay VAN đưa Gấu sang, xoay lại cho bè về; Gấu GIỮ DÒNG ở bờ kia để đón Hổ.');
+      pool(z, 180, 780); z.plat(35, 190, 100, 16, 'log'); const p = z.pad(788, 50, 'bear', 'GIỮ DÒNG');
+      const v = z.ob({ type: 'dial', x: 60, w: 50, y: 190, who: 'tiger', n: 2, start: 0, ok: 1, names: ['DÒNG CHẢY ◀', 'DÒNG CHẢY ▶'] }), on = v + '|' + p;
+      z.ob({ type: 'mover', mode: 'hold', a: [180, 400], b: [670, 400], w: 110, speed: 130, on, release: 'return', warn: .4, max: 4, kind: 'raft' });
+      for (const [fx, q] of [[60, on], [-60, `!${v}&!${p}`]]) z.ob({ type: 'wind', x: 180, y: 415, w: 600, h: 55, skin: 'current', fx, on: q });   // chỉ để thấy hướng dòng nước (dưới mặt bè, không ai đứng trong vùng này)
+      lotus(z, 'w4b-o', [560, 330], [400, 368]);
+      z.pass();
+    },
+    (z) => {
+      z.name('Ba chốt của người gác rừng');
+      z.hint('Chốt 1: Hổ chui dưới rễ gạt cần. Chốt 2: Gấu leo gò, dậm. Chốt 3: Gấu cõng Hổ đứng bệ ⚖4. Đủ ba đèn là mở.');
+      const l = z.lever(300, 361, 'CHỐT 1'); z.wall(215, -300, 22, 640, '!' + l, 'reed');
+      z.bridge(385, 330, 90, l, 14, 'log'); z.wall(485, 255, 135, 145, null, 'mound'); const s = z.slamPad(520, 75, 255);
+      const t = z.ob({ type: 'latch', on: z.scalePad(655, 100, 4) });
+      [l, s, t].forEach((q, i) => z.lamp(650 + 55 * i, 90, q)); reedGate(z, `!${l}|!${s}|!${t}`);
+      lotus(z, 'w4b-p', [585, 210], [350, 372]);
+      z.cp();
+    },
+    (z) => {
+      z.name('Nhà máy giữa rừng');
+      z.hint('Gấu dậm mở nguồn nước. Hổ xoay ngã ống trên bục, Gấu xoay ngã ống dưới đất: bánh xe quay thì bè máy chạy.');
+      z.ground([0, 430], [790, 60]); z.lake(430, 360); z.plat(305, 215, 90, 16, 'log'); const s = z.slamPad(110, 80), N = ['NGÃ ỐNG /', 'NGÃ ỐNG \\'];
+      const a = z.ob({ type: 'dial', x: 325, w: 50, y: 215, who: 'tiger', start: 0, ok: -1, names: N }), b = z.ob({ type: 'dial', x: 320, w: 50, who: 'bear', start: 0, ok: -1, names: N });
+      const w = z.ob({ type: 'beam', id: 'w4b-mill', skin: 'flow', range: 350, on: s, src: [60, 110, 0], mirrors: [{ x: 260, y: 110, dial: a }, { x: 260, y: 335, dial: b }], recv: [{ x: 405, y: 335 }], done: 'Bánh xe quay rồi! Bè máy bắt đầu chạy' });
+      z.ob({ type: 'mover', mode: 'auto', a: [430, 400], b: [680, 400], w: 110, speed: 95, dwell: 1.4, lock: '!' + w, max: 4, kind: 'raft' });
+      lotus(z, 'w4b-q', [600, 330], [350, 185]);
+      z.pass();
+    },
     (z) => w4Camp(z, 'Bến nghỉ trong rừng', 'Bến nghỉ dưới tán cây ngập nước. Cả hai cùng tới bến nhé!'),
   ]);
   //  W4-03 "Chiếc bè trôi lạc" — 9 khu · 6 checkpoint · 2 cửa chuyển khu (sông và bè gỗ).
@@ -2969,6 +3164,94 @@
       z.pass();
     },
     (z) => w4Sluice(z, 'w4c-h', { left: true }),
+    (z) => {
+      z.name('Cọc neo gãy');
+      z.hint('Bè mắc ở bờ kia. Gấu dậm ĐÓNG CỌC ở bờ này, Hổ nhảy theo cọc sang THẢ DÂY; đủ hai việc thì KÉO BÈ được.');
+      pool(z, 235, 740); const s = z.slamPad(95, 62), p = z.pad(172, 55, 'any', 'KÉO BÈ'), q = z.pad(748, 42, 'any', 'KÉO BÈ'), l = z.lever(795, 361, 'THẢ DÂY');
+      for (const x of [335, 480, 625]) z.plat(x, 300, 45, 100, 'stone');
+      z.ob({ type: 'mover', mode: 'call', start: 1, a: [235, 400], b: [630, 400], w: 110, speed: 110, toA: p, toB: q, ride: .8, max: 4, kind: 'raft', lock: `!${s}|!${l}` });
+      lotus(z, 'w4c-i', [440, 330], [502, 268]);
+      z.cp();
+    },
+    (z) => {
+      z.name('Thùng cứu hộ');
+      z.hint('Gấu đẩy thùng lên bè rồi lùi lại THẢ BÈ. Hổ đứng trên thùng qua sông, nhảy lên bờ cao thả cầu. Kẹt: GỌI THÙNG.');
+      pool(z, 335, 650); z.box(245, 350, callCrate(z), 'crate');
+      z.ob({ type: 'mover', mode: 'hold', a: [335, 400], b: [540, 400], w: 110, speed: 80, on: z.pad(160, 65, 'bear', 'THẢ BÈ'), release: 'return', warn: .4, max: 3, sinkT: 1.4, cargo: true, kind: 'raft' });
+      const l = z.lever(745, 361, 'THẢ CẦU'); z.wall(650, 120, 50, 280, '!' + l, 'sluice'); z.bridge(335, 400, 315, l, 14, 'plank');
+      lotus(z, 'w4c-j', [590, 372], [715, 372]);
+      z.pass();
+    },
+    (z) => {
+      z.name('Bãi bồi ven sông');
+      z.hint('Nút CỌC GỖ nằm giữa bãi bùn: Gấu lội ra đứng giữ. Hổ nhảy từ bờ khô lên cọc rồi lên cành cao gạt cần.');
+      z.mud(150, 330); z.bridge(330, 290, 90, z.pad(225, 70, 'bear', 'CỌC GỖ'), 14, 'log');
+      z.mud(575, 170); reedGate(z, '!' + branch(z, 535, 85, 'CỔNG BÃI'));
+      lotus(z, 'w4c-k', [650, 372], [570, 55]);
+      z.cp();
+    },
+    (z) => {
+      z.name('Đổi lái giữa dòng');
+      z.hint('Hổ nhảy theo cọc gạt THẢ NEO cho hai bè cùng trôi. Khi hai bè chạm nhau giữa sông thì bước sang bè kia.');
+      pool(z, 170, 790); z.plat(320, 300, 90, 100, 'stone'); z.plat(560, 300, 60, 100, 'stone'); const l = z.lever(350, 261, 'THẢ NEO');
+      const raft = { type: 'mover', mode: 'auto', w: 120, speed: 75, dwell: 1.8, max: 4, kind: 'raft', lock: '!' + l };
+      z.ob({ ...raft, a: [170, 400], b: [360, 400] }); z.ob({ ...raft, start: 1, a: [480, 400], b: [670, 400] });
+      lotus(z, 'w4c-l', [420, 330], [590, 268]);
+      z.pass();
+    },
+    (z) => {
+      z.name('Cảng bỏ hoang');
+      z.hint('Gấu đẩy thùng vào bàn cẩu và đứng cùng. Hổ giữ CẦN CẨU nâng lên cầu cảng để Gấu xếp vào KHO. Kẹt: GỌI THÙNG.');
+      z.box(215, 350, callCrate(z), 'crate'); z.plat(150, 190, 110, 16, 'log'); const c = z.pad(170, 70, 'tiger', 'CẦN CẨU', 190);
+      z.ob({ type: 'mover', mode: 'hold', a: [300, 400], b: [300, 260], w: 130, speed: 60, on: c, release: 'return', warn: .4, cargo: true, crane: true });
+      z.wall(430, 260, 200, 140, null, 'bank'); z.plat(430, 260, 200, 16, 'bank'); z.wall(618, 236, 12, 24, null, 'stone');   // thùng chỉ nằm được trên bục, không nằm trên tường; gờ đá giữ thùng khỏi rơi qua KHO
+      reedGate(z, '!' + z.pad(545, 80, 'box', 'KHO', 260));
+      lotus(z, 'w4c-m', [480, 225], [240, 160]); z.item('w4c-m-chest', 'chest', 705, 380, 'both');
+      z.cp();
+    },
+    (z) => {
+      z.name('Nhịp cầu dây');
+      z.hint('Hai bàn treo chung một sợi dây. Gấu đứng bàn trái thì bàn phải kéo Hổ lên cao; Hổ gạt HẠ CẦU.');
+      pool(z, 500, 790); z.ob({ type: 'counter', a: { x: 120, w: 105, y: 330, d: 70 }, b: { x: 285, w: 60, y: 400, d: 250 }, min: 0, speed: 100, pulley: 60 });
+      z.bridge(500, 400, 290, branch(z, 430, 70, 'HẠ CẦU'), 14, 'plank');
+      lotus(z, 'w4c-n', [650, 372], [315, 125]);
+      z.pass();
+    },
+    (z) => {
+      z.name('Gọi bè qua ghềnh');
+      z.hint('Hổ nhảy qua các mỏm đá, chờ lúc gió lặng mới nhảy. Sang bờ kia GỌI BÈ về đón Gấu.');
+      pool(z, 170, 770); for (const x of [280, 430, 580]) z.plat(x, 310, 55, 90, 'stone');
+      z.ob({ type: 'wind', x: 170, y: 150, w: 600, h: 105, fx: -190, cycle: [1.8, 2.6] });   // gió chỉ thổi trên cao: đứng trên mỏm đá hay trên bè đều an toàn
+      z.ob({ type: 'mover', mode: 'call', start: 1, a: [170, 400], b: [660, 400], w: 110, speed: 120, toA: z.pad(780, 55, 'tiger', 'GỌI BÈ'), ride: .8, max: 4, kind: 'raft' });
+      lotus(z, 'w4c-o', [400, 330], [457, 278]);
+      z.cp();
+    },
+    (z) => {
+      z.name('Kho gỗ cuối sông');
+      z.hint('Gấu kê thùng dưới leo lên kho. Hổ mở thanh chắn bên kia, Gấu đẩy thùng trên rơi trúng bệ. Kẹt: GỌI THÙNG.');
+      const rs = callCrate(z); z.box(250, 350, rs, 'crate'); z.wall(430, 280, 170, 120, null, 'bank'); z.plat(430, 280, 170, 16, 'bank'); z.box(500, 230, rs, 'crate');
+      z.wall(586, 200, 14, 80, '!' + z.lever(745, 361, 'THANH CHẮN'), 'reed'); reedGate(z, '!' + z.pad(592, 90, 'box', 'ĐẶT THÙNG'));
+      lotus(z, 'w4c-p', [465, 215], [705, 372]);
+      z.pass();
+    },
+    (z) => {
+      z.name('Âu tàu ngập nước');
+      z.hint('Gấu bước xuống thuyền trong âu. Hổ trên bờ cao ĐÓNG CỬA ÂU trước rồi mới NẠP ÂU cho thuyền nổi lên.');
+      z.ground([0, 300], [440, 410]); z.wall(440, 250, 300, 150, null, 'bank');
+      const d = z.ob({ type: 'dial', x: 540, w: 50, y: 250, who: 'tiger', n: 2, start: 0, ok: 1, names: ['CỬA ÂU · MỞ', 'CỬA ÂU · ĐÓNG'] });
+      z.wall(284, 60, 16, 340, d, 'sluice');
+      z.ob({ type: 'tank', x: 300, w: 140, low: 406, high: 256, start: 'low', fill: z.pad(650, 65, 'tiger', 'NẠP ÂU', 250), fillNeed: d, fillMsg: 'ĐÓNG CỬA ÂU trước, không thì nước tràn ra ngoài!', rest: 'low', float: {}, speed: 65, safe: true });
+      lotus(z, 'w4c-q', [500, 215], [620, 220]);
+      z.cp();
+    },
+    (z) => {
+      z.name('Đưa bạn về bờ');
+      z.hint('Cành thấp chắn giữa sông: trên bè hai bạn đứng cạnh nhau. Lên bờ, Gấu cõng Hổ qua bùn tới bệ ⚖4.');
+      pool(z, 170, 600); z.ob({ type: 'mover', mode: 'auto', a: [170, 400], b: [470, 400], w: 130, speed: 80, dwell: 2.2, max: 4, kind: 'raft' });
+      z.wall(385, -300, 26, 585, null, 'log'); z.mud(660, 80); reedGate(z, '!' + z.ob({ type: 'latch', on: z.scalePad(735, 65, 4) }));
+      lotus(z, 'w4c-r', [330, 330], [500, 368]);
+      z.pass();
+    },
     (z) => w4Camp(z, 'Bến nghỉ ven sông', 'Bến gỗ ven sông, bè đã buộc chắc. Cả hai cùng tới bến nhé!'),
   ]);
   //  W4-04 "Khi cơn mưa kéo đến" — 9 khu · 6 checkpoint · 2 cửa chuyển khu (đầm lầy trong mưa).
@@ -2989,6 +3272,101 @@
       z.pass();
     },
     (z) => w4Sluice(z, 'w4d-h', { name: 'Cống chống lũ' }),
+    (z) => {
+      z.name('Vũng nước đầu mùa');
+      z.hint('Vũng nông: Gấu lội được, Hổ thì không. Gấu dậm NÚT THOÁT giữa vũng cho nước rút, Hổ qua trèo cành gạt cần.');
+      const s = z.slamPad(420, 80); z.ob({ type: 'tank', x: 150, w: 620, low: 400, high: 372, start: 'high', drain: s, rest: 'high', speed: 30 });
+      for (const x of [142, 770]) z.wall(x, 368, 8, 32, null, 'bank');
+      reedGate(z, '!' + s + '|!' + branch(z, 610, 180, 'CỔNG VŨNG'));
+      lotus(z, 'w4d-i', [300, 330], [645, 150]);
+      z.cp();
+    },
+    (z) => {
+      z.name('Mái nhà tránh bão');
+      z.hint('Hổ nấp sau lưng Gấu (hoặc ngồi trên đầu) để tới mái nhà. Hổ lên mái CHẮN GIÓ, Gấu qua dậm khóa cửa gió.');
+      const p = z.pad(425, 80, 'tiger', 'CHẮN GIÓ', 200), s = z.slamPad(752, 50);
+      z.plat(405, 200, 120, 16, 'log');
+      z.ob({ type: 'wind', x: 130, y: 0, w: 260, h: 400, fx: -420, bearK: .2, reach: 220, skin: 'flag', on: '!' + s });
+      z.ob({ type: 'wind', x: 535, y: 0, w: 205, h: 400, fx: -520, bearK: 1, reach: 220, skin: 'flag', on: `!${p}&!${s}` });
+      reedGate(z, '!' + s);
+      lotus(z, 'w4d-j', [640, 330], [505, 170]);
+      z.pass();
+    },
+    (z) => {
+      z.name('Mưa tạt ngang dòng');
+      z.hint('Hồ rộng quá sức nhảy. Gấu GIƯƠNG BUỒM lá đón gió mưa, Hổ nhảy kép xuôi gió bay sang rồi gạt THẢ CẦU.');
+      pool(z, 170, 790); const p = z.pad(95, 55, 'bear', 'GIƯƠNG BUỒM'), l = z.lever(800, 361, 'THẢ CẦU');
+      z.ob({ type: 'wind', x: 170, y: 40, w: 625, h: 345, fx: 230, bearK: 0, skin: 'flag', on: `${p}&!${l}` });
+      z.bridge(170, 400, 620, l, 14, 'plank');
+      lotus(z, 'w4d-k', [500, 372], [360, 235]);
+      z.cp();
+    },
+    (z) => {
+      z.name('Hai bờ cùng xả');
+      z.hint('Hai vũng thay nhau dâng, gò giữa là chỗ trú. Một bạn ở lại, một bạn sang bờ kia: cùng đứng XẢ một lúc.');
+      z.wall(415, 325, 70, 75, null, 'mound');
+      const t = z.ob({ type: 'latch', on: z.pad(95, 45, 'any', 'XẢ TRÁI') + '&' + z.pad(740, 50, 'any', 'XẢ PHẢI') });
+      const w = { type: 'tank', w: 260, low: 400, high: 330, start: 'low', cycle: [2.4, 2.6], warn: 1.3, speed: 60, deep: .6, drain: t };
+      z.ob({ ...w, x: 155 }); z.ob({ ...w, x: 465 + 20, w: 240, delay: 5.4 });
+      reedGate(z, '!' + t, 805, 'sluice');
+      lotus(z, 'w4d-l', [280, 372], [450, 200]);
+      z.pass();
+    },
+    (z) => {
+      z.name('Trôi qua rừng mưa');
+      z.hint('Gấu cõng Hổ lội dòng. Tới cành thấp, Hổ nhảy lên cành còn Gấu chui dưới, rồi Hổ sang gạt CỔNG RỪNG.');
+      z.ob({ type: 'tank', x: 150, w: 630, low: 400, high: 368, start: 'high', rest: 'high' });
+      z.wall(500, 150, 90, 125, null, 'log');   // nóc 150: từ đất không với tới, chỉ từ đầu Gấu
+      z.ob({ type: 'wind', x: 150, y: 366, w: 630, h: 34, skin: 'current', fx: -150, bearK: 0 });
+      reedGate(z, '!' + branch(z, 670, 92, 'CỔNG RỪNG'));
+      lotus(z, 'w4d-m', [300, 340], [545, 120]);
+      z.cp();
+    },
+    (z) => {
+      z.name('Hầm thoát hiểm');
+      z.hint('Nước dồn về một ngăn hầm. Gấu xoay VAN đổi ngăn, Hổ chui qua ngăn cạn, nghỉ ở bệ khô, gạt CỬA HẦM.');
+      const l = z.lever(690, 361, 'CỬA HẦM'), v = z.ob({ type: 'dial', x: 110, w: 50, who: 'bear', n: 2, start: 0, ok: 1, names: ['NƯỚC · NGĂN 1', 'NƯỚC · NGĂN 2'] });
+      z.wall(200, -300, 24, 640, '!' + l, 'sluice'); z.wall(224, -300, 416, 540, null, 'stone'); z.wall(440, 240, 200, 95, '!' + l, 'stone');
+      const w = { type: 'tank', low: 400, high: 362, rest: 'low', speed: 90 };
+      z.ob({ ...w, x: 224, w: 176, start: 'high', fill: `!${v}&!${l}` }); z.ob({ ...w, x: 450, w: 190, start: 'low', fill: `${v}&!${l}` });
+      lotus(z, 'w4d-n', [540, 372], [425, 372]);
+      z.pass();
+    },
+    (z) => {
+      z.name('Trạm bơm khẩn cấp');
+      z.hint('Bùn dày, nước dâng nhanh hơn Gấu lội. Hổ lên tháp giữ BƠM KHẨN cho Gấu qua; Gấu dậm XẢ HẲN rồi tới lượt Hổ.');
+      z.plat(120, 170, 110, 16, 'log'); const p = z.pad(135, 80, 'tiger', 'BƠM KHẨN', 170), s = z.slamPad(735, 62);
+      z.mud(230, 450); z.ob({ type: 'tank', x: 230, w: 450, low: 400, high: 332, start: 'low', cycle: [.3, 3], warn: .9, speed: 90, deep: .6, drain: p + '|' + s });
+      reedGate(z, '!' + s, 805, 'sluice');
+      lotus(z, 'w4d-o', [460, 372], [212, 140]);
+      z.cp();
+    },
+    (z) => {
+      z.name('Cứu hàng trong lũ');
+      z.hint('Nước dâng thì trú trên nóc thùng. Đẩy thùng tới BỊT LỖ RÒ, rồi Hổ kê thùng lên cành. Kẹt: GỌI THÙNG.');
+      z.box(215, 350, callCrate(z), 'crate'); const p = z.pad(655, 80, 'box', 'BỊT LỖ RÒ'); z.wall(740, 370, 30, 30, null, 'bank');
+      z.ob({ type: 'tank', x: 300, w: 320, low: 400, high: 335, start: 'low', cycle: [2.6, 2.4], warn: 1.4, speed: 60, deep: .6, drain: p });
+      reedGate(z, `!${p}|!` + branch(z, 690, 130, 'CỔNG KHO'));
+      lotus(z, 'w4d-p', [460, 372], [725, 100]); z.item('w4d-p-chest', 'chest', 560, 380, 'both');
+      z.pass();
+    },
+    (z) => {
+      z.name('Cửa đê cuối cùng');
+      z.hint('Hổ NGĂN LŨ cho Gấu qua. Gấu leo gò dậm ĐÓNG ĐÊ. Sau cùng Hổ lên tháp, Gấu xuống bệ: hai bạn cùng giữ cửa đê.');
+      z.plat(150, 180, 110, 16, 'log'); const p = z.pad(165, 80, 'tiger', 'NGĂN LŨ', 180); z.wall(570, 325, 110, 75, null, 'mound'); const s = z.slamPad(590, 70, 325);
+      z.ob({ type: 'wind', x: 270, y: 300, w: 295, h: 100, skin: 'current', fx: -520, bearK: 1, on: `!${p}&!${s}` });
+      z.plat(620, 105, 100, 16, 'log'); const a = z.pad(630, 80, 'tiger', 'GIỮ ĐÊ', 105), b = z.pad(715, 70, 'bear', 'GIỮ ĐÊ'), t = z.ob({ type: 'latch', on: `${s}&${a}&${b}` });
+      [s, `${a}&${s}|${t}`, `${b}&${s}|${t}`].forEach((q, i) => z.lamp(745 + 28 * i, 170, q)); reedGate(z, '!' + t, 815, 'sluice');
+      lotus(z, 'w4d-q', [420, 372], [240, 150]);
+      z.cp();
+    },
+    (z) => {
+      z.name('Sau cơn mưa');
+      z.hint('Mưa ngớt rồi, không còn câu đố. Hoa sen và rương không bắt buộc, cứ thong thả đi tiếp nhé!');
+      z.plat(180, 330, 110, 14, 'log'); z.plat(330, 265, 110, 14, 'log'); z.wall(480, 340, 170, 60, null, 'mound');
+      lotus(z, 'w4d-r', [235, 300], [385, 235]); z.item('w4d-r-chest', 'chest', 565, 320, 'both');
+      z.pass();
+    },
     (z) => w4Camp(z, 'Bến nghỉ dưới mái lá', 'Mưa đã ngớt, mái lá che bến nghỉ. Cả hai cùng tới bến nhé!'),
   ]);
   //  W4-05 "Con đập cổ của đầm lầy" — 10 khu · 7 checkpoint · 3 cửa chuyển khu. Tổng hợp World 4, kết thúc ở lửa trại đặc biệt.
@@ -3013,10 +3391,116 @@
       z.pass();
     },
     (z) => w4Sluice(z, 'w4e-i', { name: 'Cống của con đập' }),
+    (z) => {
+      z.name('Bến tiếp tế');
+      z.hint('Hổ nhảy qua mỏm đá sang GỌI BÈ HÀNG. Gấu lên bè sau thùng, qua bờ kia đẩy thùng vào DỠ HÀNG. Kẹt: GỌI THÙNG.');
+      pool(z, 190, 700); z.plat(430, 300, 60, 100, 'stone'); z.plat(95, 345, 45, 12, 'stone'); const rs = z.pad(97, 40, 'any', 'GỌI THÙNG', 345);
+      z.plat(735, 285, 60, 14, 'log'); z.box(635, 350, rs, 'crate');
+      z.ob({ type: 'mover', mode: 'call', start: 1, a: [190, 400], b: [560, 400], w: 140, speed: 120, toA: z.pad(740, 50, 'tiger', 'GỌI BÈ HÀNG', 285), toB: rs, ride: .8, max: 6, cargo: true, kind: 'raft' });   // GỌI THÙNG gọi luôn bè về bờ kia: thùng luôn có chỗ nằm
+      z.wall(784, 370, 14, 30, null, 'stone'); reedGate(z, '!' + z.pad(706, 78, 'box', 'DỠ HÀNG'), 812);
+      lotus(z, 'w4e-j', [400, 330], [460, 268]);
+      z.cp();
+    },
+    (z) => {
+      z.name('Hai van chân đập');
+      z.hint('Bảng của Gấu chỉ mức van của Hổ, bảng của Hổ chỉ mức van của Gấu. Đọc cho nhau nghe rồi cùng xoay cho đúng.');
+      const K = { vkey: 'w4e-twin' }, P = [[1, 2], [2, 1], [1, 1], [2, 2]], ans = (p) => p.join('-'), M = ['MỨC 1', 'MỨC 2', 'MỨC 3'], vy = (f) => ({ ...f(P[0]), ...K, ans: ans(P[0]), vary: P.slice(1).map((p) => ({ ...f(p), ans: ans(p) })) });
+      z.plat(150, 185, 90, 16, 'log'); z.plat(560, 185, 110, 16, 'log');
+      z.sign({ x: 170, w: 50, y: 185, who: 'tiger', title: 'BẢNG CỦA HỔ', bx: 130, by: 70, ...vy((p) => ({ lines: ['VAN GẤU · ' + M[p[0]]] })) }); z.sign({ x: 300, w: 60, y: 400, who: 'bear', title: 'BẢNG CỦA GẤU', bx: 270, by: 240, ...vy((p) => ({ lines: ['VAN HỔ · ' + M[p[1]]] })) });
+      const a = z.ob({ type: 'dial', x: 430, w: 50, who: 'bear', n: 3, start: 0, names: M.map((t) => 'VAN GẤU · ' + t), ...vy((p) => ({ ok: p[0] })) }), b = z.ob({ type: 'dial', x: 590, w: 50, y: 185, who: 'tiger', n: 3, start: 0, names: M.map((t) => 'VAN HỔ · ' + t), ...vy((p) => ({ ok: p[1] })) });
+      reedGate(z, '!' + z.ob({ type: 'latch', on: a + '&' + b }), 805, 'sluice');
+      lotus(z, 'w4e-k', [530, 372], [655, 155]);
+      z.pass();
+    },
+    (z) => {
+      z.name('Buồng áp suất');
+      z.hint('Hai buồng cần đúng ⚖3. Thùng 2 cộng Hổ 1 giữ buồng trái; Gấu qua cửa giữa sang buồng phải. Kẹt: GỌI THÙNG.');
+      z.box(210, 350, callCrate(z), 'crate'); const a = z.scalePad(300, 130, 3), b = z.scalePad(610, 120, 3); z.wall(432, 370, 14, 30, null, 'stone'); const t = z.ob({ type: 'latch', on: a + '&' + b });
+      z.wall(500, -300, 20, 700, `!${a}&!${t}`, 'sluice'); z.lamp(560, 200, a); z.lamp(760, 200, b); reedGate(z, '!' + t, 805, 'sluice');
+      lotus(z, 'w4e-l', [560, 372], [455, 300]);
+      z.cp();
+    },
+    (z) => {
+      z.name('Ống dẫn bí mật');
+      z.hint('Hổ chui trong ống, Gấu đi trên nóc. Mỗi nút trên nóc mở một cửa trong ống, không theo thứ tự: nhìn chấm màu.');
+      z.plat(120, 325, 75, 14, 'log'); z.wall(210, 250, 480, 90, null, 'stone');
+      const [p1, p2, p3] = [[430, 1], [250, 2], [590, 3]].map(([x, n]) => z.pad(x, 70, 'bear', 'CỬA ' + n, 250)), l = z.lever(640, 361, 'MỞ ĐẬP');
+      z.wall(330, 340, 14, 60, '!' + p1, 'sluice'); z.wall(460, 340, 14, 60, '!' + p2, 'sluice'); z.wall(590, 340, 14, 60, '!' + p3, 'sluice'); z.wall(676, 340, 14, 60, '!' + l, 'sluice'); reedGate(z, '!' + l, 805, 'sluice');
+      lotus(z, 'w4e-m', [540, 215], [400, 376]); z.item('w4e-m-chest', 'chest', 745, 380, 'both');
+      z.pass();
+    },
+    (z) => {
+      z.name('Vượt hồ chứa');
+      z.hint('Bè nhỏ chỉ chở được một bạn. Từ đảo giữa hồ, Hổ BƠM cho phao nổi để Gấu qua; sang bờ kia Gấu BƠM lại cho Hổ.');
+      z.ground([0, 170], [440, 110], [800, 50]); z.lake(170, 270);
+      z.ob({ type: 'mover', mode: 'auto', a: [170, 400], b: [330, 400], w: 110, speed: 90, dwell: 1.6, max: 3, kind: 'raft' });
+      const f = z.pad(455, 60, 'tiger', 'BƠM') + '|' + z.pad(803, 40, 'bear', 'BƠM');
+      z.ob({ type: 'tank', x: 550, w: 250, low: 600, high: 406, start: 'low', fill: f, rest: 'low', float: {}, speed: 130 });
+      lotus(z, 'w4e-n', [670, 372], [670, 240]);
+      z.cp();
+    },
+    (z) => {
+      z.name('Vọng gác trên đập');
+      z.hint('Mật hiệu chỉ thấy từ vọng gác. Hổ nhảy từ đầu Gấu lên vọng gác ĐỌC MÃ, Gấu bước lên ba bậc đá đúng thứ tự.');
+      z.plat(110, 125, 130, 16, 'log'); for (const x of [330, 490, 650]) z.plat(x, 325, 70, 14, 'stone');
+      const q = z.puzzle({ id: 'w4e-watch', type: 'code', clue: { x: 125, w: 100, y: 125, by: 160, who: 'tiger' }, input: 'bear', seq: ['moon', 'sq', 'cir'], done: 'Đúng mật hiệu! Vọng gác mở cổng đập',
+        pads: [{ x: 335, w: 60, y: 325, sym: 'cir' }, { x: 495, w: 60, y: 325, sym: 'moon' }, { x: 655, w: 60, y: 325, sym: 'sq' }] });
+      reedGate(z, '!' + q, 805, 'sluice');
+      lotus(z, 'w4e-o', [470, 372], [215, 95]);
+      z.pass();
+    },
+    (z) => {
+      z.name('Trạm giữa dòng');
+      z.hint('Bè không dừng ở trạm. Đang trôi thì nhảy lên: Gấu dậm sàn dưới, Hổ gạt cần sàn trên, rồi đón bè đi tiếp.');
+      pool(z, 170, 775); z.ob({ type: 'mover', mode: 'auto', a: [170, 400], b: [635, 400], w: 140, speed: 110, dwell: 1.6, max: 4, kind: 'raft' });
+      z.plat(400, 325, 170, 14, 'stone'); z.plat(430, 160, 110, 16, 'log'); const s = z.slamPad(445, 80, 325), l = z.lever(455, 121, 'CỬA TRẠM');
+      z.lamp(620, 150, s); z.lamp(660, 150, l); reedGate(z, `!${s}|!${l}`, 805, 'sluice');
+      lotus(z, 'w4e-p', [300, 330], [515, 130]);
+      z.cp();
+    },
+    (z) => {
+      z.name('Khóa liên hoàn');
+      z.hint('Bốn lớp cửa, mỗi việc mở lớp kế tiếp: Gấu dậm, Hổ gạt, Gấu dậm, rồi Hổ gạt cần cao từ đầu Gấu. Nhìn dãy đèn.');
+      const s1 = z.slamPad(110, 80); z.plat(270, 190, 100, 16, 'log'); const l1 = z.lever(300, 151, 'KHÓA 2'), s2 = z.slamPad(450, 75), l2 = branch(z, 675, 105, 'KHÓA 4');
+      z.wall(220, -300, 20, 700, '!' + s1, 'sluice'); z.wall(395, -300, 20, 700, '!' + l1, 'sluice'); z.wall(560, -300, 20, 700, '!' + s2, 'sluice'); reedGate(z, '!' + l2, 805, 'sluice');
+      [s1, l1, s2, l2].forEach((q, i) => z.lamp(590 + 45 * i, 215, q));
+      lotus(z, 'w4e-q', [500, 330], [345, 160]);
+      z.pass();
+    },
+    (z) => {
+      z.name('Chia dòng nước lũ');
+      z.hint('Ba luồng nước xiết. Hổ nhảy qua từng mỏm đá, giữ luồng nào thì Gấu qua luồng đó. Gấu dậm ở cuối để chặn hẳn.');
+      const s = z.slamPad(722, 72);
+      for (const [x, n] of [[120, 1], [340, 2], [560, 3]]) { z.plat(x + 35, 290, 70, 14, 'rock'); const p = z.pad(x + 43, 54, 'tiger', 'LUỒNG ' + n, 290); z.ob({ type: 'wind', x, y: 310, w: 140, h: 90, skin: 'current', fx: -480, bearK: 1, on: `!${p}&!${s}` }); }
+      reedGate(z, '!' + s, 812, 'sluice');
+      lotus(z, 'w4e-r', [300, 372], [500, 200]);
+      z.cp();
+    },
+    (z) => {
+      z.name('Trái tim con đập');
+      z.hint('Xoay hai ngã ống cho nước tới bánh xe. Gấu BƠM nâng Hổ lên gạt TIM ĐẬP. Rồi cả hai cùng giữ hai CHỐT.');
+      z.ground([0, 540], [660, 190]); z.plat(190, 185, 90, 16, 'log'); const N = ['NGÃ ỐNG /', 'NGÃ ỐNG \\'];
+      const a = z.ob({ type: 'dial', x: 210, w: 50, y: 185, who: 'tiger', start: 0, ok: -1, names: N }), b = z.ob({ type: 'dial', x: 300, w: 50, who: 'bear', start: 0, ok: -1, names: N });
+      const w = z.ob({ type: 'beam', id: 'w4e-heart', skin: 'flow', range: 275, src: [60, 100, 0], mirrors: [{ x: 330, y: 100, dial: a }, { x: 330, y: 265, dial: b }], recv: [{ x: 430, y: 265 }], done: 'Bánh xe quay rồi! Con đập bắt đầu thức giấc' });
+      z.wall(530, 400, 10, 90, null, 'stone'); z.wall(660, 400, 10, 90, null, 'stone');
+      z.ob({ type: 'tank', x: 540, w: 120, low: 460, high: 236, start: 'low', fill: z.pad(440, 65, 'bear', 'BƠM'), fillNeed: w, fillMsg: 'Bánh xe chưa quay: xoay hai ngã ống trước!', rest: 'low', float: {}, speed: 80, safe: true });
+      z.plat(545, 60, 140, 16, 'log'); const l = z.lever(555, 21, 'TIM ĐẬP'), pt = z.pad(622, 55, 'tiger', 'CHỐT 🐯', 60), pb = z.pad(730, 60, 'bear', 'CHỐT 🐻');
+      const t = z.ob({ type: 'latch', on: `${l}&${pt}&${pb}`, skin: 'heart', x: 738, y: 190, steps: [w, l, `${pt}&${l}`, `${pb}&${l}`], done: 'Con đập đã thức giấc! Hoa đăng sáng khắp mặt hồ' });
+      reedGate(z, '!' + t, 812, 'sluice');
+      lotus(z, 'w4e-s', [470, 330], [605, 32]);
+      z.pass();
+    },
+    (z) => {
+      z.name('Đêm hội hoa đăng');
+      z.hint('Không còn câu đố nào nữa. Ngắm hoa đăng rồi về bên lửa trại nhé; hoa sen và rương không bắt buộc.');
+      pool(z, 230, 640); z.plat(230, 400, 410, 14, 'plank'); z.plat(300, 285, 90, 14, 'log'); z.plat(470, 285, 90, 14, 'log');
+      lotus(z, 'w4e-t', [345, 340], [515, 255]); z.item('w4e-t-chest', 'chest', 720, 380, 'both');
+      z.cp();
+    },
     (z) => w4Camp(z, 'Lửa trại trên đập', 'Lửa trại trên con đập cổ: đèn dầu, đom đóm và trà nóng. Cả hai cùng tới nhé!'),
   ]);
   const world4 = [W4_01, W4_02, W4_03, W4_04, W4_05];
-  world4.forEach((l) => { l.group = 'w4'; l.world = 4; l.skills = l.skills || ['slam', 'dj', 'dash']; });
+  world4.forEach((l) => { if (l.puzzles) l.puzzles = l.puzzles.map((q) => varyCode(q)); l.group = 'w4'; l.world = 4; l.skills = l.skills || ['slam', 'dj', 'dash']; });
   // ---- 8 World của Adventure (roadmap 8 × 5 màn). `group`: nhóm màn trong `levels` (W1 giữ group 'adventure' để không đổi tiến trình cũ).
   // World chưa có màn nào trong `levels` là "Sắp ra mắt": hiện trên bản đồ nhưng không chơi được, không tự mở khóa.
   // theme: bảng màu cảnh (bầu trời, đồi xa, đồi gần, đất, mép cỏ/rêu, ngọn cỏ, mặt trời/đèn, vực). W1 = đúng màu cảnh từ trước tới nay.
@@ -3109,11 +3593,21 @@
       'Cờ bay về đâu, gió đẩy về đó. Ai đi trước?', 'Tuyết trên cao có thể làm việc giúp bạn.', 'Đèn ở một bên gió, dấu dậm ở bên kia.', 'Băng dài quá sức một hơi chạy. Ai sang trước?', 'Hai tầng, hai người. Đừng rời nút sớm.', 'Phải bật chốt an toàn trước khi gọi tuyết.', 'Khe thấp ở cuối đường gió chỉ vừa một người.', 'Chuông ở trên cao, dấu dậm ở trên gờ.', 'Cầu chỉ hiện khi cả hai cùng làm xong phần mình.', null],
     'W3-05': ['Bậc đá cao quá. Tìm thứ kê chân cho Gấu.', 'Đọc biển báo trước khi chọn đường.', 'Mê cung có sơ đồ. Tìm chỗ cao.', 'Nguồn sáng đang bị khóa. Nó cần một tinh thể.', 'Giữa hồ có đảo, trên đảo có hai nút.', 'Xem thanh chắn trước khi đẩy tuyết.', 'Kho báu tùy chọn: mỗi mảnh hợp với một người.', null, 'Gió, gương, rồi nút cuối. Từng thứ một.',
       'Dốc đưa đi nhanh lắm. Cửa thì cần người giữ.', 'Tia sáng đi ngược, và còn quay đầu lần nữa.', 'Giữ cầu, chốt cầu, rồi băng mỏng trong gió.', 'Bậc trước, nguồn sau, gương sau cùng.', 'Gió này chỉ bạn to lớn mới đi ngược nổi.', 'Một cú dậm trên cao đánh thức cả ngọn núi.', 'Người nhẹ đi trước. Người nặng đừng dừng lại.', 'Cầu ngủ trong gió. Đèn trên cao gọi nó dậy.', 'Ba chặng ánh sáng, mỗi người một phần.', 'Khó khăn qua rồi. Cứ trượt và ngắm trời thôi.', null],
-    'W4-01': [N_MUD, 'Hồ rộng quá. Có thứ gì nổi lên làm cầu được không?', N_CRATE, 'Ván nào chắc, ván nào không? Trên chòi có thứ để đọc.', N_VALVE, 'Bè chở được cả hai. Bến cần mở chốt trước.', null, null],
-    'W4-02': [N_VALVE, N_PUMP, N_FLOW, N_LOAD, N_LOCK, null, N_MAP2, null],
-    'W4-03': ['Bè có nhịp riêng. Đợi nó cập bến.', N_FLOW, 'Không có bản đồ. Ai dò ván mà không làm chìm?', N_CACHE, 'Nhìn lau sậy để biết dòng nước. Mỗi người một cách qua.', N_PUMP, null, N_LOCK, null],
-    'W4-04': [N_MUD, 'Nước dâng có báo trước. Tìm chỗ cao, hoặc giúp nhau xả nước.', N_CRATE, N_VALVE, N_FLOW, N_PUMP, null, N_LOCK, null],
-    'W4-05': [N_MUD, N_MAP2, N_VALVE, N_FLOW, N_CACHE, N_LOAD, 'Lần này dòng nước mạnh hơn cả Gấu. Hổ giúp được gì?', null, N_LOCK, null],
+    'W4-01': [N_MUD, 'Hồ rộng quá. Có thứ gì nổi lên làm cầu được không?', N_CRATE, 'Ván nào chắc, ván nào không? Trên chòi có thứ để đọc.', N_VALVE, 'Bè chở được cả hai. Bến cần mở chốt trước.', null,
+      'Lá sen mỏng lắm. Ai nhẹ hơn đi trước nhé?', 'Đò bé tí. Đi từng người, rồi nhớ đón bạn.', 'Hầm rễ chỉ vừa một bạn. Bạn kia đi phía trên.', 'Lần này thùng phải đi ngược lại.', 'Bè ở bờ bên kia. Ai với tới chỗ gọi?', 'Tổ chim cao quá. Cành cây cần người giữ.',
+      'Nước đẩy ngược ra. Ai bịt được mạch nước?', 'Một người ở lại đảo, một người đi trước.', 'Nút của mình mở đường cho bạn.', 'Đom đóm đang kể một thứ tự. Ai đọc, ai nhảy?', null],
+    'W4-02': [N_VALVE, N_PUMP, N_FLOW, N_LOAD, N_LOCK, null, N_MAP2,
+      'Hai tầng nước, hai cái van. Tầng nào trước?', 'Nước chỉ có một. Nó chảy ống này thì ống kia khô.', 'Hồ này đầy thì hồ kia cạn. Gấu nên đứng đâu?', 'Van ở cao lắm. Nước nâng được thứ gì?', 'Một cửa mở thì cửa kia đóng. Ai đứng giữa?', 'Cống hở thì nước chảy mất. Lấy gì bịt lại?',
+      'Bệ bơm kén cân nặng. Thử cộng lại xem.', 'Bè đi theo dòng nước. Ai lái được dòng nước?', 'Ba ngọn đèn, ba việc khác nhau.', 'Nước, ống, bánh xe, rồi tới bè. Lần lượt nhé.', null],
+    'W4-03': ['Bè có nhịp riêng. Đợi nó cập bến.', N_FLOW, 'Không có bản đồ. Ai dò ván mà không làm chìm?', N_CACHE, 'Nhìn lau sậy để biết dòng nước. Mỗi người một cách qua.', N_PUMP, null, N_LOCK,
+      'Bè không tự về. Mỗi bờ có một việc.', 'Bờ cao quá. Hổ cần thêm một bậc kê, ngay trên bè.', 'Nút nằm giữa bùn. Ai lội ra đó được?', 'Hai chiếc bè gặp nhau một chút rồi lại xa.', 'Thùng phải lên cầu cảng. Ai điều khiển cần cẩu?', 'Bên này nặng xuống thì bên kia lên.',
+      'Bè ở bờ bên kia, chưa ai gọi. Để ý lúc gió lặng.', 'Trong kho có hai thùng. Mỗi thùng một việc.', 'Cửa âu còn mở thì nước không dâng được.', 'Để ý cành cây thấp. Rồi ai cõng ai lên bờ?', null],
+    'W4-04': [N_MUD, 'Nước dâng có báo trước. Tìm chỗ cao, hoặc giúp nhau xả nước.', N_CRATE, N_VALVE, N_FLOW, N_PUMP, null, N_LOCK, 
+      'Vũng nông với Gấu, sâu với Hổ. Nút nằm ở đâu?', 'Gió mạnh quá. Ai to hơn đứng trước nhé.', 'Gió đang thổi về bờ kia thì tốt quá.', 'Vũng này dâng thì vũng kia rút.', 'Cành thấp gạt mất người ngồi trên. Trèo qua được không?', 'Nước chỉ đủ cho một ngăn hầm.',
+      'Nước dâng nhanh hơn chân Gấu. Ai giữ bơm?', 'Thùng gỗ không sợ nước. Đứng lên đó thì sao?', 'Dòng lũ, cửa đê, rồi hai chỗ giữ.', null, null],
+    'W4-05': [N_MUD, N_MAP2, N_VALVE, N_FLOW, N_CACHE, N_LOAD, 'Lần này dòng nước mạnh hơn cả Gấu. Hổ giúp được gì?', null, N_LOCK,
+      'Bè hàng đang ở bờ kia. Ai sang gọi được?', 'Bảng của bạn nói về van của người kia.', 'Hai bên cùng cần đúng ba phần nặng.', 'Nút trên nóc mở cửa nào? Nhìn chấm màu.', 'Phao chỉ nổi khi có người bơm. Ai bơm cho ai?', 'Bậc đá nào trước? Hỏi bạn trên vọng gác.',
+      'Bè không dừng ở trạm đâu. Canh lúc nhảy nhé.', 'Xong lớp này mới tới lớp kia. Đèn sáng tới đâu rồi?', 'Giữ dòng cho bạn, rồi mới nhảy sang mỏm đá sau.', 'Ống, bánh xe, bơm, rồi hai chốt. Đi từng bước.', null, null],
   };
   levels.forEach((l) => { if (NUDGES[l.id]) l.nudges = [...NUDGES[l.id], ...(l.nudges || [])]; });
   levels.worlds = WORLDS;   // thuộc tính của mảng (không phải một màn): engine/server chỉ duyệt phần tử nên không bị ảnh hưởng

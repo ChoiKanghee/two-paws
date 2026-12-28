@@ -1,7 +1,7 @@
 'use strict';
-// World 2 / World 3 trên Chromium giả lập điện thoại (KHÔNG phải máy thật): 5 màn × 7 khung nhìn. Kiểm tra: Graphics V5, không tràn, nút không đè nhau,
+// World 2 / 3 / 4 trên Chromium giả lập điện thoại (KHÔNG phải máy thật): 5 màn × 7 khung nhìn. Kiểm tra: Graphics V5, không tràn, nút không đè nhau,
 // không lỗi trang; đo thời gian vẽ một khung. Chụp khu đầu và khu `KHU` (mặc định 5) có nút bấm thật trên màn.
-// NODE_PATH=<node_modules có playwright-core> node tools/w2-mobile.js <thư mục ảnh> [2|3]
+// NODE_PATH=<node_modules có playwright-core> node tools/w2-mobile.js <thư mục ảnh> [2|3|4]
 const { chromium } = require('playwright-core'), { spawn } = require('node:child_process'), path = require('node:path'), fs = require('node:fs');
 const OUT = process.argv[2], KHU = +process.env.KHU || 5, PORT = 4700 + (process.pid % 90), VP = [[667, 375], [740, 360], [844, 390], [852, 393], [915, 412], [390, 844], [430, 932]], IDS = [1, 2, 3, 4, 5].map((n) => `W${process.argv[3] || 2}-0${n}`);
 const UA = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Mobile Safari/537.36';

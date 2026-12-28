@@ -262,11 +262,11 @@ describe('Replayability: mọi biến thể World 3 giải được bằng input
 });
 
 describe('Replayability · World 4: danh mục và tính hợp lệ của từng biến thể', () => {
-  it('World 4: 22 nhóm random hóa (đường chìm 16 · van 5 · dòng chảy 4 · liên kết cống 2 · mini 3)', () => {
+  it('World 4: 25 nhóm random hóa (mật hiệu vọng gác 4 · hai van chân đập 4 · mật mã đom đóm 4 · đường chìm 16 · van 5 · dòng chảy 4 · liên kết cống 2 · mini 3)', () => {
     assert.deepEqual(W4.map((x) => [x.L.id, byKey(x.s).map((o) => (o.vkey || o.id) + ':' + opts(o).length).join(',')]), [
-      ['W4-01', 'w4a-d-map:16,w4a-e-valve:5,w4a-race:3'], ['W4-02', 'w4b-a-valve:5,w4b-c-flow:4,w4b-e-link:2,w4b-g-map:16,w4b-lotus:3'],
+      ['W4-01', 'w4a-fly:4,w4a-d-map:16,w4a-e-valve:5,w4a-race:3'], ['W4-02', 'w4b-a-valve:5,w4b-c-flow:4,w4b-e-link:2,w4b-g-map:16,w4b-lotus:3'],
       ['W4-03', 'w4c-b-flow:4,w4c-c-map:16,w4c-h-link:2,w4c-race:3'], ['W4-04', 'w4d-d-valve:5,w4d-e-flow:4,w4d-h-link:2,w4d-flood:3'],
-      ['W4-05', 'w4e-b-map:16,w4e-c-valve:5,w4e-d-flow:4,w4e-i-link:2,w4e-race:3,w4e-lotus:3']]);
+      ['W4-05', 'w4e-watch:4,w4e-b-map:16,w4e-c-valve:5,w4e-d-flow:4,w4e-i-link:2,w4e-twin:4,w4e-race:3,w4e-lotus:3']]);
   });
   it('mọi vật cùng khóa có cùng đáp án ở cùng biến thể (biển ↔ ván / van / chốt / bánh xe)', () => {
     for (const { L, s } of W4) {

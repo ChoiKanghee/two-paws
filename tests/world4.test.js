@@ -14,6 +14,7 @@ const LEVELS = require('../public/levels.js');
 
 const W4 = LEVELS.filter((l) => l.group === 'w4');
 const BW = 62, TW = 40;
+const TPL_NEW = (id) => SOL.TPL[id].indexOf('new');   // khu mở rộng đầu tiên
 const ITEM_SCORE = { berry: 10, coin: 20, honey: 50, crystal: 100, chest: 200, piece: 0, flake: 100, lotus: 100 };   // như engine
 const pts = (it) => it.score ?? ITEM_SCORE[it.kind];
 const puzzlesOf = (L) => L.puzzles || [];
@@ -41,6 +42,30 @@ function place(e, { stage = 0, bear, tiger }) {
   if (tiger) put('tiger', tiger[0], tiger[1] ?? 400, 48);
 }
 
+// Bấm ngẫu nhiên (hạt giống cố định): đổi hướng mỗi 0,2–1 giây (thiên phải), nhảy, nhảy kép và kỹ năng xen kẽ.
+function wander(e, who, sec, seed) {
+  let a = seed, hold = 0, dir = true; const r = () => ((a = Math.imul(a ^ (a >>> 15), 2246822519) + 0x6d2b79f5 | 0) >>> 0) / 4294967296, other = who === 'bear' ? 'tiger' : 'bear';
+  for (let i = 0; i < sec * 120; i++) {
+    if (--hold <= 0) { dir = r() < 0.8; hold = 24 + r() * 96; }
+    e.input(who, [!dir, dir, false], r() < 0.02, r() < 0.01); e.input(other, [false, false, false], false, false); e.step(1 / 120);
+  }
+}
+// Khu mở rộng: [khu (từ 0), ai đi một mình, mép không được vượt (theo khu), vì sao]. Có hồ thì mép là bờ BÊN KIA (nhảy ra giữa hồ rồi rơi không tính là qua).
+const SOLO_LIMIT = {
+  'W4-01': [[7, 'bear', 192, 'lá sen không đỡ Gấu'], [9, 'bear', 240, 'bậc rễ của Hổ'], [9, 'tiger', 805, 'thiếu cú dậm'], [10, 'bear', 805, 'cần gạt trên cành'], [10, 'tiger', 805, 'thiếu thùng kê bậc'],
+    [11, 'bear', 335, 'bè ở bờ kia'], [11, 'tiger', 805, 'thiếu thùng'], [12, 'bear', 815, 'cần gạt trong tổ chim'], [12, 'tiger', 815, 'thiếu người giữ cành'], [13, 'bear', 805, 'cần gạt cuối lạch'], [13, 'tiger', 805, 'nước đẩy ngược'],
+    [14, 'bear', 170, 'thiếu người giữ cầu'], [15, 'bear', 340, 'thiếu người mở cổng'], [15, 'tiger', 460, 'thiếu người mở cổng'], [16, 'bear', 805, 'Hổ nhập mã']],
+  'W4-02': [[7, 'bear', 382, 'van của Hổ'], [8, 'bear', 250, 'ống dưới đang ngập'], [8, 'tiger', 700, 'thiếu cú dậm'], [9, 'bear', 353, 'hồ trái cạn'], [10, 'bear', 713, 'vũng ngập'], [11, 'bear', 300, 'cửa 1 của Hổ'], [11, 'tiger', 620, 'cửa 2 của Gấu'],
+    [12, 'bear', 650, 'thiếu người mở van'], [13, 'bear', 703, 'rời bệ là bè gỗ chìm'], [14, 'bear', 718, 'van của Hổ'], [15, 'bear', 215, 'khe thấp'], [15, 'tiger', 805, 'thiếu Gấu'], [16, 'bear', 728, 'ngã ống trên bục']],
+  'W4-03': [[8, 'bear', 678, 'bè ở bờ kia'], [9, 'bear', 650, 'cầu của Hổ'], [9, 'tiger', 650, 'thiếu người thả bè'], [10, 'bear', 805, 'cần gạt trên cành'], [10, 'tiger', 805, 'thiếu người giữ cọc'], [11, 'bear', 728, 'neo của Hổ'],
+    [12, 'bear', 430, 'cẩu của Hổ'], [12, 'tiger', 805, 'thiếu thùng'], [13, 'bear', 728, 'cầu của Hổ'], [14, 'bear', 708, 'bè ở bờ kia'], [15, 'bear', 805, 'thanh chắn của Hổ'], [15, 'tiger', 805, 'thiếu thùng'], [16, 'bear', 440, 'cửa âu của Hổ'], [17, 'tiger', 805, 'thiếu Gấu']],
+  'W4-04': [[8, 'bear', 805, 'cần gạt trên cành'], [8, 'tiger', 770, 'vũng sâu với Hổ'], [9, 'bear', 700, 'gió thổi cả Gấu'], [9, 'tiger', 400, 'gió ngược'], [10, 'bear', 728, 'cầu của Hổ'], [10, 'tiger', 770, 'hồ quá rộng khi không có gió'],
+    [11, 'bear', 805, 'cần hai người'], [11, 'tiger', 805, 'cần hai người'], [12, 'bear', 805, 'cần gạt trên cành'], [12, 'tiger', 805, 'dòng nước quá rộng'], [13, 'bear', 200, 'cửa hầm thấp'], [13, 'tiger', 400, 'ngăn 1 ngập'],
+    [14, 'bear', 735, 'nước dâng nhanh hơn Gấu lội'], [14, 'tiger', 805, 'thiếu cú dậm'], [15, 'bear', 805, 'cần gạt trên cành'], [15, 'tiger', 805, 'thiếu thùng'], [16, 'bear', 565, 'dòng lũ'], [16, 'tiger', 815, 'thiếu Gấu']],
+  'W4-05': [[9, 'bear', 638, 'bè ở bờ kia'], [9, 'tiger', 815, 'thiếu thùng'], [10, 'bear', 805, 'van của Hổ'], [10, 'tiger', 805, 'van của Gấu'], [11, 'bear', 500, 'thiếu Hổ và thùng'], [11, 'tiger', 500, 'thiếu thùng'], [12, 'bear', 805, 'cần gạt trong ống'], [12, 'tiger', 805, 'cửa trong ống'],
+    [13, 'bear', 738, 'phao chìm khi thôi bơm'], [14, 'bear', 805, 'không biết mã'], [14, 'tiger', 805, 'Gấu nhập mã'], [15, 'bear', 805, 'cần gạt sàn trên'], [15, 'tiger', 805, 'thiếu cú dậm'], [16, 'bear', 400, 'khóa của Hổ'], [16, 'tiger', 225, 'thiếu cú dậm'],
+    [17, 'bear', 260, 'luồng nước xiết'], [17, 'tiger', 812, 'thiếu cú dậm'], [18, 'bear', 812, 'thiếu Hổ'], [18, 'tiger', 812, 'thiếu Gấu']],
+};
 for (const L of W4) {
   const I = LEVELS.indexOf(L), id = L.id, solve = SOL[id.replace('-', '_').toLowerCase()];
   const pair = (opt) => new Driver([createGame(undefined, I), createClientEngine({ startIndex: I })], opt);
@@ -111,7 +136,8 @@ for (const L of W4) {
         d.expectWon(I);
         assert.equal(d.s.deathCount, 0);
         assert.deepEqual(Object.keys(d.s.ledger.solved).sort(), solved.map((p) => p.id).sort());
-        assert.equal(d.s.ledger.score.team, solved.reduce((a, p) => a + p.r, 0));
+        const chest = L.items.filter((it) => it.who === 'both' && d.s.ledger.got[it.id]).reduce((a, it) => a + pts(it), 0);   // rương nằm ngay trên đường chính
+        assert.equal(d.s.ledger.score.team, solved.reduce((a, p) => a + p.r, 0) + chest);
       });
       it(`${mode}: đi cả đường phụ: nhặt hết vật phẩm, Gấu = Hổ`, () => {
         const d = pair({ solo: mode === 'solo' });
@@ -210,6 +236,23 @@ for (const L of W4) {
         sim(e, 'bear', '', 8);
         assert.equal(e.snapshot().deathCount, 0, `chết khi đứng yên ở chỗ hồi sinh ${k}`);
       }
+    });
+    for (const [k, who, wall, why] of SOLO_LIMIT[id] || []) it(`khu ${k + 1} "${L.zoneNames[k]}": ${who === 'bear' ? 'Gấu' : 'Hổ'} một mình không qua được x ${wall} (${why})`, () => {
+      for (let seed = 0; seed < 4; seed++) {   // 0: chạy phải + nhảy + kỹ năng đều nhịp; 1–3: bấm ngẫu nhiên có hạt giống, thiên về bên phải
+        const e = fresh(); place(e, { stage: k, bear: [850 * k + 15], tiger: [850 * k + 50] });
+        if (seed) wander(e, who, 15, seed * 97 + k); else sim(e, who, 'R', 15, spam(15));
+        const p = e.snapshot()[who], sinking = p.y + (who === 'bear' ? 88 : 48) > 402;   // đang rơi xuống hồ (dưới mặt đất) thì chưa phải đã qua
+        assert.ok(p.x <= 850 * k + wall || sinking, `hạt giống ${seed}: x ${Math.round(p.x - 850 * k)}`);
+      }
+    });
+    (L.boxes || []).forEach((b, i) => {   // thùng đẩy nhầm chỗ: bấm GỌI THÙNG là về chỗ cũ, không khóa màn
+      const m = /^p(\d+)$/.exec(b.reset || ''), pad = m && L.pads[+m[1]], k = Math.floor(b.x / 850); if (!pad || k < TPL_NEW(id)) return;
+      it(`khu ${k + 1} "${L.zoneNames[k]}": GỌI THÙNG đưa thùng về chỗ cũ`, () => {
+        const e = fresh(); place(e, { stage: k, bear: [850 * k + 15], tiger: [850 * k + 70] });
+        e.run(`xb[${i}].x -= 60`); sim(e, 'tiger', '', 0.5); assert.ok(Math.abs(e.snapshot().xb[i].x - b.x) > 50, 'thùng chưa dời');
+        const s = e.snapshot(); Object.assign(s.tiger, { x: pad.x + pad.w / 2 - 20, y: (pad.y ?? 400) - 48, vy: 0 }); e.run('loadState(' + JSON.stringify(s) + ')');
+        sim(e, 'tiger', '', 1); assert.ok(Math.abs(e.snapshot().xb[i].x - b.x) < 2, 'thùng chưa về chỗ cũ');
+      });
     });
     const extra = bypass()[id];
     if (extra) extra({ fresh, place, sim, spam, L });
@@ -348,3 +391,25 @@ function bypass() {
   for (const id of Object.keys(TPL)) out[id] = (ctx) => TPL[id].forEach((t, k) => { if (KIND[t]) KIND[t](ctx, k); });
   return out;
 }
+
+describe('Bè chở thùng: người đứng TRÊN THÙNG (sửa lỗi engine: trước đây bị bỏ lại giữa hồ và không tính vào tải)', () => {
+  const I = LEVELS.findIndex((l) => l.id === 'W4-03'), L = LEVELS[I], K = 9, Z = 850 * K, R = SOL.obsIn(L, K, 'mover')[0], B = SOL.boxIn(L, K);
+  const setup = (bear) => {   // thùng nằm trên bè, Hổ đứng trên thùng, Gấu ở `bear`
+    const e = createClientEngine({ startIndex: I }); place(e, { stage: K, bear, tiger: [Z + 385, 350] });
+    e.run(`xb[${B}].x = ${Z + 380}`); e.step(1 / 120); return e;
+  };
+  it('bè chạy thì Hổ đi theo thùng, không trượt, không rơi', () => {
+    const e = setup([Z + 160]); sim(e, 'bear', '', 4);
+    const s = e.snapshot(), dx = s.xb[B].x - (Z + 380);
+    assert.ok(dx > 150, 'bè chưa chạy: ' + dx); assert.ok(Math.abs(s.tiger.x - (Z + 385) - dx) < 2, `Hổ lệch thùng ${s.tiger.x - (Z + 385) - dx}`); assert.equal(s.deathCount, 0);
+  });
+  it('tải tính cả người đứng trên thùng: thùng 2 + Hổ 1 = 3 (đúng sức bè); thêm Gấu là quá tải, bè chìm', () => {
+    assert.equal(setup([Z + 50]).run(`obLoad(${R}, 0)`), 3);
+    const e = setup([Z + 340]); e.step(1 / 120); assert.equal(e.run(`obLoad(${R}, 0)`), 6);
+    sim(e, 'bear', '', 3); assert.ok(e.snapshot().deathCount > 0, 'quá tải mà bè không chìm');
+  });
+});
+
+it('World 4 mở rộng: 5 màn, 95 khu, 55 điểm hẹn, tổng quãng đường 80600', () => {
+  assert.deepEqual(W4.map((l) => [l.cams.length, l.cp.length, l.goal]), [[18, 10, 15270], [18, 10, 15270], [19, 11, 16120], [19, 11, 16120], [21, 13, 17820]]);
+});
