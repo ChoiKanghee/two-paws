@@ -1,6 +1,6 @@
 'use strict';
-// Chơi TRỌN một màn World 2 / World 3 qua server.js thật: hai phiên (Gấu, Hổ) gửi input từng frame qua HTTP, nhận trạng thái qua SSE, tốc độ thật 120 tick/giây.
-// Lời giải là lời giải input thật của tests/helpers/w2-solutions.js, w3-solutions.js; tính lại từ trạng thái server ở đầu mỗi khu (không ghi trạng thái lên server).
+// Chơi TRỌN một màn World 2 / 3 / 4 qua server.js thật: hai phiên (Gấu, Hổ) gửi input từng frame qua HTTP, nhận trạng thái qua SSE, tốc độ thật 120 tick/giây.
+// Lời giải là lời giải input thật của tests/helpers/w2 / w3 / w4-solutions.js; tính lại từ trạng thái server ở đầu mỗi khu (không ghi trạng thái lên server).
 // Kiểm tra thêm: hai phiên nhận cùng trạng thái ở mỗi tick; Retry sau checkpoint 3; Hổ ngắt kết nối rồi nối lại sau checkpoint 5.
 // node tools/online-w2.js W2-02 [extras]   (chạy ~4–6 phút; mã thoát 0 = thắng, hai phiên khớp). Không giả lập độ trễ: người gửi phát lại phím tính sẵn, không tự chỉnh như người chơi.
 const { Worker, isMainThread, parentPort, workerData, receiveMessageOnPort, MessageChannel } = require('node:worker_threads');

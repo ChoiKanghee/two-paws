@@ -1,5 +1,7 @@
 # World 4 · Đầm lầy ngập nước — 5 màn: báo cáo nghiệm thu
 
+> Báo cáo này nói về bản đầu (44 khu). Bản mở rộng 95 khu: [WORLD4-EXPANSION.md](WORLD4-EXPANSION.md).
+
 Nhánh `smoothness-v2` (từ `55604a2`). **Chưa commit, chưa push, chưa deploy** — chờ chủ dự án nghiệm thu.
 
 Tài liệu gồm: thiết kế World 4 (§1), thay đổi kỹ thuật (§2), danh mục biến thể (Puzzle Variant Catalog, §3), báo cáo test tự động + seed coverage + regression (§4),
