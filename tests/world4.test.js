@@ -62,6 +62,9 @@ const SOLO_LIMIT = {
   'W4-04': [[8, 'bear', 805, 'cần gạt trên cành'], [8, 'tiger', 770, 'vũng sâu với Hổ'], [9, 'bear', 700, 'gió thổi cả Gấu'], [9, 'tiger', 400, 'gió ngược'], [10, 'bear', 728, 'cầu của Hổ'], [10, 'tiger', 770, 'hồ quá rộng khi không có gió'],
     [11, 'bear', 805, 'cần hai người'], [11, 'tiger', 805, 'cần hai người'], [12, 'bear', 805, 'cần gạt trên cành'], [12, 'tiger', 805, 'dòng nước quá rộng'], [13, 'bear', 200, 'cửa hầm thấp'], [13, 'tiger', 400, 'ngăn 1 ngập'],
     [14, 'bear', 735, 'nước dâng nhanh hơn Gấu lội'], [14, 'tiger', 805, 'thiếu cú dậm'], [15, 'bear', 805, 'cần gạt trên cành'], [15, 'tiger', 805, 'thiếu thùng'], [16, 'bear', 565, 'dòng lũ'], [16, 'tiger', 815, 'thiếu Gấu']],
+  'W4-05': [[9, 'bear', 638, 'bè ở bờ kia'], [9, 'tiger', 815, 'thiếu thùng'], [10, 'bear', 805, 'van của Hổ'], [10, 'tiger', 805, 'van của Gấu'], [11, 'bear', 500, 'thiếu Hổ và thùng'], [11, 'tiger', 500, 'thiếu thùng'], [12, 'bear', 805, 'cần gạt trong ống'], [12, 'tiger', 805, 'cửa trong ống'],
+    [13, 'bear', 738, 'phao chìm khi thôi bơm'], [14, 'bear', 805, 'không biết mã'], [14, 'tiger', 805, 'Gấu nhập mã'], [15, 'bear', 805, 'cần gạt sàn trên'], [15, 'tiger', 805, 'thiếu cú dậm'], [16, 'bear', 400, 'khóa của Hổ'], [16, 'tiger', 225, 'thiếu cú dậm'],
+    [17, 'bear', 260, 'luồng nước xiết'], [17, 'tiger', 812, 'thiếu cú dậm'], [18, 'bear', 812, 'thiếu Hổ'], [18, 'tiger', 812, 'thiếu Gấu']],
 };
 for (const L of W4) {
   const I = LEVELS.indexOf(L), id = L.id, solve = SOL[id.replace('-', '_').toLowerCase()];
@@ -405,4 +408,8 @@ describe('Bè chở thùng: người đứng TRÊN THÙNG (sửa lỗi engine: t
     const e = setup([Z + 340]); e.step(1 / 120); assert.equal(e.run(`obLoad(${R}, 0)`), 6);
     sim(e, 'bear', '', 3); assert.ok(e.snapshot().deathCount > 0, 'quá tải mà bè không chìm');
   });
+});
+
+it('World 4 mở rộng: 5 màn, 95 khu, 55 điểm hẹn, tổng quãng đường 80600', () => {
+  assert.deepEqual(W4.map((l) => [l.cams.length, l.cp.length, l.goal]), [[18, 10, 15270], [18, 10, 15270], [19, 11, 16120], [19, 11, 16120], [21, 13, 17820]]);
 });
