@@ -37,7 +37,7 @@ const TPL = {
   'W4-01': ['mud', 'bridge', 'cargo', 'sunken', 'valve', 'raft', 'mini', ...add(10), 'camp'],
   'W4-02': ['valve', 'lift', 'flow', 'raftCargo', 'sluice', 'mini', 'sunken', ...add(10), 'camp'],
   'W4-03': ['raft', 'flow', 'sunken', 'cargoOpt', 'tide', 'lift', 'mini', 'sluice', ...add(10), 'camp'],
-  'W4-04': ['mud', 'rising', 'cargo', 'valve', 'flow', 'lift', 'mini', 'sluice', 'camp'],
+  'W4-04': ['mud', 'rising', 'cargo', 'valve', 'flow', 'lift', 'mini', 'sluice', ...add(10), 'camp'],
   'W4-05': ['mud', 'sunken', 'valve', 'flow', 'cargoOpt', 'raftCargo', 'tide', 'mini', 'sluice', 'camp'],
 };
 
@@ -226,6 +226,54 @@ NEW['W4-03'] = (K, X, opt) => { const { wait } = K, { go, hopTo, down, upTo, lev
   (d, k, m) => {   // Đưa bạn về bờ
     const r = obs(k, 'mover')[0], a = (s) => s.ob[r].t === 0 && s.ob[r].wait > 1.9; go(d, 'bear', k, 130, 'Gấu ra bến'); wait(d, a, 'bè cập bến', 14); go(d, 'bear', k, 260, 'Gấu lên bè'); go(d, 'tiger', k, 195, 'Hổ đứng cạnh Gấu trên bè', { stop: (s) => s.tiger.x + 20 > Z(k, 193) }); sail(d, r, 1, 'bè chui dưới cành thấp sang bờ'); assert.equal(d.s.riding, false);
     go(d, 'bear', k, 628, 'Gấu lên bờ'); if (ex) { X.got(d, 'w4c-r-lo-t'); } go(d, 'tiger', k, 570, 'Hổ lấy đà', { stop: (s) => s.tiger.x + 20 > Z(k, 560) }); K.hop(d, 'tiger', 'R', 0.24, (s) => s.riding || s.tiger.grounded, 'Hổ ngồi lên đầu Gấu', 0.05); assert.ok(d.s.riding, 'Hổ chưa ngồi lên đầu Gấu'); go(d, 'bear', k, 768, 'Gấu cõng Hổ qua bùn tới bệ ⚖4'); wait(d, (s) => s.ob[obs(k, 'latch')[0]].out, 'bệ ⚖4', 1);
+  },
+]; };
+
+NEW['W4-04'] = (K, X, opt) => { const { wait } = K, { go, hopTo, down, upTo, lever, slamOn, push, upR2, turn, obs } = X, ex = opt.extras;
+  const mount = (d, k, what) => { K.hop(d, 'tiger', d.s.tiger.x + 20 < d.s.bear.x + 31 ? 'R' : 'L', Math.abs(d.s.bear.x + 11 - d.s.tiger.x) / 240, (s) => s.riding || s.tiger.grounded, what, 0.05); assert.ok(d.s.riding, what); };
+  const lowW = (i, min) => (s) => s.ob[i].ph === 0 && s.ob[i].t > min && s.ob[i].lv > 399;
+  return [
+  (d, k, m) => {   // Vũng nước đầu mùa
+    const [a] = obs(k, 'tank'); K.walk(d, 'bear', Z(k, 460), 'Gấu lội ra giữa vũng'); slamOn(d, k, 460, m, 0, 'Gấu dậm NÚT THOÁT'); wait(d, (s) => s.ob[a].lv > 399, 'nước rút', 3); K.walk(d, 'tiger', Z(k, 300), 'Hổ qua mép vũng'); upTo(d, k, 610, 180, 'Hổ lên cành'); wait(d, (s) => s.lv[m.lv[0]], 'CỔNG VŨNG', 1);
+    if (ex) { go(d, 'tiger', k, 645, 'Hổ lấy hoa sen'); X.got(d, 'w4d-i-lo-t'); } go(d, 'tiger', k, 730, 'Hổ xuống đất', { stop: X.low('tiger') }); K.walk(d, 'bear', Z(k, 800), 'Gấu qua mép vũng');
+  },
+  (d, k, m) => {   // Mái nhà tránh bão
+    go(d, 'bear', k, 118, 'Gấu sát vùng gió'); go(d, 'tiger', k, 60, 'Hổ sau lưng Gấu'); mount(d, k, 'Hổ ngồi lên đầu Gấu'); go(d, 'bear', k, 480, 'Gấu cõng Hổ tới mái nhà'); X.up(d, X.on('tiger', 200), 'Hổ từ đầu Gấu lên mái nhà'); go(d, 'tiger', k, 455, 'Hổ CHẮN GIÓ'); slamOn(d, k, 777, m, 0, 'Gấu qua khóa cửa gió');
+    if (ex) { go(d, 'tiger', k, 505, 'Hổ lấy hoa sen'); X.got(d, 'w4d-j-lo-t'); }
+  },
+  (d, k, m) => {   // Mưa tạt ngang dòng
+    go(d, 'bear', k, 122, 'Gấu GIƯƠNG BUỒM'); go(d, 'tiger', k, 160, 'Hổ ra mép bờ'); K.tigerDJ(d, 'R', (s) => s.tiger.grounded || s.tiger.x + 20 > Z(k, 806), 'Hổ bay xuôi gió', 0.45); wait(d, (s) => s.tiger.grounded, 'Hổ tới bờ kia', 2); lever(d, k, 816, m, 0, 'Hổ THẢ CẦU');
+    if (ex) { go(d, 'tiger', k, 360, 'Hổ quay lại cầu'); X.item(d, 'tiger', k, 360, 'w4d-k-lo-t', 'Hổ nhảy lấy hoa sen'); }
+  },
+  (d, k, m) => {   // Hai bờ cùng xả
+    const [a, b] = obs(k, 'tank'); go(d, 'bear', k, 117, 'Gấu ở lại XẢ TRÁI'); wait(d, lowW(a, 1), 'vũng trái cạn', 9); go(d, 'tiger', k, 390, 'Hổ sát gò giữa'); hopTo(d, 'tiger', 'R', 0.25, 325, 'Hổ lên gò giữa', 0.2); if (ex) { go(d, 'tiger', k, 450, 'Hổ giữa gò'); X.item(d, 'tiger', k, 450, 'w4d-l-lo-t', 'Hổ nhảy lấy hoa sen'); }
+    wait(d, lowW(b, 1), 'vũng phải cạn', 9); go(d, 'tiger', k, 765, 'Hổ XẢ PHẢI'); wait(d, (s) => s.ob[obs(k, 'latch')[0]].out && s.ob[a].lv > 399 && s.ob[b].lv > 399, 'hai vũng cùng rút', 4);
+    go(d, 'bear', k, 375, 'Gấu sát gò'); hopTo(d, 'bear', 'R', 0.35, 325, 'Gấu lên gò', 0.12); go(d, 'bear', k, 560, 'Gấu xuống gò', { stop: X.low('bear') });
+  },
+  (d, k, m) => {   // Trôi qua rừng mưa
+    go(d, 'bear', k, 120, 'Gấu ra mép dòng'); go(d, 'tiger', k, 65, 'Hổ lấy đà'); mount(d, k, 'Hổ ngồi lên đầu Gấu'); go(d, 'bear', k, 345, 'Gấu cõng Hổ tới cành thấp'); go(d, 'bear', k, 440, 'Gấu sát cành thấp'); upR2(d, 150, 'Hổ từ đầu Gấu lên cành', 'R', 0.25); if (ex) { go(d, 'tiger', k, 545, 'Hổ lấy hoa sen'); X.got(d, 'w4d-m-lo-t'); }
+    go(d, 'tiger', k, 575, 'Hổ ra mép cành'); hopTo(d, 'tiger', 'R', 0.35, 92, 'Hổ nhảy sang cành cao', 0.1); wait(d, (s) => s.lv[m.lv[0]], 'CỔNG RỪNG', 1); go(d, 'bear', k, 745, 'Gấu lên bờ'); go(d, 'tiger', k, 715, 'Hổ ra mép cành'); K.hop(d, 'tiger', 'R', 0.35, (s) => s.riding || s.tiger.grounded, 'Hổ nhảy vào bờ');
+  },
+  (d, k, m) => {   // Hầm thoát hiểm
+    const [a, b] = obs(k, 'tank'); go(d, 'bear', k, 135, 'Gấu bước lên VAN'); turn(d, 'bear', m, m.ob.indexOf(obs(k, 'dial')[0]), 1, 'nước sang ngăn 2'); wait(d, (s) => s.ob[a].lv > 399, 'ngăn 1 cạn', 3); go(d, 'tiger', k, 425, 'Hổ tới bệ khô'); if (ex) X.got(d, 'w4d-n-lo-t');
+    turn(d, 'bear', m, m.ob.indexOf(obs(k, 'dial')[0]), 0, 'nước về ngăn 1'); wait(d, (s) => s.ob[b].lv > 399, 'ngăn 2 cạn', 3); lever(d, k, 706, m, 0, 'Hổ mở CỬA HẦM'); wait(d, (s) => s.ob[a].lv > 399, 'hầm cạn hẳn', 3);
+  },
+  (d, k, m) => {   // Trạm bơm khẩn cấp
+    const [a] = obs(k, 'tank'); upTo(d, k, 175, 170, 'Hổ lên tháp BƠM KHẨN'); wait(d, (s) => s.ob[a].lv > 399, 'bơm giữ nước thấp', 3); slamOn(d, k, 766, m, 0, 'Gấu lội bùn sang, XẢ HẲN'); if (ex) { go(d, 'tiger', k, 212, 'Hổ lấy hoa sen'); X.got(d, 'w4d-o-lo-t'); }
+  },
+  (d, k, m) => {   // Cứu hàng trong lũ
+    const [a] = obs(k, 'tank'); go(d, 'bear', k, 160, 'Gấu sau thùng', { stop: (s) => s.bear.x + 62 >= s.xb[m.xb[0]].x - 3 }); wait(d, lowW(a, 1.3), 'nước vừa rút', 9); d.until('R', '', (s) => s.ob[a].ph === 1 && s.ob[a].t < 1, 'Gấu đẩy thùng ra giữa vũng', { max: 6 });
+    d.hold('L', '', 0.12); hopTo(d, 'bear', 'R', 0.35, 350, 'Gấu leo lên nóc thùng', 0.12); wait(d, (s) => s.ob[a].ph === 2, 'nước dâng quanh thùng', 3); wait(d, lowW(a, 1.3), 'nước rút', 9); const bx = () => d.s.xb[m.xb[0]].x - 850 * k; go(d, 'bear', k, bx() - 50, 'Gấu xuống sau thùng', { stop: X.low('bear') }); push(d, 'R', m, 0, 672, k, 'Gấu đẩy thùng BỊT LỖ RÒ');
+    wait(d, (s) => s.ob[a].lv > 399, 'vũng cạn hẳn', 3); if (ex) { go(d, 'bear', k, 560, 'Gấu cạnh rương'); go(d, 'tiger', k, 540, 'Hổ cạnh rương'); X.got(d, 'w4d-p-chest'); } go(d, 'bear', k, 600, 'Gấu nhường chỗ'); go(d, 'tiger', k, 630, 'Hổ sát thùng', { stop: (s) => s.tiger.x + 40 >= s.xb[m.xb[0]].x - 3 }); hopTo(d, 'tiger', 'R', 0.2, 350, 'Hổ lên thùng', 0.1); go(d, 'tiger', k, 690, 'Hổ giữa thùng'); X.up(d, X.on('tiger', 130), 'Hổ từ thùng lên cành'); wait(d, (s) => s.lv[m.lv[0]], 'CỔNG KHO', 1);
+    if (ex) { go(d, 'tiger', k, 725, 'Hổ lấy hoa sen'); X.got(d, 'w4d-p-lo-t'); } go(d, 'tiger', k, 795, 'Hổ xuống đất', { stop: X.low('tiger') }); K.walk(d, 'bear', Z(k, 830), 'Gấu qua thùng');
+  },
+  (d, k, m) => {   // Cửa đê cuối cùng
+    upTo(d, k, 200, 180, 'Hổ lên bục NGĂN LŨ'); go(d, 'bear', k, 530, 'Gấu qua dòng lũ'); hopTo(d, 'bear', 'R', 0.4, 325, 'Gấu lên gò', 0.12); slamOn(d, k, 625, m, 0, 'Gấu ĐÓNG ĐÊ'); if (ex) { go(d, 'tiger', k, 240, 'Hổ lấy hoa sen'); X.got(d, 'w4d-q-lo-t'); } go(d, 'bear', k, 750, 'Gấu GIỮ ĐÊ');
+    go(d, 'tiger', k, 540, 'Hổ sát gò', { stop: (s) => X.low('tiger')(s) && s.tiger.x + 20 > Z(k, 535) }); hopTo(d, 'tiger', 'R', 0.35, 325, 'Hổ lên gò', 0.2); go(d, 'tiger', k, 650, 'Hổ dưới tháp'); X.up(d, X.on('tiger', 105), 'Hổ lên tháp GIỮ ĐÊ'); wait(d, (s) => s.ob[obs(k, 'latch')[0]].out, 'cửa đê mở', 1);
+  },
+  (d, k) => {   // Sau cơn mưa
+    if (ex) { go(d, 'bear', k, 235, 'Gấu dưới hoa sen'); if (!d.s.ledger.got['w4d-r-lo-b']) X.bj(d, 'Gấu nhảy lấy hoa sen'); X.got(d, 'w4d-r-lo-b'); upTo(d, k, 385, 265, 'Hổ lên bục gỗ'); X.got(d, 'w4d-r-lo-t'); K.walk(d, 'tiger', Z(k, 545), 'Hổ cạnh rương'); K.walk(d, 'bear', Z(k, 590), 'Gấu cạnh rương'); X.got(d, 'w4d-r-chest'); }
+    for (const w of ['tiger', 'bear']) K.walk(d, w, Z(k, 760), 'thong thả đi tiếp ' + w);
   },
 ]; };
 

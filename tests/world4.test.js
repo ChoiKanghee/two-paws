@@ -59,6 +59,9 @@ const SOLO_LIMIT = {
     [12, 'bear', 650, 'thiếu người mở van'], [13, 'bear', 703, 'rời bệ là bè gỗ chìm'], [14, 'bear', 718, 'van của Hổ'], [15, 'bear', 215, 'khe thấp'], [15, 'tiger', 805, 'thiếu Gấu'], [16, 'bear', 728, 'ngã ống trên bục']],
   'W4-03': [[8, 'bear', 678, 'bè ở bờ kia'], [9, 'bear', 650, 'cầu của Hổ'], [9, 'tiger', 650, 'thiếu người thả bè'], [10, 'bear', 805, 'cần gạt trên cành'], [10, 'tiger', 805, 'thiếu người giữ cọc'], [11, 'bear', 728, 'neo của Hổ'],
     [12, 'bear', 430, 'cẩu của Hổ'], [12, 'tiger', 805, 'thiếu thùng'], [13, 'bear', 728, 'cầu của Hổ'], [14, 'bear', 708, 'bè ở bờ kia'], [15, 'bear', 805, 'thanh chắn của Hổ'], [15, 'tiger', 805, 'thiếu thùng'], [16, 'bear', 440, 'cửa âu của Hổ'], [17, 'tiger', 805, 'thiếu Gấu']],
+  'W4-04': [[8, 'bear', 805, 'cần gạt trên cành'], [8, 'tiger', 770, 'vũng sâu với Hổ'], [9, 'bear', 700, 'gió thổi cả Gấu'], [9, 'tiger', 400, 'gió ngược'], [10, 'bear', 728, 'cầu của Hổ'], [10, 'tiger', 770, 'hồ quá rộng khi không có gió'],
+    [11, 'bear', 805, 'cần hai người'], [11, 'tiger', 805, 'cần hai người'], [12, 'bear', 805, 'cần gạt trên cành'], [12, 'tiger', 805, 'dòng nước quá rộng'], [13, 'bear', 200, 'cửa hầm thấp'], [13, 'tiger', 400, 'ngăn 1 ngập'],
+    [14, 'bear', 735, 'nước dâng nhanh hơn Gấu lội'], [14, 'tiger', 805, 'thiếu cú dậm'], [15, 'bear', 805, 'cần gạt trên cành'], [15, 'tiger', 805, 'thiếu thùng'], [16, 'bear', 565, 'dòng lũ'], [16, 'tiger', 815, 'thiếu Gấu']],
 };
 for (const L of W4) {
   const I = LEVELS.indexOf(L), id = L.id, solve = SOL[id.replace('-', '_').toLowerCase()];
