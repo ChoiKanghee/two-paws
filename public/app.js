@@ -438,16 +438,19 @@ function fit() { fitStage(); setRes(); padHud(); }
 // Khung chơi lớn (di động nằm ngang, một nhân vật): khung chiếm hết chiều cao màn hình, thanh HUD và nút nổi lên trên (style.css .big).
 // Chơi cùng thiết bị giữ bố cục cũ vì tám nút sẽ che kín đáy khung. Khu nghỉ (camp) cũng giữ bố cục riêng của nó.
 const bigView = () => MOBILE && view === 'game' && mode !== 'local' && !slideLab && !campOn;
+// Máy tính: cũng lấp đầy cửa sổ (style.css .desk). Cửa sổ rộng hơn 960:470 một chút thì phóng theo bề ngang, cắt đều trên / dưới tối đa CROP đơn vị (trời và đất), nên hai bên không còn dải mờ.
+const CROP = 24, deskView = () => !MOBILE && !touchMode && view === 'game' && !slideLab && !campOn;
 function padHud() {   // chữ vẽ trong canvas (mã màn, khu) dịch vào, khỏi nằm dưới các nút ở góc
   hudPad[0] = hudPad[1] = 0;
-  if (!bigView() || getComputedStyle($('hud')).position !== 'absolute') return;
+  if (!(bigView() || $('screen-game').classList.contains('over')) || getComputedStyle($('hud')).position !== 'absolute') return;
   const g = ktRect($('game')), k = 960 / (g.right - g.left), b = $('btnHint').offsetWidth ? 'btnHint' : 'btnRestart';
   if (!isFinite(k)) return;
   hudPad[0] = Math.max(0, (ktRect($('btnMenu')).right - g.left + 6) * k - 12);
   if ($(b).offsetWidth) hudPad[1] = Math.max(0, (g.right - ktRect($(b)).left + 6) * k - 12);
 }
 function fitStage() {
-  $('screen-game').classList.toggle('big', bigView());
+  const scr = $('screen-game'), desk = deskView();
+  scr.classList.toggle('big', bigView()); scr.classList.toggle('desk', desk); scr.classList.remove('over');
   const w = $('stagewrap'), cs = getComputedStyle(w), play = $('play');
   if (play.classList.contains('camp-on') && !play.classList.contains('camp-detail') && getComputedStyle(play).flexDirection === 'column') {
     // End Screen v3 (dọc): cảnh rộng hết cột, cao vừa để kết quả + CTA nằm gọn trong màn hình; màn quá thấp thì giữ tối thiểu 40% và cho cuộn
@@ -475,7 +478,8 @@ function fitStage() {
     return;
   }
   zoomS = 0; $('stage').style.transform = ''; panLast = ['', ''];
-  const s = Math.min(W0 / 960, H0 / 470), st = $('stage');
+  const s = Math.min(W0 / 960, H0 / (desk ? 470 - CROP : 470)), st = $('stage');
+  if (desk) scr.classList.toggle('over', (H0 - 470 * s) / 2 + 14 * s < $('hud').offsetHeight);   // thanh HUD đè lên cảnh (cửa sổ cao thì nó nằm ở dải trống phía trên)
   st.style.width = Math.floor(960 * s) + 'px';
   st.style.height = Math.floor(470 * s) + 'px';
 }

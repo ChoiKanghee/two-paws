@@ -168,3 +168,20 @@ describe('Cực quang World 3', () => {
     assert.ok(ART.includes('forestBack(E, opts.n === 4 && opts.final ? 1 : 0)')); assert.ok(ART.includes('lanternNight(E, fest, live ? t : 0)'));
   });
 });
+
+describe('Máy tính: khung chơi lấp đầy cửa sổ', () => {
+  const APP = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'public', 'app.js'), 'utf8').replace(/\r\n/g, '\n');
+  const run = (W, H, desk) => {   // chạy đúng fitStage() của app.js với DOM giả
+    const cls = () => { const s = new Set(); return { s, toggle: (c, v) => (v ? s.add(c) : s.delete(c)), remove: (c) => s.delete(c), contains: (c) => s.has(c) }; }, els = {};
+    const $ = (id) => els[id] || (els[id] = { classList: cls(), style: {}, clientWidth: W, clientHeight: H, offsetHeight: 50 });
+    new Function('$', 'getComputedStyle', 'deskView', 'bigView', 'portraitZoom', 'panZoom', 'ZOOM_K', `let zoomS, zoomW0, panLast; const CROP = 24; ${cut(APP, 'function fitStage() {', '// ---- Lấp viền')} fitStage();`)($, () => ({ paddingLeft: '0', paddingRight: '0', paddingTop: '0', paddingBottom: '0' }), () => desk, () => false, () => false, () => {}, 1.6);
+    return { w: parseInt(els.stage.style.width, 10), h: parseInt(els.stage.style.height, 10), over: els['screen-game'].classList.contains('over') };
+  };
+  it('cửa sổ rộng hơn 960:470 một chút: chạm hai mép, chỉ cắt tối đa 24 đơn vị trên / dưới', () => {
+    for (const [W, H] of [[1919, 914], [1366, 650], [1536, 730]]) { const r = run(W, H, true); assert.ok(W - r.w <= 1, `${W}×${H}: hở ${W - r.w}`); assert.ok(r.h - H <= 24 * (r.w / 960) + 1); assert.ok(r.over); }
+  });
+  it('cửa sổ cao: không cắt gì, thanh HUD nằm ở dải trống; không phải máy tính thì giữ cách cũ (vừa khít, không cắt)', () => {
+    const a = run(1920, 1080, true); assert.ok(a.h <= 1080 && a.w === 1920 && !a.over);
+    const b = run(1919, 914, false); assert.ok(b.h <= 914 && b.w < 1919 && !b.over);
+  });
+});
