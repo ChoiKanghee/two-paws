@@ -42,6 +42,11 @@ html.v5 .card .btn.primary,html.v5 .card-panel .btn.primary{background:#24614e;c
 html.v5 .overlay{background:rgba(20,56,46,.45)}
 html.v5 .overlay.results{background:rgba(20,56,46,.2)}
 
+/* ---- Máy tính, tablet ngang: hộp menu nằm sát góc phải dưới; version sang góc trái dưới như trên điện thoại ---- */
+@media (min-height:461px) and (orientation:landscape){
+  html.v5 #screen-menu .actions{top:auto;bottom:calc(24px + var(--sb));right:calc(24px + var(--sr));transform:none}
+  html.v5 #screen-menu .ver{left:calc(14px + var(--sl));right:auto}
+}
 /* ---- Điện thoại ngang (thấp): hộp menu gọn, chữ phụ ẩn ---- */
 @media (max-height:460px) and (orientation:landscape){
   html.v5 #screen-menu .actions{gap:6px;padding:10px 12px;width:min(42vw,340px)}
