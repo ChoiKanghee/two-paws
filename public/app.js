@@ -1212,7 +1212,8 @@ function openPicker(m) {
   $('pkClear').textContent = 'Xóa tiến trình';
   clearArmed = 0;
   $('picker').hidden = false;
-  (primary || list.querySelector('.btn'))?.focus();
+  (primary || list.querySelector('.btn'))?.focus({ preventScroll: true });
+  $('picker').scrollTop = 0;   // màn thấp: luôn mở ở đầu bảng, không nhảy xuống màn đang chơi ở cuối
 }
 function closePicker() { $('picker').hidden = true; clearArmed = 0; }
 $('pkCancel').onclick = closePicker;
