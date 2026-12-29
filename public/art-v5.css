@@ -42,10 +42,25 @@ html.v5 .card .btn.primary,html.v5 .card-panel .btn.primary{background:#24614e;c
 html.v5 .overlay{background:rgba(20,56,46,.45)}
 html.v5 .overlay.results{background:rgba(20,56,46,.2)}
 
-/* ---- Máy tính, tablet ngang: hộp menu nằm sát góc phải dưới; version sang góc trái dưới như trên điện thoại ---- */
+/* ---- Máy tính, tablet ngang: hộp menu là biển gỗ treo dây ở khoảng trống giữa lửa trại và mép phải; màn hẹp thì lùi dần về mép phải để không che lửa trại.
+   --k: cỡ chữ gốc của biển, co theo cả hai chiều cửa sổ ---- */
 @media (min-height:461px) and (orientation:landscape){
-  html.v5 #screen-menu .actions{top:auto;bottom:calc(24px + var(--sb));right:calc(24px + var(--sr));transform:none}
-  html.v5 #screen-menu .ver{left:calc(14px + var(--sl));right:auto}
+  html.v5 #screen-menu .actions{--k:clamp(15px,min(1.05vw,2.1vh),24px);top:47%;right:calc(clamp(24px,40vw - 400px,19vw) + var(--sr));width:calc(25*var(--k));gap:calc(.75*var(--k));
+    padding:0 calc(1.3*var(--k)) calc(1.2*var(--k));border:calc(.35*var(--k)) solid #6b4023;border-radius:calc(1.6*var(--k));
+    background:repeating-linear-gradient(#0000 0 calc(4.4*var(--k)),#7a492938 calc(4.4*var(--k)) calc(4.55*var(--k))),linear-gradient(#c98f55,#b0743f);box-shadow:0 8px 0 #4a2b17,0 22px 40px #0b1d2a59,inset 0 2px 0 #ffffff40}
+  html.v5 #screen-menu .actions::before{justify-self:center;margin-top:calc(-1.5*var(--k));padding:calc(.45*var(--k)) calc(1.6*var(--k));border-radius:99px;background:#fff3d6;border:calc(.2*var(--k)) solid #6b4023;font-size:calc(1.15*var(--k));color:#5a2f17}
+  html.v5 #screen-menu .actions::after{content:"";position:absolute;bottom:calc(100% + .35*var(--k));left:14%;right:14%;height:100vh;border:solid #6b4023;border-width:0 5px;pointer-events:none}   /* hai dây treo */
+  html.v5 #screen-menu .choice{min-height:calc(3.7*var(--k));padding:calc(.5*var(--k)) var(--k);gap:calc(.8*var(--k));border-radius:calc(1.1*var(--k));box-shadow:0 5px 0 #b9812b,inset 0 2px 0 #ffffff80;transition:transform .15s,filter .15s}
+  html.v5 #screen-menu .choice.primary{background:#2f7d57;box-shadow:0 5px 0 #17452f,inset 0 2px 0 #ffffff40}
+  html.v5 #screen-menu #mSolo{background:#ffb35c;box-shadow:0 5px 0 #b8631f,inset 0 2px 0 #ffffff80}
+  html.v5 #screen-menu .choice:is(:hover,:focus-visible){transform:translateY(-3px) scale(1.02);filter:brightness(1.06)}
+  html.v5 #screen-menu .choice:active{transform:translateY(3px)}
+  html.v5 #screen-menu .choice .ico{width:calc(2.5*var(--k));height:calc(2.5*var(--k));align-items:center;border-radius:50%;background:#fffbee;color:#24614e;font-size:calc(1.4*var(--k))}
+  html.v5 #screen-menu .choice b{font-size:calc(1.15*var(--k));font-weight:850}
+  html.v5 #screen-menu .choice small{font-size:max(12px,.75*var(--k))}
+  html.v5 #screen-menu .choice:not(.primary) small{color:#5a3c1c}
+  html.v5 #screen-menu .utility{flex-wrap:nowrap;gap:calc(.5*var(--k))}
+  html.v5 #screen-menu .utility .btn{flex:auto;justify-content:center;padding:6px;font-size:max(12px,.78*var(--k));white-space:nowrap}
 }
 /* ---- Điện thoại ngang (thấp): hộp menu gọn, chữ phụ ẩn ---- */
 @media (max-height:460px) and (orientation:landscape){
