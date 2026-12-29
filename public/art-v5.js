@@ -1343,7 +1343,7 @@ if (ART.v5) (function () {
   function shelter(E, lit) {
     if (E.camp === 'pavilion') {   // World 2 (mockup end): mái che gỗ, hai đèn treo; Hổ ngồi dưới mái
       for (const px of [64, 206]) { rr(px - 4, -116, 8, 116, 3, '#6d4429'); rr(px - 4, -116, 3, 116, 2, '#8b5a34'); }
-      const [ra, rb] = E.roof || ['#7a5a6e', '#5f4558']; fillP('M36 -114L135 -170L234 -114Z', ra); fillP('M135 -170L234 -114H200Z', rb); rr(44, -120, 182, 12, 6, '#a07a52'); rr(44, -120, 182, 4, 2, '#e4b77e');
+      const [ra, rb] = E.roof || ['#7a5a6e', '#5f4558']; fillP('M40 -118L135 -170L230 -118Z', ra); fillP('M135 -170L230 -118H196Z', rb); rr(34, -120, 202, 12, 6, '#a07a52'); rr(36, -120, 198, 4, 2, '#e4b77e');   // chân mái nằm gọn trên xà, không ló hai đầu
       for (const lx of [100, 170]) { line(lx, -108, lx, -96, '#3f342f', 1.5); if (lit) glowAt(lx, -84, 24, '#ffe08a'); rr(lx - 7, -96, 14, 22, 4, lit ? '#ffcf6b' : '#c9b48e'); }
     } else { const [ta, tb, td] = E.tent || ['#f2a35a', '#e0783f', '#5b3b45']; fillP('M58 0L100 -92L142 0Z', ta); fillP('M100 -92L142 0H120Z', tb); fillP('M84 0L100 -46L116 0Z', td); line(100, -92, 100, -102, '#6d4429', 3); }
   }
