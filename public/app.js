@@ -679,7 +679,7 @@ function doRestart() {
   closePause();
   lastMsg = '';
   if (mode === 'online') command(retryIt ? 'retry' : 'reset');
-  else { if (retryIt) retry(); else { reset(); freshRun(); } releaseAll(); }
+  else { Sound.reset(); if (retryIt) retry(); else { reset(); freshRun(); } releaseAll(); }
 }
 function nextLevel() {
   if (lastInGroup()) { $('pLeave').onclick(); return; }   // màn cuối của Tutorial / Adventure: về Menu (Online: rời phòng)
@@ -1808,6 +1808,7 @@ $('pLeave').onclick = () => { if (mode === 'online') exitRoom(true, 'menu'); els
 // =====================================================================
 // Vòng lặp chính (giữ nhịp 120 Hz như v0.3.0)
 // =====================================================================
+const winKind = () => (campExit() === 'end' ? 'Final' : campFinal() ? 'World' : 'Map');   // một jingle cho mỗi lần thắng: hết hành trình (World 8, chưa có màn) > cuối World > cuối màn
 let last = performance.now(), acc = 0;
 function loop(t) {
   const dt = Math.min(.1, (t - last) / 1000), covered = ktOrient.held();   // màn mở đầu di động đang che kín: mạng vẫn chạy, không vẽ phía sau
@@ -1820,7 +1821,7 @@ function loop(t) {
     const simulate = !paused && (mode === 'local' || mode === 'solo');   // online: server là nguồn sự thật
     while (acc >= 1 / 120) { if (simulate) { if (!won) runMs += 1000 / 120; step(1 / 120); } updateMotion(1 / 120); acc -= 1 / 120; }
     if (!covered) { draw(); panZoom(false); paintStageBg(); }
-    Sound.music(L.world || 1); Sound.duck(paused ? .45 : won ? .3 : 1); Sound.camp(won && campOn && !paused ? campTheme(L.world).ambience : null); Sound.tempo(mn && mn.ph === 'run' ? 1.15 : 1); Sound.watch();
+    Sound.music(won && campExit() === 'end' ? 'ending' : L.group === 'tutorial' ? 'tutorial' : L.world || 1); Sound.duck(paused ? .4 : 1); Sound.camp(won && campOn ? campTheme(L.world).ambience : null); Sound.watch(mode === 'online' ? (roomReady ? net.latest() : null) : undefined, winKind);
     paintThumb();
     updateSkillUi();
     syncHud();
@@ -1830,7 +1831,7 @@ function loop(t) {
     while (acc >= 1 / 120) { updateMotion(1 / 120); acc -= 1 / 120; }
     drawHero(heroCtx, 640, 400);
   } else acc = 0;
-  if (view !== 'game') { Sound.music(null); Sound.camp(null); Sound.reset(); }
+  if (view !== 'game') { Sound.music(view === 'lobby' ? 'lobby' : 'menu'); Sound.duck(1); Sound.camp(null); Sound.quiet(); }
   requestAnimationFrame(loop);
 }
 
