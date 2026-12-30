@@ -1,0 +1,98 @@
+{
+  "Little-Morning": {
+    "file": "audio/Little-Morning.mp3",
+    "loop": true,
+    "sha256": "0f9071741f0b58936574aea708164006c3e2264a176661daf3c50040bc4fe039",
+    "prompt": "Original gentle instrumental background music for Kuma and Tora, two little friends walking home. Cozy acoustic at 76 bpm. Warm fingerpicked nylon guitar, with a few round kalimba notes answering like a small friend. Sunny woodland morning, no drums. Sparse relaxed melody with small variations. Very even dynamics, no climax, no vocals, no sharp attacks, soft natural release."
+  },
+  "Floating-Clouds": {
+    "file": "audio/Floating-Clouds.mp3",
+    "loop": true,
+    "sha256": "612414426c57a34419a980e6d32d7ae34879efa1734985726ba0d2e185ee1698",
+    "prompt": "Original gentle instrumental background music for Kuma and Tora, two little friends walking home. Cozy solo felt piano at 68 bpm. Spacious middle register phrases, soft floating broken chords, tender and quietly happy, intimate room sound. Sparse relaxed melody with small variations. Very even dynamics, no climax, no vocals, no sharp attacks, soft natural release."
+  },
+  "Lazy-Afternoon": {
+    "file": "audio/Lazy-Afternoon.mp3",
+    "loop": true,
+    "sha256": "1cc9aca896c6ee6910471dcbf73c18ba5cb85a8d734ef0c1c006ac1ebe469a1c",
+    "prompt": "Original gentle instrumental background music for Kuma and Tora, two little friends walking home. Cozy lo-fi at 72 bpm. Mellow electric piano with soft jazz voicings, muted bass, a whisper of brushed rhythm, lazy hammock swing, no vinyl noise. Sparse relaxed melody with small variations. Very even dynamics, no climax, no vocals, no sharp attacks, soft natural release."
+  },
+  "A-Sunny-Beginning": {
+    "file": "audio/A-Sunny-Beginning.mp3",
+    "loop": true,
+    "sha256": "20f74fb651d3a13fb81593f2bfa8ac50546753c70b66773cd0ae728acff9c6db",
+    "prompt": "Original cozy instrumental game music. Sunny woodland walk, soft fingerpicked nylon guitar, sparse wooden kalimba replies, 76 bpm. Soft dynamics, no voices, no heavy percussion. Continuous circular theme for looping, steady start and end."
+  },
+  "Somewhere-Together": {
+    "file": "audio/Somewhere-Together.mp3",
+    "loop": true,
+    "sha256": "8ddb34bcb2da8b74b47f57706ee9e2f222374711203df64b8b63d80be6bbc13e",
+    "prompt": "Original cozy instrumental game music. Unhurried waterside journey, warm electric piano and muted guitar, gentle rippling pulse, 72 bpm. Soft dynamics, no voices, no heavy percussion. Continuous circular theme for looping, steady start and end."
+  },
+  "Almost-Home": {
+    "file": "audio/Almost-Home.mp3",
+    "loop": true,
+    "sha256": "d5cfbe3dc2578ca48e6c62f0aa001f9e23523cd6ab4e51c88ab890b24048c604",
+    "prompt": "Original cozy instrumental game music. Starlit path to a campfire, soft guitar harmonics, quiet cello and felt piano, 70 bpm. Soft dynamics, no voices, no heavy percussion. Continuous circular theme for looping, steady start and end."
+  },
+  "Home-Sweet-Home": {
+    "file": "audio/Home-Sweet-Home.mp3",
+    "loop": false,
+    "sha256": "3d7b84e43553880562fdd4e3c17946f8cd1b13754f146275c6b6d77014bd2a0b",
+    "prompt": "Original cozy instrumental game music. Intimate homecoming ending, solo felt piano with tiny warm string swells, 68 bpm, quietly joyful resolved final chord. Soft dynamics, no voices, no heavy percussion. Natural release."
+  },
+  "Map": {
+    "file": "audio/Map.mp3",
+    "loop": false,
+    "sha256": "6743957f8d96c39660f4eef094480f57908c3a4543e3c71d75336e1ceec9206d",
+    "prompt": "Original cozy instrumental game music. Two second soft ascending marimba success jingle with one warm bell response. Soft dynamics, no voices, no heavy percussion. Natural release."
+  },
+  "World": {
+    "file": "audio/World.mp3",
+    "loop": false,
+    "sha256": "e705051768a60ee30a6c535e0190c0e5fca77e67ae7480b81ca478ace708d033",
+    "prompt": "Original cozy instrumental game music. Four second celebratory nylon guitar and celesta flourish resolving warmly. Soft dynamics, no voices, no heavy percussion. Natural release."
+  },
+  "Final": {
+    "file": "audio/Final.mp3",
+    "loop": false,
+    "sha256": "0540d63723b023c3f60c6aeae84b5756c73bf38f37c7b4de94c63ad5463cc453",
+    "prompt": "Original cozy instrumental game music. Five second heartfelt piano and soft strings farewell cadence with ringing release. Soft dynamics, no voices, no heavy percussion. Natural release."
+  },
+  "Forest": {
+    "file": "audio/Forest.mp3",
+    "loop": true,
+    "sha256": "f034602bddc9db0a8365df76df2578b4a6ef3ba25008148b725eedb1696fe692",
+    "prompt": "Isolated realistic sound effect. Natural quiet woodland birdsong with leaves rustling, airy close field recording. No music or voices."
+  },
+  "Water": {
+    "file": "audio/Water.mp3",
+    "loop": true,
+    "sha256": "6e18896a6f603ecee1f34f53969692d5160049babdea7e20511aef0a0f683ebe",
+    "prompt": "Isolated realistic sound effect. Small brook gently trickling over stones, clear soft flowing water. No music or voices."
+  },
+  "Fire": {
+    "file": "audio/Fire.mp3",
+    "loop": true,
+    "sha256": "cf903d120f54580ac3e3c10e6d07b6ed8b895a60d9bd8a9884bab0f0f0a4c44b",
+    "prompt": "Isolated realistic sound effect. Close soft campfire crackling and popping, no loud snaps. No music or voices."
+  },
+  "Night": {
+    "file": "audio/Night.mp3",
+    "loop": true,
+    "sha256": "357d6589abf93af96e3613d4c367f9b5c17032da47179fe82ca3440bfab65d74",
+    "prompt": "Isolated realistic sound effect. Quiet summer night crickets with long spaces between chirps. No music or voices."
+  },
+  "Wind": {
+    "file": "audio/Wind.mp3",
+    "loop": true,
+    "sha256": "d1eb00943033d1d7a9d59ac29eb48f51eae9ff160721effc5a6e79529781707c",
+    "prompt": "Isolated realistic sound effect. Soft steady gentle breeze through leafy treetops, no rumble. No music or voices."
+  },
+  "Splash": {
+    "file": "audio/Splash.mp3",
+    "loop": false,
+    "sha256": "b162cfb5c268905aa8834ae0f70359ec3c0ab21bad391288e87e49f1ac6f9f35",
+    "prompt": "Isolated realistic sound effect. One small playful splash into a pond then short bubbles. No music or voices."
+  }
+}
