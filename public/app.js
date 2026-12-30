@@ -1693,12 +1693,14 @@ $('mFs').onclick = toggleFullscreen;
 let settingsFrom = null;
 const ctlRadios = $('stCtl').querySelectorAll('input');
 for (const r of ctlRadios) r.onchange = () => setCtl(r.value);
-function showVol() { const v = Sound.get(); for (const [k, id] of [['music', 'stMusic'], ['sfx', 'stSfx']]) { $(id).value = v[k]; $(id + 'V').textContent = v[k] ? v[k] + '%' : 'Tắt'; } }
-function openSettings() { Sound.unlock(); settingsFrom = document.activeElement; showVol(); $('stZoom').checked = viewOpts.zoom; $('stMotion').value = viewOpts.motion; $('stGfx').value = gfxMode; $('stCtl').hidden = !MOBILE; for (const r of ctlRadios) r.checked = r.value === ctlMode; $('settings').hidden = false; $('stMusic').focus(); }
+const VOLS = [['master', 'stMaster', 'uiClick'], ['music', 'stMusic'], ['sfx', 'stSfx', 'item'], ['ambience', 'stAmb'], ['ui', 'stUi', 'uiClick']];   // [nhóm, thanh trượt, tiếng nghe thử khi thả tay]
+function showVol() { const v = Sound.get(); for (const [k, id] of VOLS) { $(id).value = v[k]; $(id + 'V').textContent = v[k] ? v[k] + '%' : 'Tắt'; } $('stMute').checked = v.mute; $('stAudio').classList.toggle('muted', v.mute); }
+function openSettings() { Sound.unlock(); settingsFrom = document.activeElement; showVol(); $('stZoom').checked = viewOpts.zoom; $('stMotion').value = viewOpts.motion; $('stGfx').value = gfxMode; $('stCtl').hidden = !MOBILE; for (const r of ctlRadios) r.checked = r.value === ctlMode; $('settings').hidden = false; $('stMaster').focus({ preventScroll: true }); $('settings').scrollTop = 0; }
 function closeSettings() { $('settings').hidden = true; if (settingsFrom && settingsFrom.focus) settingsFrom.focus({ preventScroll: true }); settingsFrom = null; }
-for (const [k, id] of [['music', 'stMusic'], ['sfx', 'stSfx']]) $(id).oninput = () => { Sound.set(k, +$(id).value); showVol(); };
-$('stSfx').onchange = () => Sound.sfx('item');
-$('stTest').onclick = () => { Sound.unlock(); Sound.sfx('solve'); };
+for (const [k, id, demo] of VOLS) { $(id).oninput = () => { Sound.set(k, +$(id).value); showVol(); }; if (demo) $(id).onchange = () => Sound.sfx(demo); }
+$('stMute').onchange = () => { Sound.set('mute', $('stMute').checked); showVol(); };
+$('stReset').onclick = () => { Sound.defaults(); showVol(); };
+$('stTest').onclick = () => { Sound.unlock(); ['jumpB', 'jumpT', 'chord'].forEach((n, i) => setTimeout(() => Sound.sfx(n), 60 + i * 380)); };   // Kuma nhảy, Tora nhảy, rồi cả hai
 $('stDone').onclick = closeSettings;
 $('stGfx').onchange = () => setGfx($('stGfx').value);   // đổi ngay, không tải lại; chỉ máy này (không gửi lên server)
 $('stMotion').onchange = () => { viewOpts.motion = $('stMotion').value; try { localStorage.setItem(VIEW_KEY, JSON.stringify(viewOpts)); } catch {} applyMotion(); };

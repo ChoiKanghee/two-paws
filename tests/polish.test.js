@@ -64,7 +64,7 @@ describe('Phase 6 · âm thanh (audio.js)', () => {
     assert.match(fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8'), /'\/audio\.js':'audio\.js'/);
     const html = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8');
     assert.ok(html.indexOf('src="audio.js"') > 0 && html.indexOf('src="audio.js"') < html.indexOf('src="app.js"'));
-    for (const id of ['settings', 'stMusic', 'stSfx', 'stZoom', 'mSettings', 'pSettings']) assert.ok(html.includes(`id="${id}"`), id);
+    for (const id of ['settings', 'stMute', 'stMaster', 'stMusic', 'stSfx', 'stAmb', 'stUi', 'stReset', 'stTest', 'stZoom', 'mSettings', 'pSettings']) assert.ok(html.includes(`id="${id}"`), id);
   });
 });
 
