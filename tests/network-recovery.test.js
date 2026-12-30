@@ -34,7 +34,7 @@ function harness(handler, { ready = true } = {}) {
   const diag = { d: { posts: 0, postFail: 0 }, input() {}, rtt() {} }, viaLink = (dir, fn) => fn();
   const mkStream = (state) => { const st = { readyState: state, close() { if (this.readyState !== 2) { this.readyState = 2; calls.live--; } } }; calls.live = (calls.live || 0) + 1; calls.streams.push(st); return st; };
   let stream = mkStream(1);
-  const RECOVER_WAIT = [2000, 5000, 10000, 15000], LOST_MSG = 'x';
+  const Sound = { ui() {} }, RECOVER_WAIT = [2000, 5000, 10000, 15000], LOST_MSG = 'x';
   const api = (p, d, o) => { if (p === 'resume') calls.resume++; if (p === 'input') { calls.input++; calls.inputBodies.push(d); } return base.api(p, d, o); };
   const { ApiError, sessionGone, roomFrom, RESUME_TIMEOUT } = base;
   const credential = () => ({ code: online.code, token: online.token }), snapDec = { reset() {} }, renderLobby = () => {}, syncHud = () => { calls.hud++; }, setLobbyMsg = () => {};
