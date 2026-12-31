@@ -4,6 +4,8 @@
 
 ### Sau v0.6.0
 
+- **Âm thanh V2 · Cozy Edition** (`docs/AUDIO-SYSTEM-V2.md`): nhạc riêng cho Menu, Sảnh và từng World, âm nền theo cảnh, tiếng nhân vật và cơ cấu mới, tiếng giao diện, jingle thắng. Cài đặt thêm âm lượng Tổng, Môi trường, Giao diện, Tắt tiếng và Mặc định. Không đổi luật chơi hay giao thức Online.
+- **Âm thanh V2, ổn định:** jingle thắng dừng khi rời màn, không còn quá hai bài nhạc cùng lúc, nhạc và âm nền tự trở lại sau khi mạng lỗi.
 - **Khung chơi lấp đầy cửa sổ trên máy tính:** HUD và dòng phím nổi lên trên cảnh như ở di động; cửa sổ rộng hơn tỉ lệ game một chút thì cắt mỏng trên / dưới (tối đa 24 đơn vị) thay vì để dải mờ hai bên. Di động và khu cắm trại không đổi.
 - **Sửa W1-02 khu 5:** Hổ nhảy lên bục giữa hai cửa đóng không còn bị kẹt.
 - **World 4 mở rộng** (`docs/WORLD4-EXPANSION.md`): năm màn từ 44 lên 95 khu, 29 lên 55 checkpoint, dài hơn gấp đôi, theo mockup V5. Thêm đêm hội hoa đăng ở hai khu cuối W4-05 và khu trại cuối World 4. Sửa lỗi người đứng trên thùng bị bỏ lại khi bè chạy, và dòng nước vẽ sai độ cao. World 1–3 không đổi; tiến trình đã lưu giữ nguyên.

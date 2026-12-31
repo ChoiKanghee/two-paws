@@ -5,7 +5,8 @@ const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs'), path = require('path');
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', 'public', f), 'utf8');
-const ART = read('art-v5.js'), AUDIO = read('audio.js'), APP = read('app.js'), HTML = read('index.html');
+const createAudio = require('./helpers/audio');
+const ART = read('art-v5.js'), APP = read('app.js'), HTML = read('index.html');
 const cut = (src, a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i + a.length); assert.ok(i >= 0 && j > i, 'không thấy đoạn ' + a); return src.slice(i, j); };
 
 describe('Cổng: đóng hiện đủ ngay, mở trượt 0,3 s', () => {
@@ -77,17 +78,11 @@ describe('Reset trạng thái hiệu ứng (đổi màn / chơi lại)', () => {
 });
 
 describe('Tiếng bước chân', () => {
-  const WATCH = cut(AUDIO, '  let P = null;', '\n  return {');
-  function audio() {
-    const played = [], st = { riding: false };
-    const ac = { state: 'running' }, sfx = (n) => played.push(n);
-    const mk = (x) => ({ x, y: 540, vy: 0, grounded: true, dead: 0, aj: 0, dash: 0, slam: false, on: -1 });
-    const bear = mk(100), tiger = mk(300), obs = [{ x: 0 }], L = { world: 1 };
-    const api = eval(`(() => { let index = 0, won = false, deathCount = 0, cpHit = [], psHit = [], ledger = null, lvOn = [], swOn = [], padOn = [], pz = [], mn = null, riding = false;
-      const obCfg = () => [];
-      ${WATCH}
-      return { tick() { riding = st.riding; watch(); } }; })()`);
-    return { ...api, bear, tiger, obs, st, played, steps: () => played.filter((n) => n.startsWith('step')) };
+  function audio() {   // engine thật, chỉ đặt vị trí nhân vật bằng tay
+    const a = createAudio({ startIndex: 8 }), st = { riding: false }; a.Sound.unlock();
+    a.engine.run("L = { ...L, obstacles: [{ type: 'mover', a: [0, 400], b: [0, 400], w: 90 }] }; obs = [{ x: 0, t: 0, goal: 0 }]; bear.x = 100; tiger.x = 300; for (const p of [bear, tiger]) p.grounded = true;");
+    const { bear, tiger, obs, set } = a.engine.run('({ bear, tiger, obs, set(v) { riding = v; } })');
+    return { bear, tiger, obs, st, tick() { set(st.riding); a.advance(1 / 60); a.Sound.watch(); }, steps: () => a.names().filter((n) => n.startsWith('step')) };
   }
   it('đi bộ trên đất → có tiếng bước', () => {
     const a = audio(); a.tick(); for (let i = 0; i < 60; i++) { a.bear.x += 4; a.tick(); }

@@ -678,8 +678,9 @@ function doRestart() {
   const retryIt = confirmKind === 'retry';
   closePause();
   lastMsg = '';
+  Sound.ui('Retry');
   if (mode === 'online') command(retryIt ? 'retry' : 'reset');
-  else { if (retryIt) retry(); else { reset(); freshRun(); } releaseAll(); }
+  else { Sound.reset(); if (retryIt) retry(); else { reset(); freshRun(); } releaseAll(); }
 }
 function nextLevel() {
   if (lastInGroup()) { $('pLeave').onclick(); return; }   // màn cuối của Tutorial / Adventure: về Menu (Online: rời phòng)
@@ -1390,7 +1391,7 @@ async function lobbyDo(action, body = {}) {
   if (!online) return;
   const info = online;
   try { await api(action, { ...credential(), ...body }); if (online === info) setLobbyMsg(''); }
-  catch (e) { if (online === info && view === 'lobby') setLobbyMsg(transient(e) ? 'Mạng chập chờn. Hãy bấm lại.' : e.message); }
+  catch (e) { if (online === info && view === 'lobby') Sound.ui('Error'), setLobbyMsg(transient(e) ? 'Mạng chập chờn. Hãy bấm lại.' : e.message); }
 }
 for (const r of ['bear', 'tiger']) document.querySelector('#lobbyRoom .player.' + r).onclick = () => lobbyDo('pick', { role: lobbyPick && lobbyPick[r] ? null : r });
 $('startRoom').onclick = () => lobbyDo('start');
@@ -1408,11 +1409,12 @@ function setRole(role) {
 // vẫn bị coi là treo). Watchdog tính cả CONNECTING (RC-01): kẹt kết nối lần đầu hay kẹt lúc trình duyệt tự nối lại đều bị cắt rồi đi đường khôi phục chung.
 const LOST_LONG = 45000, STALL_WARN = 3000, STALL_RECOVER = 8000;
 let lostSince = 0, lostLong = false, lastSnapAt = 0, netWeak = false, streamAt = 0;   // streamAt: lúc mở luồng hiện tại (chỉ để chẩn đoán ?debug)
+let lostRang = false;   // đã báo mất kết nối bằng tiếng: có lại thì báo một lần
 const rec = { busy: null, next: 0, tries: 0 };   // busy: AbortController của yêu cầu đang chạy; next: lúc sớm nhất được hỏi lại
 function recoverReset() { if (rec.busy) rec.busy.abort(); rec.busy = null; rec.next = 0; rec.tries = 0; }
 function recoverLater() { rec.next = performance.now() + RECOVER_WAIT[Math.min(rec.tries++, RECOVER_WAIT.length - 1)]; }
 function lost() {
-  if (!lostSince) lostSince = performance.now();
+  if (!lostSince) { lostSince = performance.now(); if (netSeen) { lostRang = true; Sound.ui('Lost'); } }
   snapDec.reset();   // kết nối lại: chờ bản đầy đủ
   netWeak = false; connected(false); roomReady = false; netSeen = false;   // connected(false) thả mọi phím, xoá input chưa xác nhận: không kẹt phím / không chạy tiếp sau khi nối lại
   if (view === 'lobby') renderLobby();
@@ -1457,6 +1459,7 @@ const LOST_MSG = 'Chưa nối lại được với máy chủ. Kiểm tra mạng
 function openRoom(info) {
   online = info; mode = 'online'; markerRole = null; setSolo(false);
   requestGeneration++; sequence = Date.now() * 1000; netRev = 0; inflight = 0; postQueued = false; unacked = []; sentLog = []; net.reset(); snapDec.reset(); predictor = TwoPawsNet.createPredictor(info.role); pview = TwoPawsNet.createPredictView(info.role, net, predictor, predEng);
+  if (!lostSince) { roomSeen = null; Sound.ui('Room'); }
   roomReady = false; netSeen = false; players = { bear: false, tiger: false }; lobbyPick = null; hostRole = null; seatsFull = false;
   connected(false); releaseAll();
   try { sessionStorage.setItem('twoPawsRoom', JSON.stringify(info)); } catch {}
@@ -1476,12 +1479,14 @@ function openRoom(info) {
     viaLink('down', () => {
       if (gen !== requestGeneration || !online) return;
       const now = performance.now();
+      if (lostRang) { lostRang = false; roomSeen = null; Sound.ui('Found'); }
       netSeen = true; lostSince = 0; lostLong = false; lastSnapAt = now; rec.tries = 0; rec.next = 0;
       if (netWeak) { netWeak = false; syncHud(true); }
       if (typeof s.rev === 'number' && s.rev !== netRev) { netRev = s.rev; unacked = unacked.filter((f) => f.rev >= netRev); if (predictor) predictor.drop(netRev); sentLog = sentLog.filter((f) => f.rev >= netRev); pendingJump = pendingSkill = false; }   // đời mới: bỏ input chưa xác nhận của đời cũ (nhảy/kỹ năng cũ không được áp vào màn vừa reset)
       if ((s.you === 'bear' || s.you === 'tiger') && s.you !== online.role) setRole(s.you);
       players = s.players || players; lobbyPick = s.pick || null; hostRole = s.host || null; seatsFull = !!s.guest;
       roomReady = !!s.ready;
+      roomSound();
       campNet = s.camp || null;   // Ready + thời gian màn của server (chỉ có khi đã thắng màn)
       connected(s.ready);   // đổi trạng thái sẵn sàng: xóa bộ đệm trước khi nhận snapshot mới
       net.push(s, now); diag.snap(now);
@@ -1599,7 +1604,7 @@ const newRid = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) 
 const transient = (e) => e instanceof ApiError && (e.kind === 'network' || e.kind === 'timeout' || e.kind === 'invalid' || (e.kind === 'http' && e.status >= 500));
 async function enter(kind, resume = null) {   // resume: lần đang chờ đọc lại sau khi tải trang (cùng loại thao tác, cùng body, cùng rid)
   if (!canEnter()) return;
-  if (!resume && kind === 'join' && !ROOM_CODE.test($('joinCode').value.trim())) { setLobbyMsg('Mã phòng gồm đúng 6 chữ số.'); return; }
+  if (!resume && kind === 'join' && !ROOM_CODE.test($('joinCode').value.trim())) { setLobbyMsg('Mã phòng gồm đúng 6 chữ số.'); Sound.ui('Error'); return; }
   const gen = lobbyGen, body = resume ? { ...resume.body } : kind === 'join' ? { code: $('joinCode').value.trim() } : { start: groupInfo(startGroup).start }, key = kind + JSON.stringify(body);
   if (resume) entering = { key, rid: resume.rid, at: resume.at };
   else if (!entering || entering.key !== key || Date.now() - entering.at > 300000) entering = { key, rid: newRid(), at: Date.now() };
@@ -1623,7 +1628,7 @@ async function enter(kind, resume = null) {   // resume: lần đang chờ đọ
     if (gen !== lobbyGen || online) { pendingClear(rid); api('leave', r).catch(() => {}); return; }   // đã rời sảnh trong lúc chờ: trả lại chỗ, không mở phòng
     openRoom(r); pendingClear(rid);   // openRoom lưu phòng trước, rồi mới xoá lần đang chờ: tải lại giữa chừng vẫn còn một trong hai
   }
-  catch (e) { if (!transient(e)) { entering = null; pendingClear(rid); } if (gen === lobbyGen) setLobbyMsg(enterMsg(e, kind)); }   // lỗi tạm thời: giữ để thử lại / tải lại
+  catch (e) { if (!transient(e)) { entering = null; pendingClear(rid); } if (gen === lobbyGen) { setLobbyMsg(enterMsg(e, kind)); Sound.ui('Error'); } }   // lỗi tạm thời: giữ để thử lại / tải lại
   finally { busy = false; lobbyLock(); }
 }
 // Phòng không còn nữa (người kia đã đóng phòng, phòng hết hạn hoặc máy chủ khởi động lại): báo bằng hộp thoại, bấm OK về Menu.
@@ -1663,7 +1668,7 @@ function exitRoom(notify = true, to = 'menu', keep = false) {   // keep: giữ p
   connected(false); requestGeneration++; inflight = 0; postQueued = false;
   if (stream) { stream.onmessage = stream.onerror = stream.onopen = null; stream.close(); }
   stream = null; clearInterval(heartbeat); recoverReset();
-  online = null; roomReady = false; mode = null; markerRole = null; lostSince = 0; lostLong = false; netWeak = false; upSince = 0; upWeak = false;
+  online = null; roomReady = false; mode = null; markerRole = null; lostSince = 0; lostRang = false; roomSeen = null; lostLong = false; netWeak = false; upSince = 0; upWeak = false;
   if (!keep) try { sessionStorage.removeItem('twoPawsRoom'); } catch {}
   if (old && notify) api('leave', { code: old.code, token: old.token }).catch(() => {});
   index = 0; reset();
@@ -1688,12 +1693,14 @@ $('mFs').onclick = toggleFullscreen;
 let settingsFrom = null;
 const ctlRadios = $('stCtl').querySelectorAll('input');
 for (const r of ctlRadios) r.onchange = () => setCtl(r.value);
-function showVol() { const v = Sound.get(); for (const [k, id] of [['music', 'stMusic'], ['sfx', 'stSfx']]) { $(id).value = v[k]; $(id + 'V').textContent = v[k] ? v[k] + '%' : 'Tắt'; } }
-function openSettings() { Sound.unlock(); settingsFrom = document.activeElement; showVol(); $('stZoom').checked = viewOpts.zoom; $('stMotion').value = viewOpts.motion; $('stGfx').value = gfxMode; $('stCtl').hidden = !MOBILE; for (const r of ctlRadios) r.checked = r.value === ctlMode; $('settings').hidden = false; $('stMusic').focus(); }
+const VOLS = [['master', 'stMaster', 'uiClick'], ['music', 'stMusic'], ['sfx', 'stSfx', 'item'], ['ambience', 'stAmb'], ['ui', 'stUi', 'uiClick']];   // [nhóm, thanh trượt, tiếng nghe thử khi thả tay]
+function showVol() { const v = Sound.get(); for (const [k, id] of VOLS) { $(id).value = v[k]; $(id + 'V').textContent = v[k] ? v[k] + '%' : 'Tắt'; } $('stMute').checked = v.mute; $('stAudio').classList.toggle('muted', v.mute); }
+function openSettings() { Sound.unlock(); settingsFrom = document.activeElement; showVol(); $('stZoom').checked = viewOpts.zoom; $('stMotion').value = viewOpts.motion; $('stGfx').value = gfxMode; $('stCtl').hidden = !MOBILE; for (const r of ctlRadios) r.checked = r.value === ctlMode; $('settings').hidden = false; $('stMaster').focus({ preventScroll: true }); $('settings').scrollTop = 0; }
 function closeSettings() { $('settings').hidden = true; if (settingsFrom && settingsFrom.focus) settingsFrom.focus({ preventScroll: true }); settingsFrom = null; }
-for (const [k, id] of [['music', 'stMusic'], ['sfx', 'stSfx']]) $(id).oninput = () => { Sound.set(k, +$(id).value); showVol(); };
-$('stSfx').onchange = () => Sound.sfx('item');
-$('stTest').onclick = () => { Sound.unlock(); Sound.sfx('solve'); };
+for (const [k, id, demo] of VOLS) { $(id).oninput = () => { Sound.set(k, +$(id).value); showVol(); }; if (demo) $(id).onchange = () => Sound.sfx(demo); }
+$('stMute').onchange = () => { Sound.set('mute', $('stMute').checked); showVol(); };
+$('stReset').onclick = () => { Sound.defaults(); showVol(); };
+$('stTest').onclick = () => { Sound.unlock(); ['jumpB', 'jumpT', 'chord'].forEach((n, i) => setTimeout(() => Sound.sfx(n), 60 + i * 380)); };   // Kuma nhảy, Tora nhảy, rồi cả hai
 $('stDone').onclick = closeSettings;
 $('stGfx').onchange = () => setGfx($('stGfx').value);   // đổi ngay, không tải lại; chỉ máy này (không gửi lên server)
 $('stMotion').onchange = () => { viewOpts.motion = $('stMotion').value; try { localStorage.setItem(VIEW_KEY, JSON.stringify(viewOpts)); } catch {} applyMotion(); };
@@ -1701,7 +1708,36 @@ $('stZoom').onchange = () => { viewOpts.zoom = $('stZoom').checked; try { localS
 $('mSettings').onclick = openSettings;
 $('pSettings').onclick = openSettings;
 addEventListener('keydown', (e) => { if (!$('settings').hidden && e.code === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); closeSettings(); } }, true);
-for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => Sound.unlock(), { capture: true, passive: true });
+for (const ev of ['pointerdown', 'pointerup', 'click', 'keydown']) addEventListener(ev, () => Sound.unlock(), { capture: true, passive: true });   // iOS chỉ nhận lúc nhấc ngón; đang chạy rồi thì không làm gì
+// ---- Tiếng giao diện: một bộ nghe chung cho mọi nút (trừ nút điều khiển nhân vật và bàn phím ?debug), cộng việc mở / đóng hộp thoại ----
+const uiBtn = (e) => { const b = e.target.closest && e.target.closest('button,summary,input[type=checkbox],input[type=radio],select'); return b && !b.closest('#controls,.netdbg,.camplab') ? b : null; };
+const UI_BACK = '#lobbyBack,#howtoBack,#howtoOk,#pkCancel,#kpClose,#leaveLobby,#pLeave,#cpMenu,#cdMenu,#cdBack,#cdHome,#rsMenu,#cCancel';
+document.addEventListener('click', (e) => {
+  const b = uiBtn(e); if (!b || b.tagName === 'SELECT') return;
+  Sound.ui(b.matches(UI_BACK) ? 'Back' : b.tagName === 'INPUT' || b.tagName === 'SUMMARY' || b.matches('.seg-b') ? 'Toggle' : b.matches('.level,.world-card') ? 'Map' : 'Click');
+}, true);
+document.addEventListener('pointerdown', (e) => {   // màn / World đang khóa là nút disabled: không có click, nhận ngay khi chạm
+  const b = document.elementsFromPoint(e.clientX, e.clientY).find((x) => x.matches('.level,.world-card')); if (b && b.disabled) Sound.ui('Locked');
+}, true);
+document.addEventListener('pointerover', (e) => { if (e.pointerType !== 'mouse') return; const b = uiBtn(e); if (b && b.tagName === 'BUTTON' && !b.disabled && !b.contains(e.relatedTarget)) Sound.ui('Hover'); });
+const popups = new MutationObserver((list) => { const n = list.find((m) => m.target.hidden !== (m.oldValue !== null)); if (n) Sound.ui(n.target.id === 'notice' && !n.target.hidden ? 'Error' : n.target.hidden ? 'Close' : 'Open'); });
+for (const id of ['settings', 'picker', 'pause', 'confirm', 'keypad', 'notice']) popups.observe($(id), { attributes: true, attributeFilter: ['hidden'], attributeOldValue: true });
+// Phòng Online: so với lần trước, chỉ kêu khi thật sự đổi. seen null = vừa vào phòng (lấy mốc, không kêu).
+let roomSeen = null;
+function roomSound() {
+  const me = online.role, them = me === 'bear' ? 'tiger' : 'bear', p = lobbyPick || {}, now = { me, mate: seatsFull && !!players[them], bear: !!p.bear, tiger: !!p.tiger, lobby: !!lobbyPick }, o = roomSeen;
+  roomSeen = now; if (!o) return;
+  if (now.mate !== o.mate) Sound.ui(now.mate ? 'Join' : 'Leave');
+  else if (o.lobby && !now.lobby && now.mate) Sound.sfx('go');
+  else if (now.bear && now.tiger && !(o.bear && o.tiger)) Sound.ui('Ready');
+  else if (now.bear && !o.bear) Sound.ui('PickB'); else if (now.tiger && !o.tiger) Sound.ui('PickT');
+}
+let readySeen = null;
+function readySound() {   // Sẵn sàng ở khu nghỉ (cả bạn kia)
+  if (!won || !campOn || mode === 'solo') { readySeen = null; return; }
+  const r = campReady(), o = readySeen; readySeen = { bear: r.bear, tiger: r.tiger };
+  if (o && ((r.bear && !o.bear) || (r.tiger && !o.tiger))) { if (r.bear && r.tiger) Sound.sfx('cheer'); else Sound.ui('Ready'); }
+}
 $('pFs').onclick = toggleFullscreen;
 
 $('lobbyBack').onclick = () => {
@@ -1808,6 +1844,7 @@ $('pLeave').onclick = () => { if (mode === 'online') exitRoom(true, 'menu'); els
 // =====================================================================
 // Vòng lặp chính (giữ nhịp 120 Hz như v0.3.0)
 // =====================================================================
+const winKind = () => (campExit() === 'end' ? 'Final' : campFinal() ? 'World' : 'Map');   // một jingle cho mỗi lần thắng: hết hành trình (World 8, chưa có màn) > cuối World > cuối màn
 let last = performance.now(), acc = 0;
 function loop(t) {
   const dt = Math.min(.1, (t - last) / 1000), covered = ktOrient.held();   // màn mở đầu di động đang che kín: mạng vẫn chạy, không vẽ phía sau
@@ -1820,7 +1857,7 @@ function loop(t) {
     const simulate = !paused && (mode === 'local' || mode === 'solo');   // online: server là nguồn sự thật
     while (acc >= 1 / 120) { if (simulate) { if (!won) runMs += 1000 / 120; step(1 / 120); } updateMotion(1 / 120); acc -= 1 / 120; }
     if (!covered) { draw(); panZoom(false); paintStageBg(); }
-    Sound.music(L.world || 1); Sound.duck(paused ? .45 : won ? .3 : 1); Sound.camp(won && campOn && !paused ? campTheme(L.world).ambience : null); Sound.tempo(mn && mn.ph === 'run' ? 1.15 : 1); Sound.watch();
+    Sound.music(won && campExit() === 'end' ? 'ending' : L.group === 'tutorial' ? 'tutorial' : L.world || 1); Sound.duck(paused ? .4 : 1); Sound.camp(won && campOn ? campTheme(L.world).ambience : null); Sound.watch(mode === 'online' ? (roomReady ? net.latest() : null) : undefined, winKind); readySound();
     paintThumb();
     updateSkillUi();
     syncHud();
@@ -1830,7 +1867,7 @@ function loop(t) {
     while (acc >= 1 / 120) { updateMotion(1 / 120); acc -= 1 / 120; }
     drawHero(heroCtx, 640, 400);
   } else acc = 0;
-  if (view !== 'game') { Sound.music(null); Sound.camp(null); Sound.reset(); }
+  if (view !== 'game') { Sound.music(view === 'lobby' ? 'lobby' : 'menu'); Sound.duck(1); Sound.camp(null); Sound.quiet(); }
   requestAnimationFrame(loop);
 }
 

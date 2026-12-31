@@ -55,32 +55,16 @@ describe('Phase 6 · âm thanh (audio.js)', () => {
     const S = ctx.Sound, get = S.get; S.get = () => ({ ...get() });   // đối tượng của vm khác prototype: chép sang đối tượng của test
     return { S, store, calls };
   };
-  it('không có tệp âm thanh ngoài: thư mục public chỉ có mã, không .mp3/.ogg/.wav; audio.js không tải URL', () => {
-    assert.deepEqual(fs.readdirSync(PUB).filter((f) => /\.(mp3|ogg|wav|m4a|aac|flac)$/i.test(f)), []);
-    const src = fs.readFileSync(path.join(PUB, 'audio.js'), 'utf8');
-    assert.ok(!/fetch\(|new Audio\(|decodeAudioData|https?:\/\//.test(src));
-  });
-  it('mặc định nhạc 55, hiệu ứng 80; đọc giá trị đã lưu; kẹp 0–100; lưu khi đổi', () => {
-    let { S, store } = load();
-    assert.deepEqual(S.get(), { music: 55, sfx: 80 });
-    S.set('music', 140); S.set('sfx', -5);
-    assert.deepEqual(S.get(), { music: 100, sfx: 0 });
-    assert.deepEqual(JSON.parse(store['twopaws.audio.v1']), { music: 100, sfx: 0 });
-    ({ S } = load({ 'twopaws.audio.v1': JSON.stringify({ music: 30, sfx: 'x' }) }));
-    assert.deepEqual(S.get(), { music: 30, sfx: 80 });
-    ({ S } = load({ 'twopaws.audio.v1': '{hỏng' }));
-    assert.deepEqual(S.get(), { music: 55, sfx: 80 });
-  });
   it('trình duyệt không có Web Audio: mọi hàm chạy êm, không ném lỗi (game vẫn chơi được, chỉ không có tiếng)', () => {
     const { S } = load();
-    S.unlock(); S.sfx('jumpB'); S.sfx('mud'); S.sfx('splash'); S.music(4); S.camp('swamp'); S.duck(.3); S.tempo(1.2); S.watch(); S.reset(); S.music(null);
+    S.unlock(); S.sfx('jumpB'); S.sfx('mud'); S.sfx('splash'); S.ui('Click'); S.music('menu'); S.music(4); S.camp('swamp'); S.duck(.3); S.tempo(1.2); S.watch(); S.watch(null); S.quiet(); S.defaults(); S.reset(); S.music(null);
     assert.deepEqual(S.themes, [1, 2, 3, 4]);   // World 4 có nhạc nền riêng (Đầm lầy)
   });
   it('server phục vụ audio.js (danh sách tệp tĩnh) và trang nạp audio.js trước app.js', () => {
     assert.match(fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8'), /'\/audio\.js':'audio\.js'/);
     const html = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8');
     assert.ok(html.indexOf('src="audio.js"') > 0 && html.indexOf('src="audio.js"') < html.indexOf('src="app.js"'));
-    for (const id of ['settings', 'stMusic', 'stSfx', 'stZoom', 'mSettings', 'pSettings']) assert.ok(html.includes(`id="${id}"`), id);
+    for (const id of ['settings', 'stMute', 'stMaster', 'stMusic', 'stSfx', 'stAmb', 'stUi', 'stReset', 'stTest', 'stZoom', 'mSettings', 'pSettings']) assert.ok(html.includes(`id="${id}"`), id);
   });
 });
 

@@ -64,11 +64,12 @@ try:
  for path,kind in (('/style.css','text/css'),('/levels.js','text/javascript'),('/engine.js','text/javascript'),('/game.js','text/javascript'),('/app.js','text/javascript'),('/audio.js','text/javascript')):
   r=get(path);assert r.status==200 and r.headers['Content-Type'].startswith(kind) and r.headers['X-Content-Type-Options']=='nosniff' and 'Content-Security-Policy' not in r.headers,path
  passed('static files served with correct types')
+ r=get('/audio/Map.mp3');assert r.status==200 and r.headers['Content-Type']=='audio/mpeg' and 'max-age' in r.headers['Cache-Control'] and len(r.read())>1000;passed('audio files served')
  class NoRedirect(urllib.request.HTTPRedirectHandler):
   def redirect_request(self,*a,**k):return None
  try:urllib.request.build_opener(NoRedirect).open(url+'/local.html',timeout=3);raise AssertionError('no redirect')
  except urllib.error.HTTPError as e:assert e.code==302 and e.headers['Location']=='/';passed('old /local.html redirects to menu')
- for path in ('/server.js','/game-core.js','/../server.js','/public/app.js','/package.json'):assert get(path).code==404,path
+ for path in ('/server.js','/game-core.js','/../server.js','/public/app.js','/package.json','/audio/manifest.json','/audio/','/audio/x.mp3'):assert get(path).code==404,path
  passed('only whitelisted files are served')
  # --- Kuma & Tora: 8 asset nhận diện (BR-05) ---
  import struct,re

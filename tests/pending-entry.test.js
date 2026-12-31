@@ -30,7 +30,7 @@ function page(handler, store, { code = '789012', storageBroken = false } = {}) {
   const els = {}; const $ = (id) => (els[id] ||= { disabled: false, value: code });
   const calls = { open: [], leave: 0, order: [] };
   let busy = false, recovering = null, online = null, msg = '', awakeAt = 0;
-  const RECOVER_WAIT = [5, 5, 5], startGroup = 'tutorial', groupInfo = () => ({ start: 0 }), setLobbyMsg = (t) => { msg = t; };
+  const Sound = { ui() {} }, RECOVER_WAIT = [5, 5, 5], startGroup = 'tutorial', groupInfo = () => ({ start: 0 }), setLobbyMsg = (t) => { msg = t; };
   const api = (p, d, o) => { if (p === 'leave') { calls.leave++; return Promise.resolve({}); } return base.api(p, d, o); };
   const { ApiError, roomFrom } = base;
   const openRoom = (r) => { calls.order.push('room'); store.setItem('twoPawsRoom', JSON.stringify(r)); calls.open.push(r); online = r; };

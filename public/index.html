@@ -356,13 +356,20 @@
       <label class="chk"><input type="radio" name="ctl" value="classic"><span><b>Nút bấm</b><small>Sử dụng các nút điều hướng truyền thống.</small></span></label>
       <small class="muted">Chơi cùng thiết bị luôn dùng nút bấm.</small>
     </fieldset>
-    <label class="vol" for="stMusic"><span>🎵 Nhạc nền</span><input type="range" id="stMusic" min="0" max="100" step="5"><output id="stMusicV" for="stMusic"></output></label>
-    <label class="vol" for="stSfx"><span>🔊 Hiệu ứng</span><input type="range" id="stSfx" min="0" max="100" step="5"><output id="stSfxV" for="stSfx"></output></label>
+    <fieldset class="ctl st-audio" id="stAudio">
+      <legend>🎵 Âm thanh</legend>
+      <label class="chk" for="stMute"><input type="checkbox" id="stMute"> 🔇 Tắt toàn bộ âm thanh</label>
+      <label class="vol" for="stMaster"><span>Âm lượng tổng</span><input type="range" id="stMaster" min="0" max="100" step="5"><output id="stMasterV" for="stMaster"></output></label>
+      <label class="vol" for="stMusic"><span>Nhạc nền</span><input type="range" id="stMusic" min="0" max="100" step="5"><output id="stMusicV" for="stMusic"></output></label>
+      <label class="vol" for="stSfx"><span>Hiệu ứng</span><input type="range" id="stSfx" min="0" max="100" step="5"><output id="stSfxV" for="stSfx"></output></label>
+      <label class="vol" for="stAmb"><span>Môi trường</span><input type="range" id="stAmb" min="0" max="100" step="5"><output id="stAmbV" for="stAmb"></output></label>
+      <label class="vol" for="stUi"><span>Giao diện</span><input type="range" id="stUi" min="0" max="100" step="5"><output id="stUiV" for="stUi"></output></label>
+      <div class="st-row"><button class="btn small" id="stTest" type="button">▶ Nghe thử</button><button class="btn small" id="stReset" type="button">↺ Mặc định</button></div>
+    </fieldset>
     <label class="vol" for="stGfx"><span>🖼 Đồ họa</span><select id="stGfx"><option value="auto">Tự động</option><option value="low">Thấp · mượt nhất</option><option value="medium">Vừa</option><option value="high">Cao</option><option value="ultra">Siêu nét</option></select></label>
     <label class="vol" for="stMotion"><span>🌀 Chuyển động</span><select id="stMotion"><option value="auto">Theo máy</option><option value="on">Đầy đủ</option><option value="off">Giảm</option></select></label>
     <label class="chk" for="stZoom"><input type="checkbox" id="stZoom"> 🔍 Phóng to khung chơi khi cầm điện thoại dọc</label>
-    <button class="btn small" id="stTest">▶ Nghe thử hiệu ứng</button>
-    <p class="muted st-note">Kéo về 0 để tắt. Âm thanh được tạo ngay trong trình duyệt, chỉ lưu trên thiết bị này.</p>
+    <p class="muted st-note">Cài đặt chỉ lưu trên thiết bị này.</p>
     <button class="btn primary" id="stDone">Xong</button>
   </div>
 </div>

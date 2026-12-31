@@ -4,7 +4,7 @@
 'use strict';
 
 // ---- Theme registry: 8 World × 2 biến thể. Mỗi biến thể chỉ liệt kê đạo cụ (props) và hiệu ứng (fx); hình vẽ dùng chung các helper bên dưới. ----
-// land: kiểu nền · pose: hành động nghỉ của Gấu/Hổ · warm: nguồn sưởi · loot: màu/kiểu vật phẩm trong giỏ (chỉ hiện khi đã nhặt thật) · ambience: khóa âm thanh (hook, chưa có audio).
+// land: kiểu nền · pose: hành động nghỉ của Gấu/Hổ · warm: nguồn sưởi · loot: màu/kiểu vật phẩm trong giỏ (chỉ hiện khi đã nhặt thật) · ambience: khóa lớp âm nền khu nghỉ (audio.js, bảng CAMP).
 const CAMP_THEMES = {
   1: { name: 'Khu cắm trại trong rừng', msg: 'Cùng nghỉ một chút nào!', land: 'hills', pose: 'warm', warm: 'logs', loot: ['#b77d58', 'round'], ambience: 'forest',
     pal: { sky: '#dce8d3', far: '#bed2b2', near: '#9db995', ground: '#aa8d70', edge: '#819e71', sun: '#f4dfa0' },
@@ -45,7 +45,7 @@ const CAMP_PARTICLE_MAX = 16;   // giới hạn hạt mỗi loại (mobile)
 const CAMP_ZOOM = { rest: 1.45, final: 1.3 };
 // World không có theme (Tutorial, Lab, World ngoài 1–8) dùng cảnh W1.
 function campTheme(n) { return CAMP_THEMES[n] || CAMP_THEMES[1]; }
-// Âm thanh: hiện game chưa có hệ thống audio. Hook để sau này gắn nhạc nền theo theme (gán hàm vào biến này); mặc định không làm gì.
+// Hook tùy chọn khi mở khu nghỉ (gán hàm vào biến này); mặc định không làm gì. Tiếng lửa trại / côn trùng do audio.js phát theo `ambience`.
 let onCampAmbience = null;
 // Tùy chọn hiển thị (app.js đọc/ghi localStorage): lights = hiệu ứng đèn, motion = chuyển động; loot = số vật phẩm THẬT để vẽ giỏ (0 = không vẽ).
 const campOpts = { lights: true, motion: true, loot: 0 };

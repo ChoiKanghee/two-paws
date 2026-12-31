@@ -277,6 +277,10 @@ body.touch .keyhint{display:none}
 .vol output{text-align:right;font-variant-numeric:tabular-nums;color:var(--soft)}
 .vol select{grid-column:2/4;min-height:36px;padding:4px 10px;border:1px solid #bdcdb6;border-radius:12px;background:#f8f9f1;color:var(--ink);font:600 14px system-ui}
 .st-note{font-size:12px}
+.st-audio .vol{grid-template-columns:7em minmax(0,1fr) 3em;margin:0}
+.st-audio.muted .vol{opacity:.5}
+.st-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+#stDone{position:sticky;bottom:0;z-index:1}   /* màn hình thấp (điện thoại ngang): nút Xong luôn trong tầm tay khi cuộn */
 .chk{display:flex;gap:8px;align-items:center;text-align:left;font-size:14px;margin:4px 0 8px}
 .chk input{width:20px;height:20px;accent-color:#7a9a5a}
 /* Mobile Portrait: khung chơi phóng to, cắt hai bên, lia theo nhân vật (app.js panZoom) */
