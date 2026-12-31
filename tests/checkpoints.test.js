@@ -18,20 +18,16 @@ const openCheckpoint = (d, cx, i) => {
 describe('5 màn thật: một checkpoint mỗi màn, phải mở mới qua màn', () => {
   it('màn 1: về tới nhà mà chưa mở cờ thì chưa thắng, có thông báo; mở cờ rồi về lại thì thắng', () => {
     const d = pair();
-    // các bước đầu của lời giải màn 1 (gạt cần), nhưng bỏ qua cờ
-    d.hold('R', '', 1.0);
-    d.hold('', 'R', 0.3);
-    d.until('', 'R', (s) => s.riding, 'Hổ nhảy lên đầu Gấu', { max: 1.5, jt: true });
-    d.until('', 'R', (s) => s.leverOn, 'Hổ bật lên bục và chạm cần gạt', { max: 3, jt: true });
-    assert.equal(d.s.checkpoint, false);
-    // cả hai chạy thẳng về nhà, không dừng ở cờ
-    d.until('R', 'R', (s) => s.notice.startsWith('Chưa mở hết checkpoint'), 'cả hai tới nhà', { max: 15 });
+    // T01 (Tutorial V2): lần lượt từng người nhảy qua bậc đá rồi chạy thẳng về nhà, không cùng dừng ở cờ
+    d.until('', 'R', (s) => s.tiger.x >= 345, 'Hổ tới bậc đá'); d.until('', 'R', (s) => s.tiger.x >= 865, 'Hổ về nhà', { jt: true });
+    d.until('R', '', (s) => s.bear.x >= 325, 'Gấu tới bậc đá'); assert.equal(d.s.checkpoint, false);
+    d.until('R', '', (s) => s.notice.startsWith('Chưa mở hết checkpoint'), 'cả hai tới nhà', { max: 15, jb: true });
     assert.equal(d.s.won, false, 'chưa mở cờ thì không được thắng');
     assert.equal(d.s.notice, 'Chưa mở hết checkpoint (0/1)!');
     d.hold('', '', 1.0);
     assert.equal(d.s.won, false, 'đứng đợi ở nhà cũng không thắng');
     // quay lại cờ: Hổ tới trước, Gấu bước vào
-    d.until('', 'L', (s) => s.tiger.x + 20 <= 700, 'Hổ quay lại vùng cờ');
+    d.until('', 'L', (s) => s.tiger.x + 20 <= 680, 'Hổ quay lại vùng cờ');
     d.until('L', '', (s) => s.checkpoint, 'Gấu quay lại: cờ bật');
     assert.deepEqual(d.s.cpHit, [true]);
     d.until('R', 'R', (s) => s.won, 'cả hai về nhà lần nữa', { max: 15 });
