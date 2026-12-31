@@ -141,7 +141,7 @@ addEventListener('keydown', (e) => {
   }
   if (won && (e.code === 'Enter' || e.code === 'Space' || e.code === 'NumpadEnter')) {
     e.preventDefault();   // chặn cả "bấm" mặc định của nút đang focus, để không đi tiếp hai lần
-    if (!e.repeat && wonAt && performance.now() - wonAt >= WIN_KEY_DELAY && $('confirm').hidden) nextLevel();
+    if (!e.repeat && wonAt && performance.now() - wonAt >= WIN_KEY_DELAY && $('confirm').hidden) nextLevel(true);
     return;
   }
   if (e.code === 'Tab' && mode === 'solo') { e.preventDefault(); if (!e.repeat) swapRole(); return; }
@@ -588,7 +588,12 @@ function syncHud(force) {
   showCamp(camp);
   $('hud').classList.toggle('won', won);
   $('hud').classList.toggle('camp-won', camp);   // End Screen v3: "Chơi lại màn" đã ở CTA, không lặp ở HUD
-  $('winNext').textContent = lastInGroup() ? 'Về Menu' : 'Đi tiếp thôi! →';
+  const te = won && tutEnd(), rd = te && mode === 'online' ? campReady() : null, me = online?.role, mate = me === 'bear' ? 'tiger' : 'bear';
+  $('winNext').textContent = te ? (rd && rd[me] ? 'Đã sẵn sàng ✓' : 'Bắt đầu World 1 →') : lastInGroup() ? 'Về Menu' : 'Đi tiếp thôi! →';
+  $('winNext').disabled = te && mode === 'online' && (campBusy || !campNet || !roomReady);
+  $('winAgain').textContent = te ? (mode === 'online' ? '↻ Chơi lại màn' : '↻ Chơi lại Tutorial') : '↻ Chơi lại';
+  $('winMenu').hidden = !te;
+  winLine = !rd ? '' : rd[me] ? 'Đợi ' + ROLES[mate].name + ' sẵn sàng nữa là đi…' : rd[mate] ? ROLES[mate].name + ' đã sẵn sàng, đang đợi bạn!' : 'Cả hai cùng bấm thì mới lên đường.';
   const banner = $('netBanner');
   banner.hidden = !(mode === 'online' && (!roomReady || netWeak || upWeak));
   if (!banner.hidden) {
@@ -689,7 +694,9 @@ function doRestart() {
   if (mode === 'online') command(retryIt ? 'retry' : 'reset');
   else { Sound.reset(); if (retryIt) retry(); else { reset(); freshRun(); } releaseAll(); }
 }
-function nextLevel() {
+const tutEnd = () => L.group === 'tutorial' && lastInGroup();   // T08: thẻ hoàn thành Tutorial
+function nextLevel(byKey = false) {
+  if (tutEnd()) { if (mode === 'online') tutorialReady(byKey); else { next(); freshRun(); releaseAll(); } return; }   // sang W1-01, giữ nguyên chế độ
   if (lastInGroup()) { $('pLeave').onclick(); return; }   // màn cuối của Tutorial / Adventure: về Menu (Online: rời phòng)
   if (mode === 'online') { command('next'); return; }
   next(); freshRun(); releaseAll();
@@ -790,7 +797,7 @@ function fmtTime(ms) {
 }
 function campReady() { return mode === 'online' ? (campNet ? { bear: !!campNet.bear, tiger: !!campNet.tiger } : { bear: false, tiger: false }) : campLocal; }
 function campAll() { const r = campReady(); return mode === 'solo' || (r.bear && r.tiger && (mode !== 'online' || roomReady)); }
-function campKeyState() { if (!won || !L.world) return ''; const r = campReady(); return [r.bear, r.tiger, campNet ? campNet.e + ':' + campNet.ms : '', campHide, campDetail, campBusy].join(','); }
+function campKeyState() { if (!won || !(L.world || tutEnd())) return ''; const r = campReady(); return [r.bear, r.tiger, campNet ? campNet.e + ':' + campNet.ms : '', campHide, campDetail, campBusy].join(','); }
 // Màn cuối World → World kế (nếu đã có màn) / kết thúc hành trình (World 8) / World kế chưa phát hành: về chọn màn (Online: về Menu).
 function campNextWorld() { return campFinal() ? WORLDS.find((w) => w.n === L.world + 1) : null; }
 function campExit() { if (!campFinal()) return ''; const nw = campNextWorld(); return !nw ? 'end' : hasLevels(nw.group) ? '' : 'soon'; }
@@ -956,6 +963,20 @@ function campToggleReady(role) {
     .catch((e) => setStatus(e.message))
     .finally(() => { campBusy = false; syncHud(true); });
 }
+// Online, cuối Tutorial: cùng cơ chế ready + epoch của khu nghỉ. Người bấm sau cùng (thấy đủ hai ready) mới gửi "next"; server kiểm tra lại cả hai.
+function tutorialReady(byKey) {
+  if (campBusy || !campNet || !roomReady) return;
+  const on = !campNet[online.role]; if (byKey && !on) return;   // bấm Enter lần nữa không hủy sẵn sàng
+  campBusy = true; syncHud(true);
+  api('ready', { ...credential(), on, epoch: campNet.e })
+    .then((res) => {
+      const k = res && res.camp; if (!k || !campNet || k.e !== campNet.e) return;
+      campNet = { ...campNet, ...k };
+      if (k.bear && k.tiger) return api('next', { ...credential(), epoch: k.e });
+    })
+    .catch((e) => setStatus(e.message))
+    .finally(() => { campBusy = false; syncHud(true); });
+}
 function campGo() {
   if (!campOn) return;
   const ex = campExit();
@@ -1032,7 +1053,7 @@ function groupInfo(g) {
   const start = levels.findIndex((l) => l.group === g);
   return { start, count: levels.filter((l) => l.group === g).length };
 }
-function blankProgress() { const o = { cleared: {} }; for (const g of GROUPS) o[g] = 0; return o; }
+function blankProgress() { const o = { tv: 2, cleared: {} }; for (const g of GROUPS) o[g] = 0; return o; }
 function loadProgress() {
   const out = blankProgress();
   try {
@@ -1041,6 +1062,11 @@ function loadProgress() {
     for (const g of GROUPS) { const n = src[g]; if (Number.isInteger(n) && n >= 0 && n < groupInfo(g).count) out[g] = n; }
     const cl = raw.cleared && typeof raw.cleared === 'object' ? raw.cleared : {};
     for (const g of GROUPS) if (cl[g] === true) out.cleared[g] = true;
+    // Tutorial V2 đổi thứ tự (T05 cũ → T08, T06–T08 cũ → T05–T07). Bản lưu chưa có dấu tv: đổi chỉ số một lần, không khóa lại màn đã mở, không bắt chơi lại.
+    // t08: 1 = màn cuối đang mở dù chưa tới lượt, 2 = đã qua. Chỉ đọc (chưa ghi) nên tải lại bao nhiêu lần cũng ra cùng kết quả.
+    if (raw.tv === 2) { if (raw.t08 === 1 || raw.t08 === 2) out.t08 = raw.t08; }
+    else if (out.cleared.tutorial) out.tutorial = groupInfo('tutorial').count - 1;
+    else if (out.tutorial >= 4) { out.t08 = out.tutorial > 4 ? 2 : 1; if (out.tutorial > 4) out.tutorial--; }
     // World được mở rộng thêm màn (vd. World 2: 1 → 5 màn): người đã qua màn cuối CŨ giữ tiến trình và được mở màn kế; dấu 'đã qua' chờ màn cuối mới.
     for (const g of GROUPS) { const n = groupInfo(g).count; if (out.cleared[g] && out[g] < n - 1) { out[g] += 1; delete out.cleared[g]; } }
   } catch {}
@@ -1069,9 +1095,11 @@ function savePersist() { try { localStorage.setItem(PROGRESS_KEY, JSON.stringify
 function saveWin(i) {   // thắng màn i: mở màn kế trong CÙNG nhóm; thắng màn cuối thì đánh dấu nhóm đã qua (mở World kế tiếp nếu có màn)
   const lv = levels[i], g = groupInfo(lv.group), rel = i - g.start + 1;
   if (!GROUPS.includes(lv.group)) return;
+  if (lv.id === 'T08' && progress.tutorial < g.count - 1) { if (progress.t08 !== 2) { progress.t08 = 2; savePersist(); } return; }   // bản lưu cũ mở sẵn T08: chỉ ghi màn này, T05–T07 vẫn chờ
   if (rel >= g.count) { if (!progress.cleared[lv.group]) { progress.cleared[lv.group] = true; savePersist(); } return; }
   if (rel <= progress[lv.group]) return;
   progress[lv.group] = rel;
+  if (lv.group === 'tutorial' && rel === g.count - 1 && progress.t08 === 2) progress.cleared.tutorial = true;   // đủ cả 8 màn
   savePersist();
 }
 // Mã bí mật (nội bộ, không ghi trong Hướng dẫn): gõ liền "banhocute" ở Menu → mở mọi màn và mọi World đã có màn, CHỈ trên thiết bị này.
@@ -1168,8 +1196,7 @@ function openPicker(m) {
   $('pkSub').textContent = 'Đã mở: ' + progressText() + ' (trên thiết bị này).';
   const list = $('pkList');
   list.replaceChildren();
-  const tc = groupInfo('tutorial').count;
-  const advStarted = WORLD_GROUPS.some((g) => progress[g] > 0 || progress.cleared[g]) || progress.tutorial >= tc - 1;
+  const advStarted = WORLD_GROUPS.some((g) => progress[g] > 0 || progress.cleared[g]) || !!progress.cleared.tutorial;   // đã QUA màn cuối, không phải chỉ mở tới
   const keys = ['tutorial', 'adv', ...(LAB ? LAB_GROUPS : [])];
   const want = keys.includes(pickGroup) ? pickGroup : advStarted ? 'adv' : 'tutorial';
   let primary = null;
@@ -1745,7 +1772,7 @@ function roomSound() {
 }
 let readySeen = null;
 function readySound() {   // Sẵn sàng ở khu nghỉ (cả bạn kia)
-  if (!won || !campOn || mode === 'solo') { readySeen = null; return; }
+  if (!won || !(campOn || tutEnd()) || mode === 'solo') { readySeen = null; return; }
   const r = campReady(), o = readySeen; readySeen = { bear: r.bear, tiger: r.tiger };
   if (o && ((r.bear && !o.bear) || (r.tiger && !o.tiger))) { if (r.bear && r.tiger) Sound.sfx('cheer'); else Sound.ui('Ready'); }
 }
@@ -1847,7 +1874,8 @@ $('cRestart').onclick = doRestart;
 $('cCancel').onclick = closePause;
 $('howtoOk').onclick = () => showView('menu');
 $('winNext').onclick = nextLevel;
-$('winAgain').onclick = () => $('rsAgain').onclick();   // màn đã xong: chơi lại ngay, không hỏi xác nhận (giống bảng kết quả)
+$('winMenu').onclick = () => $('pLeave').onclick();
+$('winAgain').onclick = () => { if (tutEnd() && mode !== 'online') { index = groupInfo('tutorial').start; lastMsg = ''; reset(); freshRun(); releaseAll(); } else $('rsAgain').onclick(); };   // màn đã xong: chơi lại ngay, không hỏi xác nhận (giống bảng kết quả)
 $('swap').addEventListener('pointerdown', (e) => { e.preventDefault(); swapRole(); });
 $('pResume').onclick = closePause;
 $('pLeave').onclick = () => { if (mode === 'online') exitRoom(true, 'menu'); else { closePause(); mode = null; markerRole = null; index = 0; reset(); showView('menu'); } };
@@ -1855,7 +1883,7 @@ $('pLeave').onclick = () => { if (mode === 'online') exitRoom(true, 'menu'); els
 // =====================================================================
 // Vòng lặp chính (giữ nhịp 120 Hz như v0.3.0)
 // =====================================================================
-const winKind = () => (campExit() === 'end' ? 'Final' : campFinal() ? 'World' : 'Map');   // một jingle cho mỗi lần thắng: hết hành trình (World 8, chưa có màn) > cuối World > cuối màn
+const winKind = () => (campExit() === 'end' ? 'Final' : campFinal() || tutEnd() ? 'World' : 'Map');   // một jingle cho mỗi lần thắng: hết hành trình (World 8, chưa có màn) > cuối World > cuối màn
 let last = performance.now(), acc = 0;
 function loop(t) {
   const dt = Math.min(.1, (t - last) / 1000), covered = ktOrient.held();   // màn mở đầu di động đang che kín: mạng vẫn chạy, không vẽ phía sau
