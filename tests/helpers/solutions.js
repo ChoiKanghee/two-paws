@@ -2,7 +2,7 @@
 // Lời giải 5 màn. Cùng một kịch bản vật lý, hai biến thể:
 //   'coop' – hai người cùng bấm (Online / Chơi cùng thiết bị).
 //   'solo' – mỗi lúc chỉ một nhân vật nhận input (Chơi một mình, Tab để đổi); Driver { solo:true } sẽ báo lỗi nếu vi phạm.
-// Chỉ ba chỗ khác nhau: đoạn về nhà cuối màn 1, 3, 4 (coop: cùng đi; solo: lần lượt từng người).
+// Chỉ ba chỗ khác nhau: đoạn về lửa trại cuối màn (coop: cùng đi; solo: lần lượt từng người).
 const assert = require('node:assert/strict');
 const LEVELS = require('../../public/levels.js');
 const W1 = require('./w1-solutions');   // World 1 mở rộng: W1-01 và 10 khu nối thêm của W1-02…W1-05
@@ -79,37 +79,34 @@ function levels(mode, w1 = {}) {   // w1.gems: World 1 nhặt thêm mọi pha l�
   };
   return [
     {
-      name: 'màn 1 – Cùng nhau về nhà: Hổ bật từ đầu Gấu lên bục, gạt cần, cùng về nhà',
+      name: 'T01 – Những bước chân đầu tiên: đi, nhảy qua bậc đá, cùng ở cờ, cùng về lửa trại',
       run(d) {
-        d.hold('R', '', 1.0); // Gấu đứng ở x≈315
-        d.hold('', 'R', 0.3);
-        d.until('', 'R', (s) => s.riding, 'Hổ nhảy lên đầu Gấu', { max: 1.5, jt: true });
-        d.until('', 'R', (s) => s.leverOn, 'Hổ bật lên bục và chạm cần gạt', { max: 3, jt: true });
-        reachCheckpoint(d, 670);
-        goHome(d, 'tiger');
+        hop(d, 'bear', (s) => s.bear.x >= 630, 'Gấu nhảy qua bậc đá');
+        hop(d, 'tiger', (s) => s.checkpoint, 'Hổ nhảy qua bậc đá, tới cờ');
+        goHome(d, 'bear');
       },
     },
     {
-      name: 'màn 2 – Cõng nhau qua sông: Gấu cõng Hổ qua nước',
+      name: 'T02 – Cõng nhau qua sông: Gấu cõng Hổ qua nước',
       run(d) {
-        d.until('R', '', (s) => s.bear.x >= 250, 'Gấu đứng trước sông');
-        d.until('', 'R', (s) => s.riding, 'Hổ nhảy lên đầu Gấu', { max: 1.5, jt: true });
-        d.until('R', '', (s) => s.won, 'Gấu cõng Hổ về nhà', { max: 15 });
+        d.until('R', '', (s) => s.bear.x >= 220, 'Gấu đứng trước sông');
+        d.until('', 'R', (s) => s.riding, 'Hổ nhảy lên đầu Gấu', { max: 2, jt: true });
+        d.until('R', '', (s) => s.won, 'Gấu cõng Hổ về lửa trại', { max: 15 });
       },
     },
     {
-      name: 'màn 3 – Gấu khỏe quá: Gấu đẩy hộp lên nút, Hổ nhảy qua hộp',
+      name: 'T03 – Gấu khỏe quá: Hổ nhảy qua hộp gạt chốt, Gấu đẩy hộp lên nút',
       run(d) {
-        d.until('R', '', (s) => s.plateOn, 'hộp nằm trên nút vàng');
-        d.hold('', '', 0.2);
-        d.until('', 'R', (s) => s.tiger.x >= s.boxObj.x - 70, 'Hổ chạy tới sát hộp');
-        d.until('', 'R', (s) => s.tiger.x > s.boxObj.x + s.boxObj.w, 'Hổ nhảy qua hộp', { max: 3, jt: true });
-        reachCheckpoint(d, 740);
-        goHome(d, 'bear');   // Gấu đẩy hộp đi trước; Hổ đi sau
+        d.until('', 'R', (s) => s.tiger.x >= 235, 'Hổ tới sát hộp');
+        d.until('', 'R', (s) => s.lv[0], 'Hổ nhảy qua hộp, gạt cần mở chốt', { max: 3, jt: true });
+        d.until('R', '', (s) => s.plateOn, 'Gấu đẩy hộp lên nút vàng');
+        d.until('', 'R', (s) => s.tiger.x >= 710, 'Hổ qua cổng tới vùng cờ');
+        d.until('R', '', (s) => s.checkpoint, 'Gấu bước vào vùng cờ');
+        goHome(d, 'bear');
       },
     },
     {
-      name: 'màn 4 – Hổ đi trước nhé: Hổ chui qua khe, chạm cần gạt, Gấu đi theo',
+      name: 'T04 – Hổ đi trước nhé: Hổ chui qua khe, chạm cần gạt, Gấu đi theo',
       run(d) {
         d.until('', 'R', (s) => s.leverOn, 'Hổ chạm cần gạt', { max: 6 });
         reachCheckpoint(d, 650);
@@ -117,7 +114,40 @@ function levels(mode, w1 = {}) {   // w1.gems: World 1 nhặt thêm mọi pha l�
       },
     },
     {
-      name: 'màn 5 – Không bỏ ai lại phía sau: cần gạt, cầu, gai, nút đôi',
+      name: 'T05 – Cú dậm của Kuma: nhảy lên bục, nhảy rồi Slam xuống công tắc, cổng mở',
+      run(d) {
+        d.until('R', '', (s) => s.bear.x >= 290, 'Gấu tới chân bục');
+        d.until('R', '', (s) => s.bear.grounded && Math.abs(s.bear.y + 88 - 335) < 2, 'Gấu nhảy lên bục', { max: 2, jb: true });
+        d.until('R', '', (s) => s.bear.x + 31 >= 425, 'Gấu đứng trên công tắc dậm');
+        slam(d);
+        reachCheckpoint(d, 640);
+        goHome(d, 'tiger');
+      },
+    },
+    {
+      name: 'T06 – Tora bay lên nào: chui qua khe, nhảy kép lên bục cao, gạt cần, khe mở cho Gấu',
+      run(d) {
+        d.until('', 'R', (s) => s.tiger.x >= 430, 'Hổ chui qua khe tới chân bục');
+        doubleJump(d, (s) => s.tiger.grounded && Math.abs(s.tiger.y + 48 - 205) < 2, 'Hổ lên bục cao', 0.4, 0);
+        d.until('', 'R', (s) => s.lv[0], 'Hổ chạm cần gạt', { max: 4 });
+        reachCheckpoint(d, 720);
+        goHome(d, 'tiger');
+      },
+    },
+    {
+      name: 'T07 – Nhanh như chớp: nhảy + Dash qua khe, gạt cần, Gấu qua cầu',
+      run(d) {
+        d.until('', 'R', (s) => s.tiger.x >= 320, 'Hổ tới mép khe');
+        d.hold('', 'R', 0.01, false, true); d.hold('', 'R', 0.15);
+        d.hold('', 'R', 0.01, false, false, false, true);
+        d.until('', 'R', (s) => s.tiger.grounded && s.tiger.x > 630, 'Hổ đáp xuống bờ bên kia', { max: 3 });
+        d.until('', 'R', (s) => s.lv[0], 'Hổ gạt cần: cầu hiện ra', { max: 4 });
+        reachCheckpoint(d, 780);
+        goHome(d, 'tiger');
+      },
+    },
+    {
+      name: 'T08 – Không bỏ ai lại phía sau: cần gạt, cầu, gai, nút đôi',
       run(d) {
         // Hổ bật từ đầu Gấu lên bục để gạt cần, cầu bắc qua vực
         d.until('R', '', (s) => s.bear.x >= 230, 'Gấu đứng dưới bục');
@@ -130,43 +160,10 @@ function levels(mode, w1 = {}) {   // w1.gems: World 1 nhặt thêm mọi pha l�
         d.until('', 'R', (s) => s.tiger.x >= 303, 'Hổ bước khỏi mép bục');
         d.until('', '', (s) => s.riding, 'Hổ rơi xuống đầu Gấu', { max: 3 });
         // Gấu cõng Hổ qua cầu, nhảy qua gai, cùng đứng lên nút đôi
-        d.until('R', '', (s) => s.bear.x >= 600, 'Gấu tới mép cầu');
+        d.until('R', '', (s) => s.bear.x >= 615, 'Gấu tới sát gai');
         d.hold('R', '', 0.01, true);
         d.until('R', '', (s) => s.bear.x >= 725 && s.bear.grounded, 'Gấu cõng Hổ nhảy qua gai');
-        d.until('R', '', (s) => s.won, 'cả hai đứng trên nút đôi và về nhà');
-      },
-    },
-    {
-      name: 'T06 – Gấu dậm một cái: nhảy lên bục, nhảy rồi Slam xuống công tắc, cổng mở',
-      run(d) {
-        d.until('R', '', (s) => s.bear.x >= 290, 'Gấu tới chân bục');
-        d.until('R', '', (s) => s.bear.grounded && Math.abs(s.bear.y + 88 - 335) < 2, 'Gấu nhảy lên bục', { max: 2, jb: true });
-        d.until('R', '', (s) => s.bear.x + 31 >= 425, 'Gấu đứng trên công tắc dậm');
-        slam(d);
-        reachCheckpoint(d, 640);
-        goHome(d, 'tiger');
-      },
-    },
-    {
-      name: 'T07 – Hổ nhảy thêm lần nữa: nhảy kép lên bục cao, gạt cần, cổng mở cho Gấu',
-      run(d) {
-        d.until('', 'R', (s) => s.tiger.x >= 330, 'Hổ tới chân bục');
-        doubleJump(d, (s) => s.tiger.grounded && Math.abs(s.tiger.y + 48 - 205) < 2, 'Hổ lên bục cao', 0.4, 0);
-        d.until('', 'R', (s) => s.lv[0], 'Hổ chạm cần gạt', { max: 4 });
-        reachCheckpoint(d, 640);
-        goHome(d, 'tiger');
-      },
-    },
-    {
-      name: 'T08 – Hổ nhanh như chớp: nhảy + Dash qua khe, gạt cần, Gấu qua cầu',
-      run(d) {
-        d.until('', 'R', (s) => s.tiger.x >= 290, 'Hổ tới mép khe');
-        d.hold('', 'R', 0.01, false, true); d.hold('', 'R', 0.15);
-        d.hold('', 'R', 0.01, false, false, false, true);
-        d.until('', 'R', (s) => s.tiger.grounded && s.tiger.x > 640, 'Hổ đáp xuống bờ bên kia', { max: 3 });
-        d.until('', 'R', (s) => s.lv[0], 'Hổ gạt cần: cầu hiện ra', { max: 4 });
-        reachCheckpoint(d, 780);
-        goHome(d, 'tiger');
+        d.until('R', '', (s) => s.won, 'cả hai đứng trên nút đôi và về lửa trại');
       },
     },
     {

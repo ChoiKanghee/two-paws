@@ -598,7 +598,7 @@ let lastMsg = '', hintNow = '', hintOpen = false, hintFull = false;
 // Điện thoại: đổi tên phím trong câu gợi ý sang nút cảm ứng (⬇ = dậm của Gấu, ⚡ = Dash của Hổ, ← ↑ → = di chuyển / nhảy)
 function hintFor(h) {
   if (!touchMode || !h) return h;
-  return h.replace('nhấn S (nút ⬇)', 'nhấn nút ⬇').replace(/Dash \(S hoặc ⬇\)/, 'Dash (nút ⚡)').replace(/\((S\/⬇|S)\)/g, '(nút ⬇)').replace('giữ D + nhấn W', joyOn() ? 'kéo joystick sang phải và nhấn ↑' : 'giữ nút → và nhấn ↑');
+  return h.replace('nhấn S (nút ⬇)', 'nhấn nút ⬇').replace(/Dash \(S hoặc ⬇\)/, 'Dash (nút ⚡)').replace(/\((S\/⬇|S)\)/g, '(nút ⬇)');
 }
 function nudgeFor(h) {   // câu nhẹ của gợi ý h; null = không có (khu nghỉ, mini game, Lab): hiện thẳng h
   const i = L.hints ? L.hints.indexOf(h) : -1;
@@ -639,7 +639,7 @@ setStatus = (msg) => {
   if (msg === lastMsg) return;
   lastMsg = msg;
   const el = $('statusMsg');
-  const isHint = !!msg && (msg === L.hint || (L.hints && L.hints.includes(msg)) || Object.values(MINI_HELP).includes(msg) || msg.includes('giữ D + nhấn W'));
+  const isHint = !!msg && (msg === L.hint || (L.hints && L.hints.includes(msg)) || Object.values(MINI_HELP).includes(msg));
   if (isHint) setHint(msg);
   el.textContent = isHint ? '' : msg;
   el.hidden = isHint || !msg;

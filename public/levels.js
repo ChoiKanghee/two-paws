@@ -1,13 +1,13 @@
 'use strict';
 // Dữ liệu các màn — MỘT nguồn cho cả server (game-core.js) và client (script này được nạp trước engine.js).
-// Tutorial (T01–T08): 5 màn cũ + 3 màn dạy kỹ năng mới. Adventure: World 1.
+// Tutorial V2 (T01–T08): mỗi màn dạy một bài. Adventure: World 1.
 // Trường của một màn (mọi trường đều tùy chọn trừ name/hint/cp):
 //   id, group ('tutorial' | 'adventure'), name, hint, skills ['slam' | 'dj' | 'dash'] (kỹ năng được mở ở màn này)
 //   cp: x checkpoint (số hoặc mảng số, bắt buộc mở hết mới qua màn) · spawns: [[xGấu, xHổ], …] chỗ hồi sinh của từng checkpoint
 //   cams: mép trái khung nhìn sau khi mở 0, 1, 2… checkpoint (có = màn dài, camera chia đoạn) · goal: x vùng lửa trại (mặc định 830)
 //   floors: các đoạn nền [{x,w}] (khoảng trống = vực) · plat: bục · walls: tường/cửa {x,y,w,h,on} · water, spikes: vùng (một hoặc mảng)
 //   levers: cần gạt (chỉ Hổ) · pads: nút giữ {x,w,who,y?} · bridges: cầu giữ nút {x,y,w,show} · cracks: sàn nứt {x,y,w,h}
-//   slamPads: công tắc dậm {x,w,y?} · launch: Slam làm Hổ nảy lên · box · lever/plate/gate/pit/tunnel: cơ cấu cũ của T01–T05
+//   slamPads: công tắc dậm {x,w,y?} · launch: Slam làm Hổ nảy lên · box · lever/plate/gate/pit/tunnel: cơ cấu cũ, chỉ Tutorial dùng
 //   terrain: [{ pts: [[x, y], …], steep?, up?, down?, grip?, pull?, vmax?, box?, boxPull?, kind? }] — mặt đất gấp khúc / dốc, xem docs/TERRAIN.md · boxReset: biểu thức đưa hộp về chỗ cũ · pads có `who: 'box'`
 //   obstacles: [{ type: 'mover' | 'counter' | 'seesaw' | 'fragile' | 'spikes' | 'rocks' | 'tgate' | 'wind' | 'flood', ... }] — Obstacle System, xem docs/OBSTACLES.md
 //   mini: Coin Rush { id, x, w, arena, time, coin, spawn, exit, coins } — xem phần Mini Game trong engine.js
@@ -15,23 +15,29 @@
 //   start: [xGấu, xHổ] chỗ xuất phát (mặc định 130, 50) · pads/levers có thể có `label` (chữ hiển thị)
 // Biểu thức tín hiệu (on/show): 'p0' nút giữ 0 · 'l0' cần gạt 0 · 's0' công tắc dậm 0 · 'c0' sàn nứt 0 · 'o0' tín hiệu ra của obstacle 0 · 'g0' vật phẩm 0 đã nhặt · 'z0' puzzle 0 đã giải · '!x' phủ định · 'a|b' hoặc · 'a&b' và.
 (function (root) {
+  // Tutorial V2 (docs/TUTORIAL-V2.md): mỗi màn một bài, hướng dẫn từng bước nằm ở public/tutorial.js. Tầm nhảy: Hổ cao 138 (từ đầu Gấu 226), nhảy kép 252; xa 247 (kèm coyote 274), nhảy + Dash 348.
   const tutorial = [
-    { id: 'T01', group: 'tutorial', name: 'Cùng nhau đến bên lửa', hint: 'Hổ nhảy lên đầu Gấu, rồi bật lên bục cao để mở đường.', plat: [{ x: 450, y: 214, w: 182, h: 19 }], lever: { x: 557, y: 175, w: 32, h: 39 }, gate: 755, cp: 670 },
-    { id: 'T02', group: 'tutorial', name: 'Cõng nhau qua sông', hint: 'Gấu đi được dưới nước. Hổ phải ngồi trên đầu Gấu để qua sông.', water: { x: 300, w: 330 }, cp: 690 },
-    { id: 'T03', group: 'tutorial', name: 'Gấu khỏe quá', hint: 'Gấu đẩy hộp lên nút vàng. Hổ theo cùng đến lửa trại.', box: { x: 280, y: 350, w: 50, h: 50 }, plate: { x: 500, w: 66, kind: 'box' }, gate: 690, cp: 740 },
-    { id: 'T04', group: 'tutorial', name: 'Hổ đi trước nhé', hint: 'Hổ chui qua khe hẹp và chạm cần gạt để mở đường cho Gấu.', tunnel: { x: 345, y: 80, w: 140, h: 260 }, lever: { x: 535, y: 361, w: 32, h: 39 }, cp: 650 },
-    { id: 'T05', group: 'tutorial', name: 'Không bỏ ai lại phía sau', hint: 'Hổ bật từ đầu Gấu lên cần gạt để bắc cầu. Cùng vượt gai và đứng lên nút đôi.', plat: [{ x: 180, y: 214, w: 120, h: 19 }], lever: { x: 245, y: 175, w: 32, h: 39 }, pit: { x: 350, w: 250 }, spikes: { x: 690, w: 39 }, plate: { x: 760, w: 118, kind: 'both' }, cp: 615 },
-  ];
-  tutorial.forEach((l) => { l.skills = []; });   // T01–T05 giữ nguyên luật cũ: chưa có kỹ năng mới
-  // T06–T08: mỗi màn dạy một kỹ năng, không có bẫy chết ở lần thử đầu (T08 có khe: rơi thì hồi sinh ở đầu màn).
-  tutorial.push(
-    { id: 'T06', group: 'tutorial', name: 'Gấu dậm một cái', hint: 'Gấu nhảy lên bục, rồi nhảy và nhấn S (nút ⬇) để dậm xuống công tắc. Cổng sẽ mở cho cả hai.', skills: ['slam'],
+    { id: 'T01', name: 'Những bước chân đầu tiên', hint: 'Đi sang phải, nhảy qua bậc đá, rồi cả hai cùng về lửa trại.', skills: [],
+      walls: [{ x: 410, y: 365, w: 68, h: 35 }], cp: 658 },
+    { id: 'T02', name: 'Cõng nhau qua sông', hint: 'Gấu đi được dưới nước. Hổ phải ngồi trên đầu Gấu để qua sông.', skills: [],
+      water: { x: 300, w: 330 }, cp: 690 },
+    // Chốt gỗ chặn hộp tới khi Hổ nhảy qua gạt cần (cả hai cùng có việc). Gờ đá ở x = 60: hộp không bao giờ sát mép trái, Gấu luôn vòng ra sau để đẩy lại được.
+    { id: 'T03', name: 'Gấu khỏe quá', hint: 'Hổ nhảy qua hộp gạt cần mở chốt. Gấu đẩy hộp lên nút vàng để mở cổng.', skills: [], start: [170, 105],
+      box: { x: 300, y: 350, w: 50, h: 50 }, plate: { x: 510, w: 66, kind: 'box' }, gate: 690, cp: 740,
+      walls: [{ x: 60, y: 370, w: 20, h: 30 }, { x: 356, y: 362, w: 14, h: 38, on: '!l0' }], levers: [{ x: 620, y: 361, w: 32, h: 39 }] },
+    { id: 'T04', name: 'Hổ đi trước nhé', hint: 'Hổ chui qua khe hẹp và chạm cần gạt để mở đường cho Gấu.', skills: [],
+      tunnel: { x: 345, y: 80, w: 140, h: 260 }, lever: { x: 535, y: 361, w: 32, h: 39 }, cp: 650 },
+    { id: 'T05', name: 'Cú dậm của Kuma', hint: 'Gấu nhảy lên bục, rồi nhảy và nhấn S (nút ⬇) để dậm xuống công tắc. Cổng sẽ mở cho cả hai.', skills: ['slam'],
       plat: [{ x: 360, y: 335, w: 150, h: 16 }], slamPads: [{ x: 400, w: 70, y: 335 }], walls: [{ x: 700, y: 0, w: 24, h: 400, on: '!s0' }], cp: 640 },
-    { id: 'T07', group: 'tutorial', name: 'Hổ nhảy thêm lần nữa', hint: 'Hổ nhảy, rồi nhấn nhảy lần nữa khi đang bay để lên bục cao và gạt cần. Cổng sẽ mở cho Gấu.', skills: ['dj'],
-      plat: [{ x: 380, y: 205, w: 150, h: 16 }], levers: [{ x: 470, y: 166, w: 32, h: 39 }], walls: [{ x: 700, y: 0, w: 24, h: 400, on: '!l0' }], cp: 640 },
-    { id: 'T08', group: 'tutorial', name: 'Hổ nhanh như chớp', hint: 'Khe quá rộng để nhảy. Hổ nhảy rồi nhấn Dash (S hoặc ⬇) khi đang bay, sang bên kia gạt cần để bắc cầu cho Gấu.', skills: ['dash'],
-      floors: [{ x: 0, w: 330 }, { x: 630, w: 330 }], bridges: [{ x: 330, y: 400, w: 300, h: 14, show: 'l0' }], levers: [{ x: 700, y: 361, w: 32, h: 39 }], cp: 780 },
-  );
+    // Khe thấp giữ Gấu ở ngoài chỗ tập: đứng lên đầu Gấu là với tới bục 195 mà không cần nhảy kép.
+    { id: 'T06', name: 'Tora bay lên nào', hint: 'Hổ chui qua khe, nhảy rồi nhấn nhảy lần nữa khi đang bay để lên bục cao và gạt cần.', skills: ['dj'],
+      walls: [{ x: 230, y: -300, w: 100, h: 640, on: '!l0' }], plat: [{ x: 480, y: 205, w: 150, h: 16 }], levers: [{ x: 585, y: 166, w: 32, h: 39 }], cp: 720 },
+    // Vách treo (đáy 176) chặn cú bật từ đầu Gấu mà không chạm cú nhảy từ mặt đất; khe 320 rộng hơn nhảy + coyote (274 + thân 40) nên phải Dash.
+    { id: 'T07', name: 'Nhanh như chớp', hint: 'Khe quá rộng để nhảy. Hổ nhảy rồi nhấn Dash (S hoặc ⬇) khi đang bay, sang bên kia gạt cần để bắc cầu cho Gấu.', skills: ['dash'],
+      floors: [{ x: 0, w: 350 }, { x: 670, w: 290 }], walls: [{ x: 200, y: -300, w: 340, h: 476 }], bridges: [{ x: 350, y: 400, w: 320, h: 14, show: 'l0' }], levers: [{ x: 725, y: 361, w: 32, h: 39 }], cp: 780 },
+    { id: 'T08', name: 'Không bỏ ai lại phía sau', hint: 'Hổ bật từ đầu Gấu lên cần gạt để bắc cầu. Cùng nhảy qua gai rồi đứng chung lên nút đôi.', skills: [],
+      plat: [{ x: 180, y: 214, w: 120, h: 19 }], lever: { x: 245, y: 175, w: 32, h: 39 }, pit: { x: 350, w: 250 }, spikes: { x: 704, w: 26 }, plate: { x: 760, w: 118, kind: 'both' }, cp: 615 },
+  ].map((l) => ({ ...l, group: 'tutorial' }));
   // ---- Adventure · World 1. Số đo từ engine (node tools/measure.js): Gấu nhảy cao 82, xa 145; Hổ nhảy cao 137, xa 244; nhảy kép cao 252, xa 470; nhảy kép + Dash xa 619; Dash trên đất ≈ 103.
   const adventure = [
     { id: 'W1-01', group: 'adventure', name: 'Hành trình xuyên rừng', skills: ['slam', 'dj', 'dash'] },   // 14 khu, dựng bằng w1Rooms bên dưới
