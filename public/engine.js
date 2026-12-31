@@ -132,26 +132,28 @@ function baseFloors() {
 }
 function liveCracks() { return (L.cracks || []).filter((c, i) => !crkOn[i]); }
 function liveBridges() { return (L.bridges || []).filter((q, i) => br[i] && br[i].on); }   // đáp lên từ trên, không chặn ngang (như bục)
+// Ô của Hổ trên đầu Gấu (thu vào `m` px mỗi cạnh để chạm sát không tính là đè). Trần và tường chặn cả Hổ đang được cõng: Gấu dừng lại, Hổ phải xuống trước.
+function headBox(m = 0) { return { x: bear.x + (bear.w - tiger.w) / 2 + m, y: bear.y - tiger.h + m, w: tiger.w - 2 * m, h: tiger.h - 2 * m }; }
+function solidHit(r) { return solids().some((a) => overlap(r, a)) || boxAll().some((b) => overlap(r, b)); }
 // Sàn vừa mất (cầu thu, ván mục vỡ, sàn nứt vỡ): ai đang ĐỨNG trên nó (grounded — người đang nhảy / rơi / dash ngang qua thì không) mà TÂM nằm trên chỗ vừa mất,
 // dưới tâm không còn mặt nào đỡ → dời vào khe để rơi (không còn đứng nhờ 1 px mép). Khe hẹp hơn thân → vẫn đứng gác hai mép. Đứng ở mép lúc bình thường giữ nguyên
 // luật cũ (chạm mép là đứng). Gọi ở: cầu thu (sau physics của tick), ván mục vỡ (obUpdate, trước physics), sàn nứt vỡ (slamImpact, ngay khi vừa tiếp đất).
 function dropOff(q) {
   const qy = q.y, rest = [...floors(), ...(L.plat || []), ...liveCracks(), ...liveBridges(), ...solids(), ...boxAll(), ...obSurfaces()];
-  const blocked = (r) => solids().some((a) => overlap(r, a)) || boxAll().some((b) => overlap(r, b));
   for (const p of [bear, tiger]) {
     const fy = p.y + p.h, cx = p.x + p.w / 2;
     if (p.dead || !p.grounded || (p === tiger && riding) || Math.abs(fy - qy) > 1.5 || cx < q.x || cx > q.x + q.w || p.w > q.w) continue;
     if (p.x + p.w <= q.x || p.x >= q.x + q.w) continue;
     if (rest.some((r) => r !== q && Math.abs(r.y - fy) < 1.5 && cx >= r.x && cx <= r.x + r.w)) continue;   // dưới tâm còn sàn khác: vẫn đứng
     const x0 = p.x; p.x = Math.max(q.x, Math.min(q.x + q.w - p.w, p.x));
-    const rider = p === bear && riding && !tiger.dead ? { x: p.x + (p.w - tiger.w) / 2, y: p.y - tiger.h, w: tiger.w, h: tiger.h } : null;   // Hổ trên đầu đi theo Gấu ở tick sau
-    if (blocked(p) || (rider && blocked(rider))) p.x = x0;   // dời vào khe mà Gấu / Hổ được cõng đụng tường, cổng, hộp: thôi
+    const rider = p === bear && riding && !tiger.dead ? headBox() : null;   // Hổ trên đầu đi theo Gấu ở tick sau
+    if (solidHit(p) || (rider && solidHit(rider))) p.x = x0;   // dời vào khe mà Gấu / Hổ được cõng đụng tường, cổng, hộp: thôi
     else { p.grounded = false; p.on = -1; }
   }
 }
 function moveX(p, dx, stick) {
   if (!dx) return;
-  const x0 = p.x, [lo, hi] = viewWin();
+  const x0 = p.x, [lo, hi] = viewWin(), head = p === bear && riding && !tiger.dead && !solidHit(headBox(.05));
   // `follow` (World 1, camera bám nhân vật): vừa qua trạm mà còn đứng sau mép trái của khu mới thì chỉ không lùi thêm được, không bị giật lên mép.
   // Bạn mình còn đứng sau đầu khu bao nhiêu thì mép phải lùi bấy nhiêu, để hai người luôn vừa một khung hình.
   const mate = p === bear ? tiger : bear, end = hi - p.w - (L.follow ? Math.max(12, lo - mate.x) : 12);
@@ -166,6 +168,7 @@ function moveX(p, dx, stick) {
     }
     if (overlap(p, bx)) p.x = dx > 0 ? bx.x - p.w : bx.x + bx.w;
   }
+  if (head) for (const a of [...solids(), ...boxAll()]) if (overlap(headBox(), a)) p.x = (dx > 0 ? a.x - tiger.w : a.x + a.w) - (p.w - tiger.w) / 2;
   if (L.terrain) trResolve(p, x0, stick);
 }
 
@@ -216,6 +219,10 @@ function physics(p, dt, l, r, j, s) {
     } else if (land) { p.y = land.y - p.h; p.vy = 0; p.grounded = true; p.on = land.oi === undefined ? -1 : obKey(land.oi, land.part); if (p.slam) slamImpact(p); }
   } else {
     for (const q of [...solids(), ...boxAll()]) if (oldY >= q.y + q.h - .1 && p.y < q.y + q.h && p.x + p.w > q.x && p.x < q.x + q.w) { p.y = q.y + q.h; p.vy = 0; break; }
+    if (p === bear && riding && !tiger.dead) {   // Hổ trên đầu cụng trần trước Gấu
+      const h = headBox();
+      for (const q of [...solids(), ...boxAll()]) if (oldY - h.h >= q.y + q.h - .1 && h.y < q.y + q.h && h.x + h.w > q.x && h.x < q.x + q.w) { p.y = q.y + q.h + h.h; p.vy = 0; break; }
+    }
   }
 }
 // Gấu tiếp đất sau cú Slam: chỉ phá/bật đúng đối tượng hợp lệ (sàn nứt, công tắc dậm); màn có `launch` thì Hổ đứng gần được nảy lên.
@@ -1359,16 +1366,17 @@ function step(dt) {
     if (riding) {
       tiger.x = bear.x + (bear.w - tiger.w) / 2; tiger.y = bear.y - tiger.h; tiger.vy = 0; tiger.face = bear.face; tiger.grounded = bear.grounded; tiger.coyote = 0; tiger.jumpBuffer = 0;
       tiger.aj = 0; tiger.ad = 0; tiger.dcd = Math.max(0, tiger.dcd - dt);
-      if (pressed.has('ArrowUp')) {   // nhảy ra khỏi đầu Gấu (là cú nhảy đầu tiên; vẫn còn một cú nhảy kép)
+      const stuck = solidHit(headBox(.05));   // cửa vừa đóng trúng Hổ: chưa cho rời đầu, nếu không moveX đẩy Hổ sang mép kia của vật rắn
+      if (!stuck && pressed.has('ArrowUp')) {   // nhảy ra khỏi đầu Gấu (là cú nhảy đầu tiên; vẫn còn một cú nhảy kép)
         riding = false; detach = .23; tiger.vy = -tiger.jump; tiger.grounded = false; tiger.coyote = 0; tiger.jumpBuffer = 0; pressed.delete('ArrowUp');
         physics(tiger, dt, 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown');
-      } else if (skill('dash') && pressed.has('ArrowDown') && tiger.dcd <= 0) {   // Dash khỏi đầu Gấu
+      } else if (!stuck && skill('dash') && pressed.has('ArrowDown') && tiger.dcd <= 0) {   // Dash khỏi đầu Gấu
         riding = false; detach = .23; tiger.grounded = false; tiger.coyote = 0; tiger.jumpBuffer = 0;
         physics(tiger, dt, 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown');
       }
     } else {
       physics(tiger, dt, 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown');
-      if (!bear.dead && !detach && tiger.vy >= 0 && oldTigerBottom <= oldBearY + 4 && tiger.y + tiger.h >= bear.y && tiger.x + tiger.w > bear.x + 7 && tiger.x < bear.x + bear.w - 7) {
+      if (!bear.dead && !detach && tiger.vy >= 0 && oldTigerBottom <= oldBearY + 4 && tiger.y + tiger.h >= bear.y && tiger.x + tiger.w > bear.x + 7 && tiger.x < bear.x + bear.w - 7 && !solidHit(headBox(.05))) {
         riding = true; tiger.x = bear.x + (bear.w - tiger.w) / 2; tiger.y = bear.y - tiger.h; tiger.vy = 0; tiger.grounded = bear.grounded; tiger.coyote = 0; tiger.jumpBuffer = 0; tiger.on = -1;
         tiger.aj = 0; tiger.ad = 0; tiger.dash = 0; tiger.dvy = 0;   // đáp thành công lên đầu Gấu: đặt lại cú nhảy kép và dash trên không
       }

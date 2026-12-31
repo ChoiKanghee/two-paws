@@ -1,6 +1,6 @@
 # 04 · Danh sách lỗi
 
-Chỉ gồm lỗi đã tái hiện được trên commit `4ae3e99`. **Chưa sửa lỗi nào** (đúng phạm vi đợt audit).
+Chỉ gồm lỗi đã tái hiện được trên commit `4ae3e99`. Đợt audit không sửa lỗi nào; **P0-001 đã sửa sau đó**.
 
 | ID | Lỗi | Severity | Priority |
 |---|---|---|---|
@@ -15,6 +15,8 @@ Blocker: 0 · Critical: 1 · Major: 1 · Minor: 4 · Cosmetic: 0. Mục chưa ch
 
 ---
 ## [P0-001] Hổ đang được cõng lún vào trần, rồi dịch chuyển tức thời qua vách và đường gai
+
+> **Đã sửa** ở nhánh `fix/p0-001-carry-ceiling` (chủ dự án duyệt phương án "trần chặn cả Hổ"). Test hồi quy: `tests/audit-p0.test.js`. Ảnh sau khi sửa: `evidence/fix-clip-1.jpg`. Phần dưới mô tả lỗi lúc audit; điểm số audit giữ nguyên.
 
 - Environment: máy chủ local `node server.js`, bản y hệt `main`
 - Build/Commit: v0.6.0 · `4ae3e99`

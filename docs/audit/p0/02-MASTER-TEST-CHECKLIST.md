@@ -20,6 +20,8 @@ Commit `4ae3e99` · Chrome 159 · Windows 11 · Node v26.14.0
 | `python tests/integration.py` | 39/39 đạt |
 | Test thêm trong đợt này | `tests/audit-p0.test.js`: 4 test, trong đó 2 `todo` tái hiện P0-001 và P0-002 |
 
+**Đính chính:** đếm lại theo tên đầy đủ thì bộ test lúc audit có 2345 test, không phải 2339 (báo cáo ghi thiếu 6, chưa rõ 6 test nào). Lượt chạy sau khi sửa P0-001: 2347 test, 2346 đạt, 0 hỏng, 1 `todo` (P0-002); integration 39/39.
+
 `todo` nghĩa là test đang hỏng đúng như báo cáo và không làm đỏ cả bộ. Sửa xong lỗi thì bỏ nhãn `todo`.
 
 **Một lần chập chờn:** `online-puzzles` hỏng 1/193 ở lượt chạy khi CPU bị 6 tiến trình chiếm; chạy riêng lại 6/6 lần đều đạt; cả nhóm Online chạy lại khi máy rảnh: 193/193 đạt. Đây là test nhạy thời gian (D-02), không thấy dấu hiệu lỗi game. Không test cũ nào bị sửa hay nới lỏng.

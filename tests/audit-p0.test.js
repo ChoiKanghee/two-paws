@@ -1,5 +1,5 @@
 'use strict';
-// Kiểm định P0.1 (docs/audit/p0): test tái hiện các lỗi ĐÃ XÁC NHẬN nhưng CHƯA SỬA.
+// Kiểm định P0.1 (docs/audit/p0): test tái hiện các lỗi ĐÃ XÁC NHẬN. P0-001 đã sửa (test hồi quy), P0-002 chưa sửa (`todo`).
 // `todo`: test đang hỏng đúng như báo cáo, không làm đỏ cả bộ. Sửa xong lỗi nào thì bỏ `todo` ở test đó để nó thành test hồi quy thật.
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
@@ -31,8 +31,8 @@ function carried() {
 }
 
 describe('P0-001 · Hổ đang được cõng không được lún vào vật rắn', () => {
-  it('dựng tình huống bằng input thật (test này phải luôn đạt, để test `todo` bên dưới không hỏng vì lý do khác)', () => { assert.equal(carried().s.deathCount, 0); });
-  it('Gấu cõng Hổ đi vào lối thấp ở W1-02 rồi Hổ nhảy + bấm ngược: không dời quá 20 px trong một tick', { todo: 'P0-001 chưa sửa: engine đặt Hổ lên đầu Gấu mà không xét va chạm' }, () => {
+  it('dựng tình huống bằng input thật (test này phải luôn đạt, để các test bên dưới không hỏng vì lý do khác)', () => { assert.equal(carried().s.deathCount, 0); });
+  it('Gấu cõng Hổ đi vào lối thấp ở W1-02 rồi Hổ nhảy + bấm ngược: không dời quá 20 px trong một tick', () => {
     let worst = 0;
     for (let at = 30; at <= 600; at += 30) {
       const d = carried();
@@ -42,6 +42,21 @@ describe('P0-001 · Hổ đang được cõng không được lún vào vật r�
       if (worst > 20) break;
     }
     assert.ok(worst <= 20, `Hổ dời ${worst.toFixed(0)} px trong 1/120 giây (đi bộ thật là 2 px)`);
+  });
+  // Vách thấp của khu 3 (đáy cao hơn đầu Gấu nhưng thấp hơn đầu Hổ). Đọc từ dữ liệu màn để test không phụ thuộc số cứng.
+  const wallAhead = (s) => LEVELS.find((l) => l.id === 'W1-02').walls.filter((w) => !w.on && w.x > s.tiger.x && w.y + w.h > s.tiger.y && w.y + w.h <= s.bear.y).sort((a, b) => a.x - b.x)[0];
+  it('Gấu dừng đúng lúc Hổ chạm vách; Hổ xuống thì Gấu chui qua được', () => {
+    const d = carried(), w = wallAhead(d.s);
+    d.hold('R', '', 5);
+    assert.ok(d.s.riding); assert.ok(Math.abs(d.s.tiger.x + 40 - w.x) < .01, `Hổ dừng ở ${d.s.tiger.x + 40}, vách ở ${w.x}`);
+    d.tick('', 'L', false, true); d.hold('', 'L', .4);
+    assert.ok(!d.s.riding, 'Hổ phải xuống được'); d.hold('R', '', .4);
+    assert.ok(d.s.bear.x + 62 > w.x + 20, 'Gấu một mình phải chui qua được');
+  });
+  it('Gấu vừa nhảy vừa đẩy vào vách: Hổ không lúc nào chồng lên vách', () => {
+    const d = carried(), w = wallAhead(d.s);
+    for (let k = 0; k < 600; k++) { d.tick('R', '', k % 90 === 0, false); const t = d.s.tiger; assert.ok(!(t.x + 40 > w.x + .1 && t.x < w.x + w.w && t.y < w.y + w.h - .1), `tick ${k}: Hổ ở ${t.x}, ${t.y}`); }
+    assert.ok(d.s.riding);
   });
 });
 

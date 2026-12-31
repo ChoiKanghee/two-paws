@@ -4,6 +4,7 @@
 
 ### Sau v0.6.0
 
+- **Trần và tường chặn cả Hổ đang được cõng** (P0-001): Gấu dừng trước lối thấp cho tới khi Hổ xuống. Hổ không còn chìm vào vách rồi văng sang bên kia.
 - **Âm thanh V2 · Cozy Edition** (`docs/AUDIO-SYSTEM-V2.md`): nhạc riêng cho Menu, Sảnh và từng World, âm nền theo cảnh, tiếng nhân vật và cơ cấu mới, tiếng giao diện, jingle thắng. Cài đặt thêm âm lượng Tổng, Môi trường, Giao diện, Tắt tiếng và Mặc định. Không đổi luật chơi hay giao thức Online.
 - **Âm thanh V2, ổn định:** jingle thắng dừng khi rời màn, không còn quá hai bài nhạc cùng lúc, nhạc và âm nền tự trở lại sau khi mạng lỗi.
 - **Khung chơi lấp đầy cửa sổ trên máy tính:** HUD và dòng phím nổi lên trên cảnh như ở di động; cửa sổ rộng hơn tỉ lệ game một chút thì cắt mỏng trên / dưới (tối đa 24 đơn vị) thay vì để dải mờ hai bên. Di động và khu cắm trại không đổi.

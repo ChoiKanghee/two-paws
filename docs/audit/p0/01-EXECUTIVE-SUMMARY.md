@@ -7,7 +7,7 @@
 | Commit | `4ae3e9939d5b8a12642ec3625e91bcd2ed4b19df` (v0.6.0, `main` sau PR #81) |
 | Ngày | 2026-12-31 |
 | Ca audit | 203: 177 đạt, 10 hỏng, 0 blocked, 16 chưa kiểm |
-| Test tự động | 2339 test Node, 2 `todo` tái hiện lỗi mới; 39/39 integration |
+| Test tự động | 2339 test Node (xem đính chính ở `02`), 2 `todo` tái hiện lỗi mới; 39/39 integration |
 | Lỗi xác nhận | 0 Blocker, 1 Critical, 1 Major, 4 Minor |
 | Mã sản phẩm | Không sửa dòng nào |
 
