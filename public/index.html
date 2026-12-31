@@ -159,6 +159,15 @@
       <div class="stage" id="stage">
         <canvas id="game" width="960" height="470" aria-label="Màn chơi Gấu và Hổ"></canvas>
         <div class="statusmsg" id="statusMsg" aria-live="polite" hidden></div>
+        <!-- Tutorial V2 (tutorial-ui.js): mục tiêu hiện tại, cách làm, Xem mẫu -->
+        <div class="tutbox" id="tutBox" hidden>
+          <p role="status"><b id="tutText"></b><span id="tutHow" hidden></span></p>
+          <div class="tutbtns" id="tutBtns" hidden>
+            <button class="btn small" id="tutSeg" type="button" aria-label="Xem mẫu thao tác này">▷ Xem mẫu</button>
+            <button class="btn small" id="tutAll" type="button" aria-label="Xem mẫu cả màn">▷ Cả màn</button>
+            <button class="btn small" id="tutStop" type="button" aria-label="Dừng xem mẫu, tự chơi">■ Tự chơi</button>
+          </div>
+        </div>
         <!-- Nút của thẻ "Cùng nghỉ một chút nào!" (thẻ vẽ trên canvas, nút đặt chồng đúng chỗ). Enter / phím cách cũng bấm "Đi tiếp". -->
         <div class="winbtns" id="winBtns" hidden>
           <button class="btn primary" id="winNext">Đi tiếp thôi! →</button>
@@ -441,6 +450,8 @@
 <script src="campsite.js"></script>
 <script src="art-v5.js"></script>
 <script src="audio.js"></script>
+<script src="tutorial.js"></script>
+<script src="tutorial-ui.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

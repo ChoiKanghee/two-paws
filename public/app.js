@@ -72,7 +72,7 @@ function mapKey(k) {
   return ROLES[r].keys[i];
 }
 function inputOpen() {
-  return view === 'game' && !paused && mode !== null && !(mode === 'online' && !networkReady);
+  return view === 'game' && !paused && mode !== null && !(mode === 'online' && !networkReady) && !TutorUI.full();
 }
 // Một phím game có thể do nhiều nguồn giữ cùng lúc (A và ←, hoặc phím + nút cảm ứng): chỉ thả khi nguồn cuối cùng thả.
 const holders = new Map();   // phím game -> tập nguồn đang giữ (mã phím vật lý hoặc nút cảm ứng)
@@ -126,9 +126,11 @@ addEventListener('keydown', (e) => {
   if (!$('settings').hidden) return;
   if (!$('notice').hidden) { if (e.code === 'Escape' || e.code === 'Enter') { e.preventDefault(); $('nOk').click(); } return; }
   if (e.code === 'Escape' && campOn && campDetail && !paused) { e.preventDefault(); campShowDetail(false); return; }   // chi tiết → về khu nghỉ
+  if (e.code === 'Escape' && !paused && TutorUI.escape()) { e.preventDefault(); return; }   // dừng Xem mẫu / đóng gợi ý Tutorial
   if (e.code === 'Escape' && hintOpen && !paused) { e.preventDefault(); setHintOpen(false); return; }
   if (e.code === 'Escape') { e.preventDefault(); if (!e.repeat) (paused ? closePause : openPause)(); return; }
   if (paused) return;
+  if (TutorUI.full()) { if (GAME_KEYS.has(e.code)) e.preventDefault(); return; }   // đang chiếu mẫu: phím không tới ván thật; Tab / Enter vẫn tới nút "Tự chơi"
   if (won && campOn && CAMP_KEYS.has(e.code)) {
     // chi tiết đang mở, hoặc đang focus một nút khác "Đi tiếp" (Chơi lại, Ngắm cảnh…): để nút đó tự xử lý Enter / phím cách
     const fb = e.target && e.target.closest ? e.target.closest('button') : null;
@@ -370,6 +372,7 @@ addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' || e.poin
 
 function swapRole() {
   if (mode !== 'solo') return;
+  TutorUI.stop();
   releaseAll();
   soloRole = soloRole === 'bear' ? 'tiger' : 'bear';
   markerRole = soloRole;
@@ -381,6 +384,7 @@ function swapRole() {
 // Màn hình
 // =====================================================================
 function showView(v) {
+  TutorUI.stop();
   if (view === 'game' && v !== 'game') releaseAll();
   view = v;
   $('keypad').hidden = true;   // vào phòng / rời sảnh: đóng bàn phím số
@@ -606,6 +610,7 @@ function nudgeFor(h) {   // câu nhẹ của gợi ý h; null = không có (khu 
 }
 const hintStep = (h) => (hintFull && h === hintNow ? null : nudgeFor(h));   // câu nhẹ còn phải hiện trước; null = tới nấc cách làm
 function pressHint() {
+  if (TutorUI.on()) { TutorUI.toggle(); return; }   // Tutorial: 💡 mở cách làm + Xem mẫu ngay trong màn
   if (hintOpen && hintStep(hintNow)) { hintFull = true; setHintOpen(true); } else setHintOpen(!hintOpen);
 }
 function paintHint() {
@@ -648,6 +653,7 @@ setStatus = (msg) => {
 // ---- Pause / Menu / xác nhận chơi lại ----
 function openPause() {
   if (view !== 'game' || paused) return;
+  TutorUI.stop();
   releaseAll();
   paused = true;
   $('pause').hidden = false;
@@ -663,6 +669,7 @@ let confirmKind = 'restart';
 function openConfirm(kind = 'restart') {
   if (view !== 'game') return;
   confirmKind = kind;
+  TutorUI.stop();
   releaseAll();
   paused = true;
   $('pause').hidden = true;
@@ -776,7 +783,7 @@ const campRM = matchMedia('(prefers-reduced-motion: reduce)');
 campOpts.lights = true;
 const applyMotion = () => { campOpts.motion = viewOpts.motion === 'auto' ? !campRM.matches : viewOpts.motion === 'on'; };   // Cài đặt › Chuyển động
 applyMotion(); if (campRM.addEventListener) campRM.addEventListener('change', applyMotion);
-function freshRun() { runMs = 0; campLocal = { bear: false, tiger: false }; }
+function freshRun() { TutorUI.begin(); runMs = 0; campLocal = { bear: false, tiger: false }; }
 function fmtTime(ms) {
   const t = Math.round(ms / 1000), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, s2 = t % 60, p2 = (n) => String(n).padStart(2, '0');
   return (h ? h + ':' + p2(m) : p2(m)) + ':' + p2(s2);
@@ -1052,8 +1059,12 @@ const isOpen = (i) => {
   if (/lab$/.test(g)) return true;
   const w = worldOfGroup(g);
   if (w && !worldOpen(w)) return false;
-  return i - groupInfo(g).start <= progress[g];
+  return i - groupInfo(g).start <= progress[g] || (g === 'tutorial' && !!progress.t08 && levels[i].id === 'T08');
 };
+function levelDone(i) {   // đã THẮNG màn i (khác với "đã mở")
+  const lv = levels[i], g = groupInfo(lv.group), k = i - g.start;
+  return GROUPS.includes(lv.group) && (k < progress[lv.group] || (k === g.count - 1 && !!progress.cleared[lv.group]) || (lv.id === 'T08' && progress.t08 === 2));
+}
 function savePersist() { try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress)); } catch {} }
 function saveWin(i) {   // thắng màn i: mở màn kế trong CÙNG nhóm; thắng màn cuối thì đánh dấu nhóm đã qua (mở World kế tiếp nếu có màn)
   const lv = levels[i], g = groupInfo(lv.group), rel = i - g.start + 1;
@@ -1094,7 +1105,7 @@ function warpToast(text) {
   setTimeout(() => t.remove(), 2200);
 }
 addEventListener('keydown', (e) => {
-  if (view !== 'game' || paused || campOn || won || e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1) return;
+  if (view !== 'game' || paused || campOn || won || TutorUI.full() || e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1) return;
   warpBuf = (warpBuf + e.key.toLowerCase()).slice(-WARP_CODE.length);
   if (warpBuf !== WARP_CODE) return;
   warpBuf = '';
@@ -1121,7 +1132,7 @@ let clearArmed = 0, pickGroup = null, pickWorld = null;
 const span = (cls, txt) => { const e = document.createElement('span'); e.className = cls; e.textContent = txt; return e; };
 function levelButton(m, i, info, lab, g) {
   const lv = levels[i], open = isOpen(i), k = i - info.start, cur = !lab && k === progress[g];
-  const done = !lab && (k < progress[g] || (k === info.count - 1 && !!progress.cleared[g]));
+  const done = !lab && levelDone(i);
   const b = document.createElement('button');
   b.className = 'btn level' + (cur ? ' primary' : '');
   // Số thứ tự trong nhóm nằm trong huy hiệu tròn, tên đứng riêng, trạng thái ở bên phải (🔒 khoá · ✓ đã qua). Mã màn (T01, W1-02) chỉ còn trong nhãn đọc màn hình và tooltip.
@@ -1854,13 +1865,13 @@ function loop(t) {
     gfxFrame(t);
     if (mode === 'online' && online) applyNetView(t);
     acc += dt;
-    const simulate = !paused && (mode === 'local' || mode === 'solo');   // online: server là nguồn sự thật
+    const demo = TutorUI.tick(dt, paused || covered), simulate = !demo && !paused && (mode === 'local' || mode === 'solo');   // online: server là nguồn sự thật
     while (acc >= 1 / 120) { if (simulate) { if (!won) runMs += 1000 / 120; step(1 / 120); } updateMotion(1 / 120); acc -= 1 / 120; }
-    if (!covered) { draw(); panZoom(false); paintStageBg(); }
-    Sound.music(won && campExit() === 'end' ? 'ending' : L.group === 'tutorial' ? 'tutorial' : L.world || 1); Sound.duck(paused ? .4 : 1); Sound.camp(won && campOn ? campTheme(L.world).ambience : null); Sound.watch(mode === 'online' ? (roomReady ? net.latest() : null) : undefined, winKind); readySound();
+    if (!covered) { draw(); TutorUI.paint(); panZoom(false); paintStageBg(); }
+    Sound.music(won && campExit() === 'end' ? 'ending' : L.group === 'tutorial' ? 'tutorial' : L.world || 1); Sound.duck(paused ? .4 : 1); Sound.camp(won && campOn ? campTheme(L.world).ambience : null); if (demo) Sound.quiet(); else Sound.watch(mode === 'online' ? (roomReady ? net.latest() : null) : undefined, winKind); readySound();
     paintThumb();
     updateSkillUi();
-    syncHud();
+    if (!demo) syncHud();   // trạng thái đang chiếu mẫu không được ghi vào HUD / tiến trình
   } else if (campLab) { drawCampScene(campLab.ctx, { n: campLab.n, final: campLab.final, t: campOpts.motion ? t / 1000 : CAMP_STILL_T, lights: campOpts.lights, loot: campOpts.loot });
   } else if (view === 'menu' && campOpts.motion && !covered) {   // nhân vật ở Menu thở/nảy nhẹ; tắt khi người dùng chọn giảm chuyển động
     acc += dt;
