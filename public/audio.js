@@ -14,7 +14,7 @@ const Sound = (() => {
   const set = { ...DEF };
   const clamp = (v) => Math.max(0, Math.min(100, v));
   try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) { for (const k of VOLS) if (Number.isFinite(s[k])) set[k] = clamp(s[k]); set.mute = s.mute === true; } } catch {}
-  let ac = null, master, mBus, sBus, aBus, uBus, pauseG, jingG, noiseBuf = null, duck = 1;
+  let ac = null, master, mBus, sBus, aBus, uBus, pauseG, jingG, winG, noiseBuf = null, duck = 1;
   const running = () => !!ac && ac.state === 'running';
   const heard = (k) => !set.mute && set.master > 0 && set[k] > 0;   // nhóm đang tắt thì không tải tệp của nhóm đó
 
@@ -27,7 +27,7 @@ const Sound = (() => {
     lim.threshold.value = -6; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = .003; lim.release.value = .2;
     const bus = (to) => { const g = ac.createGain(); g.connect(to); return g; };
     lim.connect(ac.destination); master = bus(lim); master.gain.value = 0;   // vào êm: apply() nâng dần
-    pauseG = bus(master); jingG = bus(pauseG); mBus = bus(jingG); sBus = bus(master); aBus = bus(master); uBus = bus(master);
+    pauseG = bus(master); jingG = bus(pauseG); mBus = bus(jingG); sBus = bus(master); aBus = bus(master); uBus = bus(master); winG = bus(sBus);   // winG: riêng cho jingle, để tắt êm cả bản MP3 lẫn bản tổng hợp
     for (const g of [mBus, sBus, aBus, uBus]) g.gain.value = 0;
     const n = ac.sampleRate * 3; noiseBuf = ac.createBuffer(1, n, ac.sampleRate);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
@@ -45,28 +45,34 @@ const Sound = (() => {
   function unlock() { const a = ctx(); if (a && a.state !== 'running' && !hiddenTab()) Promise.resolve(a.resume()).catch(() => {}); }   // gồm cả 'interrupted' của iOS (cuộc gọi, Siri)
   // Tab ẩn: dừng cả đồng hồ âm thanh (nhạc giữ nguyên chỗ), hiện lại thì chạy tiếp và lấy mốc mới, không phát bù chuyện đã qua.
   if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('visibilitychange', () => {
-    if (!ac) return; P = null;
+    if (!ac) return; P = null; if (!document.hidden) again();
     Promise.resolve(document.hidden ? ac.suspend() : ac.resume()).catch(() => {});
   });
 
   // ---- tệp: tải + giải mã khi cần, một yêu cầu cho mỗi tệp, bộ nhớ đệm có trần (PCM ~10–21 MB mỗi bài) ----
-  const CAP = 64e6, cache = new Map(), loading = new Map();
-  const sizeOf = (b) => b.length * b.numberOfChannels * 4;
+  const CAP = 64e6, cache = new Map(), loading = new Map(), live = new Set();   // live: nguồn MP3 chưa kết thúc (tự giữ PCM của nó, kể cả khi bộ nhớ đệm đã bỏ)
+  // Tải / giải mã lỗi: ghi hạn thử lại. Không có hẹn giờ: nhạc và âm nền vốn được hỏi lại đều đặn, chỉ bài mà cảnh ĐANG cần mới hỏi due(), nên rời cảnh hay tắt tiếng là tự ngừng thử.
+  const BACKOFF = [2, 5, 10, 30], TRIES = 8, failed = new Map();
+  const due = (name) => { const f = failed.get(name); return !f || (f.n < TRIES && ac.currentTime >= f.next); };
+  function again() { for (const f of failed.values()) { f.n = 0; f.next = Math.min(f.next, f.at + BACKOFF[0]); } }   // có mạng lại / hiện lại tab: thử sớm, nhưng vẫn cách lần lỗi trước ít nhất 2 giây
+  if (window.addEventListener) window.addEventListener('online', again);
+  const sizeOf = (b) => b.length * b.numberOfChannels * 4, pcm = (bs) => [...new Set(bs)].reduce((n, b) => n + sizeOf(b), 0);
   function load(name) {
     if (cache.has(name)) { const b = cache.get(name); cache.delete(name); cache.set(name, b); return Promise.resolve(b); }   // dùng gần nhất nằm cuối
     if (loading.has(name)) return loading.get(name);
-    const p = fetch('/audio/' + name + '.mp3').then((r) => { if (!r.ok) throw Error('HTTP ' + r.status); return r.arrayBuffer(); })
+    const p = fetch('/audio/' + name + '.mp3', failed.has(name) ? { cache: 'reload' } : {}).then((r) => { if (!r.ok) throw Error('HTTP ' + r.status); return r.arrayBuffer(); })
       .then((a) => new Promise((ok, no) => { ac.decodeAudioData(a, ok, no); }))
       .then((b) => {
-        cache.set(name, b);
+        cache.set(name, b); failed.delete(name);
         let sum = 0; for (const x of cache.values()) sum += sizeOf(x);
         for (const [k, x] of cache) { if (sum <= CAP || k === name) break; cache.delete(k); sum -= sizeOf(x); }   // nguồn đang phát tự giữ bản của nó
         return b;
-      }).finally(() => loading.delete(name));
+      }).catch((e) => { const n = failed.has(name) ? failed.get(name).n : 0, at = ac.currentTime; failed.set(name, { n: n + 1, at, next: at + BACKOFF[Math.min(n, BACKOFF.length - 1)] }); throw e; })
+      .finally(() => loading.delete(name));
     loading.set(name, p);
     return p;
   }
-  function player(buf, loop, to, vol = 0) {
+  function player(buf, loop, to, vol = 0, when = 0) {
     const src = ac.createBufferSource(), g = ac.createGain();
     src.buffer = buf; g.gain.value = vol; src.connect(g); g.connect(to);
     let at = 0;
@@ -76,32 +82,45 @@ const Sound = (() => {
       while (z < max && Math.abs(d[d.length - 1 - z]) < 1e-4) z++;
       src.loop = true; src.loopStart = at = a / buf.sampleRate; src.loopEnd = (d.length - z) / buf.sampleRate;
     }
-    src.onended = () => { src.disconnect(); g.disconnect(); };
-    src.start(0, at);
+    live.add(src); src.onended = () => { live.delete(src); src.disconnect(); g.disconnect(); };
+    src.start(when, at);
     return { src, g };
   }
-  function fadeOut(q, sec) {
-    if (!q || !q.src) return;
-    const t = ac.currentTime, p = q.g.gain, v = p.value; p.cancelScheduledValues(t); p.setValueAtTime(v, t); p.linearRampToValueAtTime(0, t + sec); q.src.stop(t + sec + .05);
+  function toZero(p, sec, t = ac.currentTime) { const v = p.value; p.cancelScheduledValues(t); p.setValueAtTime(v, t); p.linearRampToValueAtTime(0, t + sec); }
+  function fadeOut(q, sec, t) {
+    toZero(q.g.gain, sec, t);
+    if (q.src) q.src.stop(t + sec + .05); else setTimeout(() => q.g.disconnect(), sec * 1000 + 50);   // nhạc tổng hợp: nút của nó gom mọi nốt đã xếp lịch
   }
 
   // ---- nhạc nền theo cảnh ----
   const FILES = { menu: 'Little-Morning', tutorial: 'Little-Morning', lobby: 'Lazy-Afternoon', 1: 'A-Sunny-Beginning', 2: 'Somewhere-Together', 3: 'Floating-Clouds', 4: 'Almost-Home', ending: 'Home-Sweet-Home' };
-  const FADE = 1.1, LATE = 1500;
-  let want = null, scene = null, deck = null, pending = null;
-  function music(s) { scene = s; want = FILES[s] || null; pump(); }   // gọi mỗi khung hình: cùng bài thì không làm gì (chết, chơi lại, tạm dừng, đổi màn cùng World)
+  const FADE = 1.1, CUT = .03, LATE = 1500;
+  let want = null, scene = null, deck = null, out = null, pending = null;   // deck: bài của cảnh; out: bài đang mờ đi. Không bao giờ có bài thứ ba
+  function music(s) { if (s !== scene) for (const f of failed.values()) f.n = 0; scene = s; want = FILES[s] || null; pump(); }   // gọi mỗi khung hình: cùng bài thì không làm gì (chết, chơi lại, tạm dừng, đổi màn cùng World)
+  function leave(t = ac.currentTime) {   // bài hiện tại mờ đi; bài đang mờ dở từ lần chuyển trước thì tắt nhanh. Trả về lúc bài mới được vào: đúng lúc bài đó dừng (một mốc t cho mọi lệnh, vì đồng hồ có thể nhích giữa hai lệnh)
+    if (!deck) return t;
+    const old = out && t < out.end;
+    if (old) fadeOut(out, CUT, t);
+    fadeOut(deck, FADE, t); out = deck; out.end = t + FADE + .05; deck = null;
+    return old ? t + CUT + .05 : t;
+  }
+  function begin(name, b) {   // b: PCM của bài; null = nhạc tổng hợp chơi thay
+    const t = leave();
+    if (b) deck = { name, ...player(b, name !== 'Home-Sweet-Home', mBus, 0, t) };
+    else { const g = ac.createGain(); g.gain.value = 0; g.connect(mBus); deck = { name, g, synth: THEMES[scene] ? +scene : 1 }; step = 0; loopN = 0; nextT = t; if (!timer) timer = setInterval(schedule, 90); }
+    deck.g.gain.setValueAtTime(0, t); deck.g.gain.linearRampToValueAtTime(1, t + FADE);
+  }
   function pump() {
-    if (!running() || (deck ? deck.name : null) === want) return;
-    if (!want || !heard('music')) { fadeOut(deck, FADE); deck = null; return; }
+    if (!running()) return;
+    const right = (deck ? deck.name : null) === want;
+    if (right && !(deck && deck.synth && heard('music') && due(want))) return;   // đúng bài rồi; riêng nhạc tổng hợp: tới hạn thì thử lấy lại MP3
+    if (!want || !heard('music')) { leave(); return; }
     if (pending === want) return;
-    const name = pending = want, th = THEMES[scene] ? +scene : 1;
-    const late = setTimeout(() => { if (want === name && pending === name && deck) { fadeOut(deck, FADE); deck = null; } }, LATE);   // mạng chậm: bài cũ không kéo dài sang cảnh mới
-    const done = (d) => { clearTimeout(late); if (pending === name) pending = null; if (want !== name || (deck && deck.name === name)) return; fadeOut(deck, FADE); deck = d(); };
-    load(name).then((b) => done(() => {
-      const d = player(b, name !== 'Home-Sweet-Home', mBus), t = ac.currentTime;
-      d.g.gain.setValueAtTime(0, t); d.g.gain.linearRampToValueAtTime(1, t + FADE);
-      return { name, ...d };
-    })).catch(() => done(() => { step = 0; loopN = 0; nextT = 0; if (!timer) timer = setInterval(schedule, 90); return { name, synth: th }; }));
+    if (!due(want)) { begin(want, null); return; }   // vừa tải lỗi, chưa tới hạn thử lại
+    const name = pending = want;
+    const late = setTimeout(() => { if (want === name && pending === name && deck && deck.name !== name) leave(); }, LATE);   // mạng chậm: bài cũ không kéo dài sang cảnh mới
+    const done = (b) => { clearTimeout(late); if (pending === name) pending = null; if (want === name && !(deck && deck.name === name && (deck.src || !b))) begin(name, b); };
+    load(name).then(done, () => done(null));
   }
 
   // ---- nhạc dự phòng (tổng hợp, chỉ khi không tải được MP3). Giai điệu: chữ số = bậc trong thang 5 bậc, '.' = nghỉ; mỗi ký tự = nốt móc đơn ----
@@ -123,7 +142,7 @@ const Sound = (() => {
     if (!running() || !heard('music')) return;
     const T = THEMES[deck.synth], spb = 60 / T.bpm / 2 / tempoK;   // một móc đơn
     if (nextT < ac.currentTime - .2) nextT = ac.currentTime + .05;   // lỡ nhịp lâu: bỏ phần lỡ, không phát dồn
-    to = mBus; gain = pitch = 1;
+    to = deck.g; gain = pitch = 1;
     while (nextT < ac.currentTime + .35) {
       const bar = Math.floor(step / 8) % T.mel.length, s = step % 8, ch = T.mel[bar][s];
       if (ch !== '.') tone(hz(deg(T, +ch) + (deck.synth === 3 && loopN % 2 ? 12 : 0)), nextT, spb * 1.8, { type: T.wave, vol: T.lead, a: .01 });
@@ -254,7 +273,7 @@ const Sound = (() => {
     const now = ac.currentTime;
     if (last[name] !== undefined && now - last[name] < (REST[name] || .05)) return;
     last[name] = now;
-    to = ui ? uBus : sBus; gain = Math.min(1, vol); pitch = ui ? 1 : .96 + Math.random() * .08;
+    to = ui ? uBus : name === 'win' ? winG : sBus; gain = Math.min(1, vol); pitch = ui ? 1 : .96 + Math.random() * .08;
     if (name === 'splash' && cache.has('Splash')) { const q = player(cache.get('Splash'), false, sBus, .8 * gain); q.src.playbackRate.value = pitch; return; }
     if (/^(goal|chord|both|key|solve|cp|win)/.test(name)) pitch = 1;   // nốt nhạc: giữ đúng cao độ để hợp âm không lệch
     FX[name](now + .005, x);
@@ -269,19 +288,28 @@ const Sound = (() => {
   }
 
   // ---- jingle thắng: Final > World > Map, mỗi lần thắng đúng một. Hợp âm "cả hai về đích" ngân trước, jingle vào khi nó đã lắng; nhạc nền lùi lại rồi trở về ----
+  // jing: lần thắng đang có jingle (chờ tải hoặc đang phát). Rời lần thắng đó (Menu, màn khác, chơi lại, rời phòng, mất kết nối) → endJingle(): bản đang chờ mất hiệu lực, bản đang phát tắt trong 0,2 giây.
+  let jing = null;
   function jingle(name) {
     if (!heard('sfx')) return;
     sfx('chord');
-    const t0 = ac.currentTime, at = index;
+    const t0 = ac.currentTime, me = jing = { at: index, src: null };
     const play = (b) => {
-      if (!running() || !won || index !== at || ac.currentTime - t0 > 3) return;   // tải quá chậm hoặc đã sang màn khác: bỏ
-      const t = ac.currentTime;
+      if (jing !== me) return;
+      if (!running() || ac.currentTime - t0 > 3) { jing = null; return; }   // tải quá chậm: bỏ
+      const t = ac.currentTime, w = winG.gain;
+      w.cancelScheduledValues(t); w.setValueAtTime(1, t);
       let dur = 1.4;
-      if (b) { player(b, false, sBus, .9); dur = b.duration; } else sfx('win');
+      if (b) { me.src = player(b, false, winG, .9).src; dur = b.duration; } else sfx('win');
       const g = jingG.gain; g.cancelScheduledValues(t); g.setTargetAtTime(.3, t, .12); g.setTargetAtTime(1, t + Math.max(.6, dur - .8), .5);
     };
     const wait = new Promise((ok) => setTimeout(ok, 850));
     Promise.all([load(name).catch(() => null), wait]).then(([b]) => play(b));
+  }
+  function endJingle() {
+    if (!jing) return;
+    toZero(winG.gain, .2); if (jing.src) jing.src.stop(ac.currentTime + .25);
+    ramp(jingG.gain, 1, .1); jing = null;
   }
 
   // ---- âm môi trường: tối đa HAI lớp cùng lúc, âm lượng theo cảnh và khoảng cách tới nguồn; luôn nhỏ hơn nhạc (hệ số bù theo độ to đo được của từng tệp) ----
@@ -293,20 +321,23 @@ const Sound = (() => {
     const keep = on ? Object.keys(spec).filter((k) => spec[k] > .04).sort((a, b) => spec[b] - spec[a]).slice(0, 2) : [];
     for (const [k, y] of layers) if (!keep.includes(k)) {
       if (y.v) { y.v = 0; y.off = now; if (y.g) ramp(y.g.gain, 0, .5); }
-      else if (now - y.off > 3) { if (y.src) y.src.stop(); layers.delete(k); }
+      else if (now - y.off > 3) { y.st = 'stopped'; if (y.src) y.src.stop(); layers.delete(k); }
     }
     for (const k of keep) {
       let y = layers.get(k);
       const v = Math.min(1, spec[k]) * (TRIM[k] || HUM[k][2]);
-      if (!y) {
-        layers.set(k, y = { v: 0, off: now });
-        const start = (q) => { if (layers.get(k) !== y) { q.src.stop(); return; } Object.assign(y, q); ramp(y.g.gain, y.v, .7); };
+      if (!y) layers.set(k, y = { v: 0, off: now, st: 'stopped' });
+      if ((y.st === 'stopped' || y.st === 'failed') && due(k)) {
+        const start = (q) => { Object.assign(y, q, { st: 'playing' }); ramp(y.g.gain, y.v, .7); };
         if (HUM[k]) {
           const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
           s.buffer = noiseBuf; s.loop = true; f.type = HUM[k][0]; f.frequency.value = HUM[k][1]; g.gain.value = 0;
           s.connect(f); f.connect(g); g.connect(aBus); s.onended = () => { s.disconnect(); f.disconnect(); g.disconnect(); }; s.start();
           start({ src: s, g });
-        } else load(k).then((b) => start(player(b, true, aBus))).catch(() => {});   // không tải được: cảnh đó chỉ thiếu tiếng nền
+        } else {   // không tải được: cảnh tạm thiếu tiếng nền, tới hạn thì vòng sau thử lại
+          y.st = 'loading';
+          load(k).then((b) => { if (layers.get(k) === y) start(player(b, true, aBus)); }, () => { y.st = 'failed'; });
+        }
       }
       if (Math.abs(y.v - v) > .01) { y.v = v; if (y.g) ramp(y.g.gain, v, .6); }
     }
@@ -486,8 +517,10 @@ const Sound = (() => {
   function atGoal(p) { return p.grounded && inZone(p, goalX(), 120) && cpHit.every(Boolean) && unlocked(); }
   // net: chơi trên máy → undefined; Online → gói snapshot mới nhất {game, rev} hoặc null khi đang mất kết nối. ending: () => 'Map' | 'World' | 'Final'.
   function watch(net, ending) {
+    if (net === null) endJingle();
     if (!running() || net === null) { P = null; return; }
     const S = net ? net.game : local(), rev = net ? net.rev : 0;
+    if (jing && (!S.won || S.index !== jing.at)) endJingle();
     if (S.index !== index) { P = null; return; }
     const O = P, N = P = grab(S, rev);
     if (N.t - ambT > .25 || N.t < ambT) { ambT = N.t; ambient(world()); drip(); }
@@ -517,8 +550,9 @@ const Sound = (() => {
     duck(d) { if (d !== duck) { duck = d; if (ac) ramp(pauseG.gain, d, .25); } },
     tempo(k) { tempoK = k; },   // chỉ nhạc dự phòng; bài MP3 không bao giờ đổi tốc độ / cao độ
     themes: Object.keys(THEMES).map(Number),
-    reset() { P = null; }, quiet() { P = null; if (running() && layers.size) ambient({}); },
-    info: () => ({ state: ac ? ac.state : 'none', music: deck && deck.name, synth: !!(deck && deck.synth), want, pending, voices, layers: [...layers].filter(([, y]) => y.v).map(([k]) => k), cached: [...cache.keys()], bytes: [...cache.values()].reduce((n, b) => n + sizeOf(b), 0) }),   // chẩn đoán / test
+    reset() { P = null; endJingle(); }, quiet() { P = null; endJingle(); if (running() && layers.size) ambient({}); },
+    info: () => ({ state: ac ? ac.state : 'none', music: deck && deck.name, synth: !!(deck && deck.synth), want, pending, out: !!(out && ac.currentTime < out.end), jingle: jing ? (!jing.src ? 'pending' : live.has(jing.src) ? 'playing' : 'done') : null, voices, layers: [...layers].filter(([, y]) => y.v).map(([k]) => k), states: Object.fromEntries([...layers].map(([k, y]) => [k, y.st])),
+      cached: [...cache.keys()], bytes: pcm(cache.values()), pcm: pcm([...cache.values(), ...[...live].map((q) => q.buffer)]), sources: live.size, loading: [...loading.keys()], failed: Object.fromEntries([...failed].map(([k, f]) => [k, f.n])), synthTimer: !!timer }),   // chẩn đoán / test
     get ctx() { return ac; }, get out() { return master; },
   };
 })();
