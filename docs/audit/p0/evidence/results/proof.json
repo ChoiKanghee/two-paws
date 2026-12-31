@@ -1,0 +1,69 @@
+[
+ {
+  "name": "Cài đặt: Tab có thoát ra nền không",
+  "ok": true,
+  "ms": 4867,
+  "note": {
+   "ngoai": "14/40",
+   "o": [
+    "BODY",
+    "mOnline",
+    "mSolo",
+    "mLocal",
+    "mHowto",
+    "mSettings",
+    "mFs"
+   ]
+  }
+ },
+ {
+  "name": "Bộ gõ tiếng Việt giả lập: key bị đổi nhưng code giữ → vẫn đi; code rỗng → ?",
+  "ok": true,
+  "ms": 5024,
+  "note": {
+   "đ/KeyD": 18,
+   "Process/KeyD": 0,
+   "d/rỗng": 0
+  }
+ },
+ {
+  "name": "Cùng thiết bị: 6 phím hai người bấm chồng nhau, thả từng phím",
+  "ok": false,
+  "note": "The expression evaluated to a falsy value:\n\n  assert(m[0]>a[0]+20&&m[1]>a[1]+20)\n"
+ },
+ {
+  "name": "P0-001: ảnh trước / trong / sau khi Hổ xuyên trần W1-02",
+  "ok": true,
+  "ms": 6719,
+  "note": {
+   "r": {
+    "x": 1913,
+    "y": 264,
+    "ride": true,
+    "lun": 0.38333333333333336
+   },
+   "m": {
+    "motTick": 367,
+    "tu": 1913,
+    "den": 2280,
+    "chet": 0
+   }
+  }
+ },
+ {
+  "name": "Đồ họa Thấp + Giảm chuyển động: W1–W4 không lỗi",
+  "ok": true,
+  "ms": 8580,
+  "note": "không lỗi"
+ },
+ {
+  "name": "P0-002: hai tab thật, thắng thật trong từng tab",
+  "ok": true,
+  "ms": 12423,
+  "note": {
+   "truoc": "{\"cleared\":{\"adventure\":true},\"tutorial\":0,\"adventure\":4,\"w2\":0,\"w3\":0,\"w4\":0}",
+   "sau": "{\"cleared\":{},\"tutorial\":1,\"adventure\":0,\"w2\":0,\"w3\":0,\"w4\":0}",
+   "world2Mo": false
+  }
+ }
+]

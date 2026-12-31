@@ -1,0 +1,40 @@
+[
+ {
+  "name": "Good",
+  "rtt": 59,
+  "loss": 0,
+  "pred": 1,
+  "lat": 14,
+  "latMax": 37,
+  "back": 0,
+  "fr": 431,
+  "maxBack": 0,
+  "maxStep": 6.2,
+  "x": 50,
+  "pf": 0,
+  "predictFail": "",
+  "nhay": "8/8",
+  "lech": 0,
+  "banKiaBuocMax": 4.9,
+  "errs": 0
+ },
+ {
+  "name": "Very Bad",
+  "rtt": 527,
+  "loss": 0.05,
+  "pred": 1,
+  "lat": 13,
+  "latMax": 78,
+  "back": 38,
+  "fr": 430,
+  "maxBack": 126.6,
+  "maxStep": 150,
+  "x": 96,
+  "pf": 0,
+  "predictFail": "",
+  "nhay": "8/8",
+  "lech": 0,
+  "banKiaBuocMax": 6,
+  "errs": 0
+ }
+]

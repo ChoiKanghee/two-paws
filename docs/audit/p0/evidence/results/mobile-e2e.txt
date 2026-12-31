@@ -1,0 +1,14 @@
+PASS Bàn phím số: nhập, sai phòng giữ mã, dán, không focus ô nhập nào (5.3 s)
+PASS Splash ngang thấp; iPhone (không có Fullscreen API) vào bình thường, không có nút toàn màn hình (9.0 s)
+PASS Splash dọc → toàn màn hình → menu; thoát ra có gợi ý, bấm là vào lại (11.7 s)
+PASS Bàn phím số vừa màn ở mọi cỡ (ngang thật + xoay CSS, chiều cao 300) (11.0 s)
+PASS Tạm dừng, đổi nhân vật, blur, xoay máy khi đang giữ: không kẹt (6.2 s)
+PASS Joystick đa chạm thật (ngang + xoay CSS): chạy, nhảy, kỹ năng, đổi hướng, thả từng ngón (16.3 s)
+PASS Bố cục 12 cỡ máy + màn thấp: không đè, không tràn, khung chơi không nhỏ hơn Classic (13.9 s)
+PASS Cài đặt: đổi Joystick ↔ Nút bấm ngay trong màn, lưu qua tải lại; Classic đa chạm; cùng thiết bị giữ Classic (15.9 s)
+PASS Qua checkpoint: chữ góc phải không nằm dưới nút 💡, ở mọi cỡ máy (9.1 s)
+PASS Máy tính: không splash, gõ mã bằng bàn phím, dán, Enter, điều khiển phím như cũ (2.4 s)
+PASS Nút ↻: chưa có checkpoint về đầu màn, có rồi thì về checkpoint gần nhất (không chơi lại cả màn); thắng rồi mới chơi lại màn (6.1 s)
+PASS Online: tạo phòng, mở link mời qua splash, một máy Joystick + một máy Classic, tải lại giữa trận (12.3 s)
+Tất cả PASS
+exit 0

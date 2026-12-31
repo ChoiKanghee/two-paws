@@ -1,0 +1,323 @@
+{
+ "results": [
+  {
+   "name": "Đổi World ×50",
+   "ok": true,
+   "ms": 14056,
+   "note": "heap 4.69→6.24→6.6 MB; listener 193→194; DOM 1317→1317; interval 1→1; nguồn âm 3"
+  },
+  {
+   "name": "Chơi lại từ đầu màn (nút thật) ×100",
+   "ok": true,
+   "ms": 14576,
+   "note": "heap 4.57→5.91→6.07 MB; listener 193→193; DOM 1317→1317; interval 1→1; nguồn âm 1"
+  },
+  {
+   "name": "Tạm dừng / tiếp tục (phím Esc) ×100",
+   "ok": true,
+   "ms": 15960,
+   "note": "heap 4.85→5.34→6.12 MB; listener 193→193; DOM 1318→1318; interval 1→1; nguồn âm 2"
+  },
+  {
+   "name": "Mở / đóng Cài đặt ×50",
+   "ok": true,
+   "ms": 12959,
+   "note": "heap 4.32→4.41→4.51 MB; listener 204→204; DOM 1322→1322; interval 1→1; nguồn âm 1"
+  },
+  {
+   "name": "Đổi Joystick ↔ Nút bấm ×50",
+   "ok": true,
+   "ms": 11741,
+   "note": "heap 6.11→6.26→6.52 MB; listener 218→218; DOM 1328→1328; interval 1→1; nguồn âm 2"
+  },
+  {
+   "name": "Menu → Màn → Menu ×50",
+   "ok": true,
+   "ms": 17550,
+   "note": "heap 4.93→5.54→5.74 MB; listener 194→194; DOM 1319→1319; interval 1→1; nguồn âm 3"
+  },
+  {
+   "name": "Đổi cỡ cửa sổ / xoay ×40",
+   "ok": true,
+   "ms": 11046,
+   "note": "heap 5.49→5.13→5.87 MB; listener 196→196; DOM 1315→1315; interval 1→1; nguồn âm 2"
+  },
+  {
+   "name": "Online: mất mạng rồi nối lại ×30",
+   "ok": true,
+   "ms": 13509,
+   "note": "heap 7.34→7.55; listener 208→208; interval 2→2; phòng 1"
+  }
+ ],
+ "rows": [
+  {
+   "name": "Đổi World",
+   "n": 50,
+   "a": {
+    "heapMB": 4.69,
+    "listeners": 193,
+    "nodes": 1317,
+    "iv": 1,
+    "raf": 9,
+    "ac": 1,
+    "src": 2,
+    "voices": 0
+   },
+   "m": {
+    "heapMB": 6.24,
+    "listeners": 194,
+    "nodes": 1317,
+    "iv": 1,
+    "raf": 9,
+    "ac": 1,
+    "src": 3,
+    "voices": 0
+   },
+   "z": {
+    "heapMB": 6.6,
+    "listeners": 194,
+    "nodes": 1317,
+    "iv": 1,
+    "raf": 9,
+    "ac": 1,
+    "src": 3,
+    "voices": 0
+   },
+   "errs": 0
+  },
+  {
+   "name": "Chơi lại từ đầu màn (nút thật)",
+   "n": 100,
+   "a": {
+    "heapMB": 4.57,
+    "listeners": 193,
+    "nodes": 1317,
+    "iv": 1,
+    "raf": 2,
+    "ac": 1,
+    "src": 1,
+    "voices": 0
+   },
+   "m": {
+    "heapMB": 5.91,
+    "listeners": 195,
+    "nodes": 1317,
+    "iv": 1,
+    "raf": 2,
+    "ac": 1,
+    "src": 1,
+    "voices": 1
+   },
+   "z": {
+    "heapMB": 6.07,
+    "listeners": 193,
+    "nodes": 1317,
+    "iv": 1,
+    "raf": 2,
+    "ac": 1,
+    "src": 1,
+    "voices": 0
+   },
+   "errs": 0
+  },
+  {
+   "name": "Tạm dừng / tiếp tục (phím Esc)",
+   "n": 100,
+   "a": {
+    "heapMB": 4.85,
+    "listeners": 193,
+    "nodes": 1318,
+    "iv": 1,
+    "raf": 2,
+    "ac": 1,
+    "src": 2,
+    "voices": 0
+   },
+   "m": {
+    "heapMB": 5.34,
+    "listeners": 193,
+    "nodes": 1318,
+    "iv": 1,
+    "raf": 2,
+    "ac": 1,
+    "src": 2,
+    "voices": 0
+   },
+   "z": {
+    "heapMB": 6.12,
+    "listeners": 193,
+    "nodes": 1318,
+    "iv": 1,
+    "raf": 2,
+    "ac": 1,
+    "src": 2,
+    "voices": 0
+   },
+   "errs": 0
+  },
+  {
+   "name": "Mở / đóng Cài đặt",
+   "n": 50,
+   "a": {
+    "heapMB": 4.32,
+    "listeners": 204,
+    "nodes": 1322,
+    "iv": 1,
+    "raf": 1,
+    "ac": 1,
+    "src": 1,
+    "voices": 0
+   },
+   "m": {
+    "heapMB": 4.41,
+    "listeners": 204,
+    "nodes": 1322,
+    "iv": 1,
+    "raf": 1,
+    "ac": 1,
+    "src": 1,
+    "voices": 0
+   },
+   "z": {
+    "heapMB": 4.51,
+    "listeners": 204,
+    "nodes": 1322,
+    "iv": 1,
+    "raf": 1,
+    "ac": 1,
+    "src": 1,
+    "voices": 0
+   },
+   "errs": 0
+  },
+  {
+   "name": "Đổi Joystick ↔ Nút bấm",
+   "n": 50,
+   "a": {
+    "heapMB": 6.11,
+    "listeners": 218,
+    "nodes": 1328,
+    "iv": 1,
+    "raf": 2,
+    "ac": 1,
+    "src": 2,
+    "voices": 0
+   },
+   "m": {
+    "heapMB": 6.26,
+    "listeners": 218,
+    "nodes": 1328,
+    "iv": 1,
+    "raf": 2,
+    "ac": 1,
+    "src": 2,
+    "voices": 0
+   },
+   "z": {
+    "heapMB": 6.52,
+    "listeners": 218,
+    "nodes": 1328,
+    "iv": 1,
+    "raf": 2,
+    "ac": 1,
+    "src": 2,
+    "voices": 0
+   },
+   "errs": 0
+  },
+  {
+   "name": "Menu → Màn → Menu",
+   "n": 50,
+   "a": {
+    "heapMB": 4.93,
+    "listeners": 194,
+    "nodes": 1319,
+    "iv": 1,
+    "raf": 2,
+    "ac": 1,
+    "src": 2,
+    "voices": 0
+   },
+   "m": {
+    "heapMB": 5.54,
+    "listeners": 195,
+    "nodes": 1319,
+    "iv": 1,
+    "raf": 2,
+    "ac": 1,
+    "src": 3,
+    "voices": 0
+   },
+   "z": {
+    "heapMB": 5.74,
+    "listeners": 194,
+    "nodes": 1319,
+    "iv": 1,
+    "raf": 2,
+    "ac": 1,
+    "src": 3,
+    "voices": 0
+   },
+   "errs": 0
+  },
+  {
+   "name": "Đổi cỡ cửa sổ / xoay",
+   "n": 40,
+   "a": {
+    "heapMB": 5.49,
+    "listeners": 196,
+    "nodes": 1315,
+    "iv": 1,
+    "raf": 2,
+    "ac": 1,
+    "src": 2,
+    "voices": 1
+   },
+   "m": {
+    "heapMB": 5.13,
+    "listeners": 194,
+    "nodes": 1315,
+    "iv": 1,
+    "raf": 2,
+    "ac": 1,
+    "src": 2,
+    "voices": 0
+   },
+   "z": {
+    "heapMB": 5.87,
+    "listeners": 196,
+    "nodes": 1315,
+    "iv": 1,
+    "raf": 2,
+    "ac": 1,
+    "src": 2,
+    "voices": 2
+   },
+   "errs": 0
+  },
+  {
+   "name": "Online nối lại",
+   "n": 30,
+   "a": {
+    "heapMB": 7.34,
+    "listeners": 208,
+    "nodes": 1337,
+    "iv": 2,
+    "raf": 3,
+    "ac": 1,
+    "src": 2,
+    "voices": 0
+   },
+   "z": {
+    "heapMB": 7.55,
+    "listeners": 208,
+    "nodes": 1337,
+    "iv": 2,
+    "raf": 3,
+    "ac": 1,
+    "src": 2,
+    "voices": 0
+   }
+  }
+ ]
+}

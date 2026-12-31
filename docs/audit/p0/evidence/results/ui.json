@@ -1,0 +1,115 @@
+[
+ {
+  "name": "Menu, chọn màn, hướng dẫn, sảnh, cài đặt, tạm dừng: ảnh + không tràn (1366×768)",
+  "ok": true,
+  "ms": 6679,
+  "note": {
+   "menu": [],
+   "picker": [],
+   "howto": [],
+   "lobby": [],
+   "settings": [],
+   "pause": []
+  }
+ },
+ {
+  "name": "Các cỡ màn hình × dọc/ngang: Menu, Cài đặt, Tạm dừng không tràn (Chrome giả lập)",
+  "ok": true,
+  "ms": 26742,
+  "note": []
+ },
+ {
+  "name": "Mạng chậm (400 kbit/s, 400 ms): thời gian tới Menu bấm được",
+  "ok": true,
+  "ms": 25156,
+  "note": "25.0 s (bản local KHÔNG nén; bản live có brotli nên nhanh hơn)"
+ },
+ {
+  "name": "Tài nguyên lỗi: levels.js không tải được",
+  "ok": true,
+  "ms": 1052,
+  "note": {
+   "play": false,
+   "errs": 4,
+   "v": "Cùng nhau về nhà  Chơi Online Hai người · Hai thiết bị › Chơi một mình Tự điều khiển Gấu và Hổ › Chơi cùng thiết bị Hai "
+  }
+ },
+ {
+  "name": "Tài nguyên lỗi: art-v5.js không tải được",
+  "ok": true,
+  "ms": 1232,
+  "note": {
+   "play": true,
+   "errs": 1,
+   "v": "Cùng nhau về nhà  Chơi Online Hai người · Hai thiết bị › Chơi một mình Tự điều khiển Gấu và Hổ › Chơi cùng thiết bị Hai "
+  }
+ },
+ {
+  "name": "Tài nguyên lỗi: audio.js không tải được",
+  "ok": true,
+  "ms": 1233,
+  "note": {
+   "play": true,
+   "errs": 7,
+   "v": "Chơi Online Hai người · Hai thiết bị › Chơi một mình Tự điều khiển Gấu và Hổ › Chơi cùng thiết bị Hai người · Một màn hì"
+  }
+ },
+ {
+  "name": "Tài nguyên lỗi: app.js không tải được",
+  "ok": true,
+  "ms": 1133,
+  "note": {
+   "play": false,
+   "errs": 0,
+   "v": "Chơi Online Hai người · Hai thiết bị › Chơi một mình Tự điều khiển Gấu và Hổ › Chơi cùng thiết bị Hai người · Một màn hì"
+  }
+ },
+ {
+  "name": "Tài nguyên lỗi: style.css không tải được",
+  "ok": true,
+  "ms": 1246,
+  "note": {
+   "play": true,
+   "errs": 0,
+   "v": " Chơi OnlineHai người · Hai thiết bị› Chơi một mìnhTự điều khiển Gấu và Hổ› Chơi cùng thiết bịHai người · Một màn hình› "
+  }
+ },
+ {
+  "name": "Tài nguyên lỗi: brand/kuma-tora.webp không tải được",
+  "ok": true,
+  "ms": 1336,
+  "note": {
+   "play": true,
+   "errs": 0,
+   "v": "Chơi Online Hai người · Hai thiết bị › Chơi một mình Tự điều khiển Gấu và Hổ › Chơi cùng thiết bị Hai người · Một màn hì"
+  }
+ },
+ {
+  "name": "Bàn phím: Tab qua Menu, Enter mở, Esc đóng; bẫy focus trong Cài đặt",
+  "ok": true,
+  "ms": 1035,
+  "note": {
+   "seq": [
+    "mOnline",
+    "mSolo",
+    "mLocal",
+    "mHowto",
+    "mSettings",
+    "mFs",
+    "BODY",
+    "mOnline"
+   ],
+   "out": 7,
+   "back": "mSettings"
+  }
+ },
+ {
+  "name": "Bấm loạn 60 lần nút Menu / đổi màn hình nhanh",
+  "ok": true,
+  "ms": 2081,
+  "note": [
+   "lobby",
+   "settings"
+  ]
+ }
+]

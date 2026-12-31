@@ -1,0 +1,5 @@
+const {chromium,server,ctx,page,sleep,S}=require('./lib');(async()=>{const s=await server(4982);const b=await chromium.launch({channel:'chrome'});try{const p=await page(await ctx(b),'http://localhost:4982/');await p.waitForFunction(()=>{try{return !!document.getElementById('mSettings').onclick}catch{return false}});
+const f=()=>p.evaluate(()=>{const e=document.activeElement;return (document.getElementById('settings').contains(e)?'TRONG ':'NGOÀI ')+(e.id||e.tagName)});
+await p.evaluate(()=>startLocal('local',0));await sleep(300);await p.keyboard.press('Escape');await p.click('#pSettings');const a=[await f()];for(let i=0;i<8;i++){await p.keyboard.press('Tab');a.push(await f());}console.log('từ Tạm dừng',a);await p.screenshot({path:S+'/shots/bug-focus.jpg',type:'jpeg',quality:75});
+await p.focus('#pLeave');await p.keyboard.press('Enter');await sleep(200);console.log('Enter ở nút phía sau → view',await p.evaluate(()=>[view,!document.getElementById('settings').hidden]));
+}finally{await b.close();s.kill();}})();

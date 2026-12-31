@@ -1,0 +1,125 @@
+[
+ {
+  "name": "Trước khi chạm: không tải tệp, không có AudioContext chạy",
+  "ok": true,
+  "ms": 1893,
+  "note": [
+   0,
+   "none"
+  ]
+ },
+ {
+  "name": "Chạm: nhạc Menu phát, có tín hiệu thật ở ngõ ra, không vỡ (đỉnh < 1)",
+  "ok": true,
+  "ms": 5089,
+  "note": {
+   "rms": 0.03143,
+   "peak": 0.115
+  }
+ },
+ {
+  "name": "Jingle cuối World khác jingle màn; thắng W1-05 đúng một lần",
+  "ok": true,
+  "ms": 4905,
+  "note": [
+   [
+    "World"
+   ],
+   [
+    "Forest",
+    "Fire"
+   ]
+  ]
+ },
+ {
+  "name": "BUG-3 cũ: đổi cảnh dồn dập 60 lần, không quá hai bài một lúc, còn đúng một bài",
+  "ok": true,
+  "ms": 12145,
+  "note": {
+   "m": 2,
+   "b": [
+    "Floating-Clouds"
+   ],
+   "i": 3,
+   "pcm": 71
+  }
+ },
+ {
+  "name": "BUG-2 cũ: tiếng nền lỗi tải rồi tự phục hồi (không bấm gì)",
+  "ok": true,
+  "ms": 3535,
+  "note": "phục hồi sau 1251 ms"
+ },
+ {
+  "name": "BUG-1 cũ: thắng rồi về Menu ngay (đang chờ / đang phát jingle): jingle tắt, không vang lại",
+  "ok": true,
+  "ms": 11728,
+  "note": "rời sau 100,600,1300 ms; ở lại: đúng một jingle"
+ },
+ {
+  "name": "Chết / chơi lại / tạm dừng: nhạc không phát lại từ đầu; tạm dừng nhỏ tiếng",
+  "ok": true,
+  "ms": 3258,
+  "note": "1 lần phát"
+ },
+ {
+  "name": "Ẩn tab (giả lập visibility): tạm ngừng; hiện lại: chạy tiếp cùng bài",
+  "ok": true,
+  "ms": 2434,
+  "note": [
+   "running",
+   1
+  ]
+ },
+ {
+  "name": "Đúng bài từng nơi: Menu, Tutorial, W1–W4, sảnh; chuyển xong chỉ còn một bài, không lúc nào quá hai",
+  "ok": true,
+  "ms": 19935,
+  "note": {
+   "seq": [
+    "T01:0.02763",
+    "W1-01:0.02877",
+    "W2-01:0.03452",
+    "W3-01:0.01924",
+    "W4-01:0.00588"
+   ],
+   "chong": 2
+  }
+ },
+ {
+  "name": "Cài đặt: Tắt tiếng im hẳn, còn sau tải lại; thanh trượt giữ; Mặc định bật lại; Master 0 im",
+  "ok": true,
+  "ms": 8569,
+  "note": {
+   "tat": 0,
+   "macdinh": 0.03706,
+   "master0": 0
+  }
+ },
+ {
+  "name": "BUG-4 cũ: nhạc lỗi tải → nhạc thay thế có tiếng → MP3 trở lại, nhạc thay thế dừng",
+  "ok": true,
+  "ms": 10045,
+  "note": {
+   "thaythe": {
+    "rms": 0.01548,
+    "peak": 0.101
+   },
+   "troLaiMs": 4323,
+   "synthTimer": false
+  }
+ },
+ {
+  "name": "50 lần thắng → chơi lại: nguồn phát và nút không tích lại",
+  "ok": true,
+  "ms": 12452,
+  "note": {
+   "src": 2,
+   "voices": 0,
+   "bgm": [
+    "Little-Morning"
+   ],
+   "jingle": []
+  }
+ }
+]
