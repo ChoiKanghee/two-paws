@@ -85,7 +85,7 @@ Thứ tự đổi: T05 cũ → T08; T06, T07, T08 cũ → T05, T06, T07. Bản l
 | Lời giải 8 màn (Online core, cùng thiết bị, Solo) | PASS, không ai hồi sinh |
 | `tutorial.test.js` | PASS 32/32 |
 | Các file test Node trừ `replay.test.js` | Lượt đầy đủ: 1655/1663. 2 file viết theo màn cũ (`checkpoints`, `polish`) đã cập nhật; 3 file Online theo nhịp thời gian (`net`, `online-puzzles`, `online-minigame`) hỏng khi máy chạy nhiều bộ test cùng lúc. Chạy lại cả 5 file: PASS |
-| `replay.test.js` | 248 test (danh mục, chống lách, đáp án theo lượt, World 3–4): PASS. Hai nhóm dài của World (mọi biến thể, Retry mọi checkpoint) đang chạy khi viết dòng này, chưa có kết quả |
+| `replay.test.js` | PASS 707/707 (chạy chia ba nhóm: 276 + 183 + 248) |
 | `integration.py` | PASS |
 | Chromium: T01 → W1-01 ở Solo, cùng thiết bị, Online hai trang | PASS |
 | Bố cục di động, 16 cỡ màn (8 ngang, 8 dọc), giả lập | PASS: không tràn, không đè nút, không che nhân vật và cần gạt |
