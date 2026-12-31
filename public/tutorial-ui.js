@@ -5,7 +5,7 @@
 const TutorUI = (() => {
   const SPEED = .8, DWELL = .4;   // chiếu chậm hơn thật một chút; dừng lại một nhịp ở mỗi lần bấm nhảy / kỹ năng để kịp nhìn phím
   const E = (id) => document.getElementById(id), P = (r) => (r === 'bear' ? bear : tiger);
-  let help = false, demo = null, doneT = 0, v = null, ghostT = 0, lit = [], shown = '', time = 0;
+  let help = false, demo = null, doneT = 0, v = null, ghostT = 0, lit = [], shown = '', time = 0, seen = null;
   const on = () => view === 'game' && !!L && L.group === 'tutorial';
   const ctx = () => ({ mode, role: activeRole(), done: levelDone(index) });
   const full = () => !!demo && !demo.ghost;
@@ -138,6 +138,7 @@ const TutorUI = (() => {
   function tick(dt, stopped) {
     if (!on() || won) { if (demo) stop(); v = null; help = false; doneT = 0; box('', '', []); light([]); return false; }
     if (stopped) return full();
+    if (seen !== L) { seen = L; help = false; E('btnHint').setAttribute('aria-expanded', 'false'); }   // Online: server đổi màn, không đi qua begin()
     time += dt; ghostT += dt; doneT = Math.max(0, doneT - dt);
     if (demo) {
       if (demo.ghost) { if (demo.film.id !== L.id) stop(); else Tutor.update(0, ctx()); }
@@ -153,7 +154,7 @@ const TutorUI = (() => {
     light(!touchMode ? [] : [...(v.swap && (v.glow || v.lvl) ? [E('swap')] : []), ...v.keys.map(([r, k]) => button(r, k))].filter(Boolean));
     return false;
   }
-  function begin() { stop(); help = false; v = null; Tutor.begin(levelDone(index)); }   // vào màn / chơi lại từ đầu
+  function begin() { stop(); help = false; v = null; seen = L; Tutor.begin(levelDone(index)); }   // vào màn / chơi lại từ đầu
   function toggle() { if (demo) return stop(); help = !help; E('btnHint').classList.remove('glow'); E('btnHint').setAttribute('aria-expanded', String(help)); }
   function escape() { if (demo) { stop(); return true; } if (help) { toggle(); return true; } return false; }
 

@@ -29,6 +29,7 @@ async function open(w = 1280, h = 720, { mobile = false, save, video } = {}) {
         set(K[2], (act.includes('j') && t < .12) || (act.includes('d') && t > .37 && t < .5));
         if (act.includes('s')) set(K[3], t > (act.includes('j') ? .23 : 0) && t < .4);
         if (Math.abs(dx) <= 5 && (me.grounded || riding) && t > .55 && !(me.dash > 0)) return end('ok');
+        if (role === 'tiger' && riding && t > 1.2) return end('ok');   // đáp lên đầu Gấu: đi theo Gấu, vẫn tính là đang đứng ở đó
         requestAnimationFrame(f);
       }; f();
     });
@@ -94,7 +95,7 @@ const TESTS = {
     await start(); await p.keyboard.down('ArrowRight'); await sleep(200); assert.equal(await p.evaluate(() => TutorUI.full()), true); await p.keyboard.up('ArrowRight'); await p.keyboard.press('Escape'); await sleep(60); assert.equal(await st(), s0);
     await start(); await p.click('#btnMenu'); assert.equal(await st(), s0); assert.equal(await p.evaluate(() => paused), true); await p.click('#pResume');
     await start(); await p.evaluate(() => swapRole()); assert.equal(await p.evaluate(() => TutorUI.active()), false); await p.evaluate(() => swapRole()); await sleep(50); assert.equal(await st(), s0);
-    await start(); await p.waitForFunction(() => !TutorUI.active(), null, { timeout: 60000 }); assert.equal(await st(), s0); assert.equal(await save(), sv); assert.equal(await lab(p, '#tutText'), 'Đến lượt bạn!'); assert.deepEqual(p.errs, []);
+    await start(); await p.waitForFunction(() => !TutorUI.active(), null, { timeout: 60000 }); await sleep(80); assert.equal(await st(), s0); assert.equal(await save(), sv); assert.equal(await lab(p, '#tutText'), 'Đến lượt bạn!'); assert.deepEqual(p.errs, []);
   },
   async 'Bản lưu cũ trong trình duyệt: mở tới T06 cũ → T01–T05 + T08 mở, không mất World'() {
     const p = await open(1280, 720, { save: { cleared: { adventure: true }, tutorial: 5, adventure: 4, w2: 3 } }); await p.click('#mSolo');

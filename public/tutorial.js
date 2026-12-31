@@ -130,6 +130,7 @@ const Tutor = (() => {
       const p = P(r), d = Math.abs(T.x + T.w / 2 - mid(p)); let k = p.dead ? null : o.key ? o.key(r) : 'go';
       const show = lvl > 0 || (!calm && (o.lead || o.always || (d < 170 && k !== 'go')));
       if (k === 'go') k = d < 12 ? null : T.x + T.w / 2 > mid(p) ? 'right' : 'left';
+      if (r === 'tiger' && riding && (k === 'right' || k === 'left')) k = 'jump';   // ngồi trên đầu Gấu thì trái / phải không có tác dụng: phải nhảy xuống trước
       if (k && show) keys.push([r, k]);
     }
     const close = who.some((r) => Math.abs(T.x + T.w / 2 - mid(P(r))) < 190);

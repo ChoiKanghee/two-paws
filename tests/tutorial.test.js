@@ -92,6 +92,9 @@ describe('Tutorial V2 · gợi ý thông minh', () => {
     const a = brain('T04', { role: 'tiger' }), b = brain('T04', { role: 'tiger', done: true });
     a.sec(10); b.sec(10); assert.equal(a.view().lvl, 1); assert.equal(b.view().lvl, 0); assert.equal(b.view().show, false); assert.equal(b.view(true).lvl, 2);
   });
+  it('Hổ còn ngồi trên đầu Gấu mà phải đi tiếp: chỉ phím nhảy xuống, không chỉ phím không có tác dụng', () => {
+    const b = brain('T04', { role: 'tiger' }); b.put('tiger', 135, 400 - 72 - 60); b.sec(.6); assert.equal(b.e.run('riding'), true); assert.deepEqual(b.view(true).keys, [['tiger', 'jump']]);
+  });
   it('theo vai: Solo nhắc đổi nhân vật; Online người chờ có câu riêng, không bị chỉ phím; cùng thiết bị không có đổi nhân vật', () => {
     const v = brain('T02').sec(9); assert.equal(v.swap, true); assert.match(v.text, /đổi sang Hổ/);
     const w = brain('T02', { mode: 'online', role: 'bear' }).sec(9); assert.equal(w.wait, true); assert.deepEqual(w.keys, []); assert.match(w.text, /Đứng yên/);
