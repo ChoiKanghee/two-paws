@@ -4,6 +4,7 @@
 
 ### Sau v0.6.0
 
+- **Nhân vật V2** (`docs/CHARACTER-POLISH-V2.md`): bỏ vòng tròn dưới chân ở Solo, thay bằng mũi tên kem nhỏ hiện 1,2 giây khi vào màn, đổi vai, hồi sinh và chơi lại. Bóng nằm trên mặt sẽ đáp xuống. Kuma và Tora nhìn nhau, có trái tim khi đứng sát nhau, ngồi nghỉ cạnh nhau, vẫy bạn khi tới đích trước, nhắm mắt khi cụng trần. Hạt tiếp đất theo từng World. Chỉ phần vẽ, không đổi cách chơi, âm thanh hay giao thức Online.
 - **Cảm xúc nhân vật** (P0.2): Gấu và Hổ cười khi vừa cõng nhau và khi bạn hồi sinh, lo khi bạn ngã hoặc ở xa, ngủ gật khi cả hai đứng yên 20 giây, ôm nhau ở lửa trại sau khi thắng. Chỉ phần vẽ V5, không đổi cách chơi hay giao thức Online.
 - **Tải lại trang nhanh và nhẹ hơn** (P0-006): máy chủ trả 304 cho tệp chưa đổi, trình duyệt dùng lại bản đã có. Có bản mới thì vẫn nhận ngay.
 - **Menu và Cài đặt** (P0-003, 004, 005): phím Tab đi vòng trong hộp Cài đặt, không lọt ra nút phía sau. Nút Menu mờ cho tới khi game tải xong. Tệp mã tải lỗi thì hiện "Tải chưa xong" kèm nút Tải lại.

@@ -455,6 +455,8 @@ Chỉ hình, chỉ đọc state (trong `updateMotion` của art-v5.js):
 - QA: `window.__artV5.shake()` (thời gian rung còn lại), `window.__artV5.live()` (số hạt đang sống).
 - Đo `draw()` desktop: W1-02 0,40 / 0,80 ms · W2-01 0,70 / 1,30 · W4-01 0,70 / 1,20 (median / p95), không đổi; phần tính thêm < 0,001 ms.
 
+> Từ Character Polish V2 (`docs/CHARACTER-POLISH-V2.md`): nhìn nhau sau 1 s (trước 0,7 s) và chỉ khi cả hai đứng yên; tim hiện sau 1,5 s đứng sát nhau (trước 4 s), phải tách ra rồi lại gần mới có lại.
+
 ## Cảm xúc nhân vật (P0.2, nhánh `feature/character-emotions`, duyệt 2027-01-01)
 
 Chỉ hình, chỉ đọc state (`updateMotion`, `pose`, `campV5` trong art-v5.js). Online: mỗi máy tự suy ra từ snapshot, không gửi thêm dữ liệu. `?art=legacy` không có.
