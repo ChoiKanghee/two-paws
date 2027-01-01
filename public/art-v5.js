@@ -62,9 +62,10 @@ if (ART.v5) (function () {
   // ---------- CharacterAnimator: trạng thái hiển thị suy ra từ state thật (vị trí, grounded, vy, slam, dash, aj, dead, riding) ----------
   const baseUpdate = updateMotion;
   // Cảm giác chơi (chỉ hình, chỉ đọc state): hạt sáng khi nhặt đồ / tới điểm hẹn, nhìn nhau khi đứng gần, nghiêng người khi đẩy hộp, rung nhẹ khi Gấu dậm
-  let boxPrev = [], fxL = null, fxGotN = 0, fxGot = new Set(), fxCp = [], fxDeaths = 0, shakeT = 0, hugT = 0, hugCd = 0, idleT = 0, prints = [], printL = null;
+  let boxPrev = [], fxL = null, fxGotN = 0, fxGot = new Set(), fxCp = [], fxDeaths = 0, shakeT = 0, hugT = 0, hugCd = 0, hugArm = 1, duoHeart = null, idleT = 0, prints = [], printL = null;
+  const HEART_T = 1.3;   // giây
   // Đổi màn / chơi lại: xoá mọi trạng thái hiệu ứng (biểu cảm nằm trong p.motion do resetMotion gốc dựng lại). Không gọi theo từng snapshot.
-  function fxReset() { boxPrev = []; fxL = null; shakeT = hugT = hugCd = idleT = 0; prints.length = 0; gateK = new WeakMap(); for (const q of POOL) q.on = false; }
+  function fxReset() { boxPrev = []; fxL = null; shakeT = hugT = hugCd = idleT = 0; hugArm = 1; duoHeart = null; prints.length = 0; gateK = new WeakMap(); for (const q of POOL) q.on = false; }
   const baseReset = resetMotion;
   resetMotion = function () { baseReset(); fxReset(); };
   updateMotion = function (dt) {
@@ -83,7 +84,7 @@ if (ART.v5) (function () {
       v.vx += ((Math.abs(raw) > 1500 ? 0 : raw) - v.vx) * (1 - Math.exp(-dt * 18));   // dịch chuyển tức thời (hồi sinh, đổi màn) không tính là chạy
       const aim = Math.abs(v.vx) > 30 ? Math.sign(v.vx) : 0;   // đứng yên → nhìn thẳng (không giữ hướng cũ)
       const g = !!p.grounded || (p === tiger && riding), fx = p.x + p.w / 2, fy = p.y + p.h, o2 = p === bear ? tiger : bear, dx2 = o2.x + o2.w / 2 - fx;
-      const near = !aim && g && !riding && !p.dead && !o2.dead && Math.abs(dx2) < 190 && Math.abs(o2.y + o2.h - fy) < 70;   // đứng yên gần bạn 0,7 s → quay sang nhìn bạn
+      const mv = o2.motion && o2.motion.v5, near = !aim && !(mv && Math.abs(mv.vx) > 30) && g && !!o2.grounded && !riding && !p.dead && !o2.dead && Math.abs(dx2) < 190 && Math.abs(o2.y + o2.h - fy) < 70;   // cả hai đứng yên gần nhau 1 s → quay sang nhìn bạn; một bạn đi là thôi ngay
       v.near = near ? (v.near || 0) + dt : 0;
       const far = Math.abs(dx2) > 450 || Math.abs(o2.y + o2.h - fy) > 220;
       if (far) v.farT = (v.farT || 0) + dt;   // gặp lại: tách xa > 3 s rồi lại gần → cười tít mắt 1,4 s
@@ -96,8 +97,8 @@ if (ART.v5) (function () {
       else if (!p.dead && !aim && g && far && v.farT > 3 && !v.farCd) { v.worry = 2.5; v.farCd = 15; }
       if ((v.dead && !p.dead) || (v.mate && !o2.dead)) { v.joy = Math.max(v.joy, 1); v.worry = 0; }
       v.mate = !!o2.dead;
-      if (aim || !g || p.dead || p.slam || p.dash > 0) still = false;
-      const look = aim || (v.worry > 0 ? .85 * Math.sign(dx2) : v.near > .7 ? .75 * Math.sign(dx2) : 0);
+      if (aim || !g || p.dead || p.slam || p.dash > 0 || p.on >= 0) still = false;   // p.on >= 0: đang đứng trên bè / bệ / bập bênh
+      const look = aim || (v.worry > 0 ? .85 * Math.sign(dx2) : v.near > 1 ? .75 * Math.sign(dx2) : 0);
       v.gaze += (look - v.gaze) * (1 - Math.exp(-dt * (aim ? 16 : 9))); if (!look && Math.abs(v.gaze) < .02) v.gaze = 0;
       let push = 0;   // đẩy hộp: đang đi về phía hộp, hộp sát người và đang chạy cùng chiều
       if (g && aim) for (let i = 0; i < bx.length; i++) {
@@ -139,9 +140,13 @@ if (ART.v5) (function () {
     }
     idleT = still ? idleT + dt : 0;
     if (printL !== L) { printL = L; prints.length = 0; }
-    const bn = bear.motion && bear.motion.v5, tn = tiger.motion && tiger.motion.v5;   // đứng cạnh nhau lâu (> 4 s): một trái tim nhỏ, chờ 15 s mới hiện lại
-    hugCd = Math.max(0, hugCd - dt); hugT = bn && tn && bn.near > 0 && tn.near > 0 ? hugT + dt : 0;
-    if (hugT > 4 && !hugCd) { hugT = 0; hugCd = 15; const a = bear.x + bear.w / 2, b = tiger.x + tiger.w / 2; emit('heart', (a + b) / 2, Math.min(bear.y, tiger.y) - 14, 1, { a: -Math.PI / 2, spread: .25, v: 34, life: 1.6, r: 9, col: '#ff7584' }); }
+    // Đứng sát nhau 1,5 s: một trái tim. Khe giữa hai HÌNH VẼ ≤ 15 px (hình rộng hơn hitbox 27 px cộng hai bên). Sau đó phải tách ra rồi lại gần, và cách ít nhất 12 s.
+    // hugArm: 0 vừa hiện tim, chờ tách ra · 1 vừa vào màn (hai bạn xuất phát sẵn cạnh nhau), chờ ai đó cử động · 2 sẵn sàng
+    const bn = bear.motion && bear.motion.v5, tn = tiger.motion && tiger.motion.v5, gap = Math.max(tiger.x - bear.x - bear.w, bear.x - tiger.x - tiger.w);
+    if (gap > 90 || (hugArm === 1 && bn && tn && Math.abs(bn.vx) + Math.abs(tn.vx) > 30)) hugArm = 2;
+    hugCd = Math.max(0, hugCd - dt); hugT = bn && tn && bn.near > 0 && tn.near > 0 && gap <= 42 && Math.abs(bear.y + bear.h - tiger.y - tiger.h) < 12 && !(bear.on >= 0 || tiger.on >= 0) ? hugT + dt : 0;
+    if (hugT > 1.5 && !hugCd && hugArm === 2 && idleT < 20) { hugArm = 0; hugCd = 12; duoHeart = { x: (bear.x + bear.w / 2 + tiger.x + tiger.w / 2) / 2, y: Math.min(bear.y, tiger.y) - 16, t: 0 }; }
+    if (duoHeart && ((duoHeart.t += dt) > HEART_T || riding || bear.dead || tiger.dead || won)) duoHeart = null;
     const got = ledger && ledger.got ? Object.keys(ledger.got) : [];
     if (fxL !== L) { fxL = L; fxGot = new Set(got); fxGotN = got.length; fxCp = cpHit.slice(); return; }   // đổi màn / vào màn: không bắn hạt cho đồ đã có
     if (got.length !== fxGotN) {
@@ -154,6 +159,8 @@ if (ART.v5) (function () {
   };
 
   const camp = { on: false, t: 9 }, NAP_T = 20;
+
+  const ramp = (t, d) => { const k = Math.max(0, Math.min(1, t / d)); return k * k * (3 - 2 * k); };
   function pose(p, isBear) {
     const m = p.motion || {}, v = m.v5, T = !isBear;
     const o = { t: v ? v.t : now() + (T ? .6 : 0), gaze: 0, sy: 1, sx: 1, lift: 0, lean: 0, eyes: 'open', mouth: 'smile', sleep: false, sweat: false, alpha: 1, pop: 1 };
@@ -259,6 +266,10 @@ if (ART.v5) (function () {
     if (slamAt && slamAt.t > 0) { const e = .5 - slamAt.t; c.save(); c.globalAlpha = Math.min(1, slamAt.t * 2.4); c.strokeStyle = '#ffe2a8'; c.lineWidth = 3.5; c.beginPath(); c.ellipse(slamAt.x, slamAt.y, 20 + e * 150, 4 + e * 16, 0, 0, PI2); c.stroke(); c.restore(); }
     for (const p of [bear, tiger]) { const m = p.motion; if (m && m.puff > 0 && !p.dead) { const e = 1 - m.puff / .35; c.save(); c.globalAlpha = (1 - e) * .6; c.strokeStyle = '#fffbe8'; c.lineWidth = 2.5; c.beginPath(); c.ellipse(m.px, m.py, 8 + e * 22, 3 + e * 6, 0, 0, PI2); c.stroke(); c.restore(); } }
     particles();
+    if (duoHeart) {   // tim giữa hai bạn: phóng nhẹ, bay lên 26 px, mờ dần
+      const k = duoHeart.t / HEART_T, live = motionOn(), pop = live ? ramp(k, .15) * (1 + .18 * S(Math.PI * Math.min(1, k / .3))) : 1;
+      c.save(); c.globalAlpha = Math.min(1, (1 - k) * 3); heart(duoHeart.x, duoHeart.y - (live ? 26 * (1 - (1 - k) * (1 - k)) : 0), .75 * pop, '#ff9fb0'); c.restore();
+    }
   };
   const baseCamp = drawCampScene;
   drawCampScene = function (ctx, opts) {
