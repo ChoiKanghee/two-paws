@@ -1,5 +1,5 @@
 'use strict';
-// Kiểm định P0.1 (docs/audit/p0): test tái hiện các lỗi ĐÃ XÁC NHẬN. P0-001 đã sửa (test hồi quy), P0-002 chưa sửa (`todo`).
+// Kiểm định P0.1 (docs/audit/p0): test tái hiện các lỗi ĐÃ XÁC NHẬN. P0-001 và P0-002 đã sửa (test hồi quy).
 // `todo`: test đang hỏng đúng như báo cáo, không làm đỏ cả bộ. Sửa xong lỗi nào thì bỏ `todo` ở test đó để nó thành test hồi quy thật.
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
@@ -65,9 +65,13 @@ function tab(store) {
   const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
   const a = src.indexOf('function groupInfo('), z = src.indexOf('// Mã bí mật', a);
   assert.ok(a > 0 && z > a, 'app.js đổi cấu trúc: cập nhật mốc cắt');
-  const localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
+  const localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) };
+  const e0 = src.indexOf("addEventListener('storage'"), e1 = src.indexOf('\n});', e0) + 4, c0 = src.indexOf('function clearProgress('), c1 = src.indexOf('\n}', c0) + 2;
+  assert.ok(e0 > 0 && e1 > e0 && c0 > 0 && c1 > c0, 'app.js đổi cấu trúc: cập nhật mốc cắt');
   const GROUPS = [...new Set(LEVELS.map((l) => l.group))].filter((g) => !/lab$/.test(g));
-  return new Function('levels', 'GROUPS', 'PROGRESS_KEY', 'localStorage', 'WORLDS', 'worldOfGroup', 'hasLevels', src.slice(a, z) + '\nreturn { saveWin, progress };')(LEVELS, GROUPS, 'twoPawsProgress', localStorage, [], () => null, () => true);
+  return new Function('levels', 'GROUPS', 'PROGRESS_KEY', 'localStorage', 'WORLDS', 'worldOfGroup', 'hasLevels',
+    'let onStorage, painted = 0; const paintMenuProgress = () => {}, pickMode = "solo", $ = () => ({ hidden: false }), openPicker = () => { painted++; }, addEventListener = (n, f) => { onStorage = f; };\n'
+    + src.slice(a, z) + src.slice(c0, c1) + '\n' + src.slice(e0, e1) + '\nreturn { saveWin, clearProgress, onStorage, get progress() { return progress; }, get painted() { return painted; } };')(LEVELS, GROUPS, 'twoPawsProgress', localStorage, [], () => null, () => true);
 }
 const at = (id) => LEVELS.findIndex((l) => l.id === id);
 
@@ -77,10 +81,29 @@ describe('P0-002 · tiến trình khi mở hai tab', () => {
     for (const id of ['W1-01', 'W1-02', 'W1-03', 'W1-04', 'W1-05']) t.saveWin(at(id));
     assert.equal(tab(store).progress.cleared.adventure, true);
   });
-  it('tab cũ thắng T01 không được xóa World 1 mà tab mới vừa hoàn thành', { todo: 'P0-002 chưa sửa: savePersist ghi đè cả bản cũ trong bộ nhớ của tab' }, () => {
+  it('tab cũ thắng T01 không được xóa World 1 mà tab mới vừa hoàn thành', () => {
     const store = new Map(), old = tab(store), cur = tab(store);
     for (const id of ['W1-01', 'W1-02', 'W1-03', 'W1-04', 'W1-05']) cur.saveWin(at(id));
     old.saveWin(at('T01'));
     assert.equal(tab(store).progress.cleared.adventure, true, 'World 1 mất dấu đã qua, World 2 bị khóa lại');
+    assert.equal(tab(store).progress.tutorial, 1, 'lần thắng của tab cũ cũng được ghi');
+  });
+  it('tab khác lưu hoặc xóa: tab này cập nhật và vẽ lại bảng chọn màn; đã xóa thì không sống lại', () => {
+    const store = new Map(), a = tab(store), b = tab(store);
+    for (const id of ['W1-01', 'W1-02', 'W1-03', 'W1-04', 'W1-05']) b.saveWin(at(id));
+    a.onStorage({ key: 'khác' }); assert.equal(a.painted, 0); assert.ok(!a.progress.cleared.adventure);
+    a.onStorage({ key: 'twoPawsProgress' }); assert.equal(a.painted, 1); assert.equal(a.progress.cleared.adventure, true);
+    b.clearProgress(); a.onStorage({ key: 'twoPawsProgress' }); a.saveWin(at('T01'));
+    const p = tab(store).progress; assert.equal(p.adventure, 0); assert.ok(!p.cleared.adventure); assert.equal(p.tutorial, 1);
+  });
+  it('khách vào giữa chừng thắng W1-05 khi mới mở tới W1-02: World 2 còn mở sau màn kế và sau khi tải lại', () => {
+    const store = new Map(), t = tab(store);
+    for (const id of ['W1-01', 'W1-05', 'W2-01']) t.saveWin(at(id));
+    for (const p of [t.progress, tab(store).progress]) { assert.equal(p.cleared.adventure, true); assert.equal(p.adventure, 4); assert.equal(p.w2, 1); }
+  });
+  it('trình duyệt chặn lưu: tiến trình trong phiên vẫn giữ', () => {
+    const no = () => { throw new Error('chặn'); }, t = tab({ get: no, set: no, delete: no });
+    for (const id of ['W1-01', 'W1-02', 'T01']) t.saveWin(at(id));
+    assert.equal(t.progress.adventure, 2); assert.equal(t.progress.tutorial, 1);
   });
 });

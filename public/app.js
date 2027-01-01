@@ -1095,8 +1095,9 @@ function savePersist() { try { localStorage.setItem(PROGRESS_KEY, JSON.stringify
 function saveWin(i) {   // thắng màn i: mở màn kế trong CÙNG nhóm; thắng màn cuối thì đánh dấu nhóm đã qua (mở World kế tiếp nếu có màn)
   const lv = levels[i], g = groupInfo(lv.group), rel = i - g.start + 1;
   if (!GROUPS.includes(lv.group)) return;
+  try { if (localStorage.getItem(PROGRESS_KEY)) progress = loadProgress(); } catch {}   // tab khác có thể đã lưu mới hơn: cộng vào bản đã lưu, không ghi đè bằng bản cũ của tab này
   if (lv.id === 'T08' && progress.tutorial < g.count - 1) { if (progress.t08 !== 2) { progress.t08 = 2; savePersist(); } return; }   // bản lưu cũ mở sẵn T08: chỉ ghi màn này, T05–T07 vẫn chờ
-  if (rel >= g.count) { if (!progress.cleared[lv.group]) { progress.cleared[lv.group] = true; savePersist(); } return; }
+  if (rel >= g.count) { if (!progress.cleared[lv.group]) { progress[lv.group] = g.count - 1; progress.cleared[lv.group] = true; savePersist(); } return; }   // mở hết nhóm: khách Online vào giữa chừng có thể thắng màn cuối trước, loadProgress sẽ bỏ dấu 'đã qua' nếu còn màn chưa mở
   if (rel <= progress[lv.group]) return;
   progress[lv.group] = rel;
   if (lv.group === 'tutorial' && rel === g.count - 1 && progress.t08 === 2) progress.cleared.tutorial = true;   // đủ cả 8 màn
@@ -1146,6 +1147,13 @@ function clearProgress() {
   try { localStorage.removeItem(PROGRESS_KEY); } catch {}
   paintMenuProgress();
 }
+// Tab khác vừa lưu hoặc xóa tiến trình (key null = xóa cả kho): cập nhật tab này và bảng chọn màn đang mở.
+addEventListener('storage', (e) => {
+  if (e.key !== PROGRESS_KEY && e.key !== null) return;
+  progress = loadProgress();
+  paintMenuProgress();
+  if (!$('picker').hidden) openPicker(pickMode);
+});
 const progressText = () => GROUPS.filter((g) => g === 'tutorial' || worldOpen(worldOfGroup(g)))
   .map((g) => (g === 'tutorial' ? 'Tutorial ' : 'World ' + worldOfGroup(g).n + ' ') + (progress[g] + 1) + '/' + groupInfo(g).count).join(' · ');
 function paintMenuProgress() {

@@ -1,6 +1,6 @@
 # 04 · Danh sách lỗi
 
-Chỉ gồm lỗi đã tái hiện được trên commit `4ae3e99`. Đợt audit không sửa lỗi nào; **P0-001 đã sửa sau đó**.
+Chỉ gồm lỗi đã tái hiện được trên commit `4ae3e99`. Đợt audit không sửa lỗi nào; **P0-001 và P0-002 đã sửa sau đó**.
 
 | ID | Lỗi | Severity | Priority |
 |---|---|---|---|
@@ -61,6 +61,10 @@ Chạy lại toàn bộ 28 lời giải, `replay`, `physics-edge`, `engine-parit
 ---
 
 ## [P0-002] Mở hai tab: tab cũ xóa mất tiến trình của tab mới
+
+> **Đã sửa** ở nhánh `fix/p0-002-two-tabs`: mỗi lần thắng, tab đọc lại bản đã lưu rồi mới cộng; tab khác lưu hoặc xóa thì tab này tự cập nhật. Không lấy giá trị lớn hơn như gợi ý bên dưới, để "Xóa tiến trình" vẫn xóa được. Ảnh sau khi sửa (hai tab Chrome thật): `evidence/fix-two-tabs.jpg`.
+>
+> Sửa cùng lúc một lỗi tìm thấy sau audit: khách vào phòng Online đang ở W1-05 khi mới mở tới W1-02, thắng màn đó thì World 2 mở, nhưng tải lại trang là khóa lại. Nay thắng màn cuối thì cả World được ghi là đã mở hết. Test hồi quy: `tests/audit-p0.test.js`.
 
 - Environment: máy chủ local `node server.js`, bản y hệt `main`
 - Build/Commit: v0.6.0 · `4ae3e99`
