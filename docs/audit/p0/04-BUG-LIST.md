@@ -1,6 +1,6 @@
 # 04 · Danh sách lỗi
 
-Chỉ gồm lỗi đã tái hiện được trên commit `4ae3e99`. Đợt audit không sửa lỗi nào; **P0-001 đến P0-005 đã sửa sau đó**.
+Chỉ gồm lỗi đã tái hiện được trên commit `4ae3e99`. Đợt audit không sửa lỗi nào; **cả sáu lỗi P0-001 đến P0-006 đã sửa sau đó**.
 
 | ID | Lỗi | Severity | Priority |
 |---|---|---|---|
@@ -243,6 +243,8 @@ Khởi động, điều hướng bàn phím, link mời.
 ---
 
 ## [P0-006] Mỗi lần tải lại trang phải tải lại toàn bộ mã (khoảng 500 KB)
+
+> **Đã sửa** ở nhánh `fix/p0-006-etag`: máy chủ gửi `ETag` và trả 304 khi tệp chưa đổi. Đo bằng Chrome trên máy (chưa nén): tải lại giảm từ 1238 KB xuống 5 KB. ETag băm từ nội dung lúc trả, không tính một lần lúc khởi động như gợi ý bên dưới, để sửa tệp khi máy chủ đang chạy vẫn nhận bản mới. Test hồi quy: `tests/integration.py`.
 
 - Environment: máy chủ local `node server.js`, bản y hệt `main`
 - Build/Commit: v0.6.0 · `4ae3e99`

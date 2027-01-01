@@ -64,6 +64,16 @@ try:
  for path,kind in (('/style.css','text/css'),('/levels.js','text/javascript'),('/engine.js','text/javascript'),('/game.js','text/javascript'),('/app.js','text/javascript'),('/audio.js','text/javascript')):
   r=get(path);assert r.status==200 and r.headers['Content-Type'].startswith(kind) and r.headers['X-Content-Type-Options']=='nosniff' and 'Content-Security-Policy' not in r.headers,path
  passed('static files served with correct types')
+ import hashlib,base64
+ def cond(path,tag):
+  c=http.client.HTTPConnection('127.0.0.1',port,timeout=3);c.request('GET',path,headers={'If-None-Match':tag});r=c.getresponse();b=r.read();c.close();return r.status,r.headers,b
+ for path,file in (('/','index.html'),('/app.js','app.js'),('/style.css','style.css'),('/favicon.ico','brand/icons/favicon.ico')):
+  src=open(os.path.join(root,'public',*file.split('/')),'rb').read();want='"'+base64.urlsafe_b64encode(hashlib.sha1(src).digest()).decode().rstrip('=')+'"'
+  st,h,b=raw(path);assert st==200 and b==src and h['ETag']=='W/'+want,path
+  for tag in ('W/'+want,want,'"x", W/'+want):   # proxy có thể thêm / bỏ W/
+   st,h,b=cond(path,tag);assert st==304 and b==b'' and h['ETag']=='W/'+want and h['Cache-Control']=='no-cache' and ('Content-Security-Policy' in h)==(path=='/'),(path,tag)
+  st,h,b=cond(path,'W/"ban-cu"');assert st==200 and b==src,path
+ passed('unchanged files answer 304, changed files are sent in full')
  r=get('/audio/Map.mp3');assert r.status==200 and r.headers['Content-Type']=='audio/mpeg' and 'max-age' in r.headers['Cache-Control'] and len(r.read())>1000;passed('audio files served')
  class NoRedirect(urllib.request.HTTPRedirectHandler):
   def redirect_request(self,*a,**k):return None

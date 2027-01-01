@@ -4,6 +4,7 @@
 
 ### Sau v0.6.0
 
+- **Tải lại trang nhanh và nhẹ hơn** (P0-006): máy chủ trả 304 cho tệp chưa đổi, trình duyệt dùng lại bản đã có. Có bản mới thì vẫn nhận ngay.
 - **Menu và Cài đặt** (P0-003, 004, 005): phím Tab đi vòng trong hộp Cài đặt, không lọt ra nút phía sau. Nút Menu mờ cho tới khi game tải xong. Tệp mã tải lỗi thì hiện "Tải chưa xong" kèm nút Tải lại.
 - **Không còn mất tiến trình khi mở game ở hai tab** (P0-002): mỗi lần thắng được cộng vào bản đã lưu mới nhất, các tab tự cập nhật theo nhau. Khách Online vào giữa chừng rồi thắng màn cuối của World thì World kế không bị khóa lại khi tải lại trang.
 - **Trần và tường chặn cả Hổ đang được cõng** (P0-001): Gấu dừng trước lối thấp cho tới khi Hổ xuống. Hổ không còn chìm vào vách rồi văng sang bên kia.
