@@ -160,7 +160,39 @@ if (ART.v5) (function () {
 
   const camp = { on: false, t: 9 }, NAP_T = 20;
 
+  // ---------- Character Polish V2 (docs/CHARACTER-POLISH-V2.md): chờ bạn ở đích, nhún khi đổi vai, cụng trần, nghỉ cạnh nhau. Chỉ đọc state, mỗi máy tự suy ra. ----------
+  const WAVE_AT = 3, WAVE_T = 1.5, WAVE_GAP = 11.5, PICK_T = .22, BUMP_T = .2;
   const ramp = (t, d) => { const k = Math.max(0, Math.min(1, t / d)); return k * k * (3 - 2 * k); };
+  const waveOf = (w) => { const t = w < WAVE_AT ? 9 : (w - WAVE_AT) % WAVE_GAP; return t < WAVE_T ? t / WAVE_T : -1; };   // tiến độ cú vẫy 0–1; -1: không vẫy
+  function risky(p) {   // vật nguy hiểm của engine đang ở sát bên (nới khung 40 px): không ngồi nghỉ
+    const q = { ...p, x: p.x - 40, y: p.y - 40, w: p.w + 80, h: p.h + 40 };
+    return !!obHazard(q) || spikesList().some((s) => q.x + q.w > s.x && q.x < s.x + s.w && p.y + p.h > ground - 12);
+  }
+  let pickR = null, pickL = null;
+  const feelUpdate = updateMotion;
+  updateMotion = function (dt) {
+    feelUpdate(dt);
+    const swapped = pickR && markerRole && markerRole !== pickR && pickL === L; pickR = markerRole; pickL = L;
+    let hold = miniOn(); if (hold) { hugT = 0; duoHeart = null; }   // mini game: không tim, không nghỉ
+    const open = !won && !hold && unlocked() && cpHit.every(Boolean);
+    for (const p of [bear, tiger]) {
+      const v = p.motion && p.motion.v5; if (!v) continue;
+      const o2 = p === bear ? tiger : bear, air = !p.grounded && !p.dead;
+      v.pick = swapped && p === (markerRole === 'bear' ? bear : tiger) ? PICK_T : Math.max(0, (v.pick || 0) - dt);   // đặt lại, không cộng dồn
+      // Cụng trần: đang bay lên mà engine dừng ngay (đỉnh cú nhảy thì vận tốc giảm dần) VÀ đầu đang chạm đáy một vật rắn. Cõng nhau: Hổ là người cụng.
+      v.bump = Math.max(0, (v.bump || 0) - dt);
+      const top = p === bear && riding ? tiger : p;
+      if (air && !(p === tiger && riding) && v.up < -60 && p.vy >= 0 && !(p.dash > 0) && !p.slam && [...solids(), ...boxAll()].some((q) => Math.abs(top.y - q.y - q.h) < 3 && top.x + top.w > q.x && top.x < q.x + q.w)) {
+        const tv = top.motion && top.motion.v5; if (tv) tv.bump = BUMP_T; if (motionOn()) emit('spark', top.x + top.w / 2, top.y, 2, { a: 0, spread: PI2, v: 60, life: .25, r: 1.5, dx: 16, col: '#fff2b0' });
+      }
+      v.up = air ? p.vy : 0;
+      // Chờ ở đích: mình đứng yên trong vùng đích, đủ điều kiện về đích, chỉ còn thiếu bạn
+      v.wait = open && p.grounded && !riding && !o2.dead && Math.abs(v.vx) < 30 && inZone(p, goalX(), 120) && !inZone(o2, goalX(), 120) ? (v.wait || 0) + dt : 0;
+      if (v.wait) { v.worry = 0; hold = true; if (v.wait > 1.5) { const d = .8 * Math.sign(o2.x + o2.w / 2 - p.x - p.w / 2); v.gaze += (d - v.gaze) * (1 - Math.exp(-dt * 9)); } }   // đang chờ thì không lo vì bạn ở xa
+    }
+    if (hold || (idleT > 3 && !riding && (risky(bear) || risky(tiger)))) idleT = 0;
+  };
+
   function pose(p, isBear) {
     const m = p.motion || {}, v = m.v5, T = !isBear;
     const o = { t: v ? v.t : now() + (T ? .6 : 0), gaze: 0, sy: 1, sx: 1, lift: 0, lean: 0, eyes: 'open', mouth: 'smile', sleep: false, sweat: false, alpha: 1, pop: 1 };
@@ -188,8 +220,21 @@ if (ART.v5) (function () {
     if (T && p.dash > 0) { o.sx = 1.22; o.sy = .9; o.lift = 0; }
     if (v.spawn > 0) { const e = 1 - v.spawn / .65, s = 1.70158; o.alpha = Math.min(1, e * 2.2); o.pop = 1 + (s + 1) * Math.pow(e - 1, 3) + s * Math.pow(e - 1, 2); }
     if (v.joy > 0 && o.eyes === 'open') { o.eyes = 'happy'; o.mouth = 'open'; }
+    if (v.bump > 0 && !p.slam && !(p.dash > 0)) { o.eyes = 'shut'; o.sy -= .07 * S(Math.PI * v.bump / BUMP_T); }   // cụng trần
     if (o.eyes === 'open' && v.worry > 0 && g && !p.slam && !(p.dash > 0)) { o.eyes = 'worry'; o.mouth = 'sad'; }
-    if (o.eyes === 'open' && idleT > NAP_T && L !== HERO_L) { o.eyes = 'shut'; o.mouth = 'none'; o.sleep = true; o.sy -= .13 * Math.min(1, (idleT - NAP_T) * 2); }
+    const calm = o.eyes === 'open' && g && !moving && !riding && v.landT > .5 && !v.spawn && !v.worry, live = motionOn();
+    if (calm && v.wait > 1.5) {   // chờ bạn ở đích: cười, rồi vẫy 3 nhịp kèm nhún nhẹ
+      const k = waveOf(v.wait), up = k < 0 ? 0 : ramp(Math.min(k, 1 - k), .15);
+      if (v.wait < WAVE_AT || up) o.eyes = 'happy';
+      if (up) { o.wave = { k: up, a: live ? .45 * S(k * PI2 * 3) : 0 }; if (live) o.sy += .02 * S(k * PI2 * 3) * up; }
+    } else if (calm && v.pick > 0 && live) o.sy -= .045 * S(Math.PI * v.pick / PICK_T);   // vừa được chọn: nhún một nhịp
+    else if (calm && idleT > 3 && L !== HERO_L) {   // nghỉ: 3 s nhìn quanh → 8 s nghiêng người → 15 s ngồi cạnh nhau → 20 s ngủ gật
+      const duo = v.near > 0, d = duo ? Math.sign(v.gaze) : S((idleT - 8) * .9 + (T ? 2 : 0));
+      if (live && !duo && idleT < 8) o.gaze += .55 * S((idleT - 3) * PI2 / 5);
+      if (live) o.lean += .05 * d * ramp(idleT - 8, 1);
+      if (duo) { o.sit = ramp(idleT - 15, .8); o.sy -= .1 * o.sit; }
+    }
+    if (o.eyes === 'open' && idleT > NAP_T && L !== HERO_L) { o.eyes = 'shut'; o.mouth = 'none'; o.sleep = true; o.sy -= (o.sit ? .03 : .13) * Math.min(1, (idleT - NAP_T) * 2); }
     if (o.eyes === 'open' && t % 3.6 > 3.46) o.eyes = 'blink';
     o.sy = Math.max(.7, Math.min(1.25, o.sy));
     return o;
@@ -203,10 +248,12 @@ if (ART.v5) (function () {
     const ts = 1 - 2 * Math.max(gz, 0);
     if (T) { c.save(); c.translate(32 * ts, -15); c.scale(ts, 1); c.rotate(.23 * S(t * 4) + .14 * Math.abs(gz) * S(t * 13) + (o.sleep ? .46 : 0)); strokeP('M0 0Q34 7 29 -23', '#f49a33', 12); strokeP('M29 -23L29 -19', dark, 12); strokeP('M26 -6L24 -4', dark, 6); c.restore(); }
     for (const k of [-1, 1]) { c.save(); c.translate(28 * k, -76); c.rotate(k * .33 + .045 * S(u)); oval(0, 0, 11, 12, paw); oval(0, 1, 7, 7.5, T ? '#fff0bc' : '#83452f'); oval(0, 2, 4.7, 4, '#ffb19788'); c.restore(); }
+    if (o.wave) { const k = gz < 0 ? -1 : 1; c.save(); c.translate(40 * k, -36); c.rotate(k * (.62 + o.wave.a)); oval(0, -17 * o.wave.k, 9.5, 14, paw); oval(0, -22 * o.wave.k, 5, 4.6, '#ffb197'); c.restore(); }   // vẫy: chân trước ló ra cạnh thân, phía đang nhìn (đuôi ở phía kia)
     c.fillStyle = T ? lg('coatT', -82, -2, ['#ffdc81', '#f39837']) : lg('coatB', -82, -2, ['#d9a372', '#a96443']); c.fill(P(BODY));
     oval(-16, -73, 7, 2.4, '#fff7d846', -.33);
     if (T) { for (const k of [-1, 1]) { strokeP('M' + (k * 11) + ' -77l' + (-k * 2) + ' 10', dark, 5); for (let j = 0; j < 2; j++) strokeP('M' + k * (39 + j * 2) + ' ' + (-51 + j * 10) + 'l' + (-k * 7) + ' 2', dark, 4.6); } strokeP('M0 -78v14', dark, 5); }
     oval(0, -19, 23, 16, lg('belly', -36, -4, ['#fff5d9', '#ffdfaa']));
+    if (o.sit) for (const k of [-1, 1]) oval(k * 15, -2.5, 9 * o.sit, 5 * o.sit, paw);   // ngồi: hai bàn chân duỗi ra trước
     c.save(); c.translate(gz * 5, 0);   // mắt + mũi + mõm nhìn theo hướng chạy; thân không xoay
     oval(0, -35, 12, 9, '#fff0d1');
     for (const k of [-1, 1]) {
@@ -1571,5 +1618,5 @@ if (ART.v5) (function () {
 
   const baseDraw = draw;
   draw = function () { const a = performance.now(); baseDraw(); ft[fi++ % ft.length] = performance.now() - a; };
-  window.__artV5 = { mood: (p) => { const o = pose(p, p === bear); return o.sleep ? 'sleep' : o.eyes; }, hug: hugK, shake: () => shakeT, live: () => POOL.filter((q) => q.on).length, prints: () => prints.length, stats() { const a = [...ft].filter((x) => x > 0).sort((x, y) => x - y); return { n: a.length, med: a[a.length >> 1], p95: a[Math.floor(a.length * .95)], caches: [...caches.values()].map((e) => e.cv.width + 'x' + e.cv.height) }; } };
+  window.__artV5 = { mood: (p) => { const o = pose(p, p === bear); return o.sleep ? 'sleep' : o.eyes; }, hug: hugK, shake: () => shakeT, live: () => POOL.filter((q) => q.on).length, heart: () => duoHeart, idle: () => idleT, pose: (p) => pose(p, p === bear), prints: () => prints.length, stats() { const a = [...ft].filter((x) => x > 0).sort((x, y) => x - y); return { n: a.length, med: a[a.length >> 1], p95: a[Math.floor(a.length * .95)], caches: [...caches.values()].map((e) => e.cv.width + 'x' + e.cv.height) }; } };
 })();
