@@ -4,6 +4,7 @@
 
 ### Sau v0.6.0
 
+- **Menu và Cài đặt** (P0-003, 004, 005): phím Tab đi vòng trong hộp Cài đặt, không lọt ra nút phía sau. Nút Menu mờ cho tới khi game tải xong. Tệp mã tải lỗi thì hiện "Tải chưa xong" kèm nút Tải lại.
 - **Không còn mất tiến trình khi mở game ở hai tab** (P0-002): mỗi lần thắng được cộng vào bản đã lưu mới nhất, các tab tự cập nhật theo nhau. Khách Online vào giữa chừng rồi thắng màn cuối của World thì World kế không bị khóa lại khi tải lại trang.
 - **Trần và tường chặn cả Hổ đang được cõng** (P0-001): Gấu dừng trước lối thấp cho tới khi Hổ xuống. Hổ không còn chìm vào vách rồi văng sang bên kia.
 - **Tutorial V2** (`docs/TUTORIAL-V2.md`): 8 màn mới, mỗi màn dạy đúng một việc, T08 tổng hợp. Gợi ý theo diễn biến thật (đứng yên 8 / 15 giây, hụt 3 / 5 lần), chỉ đúng vật và đúng phím của từng chế độ. Nút 💡 trong Tutorial mở cách làm và Xem mẫu. Xong T08 đi thẳng sang World 1; Online chờ cả hai sẵn sàng. Tiến trình cũ được giữ, không khóa lại màn đã mở. World 1–4, vật lý và engine không đổi.

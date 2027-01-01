@@ -1271,12 +1271,12 @@ $('pkClear').onclick = () => {   // xóa là không hoàn lại được: bấm 
 addEventListener('keydown', (e) => { if (e.code === 'Escape' && !$('picker').hidden) { e.preventDefault(); closePicker(); } });
 
 // Giữ phím Tab trong hộp thoại đang mở (aria-modal): không cho focus lọt ra nút HUD/menu phía sau.
-const MODALS = ['keypad', 'notice', 'confirm', 'pause', 'picker'];   // thứ tự ưu tiên: hộp nằm trên cùng trước
+const MODALS = ['keypad', 'notice', 'settings', 'confirm', 'pause', 'picker'];   // thứ tự ưu tiên: hộp nằm trên cùng trước
 addEventListener('keydown', (e) => {
   if (e.key !== 'Tab') return;
   const id = MODALS.find((m) => !$(m).hidden);
   if (!id) return;
-  const items = [...$(id).querySelectorAll('button, input, a[href], summary')].filter((el) => !el.disabled && el.offsetParent);
+  const items = [...$(id).querySelectorAll('button, input, select, a[href], summary')].filter((el) => !el.disabled && el.offsetParent);
   if (!items.length) return;
   e.preventDefault();
   const i = items.indexOf(document.activeElement);
@@ -2079,4 +2079,7 @@ if (validRoom(saved)) {   // phiên đã xác nhận được ưu tiên; lần �
   whenReady(() => (inviteOk && inviteCode !== s.code ? askInvite(s) : resumeSaved(s)));
 }
 else { if (saved) forgetRoom(); if (pending) whenReady(() => resumePending(pending)); else openInvite(); }
+window.ktReady = typeof Sound === 'object' && typeof Tutor === 'object';   // thiếu một trong hai thì tới đây vẫn không lỗi, nhưng vào màn là đứng. Các tệp khác thiếu thì app.js đã dừng ở trên.
+// Mọi nút đã nối xong: mở Menu (index.html khóa sẵn). Chưa tới được đây thì mobile-intro.js báo tải chưa xong
+if (window.ktReady) for (const b of document.querySelectorAll('#screen-menu button')) b.disabled = false;
 requestAnimationFrame(loop);

@@ -1,5 +1,5 @@
 'use strict';
-// Kiểm định P0.1 (docs/audit/p0): test tái hiện các lỗi ĐÃ XÁC NHẬN. P0-001 và P0-002 đã sửa (test hồi quy).
+// Kiểm định P0.1 (docs/audit/p0): test tái hiện các lỗi ĐÃ XÁC NHẬN. P0-001 đến P0-005 đã sửa (test hồi quy).
 // `todo`: test đang hỏng đúng như báo cáo, không làm đỏ cả bộ. Sửa xong lỗi nào thì bỏ `todo` ở test đó để nó thành test hồi quy thật.
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
@@ -105,5 +105,48 @@ describe('P0-002 · tiến trình khi mở hai tab', () => {
     const no = () => { throw new Error('chặn'); }, t = tab({ get: no, set: no, delete: no });
     for (const id of ['W1-01', 'W1-02', 'T01']) t.saveWin(at(id));
     assert.equal(t.progress.adventure, 2); assert.equal(t.progress.tutorial, 1);
+  });
+});
+
+// Ba lỗi giao diện: chạy đúng đoạn mã của app.js / mobile-intro.js với DOM giả tối thiểu.
+const pub = (f) => fs.readFileSync(path.join(__dirname, '..', 'public', f), 'utf8').replace(/\r\n/g, '\n');
+const cut = (src, from, to) => { const a = src.indexOf(from), z = src.indexOf(to, a); assert.ok(a >= 0 && z > a, 'mã đổi cấu trúc: cập nhật mốc cắt ' + from); return src.slice(a, z + to.length); };
+
+describe('P0-003 · phím Tab đi vòng trong hộp Cài đặt', () => {
+  it('Cài đặt mở trên Tạm dừng: Tab / Shift+Tab chỉ đi trong Cài đặt, kể cả ô chọn; thông báo nằm trên thì được ưu tiên', () => {
+    const doc = { activeElement: null }, box = {};
+    for (const id of ['keypad', 'notice', 'settings', 'confirm', 'pause', 'picker']) {
+      const els = ['input', 'select', 'button'].map((tag) => ({ id, tag, disabled: false, offsetParent: {}, focus() { doc.activeElement = this; } }));
+      box[id] = { hidden: true, querySelectorAll: (q) => els.filter((e) => q.split(', ').includes(e.tag)) };
+    }
+    let key; new Function('$', 'document', 'addEventListener', cut(pub('app.js'), 'const MODALS = ', '\n}, true);'))((id) => box[id], doc, (n, f) => { key = f; });
+    const tab = (shiftKey) => { let stop = false; key({ key: 'Tab', shiftKey, preventDefault() { stop = true; } }); assert.ok(stop); return doc.activeElement.id + ':' + doc.activeElement.tag; };
+    box.pause.hidden = box.settings.hidden = false;
+    assert.deepEqual([tab(), tab(), tab(), tab(), tab(true)], ['settings:input', 'settings:select', 'settings:button', 'settings:input', 'settings:button']);
+    box.notice.hidden = false; assert.equal(tab().split(':')[0], 'notice');
+    box.notice.hidden = box.settings.hidden = true; assert.equal(tab().split(':')[0], 'pause');
+  });
+});
+
+describe('P0-004 · P0-005 · Menu khi chưa tải xong', () => {
+  it('nút Menu khóa sẵn trong HTML; app.js mở sau khi nối xong mọi nút', () => {
+    const btns = cut(pub('index.html'), 'id="screen-menu"', '</section>').match(/<button[^>]*>/g), app = pub('app.js');
+    assert.equal(btns.length, 6); for (const b of btns) assert.match(b, / disabled>/);
+    const at = app.indexOf('window.ktReady = '); assert.ok(at > app.lastIndexOf("$('m"), 'mở khóa trước khi nối xong');
+    for (const [sound, tutor] of [[{}, {}], [undefined, {}], [{}, undefined]]) {   // thiếu audio.js / tutorial.js: vào màn là đứng, nên coi như chưa tải xong
+      const fake = btns.map(() => ({ disabled: true })), win = {}, ok = !!(sound && tutor);
+      new Function('window', 'document', 'Sound', 'Tutor', cut(app, 'window.ktReady = ', 'b.disabled = false;'))(win, { querySelectorAll: (q) => (q === '#screen-menu button' ? fake : []) }, sound, tutor);
+      assert.equal(win.ktReady, ok); assert.ok(fake.every((b) => b.disabled === !ok));
+    }
+  });
+  it('app.js không chạy tới cuối: báo "Tải chưa xong" kèm nút tải lại; chạy tới thì không báo', () => {
+    for (const ready of [true, undefined]) {
+      const els = {}; let run, reloads = 0;
+      const doc = { getElementById: (id) => (els[id] ||= { hidden: true, focus() {} }), addEventListener: (n, f) => { assert.equal(n, 'DOMContentLoaded'); run = f; } };
+      new Function('window', 'document', 'location', cut(pub('mobile-intro.js'), "document.addEventListener('DOMContentLoaded'", '\n  });'))({ ktReady: ready }, doc, { reload() { reloads++; } });
+      run();
+      if (ready) { assert.deepEqual(els, {}); continue; }
+      assert.equal(els.notice.hidden, false); assert.equal(els.nTitle.textContent, 'Tải chưa xong'); els.nOk.onclick(); assert.equal(reloads, 1);
+    }
   });
 });

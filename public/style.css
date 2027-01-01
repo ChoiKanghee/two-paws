@@ -26,7 +26,7 @@ h1,h2,h3,p{margin:0}
 .btn.primary:active{background:#3f6148}
 .btn.small{padding:6px 12px;font-size:14px;min-height:40px;border-radius:12px}
 .btn.wide{width:100%}
-.btn[disabled]{opacity:.55;pointer-events:none}
+.btn[disabled],.choice[disabled]{opacity:.55;pointer-events:none}
 
 /* ---- Menu ---- */
 .menu-grid{margin:auto;width:min(100%,940px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr);gap:clamp(16px,4vw,48px);align-items:center}
