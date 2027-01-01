@@ -61,9 +61,9 @@ if (ART.v5) (function () {
   // ---------- CharacterAnimator: trạng thái hiển thị suy ra từ state thật (vị trí, grounded, vy, slam, dash, aj, dead, riding) ----------
   const baseUpdate = updateMotion;
   // Cảm giác chơi (chỉ hình, chỉ đọc state): hạt sáng khi nhặt đồ / tới điểm hẹn, nhìn nhau khi đứng gần, nghiêng người khi đẩy hộp, rung nhẹ khi Gấu dậm
-  let boxPrev = [], fxL = null, fxGotN = 0, fxGot = new Set(), fxCp = [], fxDeaths = 0, shakeT = 0, hugT = 0, hugCd = 0, prints = [], printL = null;
+  let boxPrev = [], fxL = null, fxGotN = 0, fxGot = new Set(), fxCp = [], fxDeaths = 0, shakeT = 0, hugT = 0, hugCd = 0, idleT = 0, prints = [], printL = null;
   // Đổi màn / chơi lại: xoá mọi trạng thái hiệu ứng (biểu cảm nằm trong p.motion do resetMotion gốc dựng lại). Không gọi theo từng snapshot.
-  function fxReset() { boxPrev = []; fxL = null; shakeT = hugT = hugCd = 0; prints.length = 0; gateK = new WeakMap(); for (const q of POOL) q.on = false; }
+  function fxReset() { boxPrev = []; fxL = null; shakeT = hugT = hugCd = idleT = 0; prints.length = 0; gateK = new WeakMap(); for (const q of POOL) q.on = false; }
   const baseReset = resetMotion;
   resetMotion = function () { baseReset(); fxReset(); };
   updateMotion = function (dt) {
@@ -73,6 +73,7 @@ if (ART.v5) (function () {
     baseUpdate(dt);
     const bx = typeof boxAll === 'function' ? boxAll() : [], bmv = bx.map((q, i) => q.x - (boxPrev[i] === undefined ? q.x : boxPrev[i]));
     boxPrev = bx.map((q) => q.x); shakeT = Math.max(0, shakeT - dt);
+    let still = true;   // cả hai đứng yên: đủ NAP_T giây thì ngủ gật, một bạn cử động là thức cả hai
     for (const p of [bear, tiger]) {
       const m = p.motion; if (!m) continue;
       const v = m.v5 || (m.v5 = { t: p === tiger ? .6 : 0, px: p.x, vx: 0, gaze: 0, run: 0, dead: !!p.dead, spawn: 0, wasG: true, landT: 9, landA: 0, fallT: 0, vy: 0, aj: p.aj | 0, slam: false, ride: riding, dash: false });
@@ -83,10 +84,19 @@ if (ART.v5) (function () {
       const g = !!p.grounded || (p === tiger && riding), fx = p.x + p.w / 2, fy = p.y + p.h, o2 = p === bear ? tiger : bear, dx2 = o2.x + o2.w / 2 - fx;
       const near = !aim && g && !riding && !p.dead && !o2.dead && Math.abs(dx2) < 190 && Math.abs(o2.y + o2.h - fy) < 70;   // đứng yên gần bạn 0,7 s → quay sang nhìn bạn
       v.near = near ? (v.near || 0) + dt : 0;
-      if (Math.abs(dx2) > 450 || Math.abs(o2.y + o2.h - fy) > 220) v.farT = (v.farT || 0) + dt;   // gặp lại: tách xa > 3 s rồi lại gần → cười tít mắt 1,4 s
+      const far = Math.abs(dx2) > 450 || Math.abs(o2.y + o2.h - fy) > 220;
+      if (far) v.farT = (v.farT || 0) + dt;   // gặp lại: tách xa > 3 s rồi lại gần → cười tít mắt 1,4 s
       else if (Math.abs(dx2) < 190) { if (v.farT > 3 && !p.dead && !o2.dead) v.joy = 1.4; v.farT = 0; }
       v.joy = Math.max(0, (v.joy || 0) - dt);
-      const look = aim || (v.near > .7 ? .75 * Math.sign(dx2) : 0);
+      // Cảm xúc (P0.2): cười 1 s khi vừa cõng nhau (nghỉ 6 s để nhảy lên xuống liên tục không cười mãi) / khi bạn vừa hồi sinh; lo khi bạn vừa ngã, hoặc đứng yên lúc bạn ở xa > 3 s (2,5 s rồi nghỉ 15 s)
+      v.rideCd = Math.max(0, (v.rideCd || 0) - dt); v.farCd = Math.max(0, (v.farCd || 0) - dt); v.worry = Math.max(0, (v.worry || 0) - dt);
+      if (riding && !v.ride && !v.rideCd) { v.joy = Math.max(v.joy, 1); v.rideCd = 6; }
+      if (!p.dead && o2.dead) v.worry = Math.max(v.worry, .3);
+      else if (!p.dead && !aim && g && far && v.farT > 3 && !v.farCd) { v.worry = 2.5; v.farCd = 15; }
+      if ((v.dead && !p.dead) || (v.mate && !o2.dead)) { v.joy = Math.max(v.joy, 1); v.worry = 0; }
+      v.mate = !!o2.dead;
+      if (aim || !g || p.dead || p.slam || p.dash > 0) still = false;
+      const look = aim || (v.worry > 0 ? .85 * Math.sign(dx2) : v.near > .7 ? .75 * Math.sign(dx2) : 0);
       v.gaze += (look - v.gaze) * (1 - Math.exp(-dt * (aim ? 16 : 9))); if (!look && Math.abs(v.gaze) < .02) v.gaze = 0;
       let push = 0;   // đẩy hộp: đang đi về phía hộp, hộp sát người và đang chạy cùng chiều
       if (g && aim) for (let i = 0; i < bx.length; i++) {
@@ -120,6 +130,7 @@ if (ART.v5) (function () {
         if (v.stepD > (p === bear ? 34 : 26)) { v.stepD = 0; v.foot = !v.foot; prints.push({ x: fx + (v.foot ? 1 : -1) * p.w * .12, y: v.foot ? 2.5 : 5, w: p === bear ? 7.5 : 5.5, t: now() }); if (prints.length > 48) prints.shift(); }
       }
     }
+    idleT = still ? idleT + dt : 0;
     if (printL !== L) { printL = L; prints.length = 0; }
     const bn = bear.motion && bear.motion.v5, tn = tiger.motion && tiger.motion.v5;   // đứng cạnh nhau lâu (> 4 s): một trái tim nhỏ, chờ 15 s mới hiện lại
     hugCd = Math.max(0, hugCd - dt); hugT = bn && tn && bn.near > 0 && tn.near > 0 ? hugT + dt : 0;
@@ -135,7 +146,7 @@ if (ART.v5) (function () {
     fxCp = cpHit.slice();
   };
 
-  const camp = { on: false, t: 9 };
+  const camp = { on: false, t: 9 }, NAP_T = 20;
   function pose(p, isBear) {
     const m = p.motion || {}, v = m.v5, T = !isBear;
     const o = { t: v ? v.t : now() + (T ? .6 : 0), gaze: 0, sy: 1, sx: 1, lift: 0, lean: 0, eyes: 'open', mouth: 'smile', sleep: false, sweat: false, alpha: 1, pop: 1 };
@@ -163,6 +174,8 @@ if (ART.v5) (function () {
     if (T && p.dash > 0) { o.sx = 1.22; o.sy = .9; o.lift = 0; }
     if (v.spawn > 0) { const e = 1 - v.spawn / .65, s = 1.70158; o.alpha = Math.min(1, e * 2.2); o.pop = 1 + (s + 1) * Math.pow(e - 1, 3) + s * Math.pow(e - 1, 2); }
     if (v.joy > 0 && o.eyes === 'open') { o.eyes = 'happy'; o.mouth = 'open'; }
+    if (o.eyes === 'open' && v.worry > 0 && g && !p.slam && !(p.dash > 0)) { o.eyes = 'worry'; o.mouth = 'sad'; }
+    if (o.eyes === 'open' && idleT > NAP_T && L !== HERO_L) { o.eyes = 'shut'; o.mouth = 'none'; o.sleep = true; o.sy -= .13 * Math.min(1, (idleT - NAP_T) * 2); }
     if (o.eyes === 'open' && t % 3.6 > 3.46) o.eyes = 'blink';
     o.sy = Math.max(.7, Math.min(1.25, o.sy));
     return o;
@@ -187,11 +200,13 @@ if (ART.v5) (function () {
       const X = k * 15 + gz * 2, Y = -44;
       if (o.eyes === 'shut' || o.eyes === 'blink') strokeP('M' + (X - 4) + ' -44q4 4 8 0', INK, 2.25);
       else if (o.eyes === 'happy') strokeP('M' + (X - 4) + ' -44q4 -6 8 0', INK, 2.25);
+      else if (o.eyes === 'worry') { oval(X, Y + .6, 3.9, 4.6, INK); oval(X - 1.1, Y - 1.1, 1.5, 1.5, '#fff9ed'); oval(X + 1.3, Y + 2, .7, .7, '#ebae83'); strokeP('M' + (X - k * 4.2) + ' -54.5L' + (X + k * 4) + ' -51.5', INK, 2); }   // mày nhíu, đầu trong nhếch lên
       else if (o.eyes === 'wow') { oval(X, Y, 4.3, 5.3, INK); oval(X - 1.2, Y - 1.8, 1.6, 1.6, '#fff9ed'); }
       else { oval(X, Y, 3.7, 4.45, INK); oval(X - 1, Y - 1.45, 1.3, 1.35, '#fff9ed'); oval(X + 1.3, Y + 1.4, .6, .6, '#ebae83'); }
     }
     oval(0, -38, 3.8, 2.65, INK); oval(-1, -39, 1, .5, '#ffdfca88');
     if (o.mouth === 'open') oval(0, -32, 3.4, 3.2, '#b34e48');
+    else if (o.mouth === 'sad') strokeP('M-4 -30.5q4 -4.2 8 0', INK, 1.6);
     else if (o.mouth === 'o') oval(0, -31.5, 2.3, 2.8, '#b34e48');
     else if (o.mouth === 'smile') strokeP('M-4 -33q2 3 4 0q2 3 4 0', INK, 1.35);
     c.restore();
@@ -1254,6 +1269,8 @@ if (ART.v5) (function () {
   // và bố cục chỗ ngồi dùng lại campsite.js (campLayout, campPose, campAnimal, campFire, campFx, campLoot) nên hành vi không đổi.
   function campEnv(n) { return (L && L.world === n && ENV[L.id]) || ENV['W' + n + '-01'] || null; }   // ?camp (xem trước) không có màn: lấy màn đầu của World
   const CAMP_KEEP = new Set(['bunting', 'cups', 'chest']);   // đạo cụ nhỏ vẫn giữ; dây đèn cũ ('lights') thay bằng thanh đèn mockup
+  // Ôm mừng trong 2,6 s ăn mừng: 0 = ở chỗ ngồi, 1 = đang ôm. Tắt chuyển động: không ôm.
+  function hugK(t) { if (!motionOn()) return 0; const k = Math.max(0, Math.min(1, (t - .4) / .5, (2.6 - t) / .5)); return k * k * (3 - 2 * k); }
   function campV5(ctx, opts, E) {
     const S0 = Math.sin, T = campTheme(opts.n), V = opts.final ? T.final : T.rest, L0 = campLayout(T, V);
     const S = { ...L0, t: opts.t || 0, lights: opts.lights !== false, final: !!opts.final, loot: opts.loot | 0, lootKind: T.loot[1], variant: V, live: true };
@@ -1275,13 +1292,15 @@ if (ART.v5) (function () {
       const keep = V.props.filter(([nm]) => CAMP_KEEP.has(nm));
       for (const live of [false, true]) for (const [nm, ...a] of keep) CAMP_PROPS[nm]({ ...S, live }, ...a);
       if (S.loot > 0) campLoot(T, V, { ...S, live: false });
-      const [B, G] = campPose(T, S);
+      const [B, G] = campPose(T, S), hug = T.pose === 'lean' ? 0 : hugK(camp.t);
+      if (hug) { S.bx -= 26 * hug * S.Z; S.tx -= 192 * hug * S.Z; B.rot = (B.rot || 0) * (1 - hug) + .07 * hug; G.rot = (G.rot || 0) * (1 - hug) - .16 * hug; }   // Hổ chạy sang ôm Gấu (chỉ hình) rồi về chỗ
       campAnimal(true, S.bx, 1, S, B);
       campAnimal(false, S.tx, -1, S, G);
       campFire(S, T.warm);
       if (T.pose === 'roast') { const a = S0(S.t * PI2 / 4) * .04, L1 = (S.fx - S.bx) / S.Z - 30; c.save(); c.translate(S.bx, CAMP_G); c.scale(S.Z, S.Z); c.translate(22, -44); c.rotate(-.32 + a); line(0, 0, L1, 0, '#bda384', 3); rr(L1 - 10, -6, 14, 12, 5, '#f2dfc5'); c.restore(); }
       if (T.pose === 'drink') { const k = Math.max(0, S0(S.t * PI2 / 6)); c.save(); c.translate(S.bx, CAMP_G); c.scale(S.Z, S.Z); c.translate(26, -34 - 14 * k); c.rotate(-.5 * k); rr(-6, -12, 12, 16, 4, '#a4886a'); c.restore(); }
-      if (S.final || T.pose === 'lean') {   // tim nhỏ bồng bềnh phía trên hai bạn (như bản cũ)
+      if (hug === 1) heart(S.bx + 68 * S.Z, CAMP_G - 100 * S.Z, 1.4 * S.Z, '#ff7584');
+      else if (S.final || T.pose === 'lean') {   // tim nhỏ bồng bềnh phía trên hai bạn (như bản cũ)
         const fy = S0(S.t * PI2 / 6) * 6, hx = T.pose === 'lean' ? S.bx + 26 * S.Z : (S.bx + S.fx) / 2;
         c.save(); c.globalAlpha = .85; c.translate(hx, CAMP_G - 117 * S.Z + fy); c.scale(S.Z * .9, S.Z * .9); heart(0, 10, 2.4, '#ff7584'); c.restore();
       }
@@ -1534,5 +1553,5 @@ if (ART.v5) (function () {
 
   const baseDraw = draw;
   draw = function () { const a = performance.now(); baseDraw(); ft[fi++ % ft.length] = performance.now() - a; };
-  window.__artV5 = { shake: () => shakeT, live: () => POOL.filter((q) => q.on).length, prints: () => prints.length, stats() { const a = [...ft].filter((x) => x > 0).sort((x, y) => x - y); return { n: a.length, med: a[a.length >> 1], p95: a[Math.floor(a.length * .95)], caches: [...caches.values()].map((e) => e.cv.width + 'x' + e.cv.height) }; } };
+  window.__artV5 = { mood: (p) => { const o = pose(p, p === bear); return o.sleep ? 'sleep' : o.eyes; }, hug: hugK, shake: () => shakeT, live: () => POOL.filter((q) => q.on).length, prints: () => prints.length, stats() { const a = [...ft].filter((x) => x > 0).sort((x, y) => x - y); return { n: a.length, med: a[a.length >> 1], p95: a[Math.floor(a.length * .95)], caches: [...caches.values()].map((e) => e.cv.width + 'x' + e.cv.height) }; } };
 })();

@@ -455,6 +455,17 @@ Chỉ hình, chỉ đọc state (trong `updateMotion` của art-v5.js):
 - QA: `window.__artV5.shake()` (thời gian rung còn lại), `window.__artV5.live()` (số hạt đang sống).
 - Đo `draw()` desktop: W1-02 0,40 / 0,80 ms · W2-01 0,70 / 1,30 · W4-01 0,70 / 1,20 (median / p95), không đổi; phần tính thêm < 0,001 ms.
 
+## Cảm xúc nhân vật (P0.2, nhánh `feature/character-emotions`, duyệt 2027-01-01)
+
+Chỉ hình, chỉ đọc state (`updateMotion`, `pose`, `campV5` trong art-v5.js). Online: mỗi máy tự suy ra từ snapshot, không gửi thêm dữ liệu. `?art=legacy` không có.
+- Hổ vừa lên đầu Gấu: cả hai cười 1 s, nghỉ 6 s mới cười lại.
+- Bạn ngã: lo cho tới khi bạn hồi sinh, rồi cả hai cười 1 s.
+- Đứng yên khi bạn ở xa (> 450 px ngang hoặc > 220 px dọc) hơn 3 s: lo 2,5 s, nghỉ 15 s, mắt nhìn về phía bạn.
+- Cả hai đứng yên 20 s: ngủ gật; một bạn cử động là thức cả hai. Không áp dụng ở menu.
+- Ôm ở lửa trại: trong 2,6 s ăn mừng, Hổ chạy sang cạnh Gấu rồi về chỗ. Tắt chuyển động thì không ôm. World 8 ngồi sát sẵn nên bỏ qua.
+- Ưu tiên: rơi → cười → lo → ngủ → chớp mắt; đang dậm hoặc lướt thì không hiện mặt lo.
+- QA: `window.__artV5.mood(bear)`, `window.__artV5.hug(t)`. Test: `tests/emotions.test.js`.
+
 ## Việc nhỏ còn sót (nhánh `feature/small-polish`, v0.6.0, duyệt 2026-12-20)
 
 - Ô "Hồi sinh" trên HUD chỉ hiện sau lần hồi sinh đầu tiên; tên khu lên dòng trên khi chưa có ô Hồi sinh (`hudRight()` trong `game.js`, cả hình cũ).
