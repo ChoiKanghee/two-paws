@@ -1,6 +1,6 @@
 # 04 · Danh sách lỗi
 
-Chỉ gồm lỗi đã tái hiện được trên commit `4ae3e99`. Đợt audit không sửa lỗi nào; **P0-001 và P0-002 đã sửa sau đó**.
+Chỉ gồm lỗi đã tái hiện được trên commit `4ae3e99`. Đợt audit không sửa lỗi nào; **P0-001 đến P0-005 đã sửa sau đó**.
 
 | ID | Lỗi | Severity | Priority |
 |---|---|---|---|
@@ -110,6 +110,8 @@ Nhóm lưu tiến trình, mở khóa World, nút Xóa tiến trình, dữ liệu
 
 ## [P0-003] Hộp Cài đặt không giữ phím Tab: bàn phím bấm nhầm nút ở phía sau
 
+> **Đã sửa** ở nhánh `fix/p0-003-005-menu`; test hồi quy: `tests/audit-p0.test.js`.
+
 - Environment: máy chủ local `node server.js`, bản y hệt `main`
 - Build/Commit: v0.6.0 · `4ae3e99`
 - Browser: Chrome 159
@@ -153,6 +155,8 @@ Tab trong mọi hộp thoại, Esc trả focus, phím Tab đổi nhân vật khi
 
 ## [P0-004] Tệp mã chính tải lỗi: Menu vẫn hiện nhưng mọi nút đều chết, không báo gì
 
+> **Đã sửa** ở nhánh `fix/p0-003-005-menu`; test hồi quy: `tests/audit-p0.test.js`. Khi trang nạp hết mà game chưa khởi động xong thì hiện "Tải chưa xong" kèm nút Tải lại (ảnh: `evidence/fix-load-failed.jpg`). Không dùng `onerror` trong HTML như gợi ý, vì CSP chặn mã viết trong HTML. Áp dụng cho mọi tệp mã mà thiếu nó thì không chơi được, gồm cả `audio.js` và `tutorial.js`. Thiếu `mobile-intro.js` thì game vẫn chơi được nên không báo.
+
 - Environment: máy chủ local `node server.js`, bản y hệt `main`
 - Build/Commit: v0.6.0 · `4ae3e99`
 - Browser: Chrome 159
@@ -195,6 +199,8 @@ Khởi động, intro di động, CSP.
 ---
 
 ## [P0-005] Bấm nút Menu quá sớm thì bị bỏ qua
+
+> **Đã sửa** ở nhánh `fix/p0-003-005-menu`; test hồi quy: `tests/audit-p0.test.js`. Nút Menu mờ cho tới khi game sẵn sàng.
 
 - Environment: máy chủ local `node server.js`, bản y hệt `main`
 - Build/Commit: v0.6.0 · `4ae3e99`

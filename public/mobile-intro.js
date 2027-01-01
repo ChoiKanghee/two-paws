@@ -52,6 +52,17 @@
   const api = { frame, camera, OUT_MS, FADE_MS };
   if (typeof module === 'object' && module.exports) { module.exports = api; return; }
 
+  // Tệp mã tải lỗi hoặc hỏng giữa chừng: app.js không tới được ktReady. Báo bằng hộp thông báo có sẵn (trên di động hiện sau khi chạm màn khởi động).
+  // Nằm ở đây vì tệp này nạp đầu tiên và thiếu nó thì game vẫn chạy.
+  document.addEventListener('DOMContentLoaded', () => {
+    if (window.ktReady) return;
+    const el = (id) => document.getElementById(id);
+    el('nTitle').textContent = 'Tải chưa xong';
+    el('nText').textContent = 'Có thể mạng vừa bị gián đoạn. Hãy tải lại trang để thử lại.';
+    el('nOk').textContent = 'Tải lại'; el('nOk').onclick = () => location.reload();
+    el('notice').hidden = false; el('nOk').focus();
+  });
+
   let state = '', root, still, cv, ctx, bg, dot, raf = 0, timer = 0, prev = 0, t = 0, u = null, avg = 16, gap = 10, area = 1.6e6, parts = [];
   window.ktIntro = { ...api, init, exit, leave, state: () => state, time: () => t };
 
