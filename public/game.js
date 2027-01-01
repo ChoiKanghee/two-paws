@@ -770,7 +770,7 @@ function drawScene(){
  if(L.follow&&!won)drawBounds();
  drawCampfire(L!==HERO_L);
  if(won){const or=riding;riding=false;try{for(const [p,b] of [[bear,true],[tiger,false]])if(!p.dead){const s=sitPose(p,b);charShadow(s,ground+1);animal(s,b);}}finally{riding=or;}}
- else{const sink=wadeSink();for(const p of [bear,tiger])if(!p.dead&&!(p===tiger&&riding)&&p.grounded&&!(p===bear&&sink))charShadow(p,p.y+p.h+1);
+ else{const sink=wadeSink();for(const p of [bear,tiger])if(!p.dead&&!(p===tiger&&riding)&&!(p===bear&&sink))dropShadow(p);
   if(!bear.dead){c.save();c.translate(0,sink);animal(bear,true);c.restore();}if(!tiger.dead){c.save();c.translate(0,riding?sink:0);animal(tiger,false);c.restore();}}
  if(!won)drawFx();
  updateItemFx();drawItemFx();
@@ -801,7 +801,16 @@ function drawBounds(){
   if(near){const w=250,bx=Math.max(camX+w/2+10,Math.min(camX+W-w/2-10,x));rr(bx-w/2,112,w,28,14,'#fffaf0');text(msg,bx,131,14,'#3f5e4b','center');}
   c.restore();}
 }
-function charShadow(p,y){ell(p.x+p.w/2,y,p.w*.45,3,'#00000018');}
+function charShadow(p,y,k=1){c.save();c.globalAlpha*=k;ell(p.x+p.w/2,y,p.w*.45*(.5+.5*k),3,'#00000018');c.restore();}
+// Bóng nằm trên mặt sẽ đáp xuống (cùng danh sách mặt đỡ với physics() của engine), càng cao càng nhỏ và nhạt. Dưới là vực: không có bóng; phần thò ra ngoài mép bị cắt.
+function dropShadow(p){
+ const b=p.y+p.h,on=(q)=>p.x+p.w>q.x&&p.x<q.x+q.w&&q.y>=b-2;
+ const a=[...floors(),...(L.plat||[]),...liveCracks(),...liveBridges(),...solids(),...boxAll(),...obSurfaces()],hit=a.filter(on),g=L.terrain?trSup(p.x,p.w):null;
+ const y=p.grounded?b:Math.min(...hit.map(q=>q.y),g&&g.y>=b-6?g.y:Infinity);if(y===Infinity)return;
+ const flat=g&&Math.abs(g.y-y)<3?[]:a.filter(q=>Math.abs(q.y-y)<3);   // dốc: mặt liền, không cắt
+ c.save();if(flat.length){c.beginPath();for(const q of flat)c.rect(q.x,y-8,q.w,16);c.clip();}
+ charShadow(p,y+1,1/(1+Math.max(0,y-b)/90));c.restore();
+}
 function rideHeart(){text('♥',bear.x+bear.w+12,tiger.y+13,24,'#d88b83','center');}
 function artFront(){}   /* lớp trước cùng (ánh sáng, tiền cảnh, QA): bản cũ không vẽ gì */
 function padText(q,on){return q.load?'⚖ '+pzLoad(q,new Set())+' / '+q.load+(on?' ✓':''):on?'ĐANG GIỮ':(q.label||'NÚT GIỮ');}

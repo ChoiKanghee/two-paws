@@ -52,6 +52,7 @@ if (ART.v5) (function () {
       p.vy += p.g * dt; p.vx *= Math.exp(-dt * 2.5); p.x += p.vx * dt; p.y += p.vy * dt;
       const k = p.life / p.max; c.globalAlpha = (1 - k) * (p.kind === 'dust' ? .7 : 1);
       if (p.kind === 'dust') oval(p.x, p.y, p.r * (1 + k * 1.4), p.r * (.7 + k), p.col);
+      else if (p.kind === 'bit') oval(p.x, p.y, p.r, p.r * .55, p.col, p.x * .1 + p.life * 7);   // vụn lá / đá / bùn / giọt nước
       else if (p.kind === 'heart') heart(p.x, p.y, p.r / 10, p.col);
       else { oval(p.x, p.y, p.r * 2.4, p.r * 2.4, p.col + '30'); oval(p.x, p.y, p.r * (1 - k * .4), p.r * (1 - k * .4), p.col); }
     }
@@ -108,13 +109,19 @@ if (ART.v5) (function () {
       if (aim && g) v.run += dt * 11;
       if (v.dead && !p.dead) { v.spawn = .65; emit('spark', fx, fy - p.h * .45, 12, { spread: PI2, v: 85, life: .7, r: 2.4, col: '#fff2b0' }); }
       if (!v.dead && p.dead) emit('dust', fx, fy - p.h * .4, 10, { spread: PI2, v: 70, life: .55, r: 6, col: '#fff7ea' });
+      const back = v.dead;   // vừa hồi sinh: đặt xuống đất, không phải tiếp đất
       v.dead = !!p.dead; v.spawn = Math.max(0, v.spawn - dt);
       if (g && !v.wasG && !p.dead) {   // tiếp đất: nén rồi đàn hồi; Gấu dậm: nén mạnh + bụi
         v.landT = 0; v.landA = v.slam ? .24 : Math.min(.16, .06 + Math.max(0, v.vy) / 4500);
         if (v.slam && motionOn()) shakeT = .22;
-        const snowy = (envOf() || {}).kind === 'snow';   // World 3: bụi tuyết trắng + bông tuyết bắn lên
-        if (!(p === tiger && riding)) emit('dust', fx, fy, v.slam ? 16 : 4, { a: -Math.PI / 2, spread: Math.PI * .9, v: v.slam ? 130 : 50, g: 70, life: .45, r: v.slam ? 5 : 3.2, dx: p.w * .9, col: snowy ? '#ffffff' : '#f6ead2' });
-        if (snowy && !(p === tiger && riding)) emit('spark', fx, fy - 2, v.slam ? 12 : 5, { a: -Math.PI / 2, spread: Math.PI * .8, v: v.slam ? 170 : 110, g: 320, life: .55, r: 1.6, dx: p.w * .6, col: '#ffffff' });
+        const kind = (envOf() || {}).kind, snowy = kind === 'snow', up = { a: -Math.PI / 2, spread: Math.PI * .9 }, seat = p === tiger && riding;   // World 3: bụi tuyết trắng + bông tuyết bắn lên
+        if (v.slam) { emit('dust', fx, fy, 16, { ...up, v: 130, g: 70, life: .45, r: 5, dx: p.w * .9, col: snowy ? '#ffffff' : '#f6ead2' }); if (snowy) emit('spark', fx, fy - 2, 12, { ...up, v: 170, g: 320, life: .55, r: 1.6, dx: p.w * .6, col: '#ffffff' }); }
+        else if (!seat && !back && v.vy > 120 && step < 40 && motionOn()) {   // tiếp đất thường: 3–6 hạt theo tốc độ rơi; bước thềm thấp, hồi sinh, snapshot kéo lại vị trí: không có
+          const hit = Math.min(1, (v.vy - 120) / 500), wet = L.world === 4 ? (mudAt(p) ? 'mud' : p.on >= 0 || watersList().some((q) => fx > q.x && fx < q.x + q.w) ? 'water' : 'damp') : 0;
+          const [dust, bit] = wet ? { mud: ['#9b7a58', '#6f5238'], water: ['#e6f7f8', '#a5dfec'], damp: ['#d9cbb0', '#8a7355'] }[wet] : snowy ? ['#ffffff', '#ffffff'] : kind === 'cave' ? ['#d8cfc4', '#948b82'] : ['#f6ead2', '#86b357'];
+          emit('dust', fx, fy, hit > .5 ? 3 : 2, { ...up, v: 50, g: 70, life: .3, r: 3.2, dx: p.w * .9, col: dust });
+          emit('bit', fx, fy - 2, hit > .5 ? 3 : 1, { ...up, v: 70 + 50 * hit, g: 320, life: .3, r: 2.4, dx: p.w * .7, col: bit });
+        }
       }
       if (p === bear && riding && !v.ride) { v.landT = 0; v.landA = .11; }   // Hổ đáp lên đầu: Gấu lún nhẹ (chỉ hình)
       v.ride = riding; v.wasG = g; v.vy = p.vy || 0; v.landT += dt;
@@ -240,7 +247,7 @@ if (ART.v5) (function () {
     c.restore();
     if (m.v5) m.v5d = { sy: o.sy, lift: o.lift };
   };
-  charShadow = function (p, y) { if (heroFx === 2) return; const d = p.motion && p.motion.v5d, l = d ? d.lift : 0; oval(p.x + p.w / 2, y, wideOf(p) * .5 - l * .1, 3.4, '#2d412833'); };
+  charShadow = function (p, y, k = 1) { if (heroFx === 2) return; const d = p.motion && p.motion.v5d, l = d ? d.lift : 0; c.save(); c.globalAlpha *= k; oval(p.x + p.w / 2, y, (wideOf(p) * .5 - l * .1) * (.5 + .5 * k), 3.4 * (.6 + .4 * k), '#2d412833'); c.restore(); };
   rideHeart = function () { if (heroFx !== 2) heart(bear.x + bear.w / 2 + 24, bear.y + bear.h - 129 - 5 * S(now() * 3), .7); };
   drawFx = function () {
     if (!tiger.dead && tiger.dash > 0) {   // Dash: kéo ngang + vệt mờ
