@@ -144,6 +144,7 @@ canvas#game{display:block;width:100%;height:100%;border-radius:16px;background:#
 /* hàng nút trong thẻ hoàn thành: canvas 960×470, thẻ y 120–336, nút ở khoảng y 255–315; cỡ chữ co theo bề ngang khung chơi */
 .winbtns{position:absolute;left:50%;top:54%;transform:translateX(-50%);display:flex;gap:1.2cqw;z-index:5}
 .winbtns .btn{font-size:max(11px,1.7cqw);min-height:0;padding:.55em 1.3em;border-radius:.9em;white-space:nowrap}
+body.touch .winbtns .btn{min-height:40px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:50;padding:8px 16px;border-radius:999px;background:var(--green);color:#fff;font-weight:800;box-shadow:0 6px 18px rgba(48,75,61,.25)}
 .statusmsg{position:absolute;left:50%;top:10%;transform:translateX(-50%);max-width:92%;padding:4px 14px;border-radius:999px;
   background:rgba(255,250,240,.9);font-weight:600;font-size:clamp(11px,1.6vw,15px);text-align:center;pointer-events:none}
@@ -286,7 +287,17 @@ body.touch .keyhint{display:none}
 /* Mobile Portrait: khung chơi phóng to, cắt hai bên, lia theo nhân vật (app.js panZoom) */
 .stagewrap.zoom{justify-content:flex-start;overflow:hidden}
 .stagewrap.zoom>.stage{flex:none;will-change:transform}
-.stagewrap.zoom .statusmsg{left:var(--vc,50%)}
+.stagewrap.zoom :is(.statusmsg,.tutbox){left:var(--vc,50%)}
+/* Tutorial V2 (tutorial-ui.js): câu nhắc + nút Xem mẫu ở khoảng trời phía trên, chỉ nút nhận chạm. Có thông báo ngắn (checkpoint…) thì nhường chỗ. */
+.tutbox{position:absolute;z-index:3;left:50%;top:9%;transform:translateX(-50%);width:max-content;max-width:min(94%,460px);padding:5px 14px;border-radius:16px;background:#fffdf2f0;border:2px solid var(--line);text-align:center;pointer-events:none}
+.tutbox p{margin:0;text-wrap:balance;font-size:14px;line-height:1.35}
+.tutbox b{display:block;font-size:15px}
+.tutbtns{display:flex;gap:8px;justify-content:center;margin:4px 0 2px}
+.tutbtns .btn{pointer-events:auto;min-height:36px;padding:4px 12px;white-space:nowrap}
+.big .tutbox:not([hidden]){display:flex;align-items:center;gap:12px;max-width:min(80%,540px);padding:4px 10px}.big .tutbox p{font-size:13px;line-height:1.25}.big .tutbtns{margin:0;gap:6px}.big .tutbtns .btn{padding:4px 10px}   /* điện thoại ngang: chữ bên trái, nút bên phải cho thấp, không che bục và cần gạt */
+.tutbox [hidden]{display:none}
+.stage:has(.statusmsg:not([hidden])) .tutbox{visibility:hidden}
+.tut-lit{outline:4px solid #ffb52e!important;outline-offset:3px;opacity:1!important}
 .ctl{display:grid;gap:4px;margin:0;padding:8px 12px;border:1px solid var(--line);border-radius:14px;text-align:left}
 .ctl legend{padding:0 6px;font-weight:600}
 .ctl .chk{min-height:44px;margin:0}
@@ -349,7 +360,7 @@ body.touch .keyhint{display:none}
 @media (orientation:portrait){
   body.touch .rotate{display:block}
   /* dọc: còn dư chỗ phía trên khung chơi nên đặt thông báo ra ngoài, không che màn chơi */
-  .statusmsg{top:auto;bottom:calc(100% + 8px);width:max-content;max-width:min(100%,calc(100vw - 24px));font-size:13px;border-radius:14px;background:rgba(255,253,246,.95);border:1px solid var(--line)}
+  .statusmsg,.tutbox{top:auto;bottom:calc(100% + 8px);width:max-content;max-width:min(100%,calc(100vw - 24px));font-size:13px;border-radius:14px;background:rgba(255,253,246,.95);border:1px solid var(--line)}
 }
 /* Chơi cùng thiết bị, dọc: tám nút (3 mũi tên + kỹ năng mỗi bên) phải vừa chiều ngang: cỡ nút co theo bề rộng màn hình (320 px → ~31 px, 390 px → ~38 px). */
 @media (orientation:portrait){

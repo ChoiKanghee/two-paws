@@ -31,8 +31,8 @@ SCRIPTS.movingRide = { level: 'L03', sec: 10, ev: [[900, 'bear', [0, 1, 0]], [15
   e.run('bear.x=250;bear.y=400-bear.h-14;bear.on=0;bear.grounded=true;riding=true;tiger.x=bear.x+(bear.w-tiger.w)/2;tiger.y=bear.y-tiger.h;tiger.grounded=true');
 } };
 SCRIPTS.hazard = { level: 'L05', sec: 7, ev: [[500, 'bear', [0, 1, 0]], [5500, 'bear', [0, 0, 0]], [1000, 'tiger', [0, 1, 0]], [3000, 'tiger', [0, 0, 0]]] };   // Gấu đi thẳng vào chông (chết, hồi sinh)
-SCRIPTS.slam = { level: 'T06', sec: 6, ev: [[600, 'bear', [0, 1, 0]], [1400, 'bear', [0, 1, 0], true], [1900, 'bear', [0, 1, 0], false, true], [3500, 'bear', [0, 0, 0]]] };   // Gấu chạy, nhảy, dậm (Ground Slam)
-SCRIPTS.dash = { level: 'T08', sec: 6, ev: [[600, 'tiger', [0, 1, 0]], [1500, 'tiger', [0, 1, 0], true], [1900, 'tiger', [0, 1, 0], false, true], [3500, 'tiger', [0, 0, 0]], [800, 'bear', [0, 1, 0]], [2600, 'bear', [0, 0, 0]]] };   // người kia (Hổ) nhảy rồi Dash: Gấu của mình không biết trước
+SCRIPTS.slam = { level: 'T05', sec: 6, ev: [[600, 'bear', [0, 1, 0]], [1400, 'bear', [0, 1, 0], true], [1900, 'bear', [0, 1, 0], false, true], [3500, 'bear', [0, 0, 0]]] };   // Gấu chạy, nhảy, dậm (Ground Slam)
+SCRIPTS.dash = { level: 'T07', sec: 6, ev: [[600, 'tiger', [0, 1, 0]], [1500, 'tiger', [0, 1, 0], true], [1900, 'tiger', [0, 1, 0], false, true], [3500, 'tiger', [0, 0, 0]], [800, 'bear', [0, 1, 0]], [2600, 'bear', [0, 0, 0]]] };   // người kia (Hổ) nhảy rồi Dash: Gấu của mình không biết trước
 const HELD = (a) => a.map(Boolean);
 
 function run({ script, mode, rtt, jitter, loss, seed = 1, keepLog = false }) {

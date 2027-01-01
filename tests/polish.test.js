@@ -27,7 +27,7 @@ describe('Phase 6 · gợi ý', () => {
     assert.ok(a >= 0 && b > a);
     const mk = (L) => new Function('L', `const els = {}, cls = () => ({ add() {}, remove() {}, toggle() {} });
       const $ = (id) => els[id] || (els[id] = { classList: cls(), style: {}, setAttribute() {}, hidden: true, textContent: '' });
-      const view = 'game', touchMode = false, activeRole = () => null, addEventListener = () => {}, getComputedStyle = () => ({ position: 'static' });
+      const TutorUI = { on: () => false }, view = 'game', touchMode = false, activeRole = () => null, addEventListener = () => {}, getComputedStyle = () => ({ position: 'static' });
       ${app.slice(a, b)}
       return { press: pressHint, close: () => setHintOpen(false), zone: setHint, step: hintStep, see: () => (hintOpen ? $('hintText').textContent : null) };`)(L);
     const h = mk({ hint: 'A', hints: ['A', 'B', 'C'], nudges: ['a', 'b', null] });

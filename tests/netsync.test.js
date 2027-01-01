@@ -106,14 +106,14 @@ describe('createLinkSim (giả lập đường truyền)', () => {
 
 describe('Predictor + engine.replay (dự đoán, thử nghiệm)', () => {
   it('replay từ snapshot khớp mô phỏng thật: cùng input → cùng kết quả sau n tick; không làm hỏng snapshot gốc', () => {
-    const srv = createGame(undefined, LEVELS.findIndex((l) => l.id === 'T07')), cli = createClientEngine({ startIndex: LEVELS.findIndex((l) => l.id === 'T07') });
+    const srv = createGame(undefined, LEVELS.findIndex((l) => l.id === 'T06')), cli = createClientEngine({ startIndex: LEVELS.findIndex((l) => l.id === 'T06') });
     srv.input('bear', [false, true, false], false, false); srv.input('tiger', [false, true, false], false, false);
-    for (let i = 0; i < 100; i++) srv.step(1 / 120);
+    for (let i = 0; i < 20; i++) srv.step(1 / 120);
     const s = srv.snapshot(), frozen = JSON.stringify(s);
     // thật: Hổ nhảy rồi nhảy kép ở tick 5 và 20
-    const real = createGame(undefined, LEVELS.findIndex((l) => l.id === 'T07'));
+    const real = createGame(undefined, LEVELS.findIndex((l) => l.id === 'T06'));
     real.input('bear', [false, true, false], false, false); real.input('tiger', [false, true, false], false, false);
-    for (let i = 0; i < 100; i++) real.step(1 / 120);
+    for (let i = 0; i < 20; i++) real.step(1 / 120);
     for (let i = 0; i < 60; i++) { real.input('tiger', [false, true, false], i === 5 || i === 20, false); real.step(1 / 120); }
     const sched = Array.from({ length: 60 }, (_, i) => (i === 5 || i === 20 ? [['tiger', [false, true, false], true, false]] : []));
     const out = cli.run('((s,n,sch)=>{replay(s,n,(i)=>sch[i],1/120);return JSON.parse(JSON.stringify(snapshot()));})')(s, 60, sched);
