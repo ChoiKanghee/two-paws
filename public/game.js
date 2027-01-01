@@ -55,8 +55,28 @@ function animal(p,isBear){
   c.restore();
 }
 let setStatus=()=>{};let markerRole=null;
-// Vòng nhận biết nhân vật đang điều khiển (Solo Local). Vẽ dưới chân, không đụng tới hình dạng Mochi.
-function drawMarker(role){const p=role==='bear'?bear:tiger;if(p.dead)return;const col=role==='bear'?'#b58a63':'#efb25c';const pulse=1+.08*Math.sin(performance.now()/160);c.save();c.lineWidth=3.5;c.strokeStyle=col;c.fillStyle=col+'33';c.beginPath();c.ellipse(p.x+p.w/2,p.y+p.h+2,(p.w*.62+4)*pulse,6*pulse,0,0,Math.PI*2);c.fill();c.stroke();c.restore();}
+// Mũi tên nhận biết nhân vật đang điều khiển (chỉ Solo: markerRole). Hiện 1,2 giây khi vào màn, đổi vai, hồi sinh, chơi lại rồi tắt hẳn; không hẹn giờ, không đụng state.
+// resetMotion() dựng lại p.motion và hai vai có hai p.motion khác nhau → chỉ cần so p.motion là biết vừa đổi vai / chơi lại / đổi màn.
+const MARK_MS=1200,mark={m:null,t:0,dead:false};
+function markSpot(p){   // [x, y, góc xoay] của mũi tên: trên đầu; đang cõng nhau / vướng trần, bạn mình, mũi tên và phím của Tutorial thì sang bên cạnh
+ const cx=p.x+p.w/2,half=p.w/2+(p===bear?19:9),my=p.y+p.h*(riding&&p===tiger?.62:.5),mate=p===bear?tiger:bear;   // half: nửa bề ngang hình vẽ V5 (rộng hơn hitbox)
+ const busy=[...solids(),...(L.plat||[]),...liveBridges(),...boxAll(),...(mate.dead||riding?[]:[mate]),...(typeof TutorUI!=='undefined'?TutorUI.marks:[])];
+ const spots=[[cx,p.y-20,0],[cx-half-15,my,-Math.PI/2],[cx+half+15,my,Math.PI/2]];if(riding)spots.shift();
+ const inView=([x,y])=>x>camX+14&&x<camX+W-14&&y>60,free=([x,y])=>!busy.some(q=>overlap({x:x-9,y:y-9,w:18,h:18},q));
+ return spots.find(s=>inView(s)&&free(s))||spots.find(inView)||spots[0];
+}
+function drawMarker(role){
+ const p=role==='bear'?bear:tiger,now=performance.now();
+ if(p.dead){mark.dead=true;return;}
+ if(mark.dead||mark.m!==p.motion){mark.m=p.motion;mark.dead=false;mark.t=now;}
+ const left=mark.t+MARK_MS-now;if(left<=0)return;
+ const [x,y,a]=markSpot(p),live=campOpts.motion;
+ c.save();if(live)c.globalAlpha*=Math.min(1,left/220);
+ c.translate(x,y+(riding||p===bear?wadeSink():0));c.rotate(a);if(live)c.translate(0,1.6*Math.sin(left*.009));
+ c.beginPath();c.moveTo(-4.5,-2);c.lineTo(4.5,-2);c.lineTo(0,2.5);c.closePath();c.lineJoin='round';
+ for(const [col,w] of [['#664531',6],['#fff3cc',2.4]]){c.strokeStyle=c.fillStyle=col;c.lineWidth=w;c.stroke();c.fill();}   // nét tròn đầu: góc bo, viền nâu ~1,8 px
+ c.restore();
+}
 function doorOpen(){return unlocked()&&cpHit.every(Boolean);}
 // ---- Lửa trại ở đích (thay ngôi nhà). Chỉ là hình vẽ: vùng đích (830–950), hitbox và điều kiện thắng nằm trong step() như cũ. ----
 // Trạng thái tính từ chính state của game nên Online hai máy thấy giống nhau: 0/2 cháy nhẹ, 1/2 chờ bạn, thắng = ăn mừng.
@@ -756,7 +776,7 @@ function drawScene(){
  updateItemFx();drawItemFx();
  drawWater(true);       // lớp mặt nước phủ lên chân Gấu khi lội
  drawObstacles(true);    // trước mặt nhân vật: nước (nhìn thấy phần ngập), đá đang rơi, luồng gió, cảnh báo
- if(!won&&riding)rideHeart();if(markerRole&&!won)drawMarker(markerRole);   // thắng: nhân vật trượt về chỗ ngồi bên lửa nên vòng đánh dấu ở vị trí thật sẽ bị bỏ lại
+ if(!won&&riding)rideHeart();if(markerRole&&!won)drawMarker(markerRole);   // thắng: nhân vật trượt về chỗ ngồi bên lửa nên mũi tên ở vị trí thật sẽ bị bỏ lại
  c.restore();
  if(T.snow&&!L.cave&&campOpts.motion)drawSnowfall(camX);   // tuyết rơi nhẹ (trang trí); tắt khi giảm chuyển động
  if(L.world===4&&campOpts.motion)drawWetFx(camX);   // World 4: mưa / đom đóm
