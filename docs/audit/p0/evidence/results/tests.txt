@@ -1,0 +1,52 @@
+Tổng kết các lượt chạy test, máy local, commit 4ae3e99
+== s-audio
+# tests 117
+# pass 117
+# fail 0
+# todo 0
+== s-offline
+== s-offline2
+# tests 503
+# pass 501
+# fail 0
+# todo 2
+    not ok 2 - Gấu cõng Hổ đi vào lối thấp ở W1-02 rồi Hổ nhảy + bấm ngược: không dời quá 20 px trong một tick # TODO P0-001 chưa sửa: engine đặt Hổ lên đầu Gấu mà không xét va chạm
+    not ok 2 - tab cũ thắng T01 không được xóa World 1 mà tab mới vừa hoàn thành # TODO P0-002 chưa sửa: savePersist ghi đè cả bản cũ trong bộ nhớ của tab
+== s-online
+# tests 193
+# pass 192
+# fail 1
+# todo 0
+    not ok 3 - nối lại (SSE mới) giữ puzzle đã giải; Retry (chưa có cờ) bắt giải lại nhưng không thưởng lần hai
+not ok 15 - Online: puzzle do server quyết định (V02 Mật mã)
+== s-online2
+# tests 193
+# pass 193
+# fail 0
+# todo 0
+== replay-w2
+# tests 64
+# pass 64
+# fail 0
+# todo 0
+== replay-w3
+# tests 52
+# pass 52
+# fail 0
+# todo 0
+== replay-w4
+# tests 138
+# pass 138
+# fail 0
+# todo 0
+== replay-rest
+# tests 453
+# pass 453
+# fail 0
+# todo 0
+(s-offline được dừng khi đã xong phần không trùng với s-offline2)
+== integration.py
+PASS TRUST_PROXY: other client IP unaffected
+PASS host closing room with guest connected keeps server alive
+PASS closed room rejects the guest
+PASS guest leaving keeps room and server alive

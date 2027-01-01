@@ -1,0 +1,114 @@
+[
+ {
+  "n": "Little-Morning",
+  "giay": 46.2,
+  "rmsDb": -23.3,
+  "dinhDb": -7.5,
+  "ms": 378
+ },
+ {
+  "n": "Lazy-Afternoon",
+  "giay": 44.4,
+  "rmsDb": -23.3,
+  "dinhDb": -7.7,
+  "ms": 656
+ },
+ {
+  "n": "A-Sunny-Beginning",
+  "giay": 54.2,
+  "rmsDb": -23.3,
+  "dinhDb": -5.4,
+  "ms": 1075
+ },
+ {
+  "n": "Somewhere-Together",
+  "giay": 54.2,
+  "rmsDb": -23.3,
+  "dinhDb": -9.7,
+  "ms": 881
+ },
+ {
+  "n": "Floating-Clouds",
+  "giay": 43.5,
+  "rmsDb": -23.3,
+  "dinhDb": -7.4,
+  "ms": 622
+ },
+ {
+  "n": "Almost-Home",
+  "giay": 53.7,
+  "rmsDb": -23.3,
+  "dinhDb": -3.2,
+  "ms": 410
+ },
+ {
+  "n": "Home-Sweet-Home",
+  "giay": 56,
+  "rmsDb": -23.3,
+  "dinhDb": -7.4,
+  "ms": 339
+ },
+ {
+  "n": "Map",
+  "giay": 2.6,
+  "rmsDb": -23.3,
+  "dinhDb": -8.2,
+  "ms": 19
+ },
+ {
+  "n": "World",
+  "giay": 4.6,
+  "rmsDb": -23.3,
+  "dinhDb": -7.3,
+  "ms": 30
+ },
+ {
+  "n": "Final",
+  "giay": 5.6,
+  "rmsDb": -23.3,
+  "dinhDb": -6.5,
+  "ms": 29
+ },
+ {
+  "n": "Forest",
+  "giay": 15.8,
+  "rmsDb": -28.5,
+  "dinhDb": -1.8,
+  "ms": 142
+ },
+ {
+  "n": "Water",
+  "giay": 13.7,
+  "rmsDb": -26.5,
+  "dinhDb": -1.3,
+  "ms": 83
+ },
+ {
+  "n": "Fire",
+  "giay": 14.8,
+  "rmsDb": -40.8,
+  "dinhDb": -1,
+  "ms": 109
+ },
+ {
+  "n": "Night",
+  "giay": 16.8,
+  "rmsDb": -33,
+  "dinhDb": -4.2,
+  "ms": 161
+ },
+ {
+  "n": "Wind",
+  "giay": 14,
+  "rmsDb": -33.7,
+  "dinhDb": -1.4,
+  "ms": 79
+ },
+ {
+  "n": "Splash",
+  "giay": 1.6,
+  "rmsDb": -24.6,
+  "dinhDb": -4,
+  "ms": 11
+ }
+]

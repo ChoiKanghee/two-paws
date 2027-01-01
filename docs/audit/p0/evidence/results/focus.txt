@@ -1,0 +1,13 @@
+Tạm dừng -> Cài đặt -> bấm Tab (trap.js)
+từ Tạm dừng [
+  'TRONG stMaster',
+  'NGOÀI pResume',
+  'NGOÀI pRestart',
+  'NGOÀI pSettings',
+  'NGOÀI pFs',
+  'NGOÀI pLeave',
+  'NGOÀI pResume',
+  'NGOÀI pRestart',
+  'NGOÀI pSettings'
+]
+Enter ở nút phía sau → view [ 'menu', true ]

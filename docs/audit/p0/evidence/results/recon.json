@@ -1,0 +1,38 @@
+[
+ {
+  "name": "Nối lại sau khi đã gạt cần (giữa puzzle T01)",
+  "ok": true,
+  "ms": 9638,
+  "note": "cần vẫn bật, hai máy khớp"
+ },
+ {
+  "name": "Cả hai cùng mất kết nối rồi cùng quay lại",
+  "ok": true,
+  "ms": 3797,
+  "note": 0
+ },
+ {
+  "name": "Nối lại sau khi thắng (ở lửa trại): vẫn thắng, không sang màn, không cộng gì",
+  "ok": true,
+  "ms": 11666,
+  "note": "progress khách 1"
+ },
+ {
+  "name": "Mất kết nối đúng lúc chuyển màn",
+  "ok": true,
+  "ms": 4912,
+  "note": "cả hai ở T02"
+ },
+ {
+  "name": "Nối lại khi một người vừa chết (Hổ rơi xuống sông T02)",
+  "ok": true,
+  "ms": 6544,
+  "note": "hồi sinh một lần, không trôi"
+ },
+ {
+  "name": "Retry online: cả hai về đúng chỗ, input cũ không áp vào",
+  "ok": true,
+  "ms": 2478,
+  "note": "{\"b\":190.2916666666665,\"t\":70,\"r\":false,\"l\":false,\"cp\":false,\"won\":false,\"i\":1,\"d\":0,\"dead\":false}"
+ }
+]
