@@ -43,7 +43,7 @@ describe('Reset trạng thái hiệu ứng (đổi màn / chơi lại)', () => {
   function fx() {
     const st = { L: { id: 'W1-01', items: [] }, got: {}, deaths: 0, cp: [false, false], bases: 0 };
     let gateK = new WeakMap();
-    const POOL = Array.from({ length: 8 }, () => ({ on: false })), PI2 = Math.PI * 2, ground = 600, riding = false;
+    const POOL = Array.from({ length: 8 }, () => ({ on: false })), PI2 = Math.PI * 2, ground = 600, riding = false, won = false;
     const mk = (x) => ({ x, y: 540, w: 60, h: 60, grounded: true, vy: 0, aj: 0, dead: 0, motion: null });
     const bear = mk(100), tiger = mk(200);
     let updateMotion = () => {}, resetMotion = () => { st.bases++; for (const p of [bear, tiger]) p.motion = {}; };

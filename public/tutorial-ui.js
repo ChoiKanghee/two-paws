@@ -5,6 +5,7 @@
 const TutorUI = (() => {
   const SPEED = .8, DWELL = .4;   // chiếu chậm hơn thật một chút; dừng lại một nhịp ở mỗi lần bấm nhảy / kỹ năng để kịp nhìn phím
   const E = (id) => document.getElementById(id), P = (r) => (r === 'bear' ? bear : tiger);
+  const marks = [];   // chỗ mũi tên / phím hướng dẫn vừa vẽ: mũi tên nhân vật (game.js markSpot) tránh ra
   let help = false, demo = null, doneT = 0, v = null, ghostT = 0, lit = [], shown = '', time = 0, seen = null;
   const on = () => view === 'game' && !!L && L.group === 'tutorial';
   const ctx = () => ({ mode, role: activeRole(), done: levelDone(index) });
@@ -52,11 +53,11 @@ const TutorUI = (() => {
   // ---- vẽ ----
   const pulse = () => (motion() ? .5 + .5 * Math.sin(time * 3.6) : .7);   // nhịp gần 2 giây, không nhấp nháy
   function chevron(x, y) {
-    y += motion() ? Math.sin(time * 4) * 4 : 0;
+    marks.push({ x: x - 15, y: y - 20, w: 30, h: 30 }); y += motion() ? Math.sin(time * 4) * 4 : 0;
     for (const [col, w] of [['#fffdf2', 10], ['#cf6034', 5]]) { line(x - 10, y - 9, x, y, col, w); line(x + 10, y - 9, x, y, col, w); }
   }
   function keycap(x, y, s, press) {   // phím bấm: nền sáng, viền đậm (đọc được không cần màu); lún xuống khi đang bấm
-    const w = 30, d = press ? 3 : 0; x = Math.max(w / 2 + 4, Math.min(956 - w / 2, x));
+    const w = 30, d = press ? 3 : 0; x = Math.max(w / 2 + 4, Math.min(956 - w / 2, x)); marks.push({ x: x - 17, y: y - 17, w: 34, h: 36 });
     rr(x - w / 2 - 2, y - 17, w + 4, 36, 10, '#274b3f'); rr(x - w / 2, y - 15 + d, w, 28 - d, 8, press ? '#ffd675' : '#fffdf2'); text(s, x, y + 5 + d, 17, '#274b3f', 'center');
   }
   function outline(q) {
@@ -78,7 +79,7 @@ const TutorUI = (() => {
   function capFor(fr) { const p = fr.s[fr.r], y = (fr.s.riding ? Math.min(fr.s.bear.y, fr.s.tiger.y) : p.y) - 34; return [p.x + P(fr.r).w / 2, Math.max(66, y)]; }
 
   function paint() {   // sau draw(): vẽ đè trong tọa độ 960 × 470 (Tutorial không cuộn camera)
-    if (!on() || won || (!v && !demo)) return;
+    marks.length = 0; if (!on() || won || (!v && !demo)) return;
     c.save(); c.setTransform(cv.width / 960, 0, 0, cv.height / 470, 0, 0);
     if (demo) {
       const fr = demo.film.frames[Math.min(demo.i | 0, demo.b - 1)];
@@ -93,7 +94,6 @@ const TutorUI = (() => {
       }
       if (q.glow) outline(T);
       if (q.arrow) chevron(T.x + T.w / 2, T.y - (T.h > 38 && q.id !== 'dash' && q.id !== 'swap' ? 42 : 14));
-      if (mode !== 'solo' && q.who.length === 1 && !P(q.who[0]).dead) drawMarker(q.who[0]);   // Solo đã có vòng ở nhân vật đang cầm
       if (!touchMode) {
         if (q.swap && (q.glow || q.lvl)) { const p = P(activeRole()); keycap(p.x + p.w / 2, Math.max(66, p.y - 34), 'Tab', false); }
         for (const [r, k] of q.keys) { const p = P(r); keycap(p.x + p.w / 2, Math.max(66, (riding ? tiger.y : p.y) - 34 - (q.arrow && Math.abs(T.x + T.w / 2 - p.x - p.w / 2) < 40 && T.y > p.y - 40 ? 26 : 0)), cap(r, k), false); }
@@ -159,5 +159,5 @@ const TutorUI = (() => {
   function escape() { if (demo) { stop(); return true; } if (help) { toggle(); return true; } return false; }
 
   E('tutSeg').onclick = () => play(false); E('tutAll').onclick = () => play(true); E('tutStop').onclick = () => stop();
-  return { on, full, tick, paint, begin, play, stop, toggle, escape, active: () => !!demo, info: () => ({ v, help, demo: demo && { i: demo.i, b: demo.b, ghost: demo.ghost }, doneT }) };
+  return { on, full, marks, tick, paint, begin, play, stop, toggle, escape, active: () => !!demo, info: () => ({ v, help, demo: demo && { i: demo.i, b: demo.b, ghost: demo.ghost }, doneT }) };
 })();
